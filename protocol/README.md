@@ -94,6 +94,12 @@ field paths and reasons explicitly, then recapture/resend when complete. The API
 rejects incomplete exports even if the exporter accidentally sets `complete` to
 `true` while equipment remains unavailable.
 
+The [basic manual addon exporter](../addon/README.md) uses `need` with roll ID
+zero as a manual-test convention; it does not observe a real Need selection.
+Until chunk 07 collects talents/Legacy, professions, and weapon skills, their
+required arrays remain empty **and their paths remain in `missing_fields`**.
+These exports are diagnostic snapshots and are always marked incomplete.
+
 ## Responses and versioning
 
 Successful validation returns:

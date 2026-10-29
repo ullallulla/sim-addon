@@ -102,6 +102,16 @@ At this point the local simulator and browser workflow are usable for fixture im
 
 ### 06. Export a basic character snapshot from Forever
 
+**Status:** local implementation available; **live Forever acceptance pending**.
+The [addon and verification guide](../addon/README.md) supplies Forever TOCs,
+capability diagnostics, `/needsim export`, explicit equipment states, full
+item links/variant metadata, a test candidate, and bounded item-data retries.
+Local Lua fixtures and a Lua-to-Go contract check verify collection and JSON
+behavior. Talents/Legacy, professions, and weapon skills remain explicitly
+missing until chunk 07, so basic exports cannot pass as complete sim inputs.
+No actual client build, visible-gear comparison, or Linux/Windows in-game run
+has been verified; the acceptance checklist remains open.
+
 Create the addon manifest, capability checks, diagnostics, and a manual export command. Collect class/race/faction/level, explicit equipment slots, full item links, enchants, item variants, and a test candidate. Handle uncached item information with bounded retries.
 
 **Done:** a real Forever export matches the character's visible gear and the shared contract. Missing data is marked incomplete. Validate supported client metadata and API calls in game; local Lua fixtures cover formatting and collection logic.

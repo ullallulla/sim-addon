@@ -14,7 +14,9 @@ Status: chunks 01–05 implemented. The service validates addon exports, runs
 native Warrior jobs, and compares ordinary plate chest items through a verified
 WoWSims Forever worker. A local dashboard imports the saved comparison fixture
 and shows live progress, DPS, differences, sampling uncertainty, and engine
-revision. The addon and QR transport follow in subsequent chunks.
+revision. Chunk 06's [manual addon exporter](addon/README.md) is implemented
+locally; live Forever validation remains pending. Its basic gear snapshots mark
+the chunk-07 inputs as missing. QR transport follows in subsequent chunks.
 
 ## Build and check the engine
 
@@ -168,6 +170,10 @@ equipment states, and error responses. See [fixture notes](fixtures/README.md)
 before treating sample data as a simulation input.
 
 ## Build and test
+
+For addon fixture checks, run `lua5.1 addon/tests/run.lua` or
+`luajit addon/tests/run.lua`. See the [addon guide](addon/README.md) for
+installation, manual exports, and the pending live-client checklist.
 
 ```sh
 go test ./...

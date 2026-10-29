@@ -1,0 +1,96 @@
+local _, NS = ...
+
+NS.VERSION = "0.1.0-dev"
+NS.MAX_BYTES = 256 * 1024
+NS.MAX_ATTEMPTS = 6
+NS.RETRY_SECONDS = 0.5
+NS.API_NAMES = {
+    "GetBuildInfo", "UnitGUID", "UnitClass", "UnitRace", "UnitFactionGroup", "UnitLevel",
+    "GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture",
+    "C_Item.GetItemInfo", "C_Item.RequestLoadItemDataByID", "C_Timer.After",
+    "GetServerTime", "GetTimePreciseSec", "date", "issecretvalue", "InCombatLockdown", "CreateFrame",
+}
+
+function NS.Resolve(name)
+    local value = _G
+    for part in name:gmatch("[^.]+") do
+        if type(value) ~= "table" then return nil end
+        value = value[part]
+    end
+    if type(value) == "function" then return value end
+end
+
+local function pack(...)
+    return { n = select("#", ...), ... }
+end
+
+-- Never compare, format, or serialize a secret API return. Errors and secrets
+-- become missing data, including on client builds with different restrictions.
+function NS.Call(name, ...)
+    local fn = NS.Resolve(name)
+    if not fn then return nil, "api_missing:" .. name end
+    local result = pack(pcall(fn, ...))
+    if not result[1] then return nil, "api_error:" .. name end
+    local values = {}
+    local secret = NS.Resolve("issecretvalue")
+    for index = 2, result.n do
+        local value = result[index]
+        if secret then
+            local ok, restricted = pcall(secret, value)
+            if not ok or restricted then return nil, "restricted_value:" .. name end
+        end
+        values[index - 1] = value
+    end
+    return values
+end
+
+function NS.Integer(value, minimum, maximum)
+    return type(value) == "number" and value == value and value >= minimum
+        and value <= (maximum or 2147483647) and value == math.floor(value)
+end
+
+function NS.Text(value, maximum)
+    return type(value) == "string" and #value > 0 and #value <= maximum
+end
+
+function NS.Identifier(value)
+    return NS.Text(value, 128) and value:match("^[A-Za-z0-9][A-Za-z0-9._:%-]*$") ~= nil
+end
+
+-- The suffix is field 7, after the enchant and four gem fields. Retain the
+-- complete original link, including unique IDs, bonus IDs, and future fields.
+function NS.ParseItem(link)
+    if not NS.Text(link, 2048) then return nil, "invalid_item_link" end
+    local payload = link:match("^item:([%d:%-]+)$")
+        or link:match("^|c%x%x%x%x%x%x%x%x|Hitem:([%d:%-]+)|h.-|h|r$")
+        or link:match("^|Hitem:([%d:%-]+)|h.-|h$")
+    if not payload then return nil, "invalid_item_link" end
+    local fields = {}
+    for field in (payload .. ":"):gmatch("(.-):") do fields[#fields + 1] = field end
+    local id = tonumber(fields[1])
+    if not NS.Integer(id, 1) then return nil, "invalid_item_id" end
+    local item = { id = id, link = link }
+    for _, meta in ipairs({ { 2, "enchant_id", 0 }, { 7, "random_suffix_id", -2147483648 } }) do
+        local raw = fields[meta[1]]
+        if raw and raw ~= "" then
+            local value = tonumber(raw)
+            if not NS.Integer(value, meta[3]) then return nil, "invalid_" .. meta[2] end
+            item[meta[2]] = value
+        end
+    end
+    return item
+end
+
+function NS.Client()
+    local info, reason = NS.Call("GetBuildInfo")
+    local client = { product = "wow_forever" }
+    if not info then return client, false, reason end
+    if NS.Text(info[1], 64) then client.version = info[1] end
+    if NS.Integer(tonumber(info[2]), 1) then client.build = tonumber(info[2]) end
+    if NS.Integer(info[4], 1) then client.interface = info[4] end
+    -- Mainline's project ID alone does not identify Forever. This is a family
+    -- guard based on the measured baseline, not certification of any build.
+    local supported = client.version and client.version:match("^1%.60%.") ~= nil
+        and client.interface == 16001
+    return client, supported == true
+end

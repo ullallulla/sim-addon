@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: NeedSim
+## Notes: Manual WoW Forever character snapshots for the local NeedSim service.
+## Version: 0.1.0-dev
+## SavedVariables: NeedSimDB
+
+API.lua
+JSON.lua
+Snapshot.lua
+Core.lua
