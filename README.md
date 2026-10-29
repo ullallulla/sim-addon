@@ -23,8 +23,9 @@ immutable requests captured on Sim clicks. Need, Greed and Pass never start sims
 The button layout still requires live Forever validation. Chunk 09 adds a
 [single-frame QR screenshot test](addon/QR.md) through `/needsim qrtest`, with
 combat/loading deferral and screenshot-setting cleanup. Synthetic JPG decoding
-passes; real WoW JPG acceptance remains pending. Snapshot transfer and automatic
-simulation wiring follow in subsequent chunks.
+passes; real WoW JPG acceptance remains pending. Chunk 10 adds a
+[screenshot folder receiver](screenshots/README.md) and dashboard test-payload
+display. Snapshot transfer and automatic simulation wiring follow in subsequent chunks.
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 
@@ -106,6 +107,19 @@ Only the latest dashboard job is kept in memory, with one active comparison and
 no waiting backlog. Restarting clears that job; the worker's saved artifacts
 remain on disk. Settings and historical browsing are later chunks. See the
 [dashboard guide](dashboard/README.md) for endpoints and browser verification.
+
+To receive step 09's QR test captures, configure the screenshot folder at startup:
+
+```sh
+go run ./service/cmd/needsim serve -screenshots-dir '/path/to/WoW/_forever_/Screenshots'
+```
+
+Start the service before capturing or copying a JPG into that directory. The
+dashboard's **Screenshot receiver** panel updates with the latest exact test
+payload. Add `-no-engine` to test reception without simulations, and use
+`-screenshot-workers 1` to reduce decoder concurrency. Screenshot reception
+does not start simulation jobs. See the [receiver guide](screenshots/README.md)
+for Linux/Wine and Windows paths, limits, and pending live-client checks.
 
 Startup verifies and connects the cached native engine. Restart any existing
 service process to load the dashboard and worker support. If the engine is

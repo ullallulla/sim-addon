@@ -195,6 +195,21 @@ Choose a suitably licensed Lua QR encoder. Render a fixed small test payload wit
 
 ### 10. Watch the screenshot folder and decode QR data
 
+**Status:** local implementation and Linux folder-to-dashboard checks verified;
+**real WoW capture and native Windows acceptance pending**. The
+[screenshot receiver](../screenshots/README.md) adds `serve -screenshots-dir`,
+cross-platform filesystem notifications, stable bounded reads, a fixed decoder
+pool, JPEG/PNG QR decoding, and bounded content deduplication. A protected
+read-only status endpoint feeds the dashboard's latest-test-payload panel,
+independently of the simulation worker. Tests cover partial/corrupt/unrelated
+images, duplicate events/content, resource limits, directory recovery, origin
+checks, cancellation, and no screenshot-triggered sim jobs. Linux browser
+verification uses the actual decoder and a synthetic JPG from the Lua renderer;
+full Go/race checks, vet, and Linux/Windows builds pass. Original files stay
+untouched. Live Forever/Retail JPG capture and native Windows execution remain
+on the separate acceptance checklist; the synthetic result does not certify
+end-to-end game capture. Multipart transport stays in chunk 11.
+
 Add a folder watcher with configurable Linux/Windows paths, stable-file reads, bounded decoder workers, and recognition of our QR prefix. Expose the latest received test payload in the dashboard. Keep ordinary screenshots untouched.
 
 **Done:** placing a captured test screenshot in the configured folder updates the dashboard once. Unrelated images and partially written files do not create simulation jobs or block subsequent images.

@@ -13,6 +13,7 @@ import (
 
 	"needsim/dashboard"
 	"needsim/protocol"
+	"needsim/screenshots"
 	"needsim/worker"
 	"needsim/worker/fixtures"
 )
@@ -26,6 +27,7 @@ type Simulator interface {
 type Options struct {
 	Worker      Simulator
 	WorkerError *protocol.Error
+	Screenshots *screenshots.Watcher
 	// Context owns asynchronous jobs; cancel it when the service stops.
 	Context context.Context
 }
@@ -76,6 +78,16 @@ func NewHandler(version string, options Options) http.Handler {
 	})
 	jobs := &comparisonJobs{ctx: options.Context, options: options}
 	jobs.register(mux)
+	mux.HandleFunc("/api/v1/screenshots", func(w http.ResponseWriter, r *http.Request) {
+		if !jobMethod(w, r, http.MethodGet) {
+			return
+		}
+		status := screenshots.Status{State: "disabled"}
+		if options.Screenshots != nil {
+			status = options.Screenshots.Status()
+		}
+		writeJSON(w, http.StatusOK, status)
+	})
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")

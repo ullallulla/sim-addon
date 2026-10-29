@@ -17,6 +17,9 @@ The fixture is an Orc level-60 Fury reference with a 60-second encounter against
 one level-63 target. It is development input, not a live character export.
 
 The page shows queued, running, complete, and failed states automatically.
+The separate [screenshot receiver](../screenshots/README.md) panel shows the latest
+QR test payload automatically when `serve -screenshots-dir <directory>` is used.
+It works with `-no-engine`; received test screenshots never start comparisons.
 Completed results include item names, both average DPS values, a common-scale
 bar comparison, absolute/percentage difference, the conservative approximate
 95% difference interval, outcome, iteration count, completion time, engine
@@ -55,6 +58,7 @@ deduplication, and a general queue remain later chunks.
 | `POST /api/v1/comparison-jobs` | Validate a native comparison envelope; return HTTP 202 with a `queued` job and a progress `Location`. Requires `application/json`. |
 | `GET /api/v1/comparison-jobs/latest` | `{ "job": null }` before submission; otherwise the latest job snapshot. |
 | `GET /api/v1/comparison-jobs/{id}/events` | Server-sent `job` events with JSON snapshots and sequence IDs 1–3. |
+| `GET /api/v1/screenshots` | Watch state, bounded receiver diagnostics, and the latest accepted QR test payload, or `latest: null`. Polled once per second by the page. |
 
 Each job has `id`, `request_id`, `state`, `sequence`, and `queued_at`. Running
 adds `started_at`; a terminal snapshot adds `completed_at` and either `result`

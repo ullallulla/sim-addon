@@ -21,6 +21,9 @@ button:hover:enabled { background: #e7cc94; }
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid #f0d297; outline-offset: 4px; }
 #worker { font-size: 13px; margin: 14px 2px 24px; overflow-wrap: anywhere; }
+.screenshots p { font-size: 14px; overflow-wrap: anywhere; }
+.screenshots pre { padding: 14px; border-radius: 6px; background: #101722; white-space: pre-wrap; overflow-wrap: anywhere; }
+#screenshot-latest { border-top: 1px solid #30394a; padding-top: 18px; margin-top: 18px; }
 .badge { border: 1px solid #43516a; border-radius: 20px; font-size: 12px; padding: 4px 12px; }
 .badge[data-state="running"], .badge[data-state="queued"] { color: #f0d297; border-color: #826d46; }
 .badge[data-state="complete"] { color: #8ddab7; border-color: #3b7d62; }
