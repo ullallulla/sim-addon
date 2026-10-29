@@ -15,6 +15,7 @@ NS.API_NAMES = {
     "C_SkillInfo.GetSkillLineInfoByID", "C_SpellBook.IsSpellKnown",
     "hooksecurefunc", "GetLootRollItemLink", "GroupLootFrame_SetupItemDisplay", "GroupLootFrame_OnShow",
     "Screenshot", "GetPhysicalScreenSize", "IsLoggedIn", "C_CVar.GetCVar", "C_CVar.SetCVar", "GetCVar", "SetCVar",
+    "coroutine.create", "coroutine.resume", "coroutine.status", "coroutine.running", "coroutine.yield",
 }
 
 function NS.Resolve(name)

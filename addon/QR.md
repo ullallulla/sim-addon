@@ -5,6 +5,9 @@ captured or decoded with this addon yet.** Forever and Retail capture/API
 behavior, combat/loading transitions, pixel alignment, screenshot settings,
 and Linux/Windows runtime acceptance remain pending. Synthetic tests establish
 encoder and lifecycle behavior, not in-game acceptance.
+Chunk 11 also uses this controller for [multipart snapshot capture](../transport/README.md),
+with a cooperatively prepared matrix and four-pixel/Q-correction geometry.
+This guide's fixed test command retains its original payload and eight-pixel/H geometry.
 
 Install the entire `NeedSim` directory as described in the [addon guide](README.md),
 including `Libs/` and its license. All three TOCs load the QR modules. In game:
@@ -40,7 +43,9 @@ Textures render at most four rows per `OnUpdate`; the completed overlay is
 then shown. Capture waits at least two further game updates and 0.1 seconds
 before calling the normal `Screenshot()` API. The overlay is noninteractive
 and uses the tooltip strata. Its frame and textures are reused across tests.
-The first small encode is synchronous; this is not a scheduler for large data.
+The first small test encode is synchronous; multipart encoding uses its separate
+cooperative sender. Unused textures from larger matrices are cleared in bounded
+batches before the next overlay is shown.
 
 Immediately before the call, NeedSim reads the original `screenshotFormat`
 and `screenshotQuality`, temporarily sets `jpeg` and `10`, and checks their

@@ -1,11 +1,12 @@
 # NeedSim character exporter and Sim loot button
 
-Chunks 06–09's local implementation. **No Forever client build has been tested
+Chunks 06–11's local addon implementation. **No Forever client build has been tested
 with this addon yet.** Live gear/API validation below is still required. Warrior
 inputs can be collected and converted manually with the [engine adapter](../worker/EXPORT.md);
 the [Sim loot button](ROLLS.md) retains requests locally. The [QR capture test](QR.md)
-adds `/needsim qrtest` for one fixed diagnostic JPG. Automatic snapshot transport
-follows in later chunks.
+adds `/needsim qrtest` for one fixed diagnostic JPG. The
+[multipart sender](../transport/README.md) adds manual `/needsim transfer` of a
+frozen export; automatic Sim-button transport and simulation wiring follow in chunk 12.
 
 Copy the entire [NeedSim](NeedSim/) directory into your Forever installation's
 `_forever_/Interface/AddOns/` directory, giving
@@ -64,12 +65,21 @@ Run these outside combat:
 /needsim testroll hide
 /needsim qrtest
 /needsim qrtest cancel
+/needsim transfer
+/needsim transfer resend
+/needsim transfer cancel
 ```
 
 `qrtest` renders one test QR and requests a normal JPG screenshot, with combat/
 loading deferral and temporary screenshot-setting restoration. It does not
 capture character data. See the [capture guide](QR.md) for exact payload,
 independent decoding, timeouts, and pending live-client checks.
+
+`transfer` sends the exact JSON from the latest manual export across serialized
+QR screenshots. Start the service's screenshot receiver first. `resend` repeats
+the same frozen IDs and data, with at most two additional passes; `cancel` stops
+the batch. It never resamples gear or starts a simulation. See the
+[multipart guide](../transport/README.md) for limits, integrity and live checks.
 
 `export` without an argument uses the currently equipped chest as the test
 candidate. It reports a missing candidate when that slot is empty. To test a

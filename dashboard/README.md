@@ -20,6 +20,9 @@ The page shows queued, running, complete, and failed states automatically.
 The separate [screenshot receiver](../screenshots/README.md) panel shows the latest
 QR test payload automatically when `serve -screenshots-dir <directory>` is used.
 It works with `-no-engine`; received test screenshots never start comparisons.
+Chunk 11's [manual multipart transfers](../transport/README.md) show missing-frame
+progress and a received/unsupported outcome, with a link to the full snapshot
+JSON. They retain the frozen export and do not start comparisons either.
 Completed results include item names, both average DPS values, a common-scale
 bar comparison, absolute/percentage difference, the conservative approximate
 95% difference interval, outcome, iteration count, completion time, engine
@@ -59,6 +62,7 @@ deduplication, and a general queue remain later chunks.
 | `GET /api/v1/comparison-jobs/latest` | `{ "job": null }` before submission; otherwise the latest job snapshot. |
 | `GET /api/v1/comparison-jobs/{id}/events` | Server-sent `job` events with JSON snapshots and sequence IDs 1–3. |
 | `GET /api/v1/screenshots` | Watch state, bounded receiver diagnostics, and the latest accepted QR test payload, or `latest: null`. Polled once per second by the page. |
+| `GET /api/v1/snapshots/latest` | Latest full integrity-checked snapshot and export-validation outcome, or `{ "snapshot": null }`. Incomplete frame groups remain progress only. |
 
 Each job has `id`, `request_id`, `state`, `sequence`, and `queued_at`. Running
 adds `started_at`; a terminal snapshot adds `completed_at` and either `result`

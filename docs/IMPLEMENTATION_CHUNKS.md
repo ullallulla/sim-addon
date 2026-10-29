@@ -218,6 +218,22 @@ Add a folder watcher with configurable Linux/Windows paths, stable-file reads, b
 
 ### 11. Transfer complete snapshots across multiple frames
 
+**Status:** local multipart implementation and synthetic screenshot round trip
+verified; **real WoW screenshot acceptance pending**. The
+[wire format and sender guide](../transport/README.md) define versioned frames,
+original session/request IDs, indices/count, byte length, SHA-256, and uncompressed
+JSON chunks. `/needsim transfer` sends a frozen manual export with cooperative
+hash/QR work, serialized screenshots, bounded retries/resends and shared cleanup.
+The receiver reassembles out of order, rejects corruption/conflicts, expires
+partial groups, validates the strict export schema, and preserves unsupported
+outcomes. Dashboard progress exposes missing indices; only verified full JSON
+is available from the snapshot endpoint. Lua 5.1/LuaJIT fixtures, Go race tests,
+parser fuzzing, browser checks and Linux/Windows builds pass. An actual Lua-rendered
+5,184-byte Warrior fixture survives 14 synthetic JPGs exactly and repeated
+captures remain one logical request. No real Forever/Retail screenshots, in-game
+performance or native Windows runtime checks have been verified. Live acceptance
+remains separate; automatic Sim-to-simulation wiring stays in chunk 12.
+
 Serialize actual snapshots and define the frame envelope: protocol version, session/request IDs, index/count, payload length, and integrity digest. Split large requests, serialize screenshot capture, reassemble out-of-order frames, and handle duplicates, timeouts, corruption, and bounded retransmission. Keep uncompressed JSON initially unless measured payloads justify compression.
 
 **Done:** a full Warrior snapshot survives an addon-to-decoder round trip through real screenshots. A corrupted or missing frame cannot produce a partially valid request, and repeated captures create one logical request. QR work stays bounded per game frame.

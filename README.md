@@ -25,7 +25,9 @@ The button layout still requires live Forever validation. Chunk 09 adds a
 combat/loading deferral and screenshot-setting cleanup. Synthetic JPG decoding
 passes; real WoW JPG acceptance remains pending. Chunk 10 adds a
 [screenshot folder receiver](screenshots/README.md) and dashboard test-payload
-display. Snapshot transfer and automatic simulation wiring follow in subsequent chunks.
+display. Chunk 11 adds [manual multipart snapshot transfer](transport/README.md)
+through `/needsim transfer`, with immutable input, integrity checks, missing-frame
+progress and bounded resend. Automatic Sim-button wiring remains chunk 12.
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 
@@ -120,6 +122,10 @@ payload. Add `-no-engine` to test reception without simulations, and use
 `-screenshot-workers 1` to reduce decoder concurrency. Screenshot reception
 does not start simulation jobs. See the [receiver guide](screenshots/README.md)
 for Linux/Wine and Windows paths, limits, and pending live-client checks.
+After `/needsim export [item]` in game, `/needsim transfer` sends that saved JSON
+through multiple screenshots. The dashboard shows missing frames and the full
+received snapshot; `/needsim transfer resend` repeats the same frozen batch.
+See the [multipart guide](transport/README.md) for bounds and live acceptance.
 
 Startup verifies and connects the cached native engine. Restart any existing
 service process to load the dashboard and worker support. If the engine is

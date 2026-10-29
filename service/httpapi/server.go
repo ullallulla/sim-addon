@@ -88,6 +88,20 @@ func NewHandler(version string, options Options) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, status)
 	})
+	mux.HandleFunc("/api/v1/snapshots/latest", func(w http.ResponseWriter, r *http.Request) {
+		if !jobMethod(w, r, http.MethodGet) {
+			return
+		}
+		var snapshot any
+		if options.Screenshots != nil {
+			if value := options.Screenshots.LatestSnapshot(); value != nil {
+				snapshot = value
+			}
+		}
+		writeJSON(w, http.StatusOK, struct {
+			Snapshot any `json:"snapshot"`
+		}{snapshot})
+	})
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")

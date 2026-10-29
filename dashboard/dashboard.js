@@ -12,6 +12,23 @@ let screenshotTimer;
 let screenshotRequest;
 let pageHidden = false;
 
+function renderTransport(transport) {
+  const latest = transport?.transfers?.[0] || transport?.latest;
+  const state = latest?.state || "waiting";
+  byId("snapshot-state").textContent = { waiting: "Waiting", receiving: "Receiving", complete: "Received", unsupported: "Unsupported", failed: "Failed", expired: "Expired" }[state] || state;
+  byId("snapshot-state").dataset.state = state === "complete" ? "complete" : state === "receiving" ? "running" : state === "waiting" ? "idle" : "failed";
+  byId("snapshot-status").textContent = latest
+    ? `${latest.request_id} · ${latest.received_frames}/${latest.total_frames} frames · ${number(latest.payload_bytes)} bytes · attempt ${latest.attempt}`
+    : "No snapshot frames received.";
+  const missing = latest?.missing_frames || [];
+  byId("snapshot-missing").textContent = missing.length
+    ? `Missing frames: ${missing.slice(0, 24).join(", ")}${missing.length > 24 ? ` and ${missing.length - 24} more` : ""}. Use /needsim transfer resend.` : "";
+  byId("snapshot-missing").hidden = missing.length === 0;
+  byId("snapshot-error").textContent = latest?.error || (state === "complete" || state === "unsupported" ? "" : transport?.last_error ? `Recent frame error: ${transport.last_error}` : "");
+  byId("snapshot-error").hidden = !byId("snapshot-error").textContent;
+  byId("snapshot-json").hidden = !(transport?.completed || transport?.unsupported);
+}
+
 async function refreshScreenshots() {
   if (pageHidden || screenshotRequest) return;
   clearTimeout(screenshotTimer);
@@ -20,6 +37,7 @@ async function refreshScreenshots() {
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const status = await jsonRequest("/api/v1/screenshots", { signal: controller.signal });
+    renderTransport(status.transport);
     byId("screenshot-state").textContent = { disabled: "Disabled", watching: "Watching", unavailable: "Unavailable", stopped: "Stopped" }[status.state] || status.state;
     byId("screenshot-state").dataset.state = status.state === "watching" ? "complete" : "idle";
     byId("screenshot-status").textContent = status.state === "disabled"

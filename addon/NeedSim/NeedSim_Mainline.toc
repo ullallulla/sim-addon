@@ -6,9 +6,11 @@
 
 API.lua
 JSON.lua
+TransportCodec.lua
 Warrior.lua
 Snapshot.lua
 Core.lua
 Rolls.lua
 Libs/qrencode.lua
 QR.lua
+Transfer.lua

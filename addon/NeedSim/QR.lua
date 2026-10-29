@@ -1,7 +1,7 @@
 local _, NS = ...
 
--- A single diagnostic frame only. Request framing and Sim transport are later
--- chunks; callers cannot substitute character data for this fixed payload.
+-- One serialized screenshot at a time, shared by the fixed diagnostic and the
+-- multipart sender. The sender supplies a cooperatively prepared matrix.
 local PAYLOAD = "NEEDSIM:TEST:1:HELLO-WOW"
 local QUIET, PIXELS, ROWS_PER_UPDATE = 4, 8, 4
 local DEFER_TIMEOUT, CAPTURE_TIMEOUT = 30, 10
@@ -74,6 +74,10 @@ local function finish(state, reason)
         NS.Message("QR screenshot settings restoration pending; captures blocked until restoration succeeds.")
     end
     NS.Message("QR " .. state .. (reason and (": " .. reason) or "."))
+    if job and job.callback then
+        local ok = pcall(job.callback, state, reason)
+        if not ok then NS.Message("QR completion callback failed; use /needsim diagnostics.") end
+    end
 end
 
 local function guarded(callback)
@@ -90,7 +94,7 @@ local function guarded(callback)
     end
 end
 
-local function geometry()
+local function geometry(job)
     local screen = NS.Call("GetPhysicalScreenSize")
     if not screen or not NS.Integer(screen[1], 1, 32768) or not NS.Integer(screen[2], 1, 32768) then
         error("physical screen dimensions unavailable")
@@ -101,17 +105,18 @@ local function geometry()
     end
     -- Blizzard PixelUtil: one physical pixel = (768 / height) / layoutScale.
     local unit = 768 / screen[2] / scale
-    local edge = (#matrix + 2 * QUIET) * PIXELS
-    if screen[1] < edge + 32 or screen[2] < edge + 32 then error("screen too small for test QR") end
+    local edge = (#job.matrix + 2 * QUIET) * job.pixels
+    if screen[1] < edge + 32 or screen[2] < edge + 32 then error("screen too small for QR") end
     return unit, edge, screen[1], screen[2], scale
 end
 
 local function beginRender(job)
-    if not matrix then
+    if not job.matrix and not matrix then
         local ok, result = NS.QREncode(PAYLOAD, 4) -- H error correction.
         if not ok or type(result) ~= "table" or #result ~= 29 then error("test QR encoding failed") end
         matrix = result
     end
+    job.matrix = job.matrix or matrix
     if not overlayReady then
         overlay = overlay or CreateFrame("Frame", "NeedSimQRFrame", UIParent)
         overlay:Hide()
@@ -125,8 +130,7 @@ local function beginRender(job)
         overlayReady = true
     end
     hide()
-    for _, texture in ipairs(textures) do texture:Hide() end
-    job.unit, job.edge, job.width, job.height, job.scale = geometry()
+    job.unit, job.edge, job.width, job.height, job.scale = geometry(job)
     job.row, job.runs, job.state, job.reason = 1, 0, "rendering", nil
     job.renderDeadline = clock() + CAPTURE_TIMEOUT
     overlay:ClearAllPoints()
@@ -139,7 +143,8 @@ end
 local function renderRows(job)
     -- At most four rows of horizontal black runs per rendered game frame.
     -- White modules and the quiet zone come from the opaque background.
-    local size, module = #matrix, PIXELS * job.unit
+    local matrix = job.matrix
+    local size, module = #matrix, job.pixels * job.unit
     for y = job.row, math.min(size, job.row + ROWS_PER_UPDATE - 1) do
         local x = 1
         while x <= size do
@@ -163,6 +168,8 @@ local function renderRows(job)
     end
     job.row = job.row + ROWS_PER_UPDATE
     if job.row > size then
+        job.cleanup = job.runs + 1
+        if job.cleanup <= #textures then job.state = "clearing"; return end
         job.state, job.shownAt, job.frames = "settling", clock(), 0
         overlay:Show()
     end
@@ -225,11 +232,18 @@ local function update(renderedFrame)
     end
     if job.state == "queued" or job.state == "deferred" then beginRender(job); return end
     if now >= job.renderDeadline then finish("timeout", "QR rendering expired"); return end
-    local unit, _, width, height, scale = geometry()
+    local unit, _, width, height, scale = geometry(job)
     if unit ~= job.unit or width ~= job.width or height ~= job.height or scale ~= job.scale then
         beginRender(job); return -- Restart at a new resolution/scale before capture.
     end
     if job.state == "rendering" and renderedFrame then renderRows(job)
+    elseif job.state == "clearing" and renderedFrame then
+        for index = job.cleanup, math.min(#textures, job.cleanup + 127) do textures[index]:Hide() end
+        job.cleanup = job.cleanup + 128
+        if job.cleanup > #textures then
+            job.state, job.shownAt, job.frames = "settling", now, 0
+            overlay:Show()
+        end
     elseif job.state == "settling" and renderedFrame then
         if not overlay:IsShown() then finish("canceled", "QR hidden before capture"); return end
         job.frames = job.frames + 1
@@ -264,16 +278,17 @@ end
 function NS.QRStatus()
     local job = active or last
     return { state = job and job.state or "idle", reason = job and job.reason,
-        payload = PAYLOAD, module_pixels = PIXELS, quiet_modules = QUIET,
+        payload = job and job.payload or PAYLOAD, module_pixels = job and job.pixels or PIXELS, quiet_modules = QUIET,
         edge_pixels = job and job.edge, restore_pending = restorePending ~= nil,
         quarantined = quarantined, error = bootError }
 end
 
 function NS.QRDiagnostics()
     local status = NS.QRStatus()
-    NS.Message("QR test: " .. status.state .. (bootError and ("; " .. bootError) or "")
+    NS.Message("QR capture: " .. status.state .. (bootError and ("; " .. bootError) or "")
         .. (status.reason and ("; " .. status.reason) or ""))
-    NS.Message("QR payload: " .. PAYLOAD .. "; 8px modules, 4-module quiet zone. Live JPG decoding pending.")
+    NS.Message(string.format("QR modules %dpx, quiet zone %d modules. Test payload: %s. Live JPG decoding pending.",
+        status.module_pixels, QUIET, PAYLOAD))
     if restorePending then NS.Message("QR screenshot settings restoration pending; captures blocked.") end
     if quarantined then NS.Message("QR acknowledgement uncertain; /reload before another capture.") end
 end
@@ -285,15 +300,33 @@ function NS.StartQRTest(argument)
     end
     if argument ~= nil and argument ~= "" then NS.Message("/needsim qrtest [cancel]"); return false end
     if bootError then NS.Message(bootError); return false end
+    if NS.TransferBusy and NS.TransferBusy() then NS.Message("A snapshot transfer is already pending."); return false end
     if active then NS.Message("A QR capture is already pending."); return false end
     if quarantined then NS.Message("QR acknowledgement uncertain; /reload before another capture."); return false end
     if restorePending and (not safe() or not restore()) then
         NS.Message("QR capture blocked while screenshot settings restoration is pending."); return false
     end
-    active = { state = "queued" }
+    active = { state = "queued", pixels = PIXELS, payload = PAYLOAD }
     NS.Message("QR test queued; one normal JPG screenshot will be captured.")
     guarded(update)()
     return active ~= nil
+end
+
+function NS.QRAvailable()
+    return not active and not bootError and not quarantined and not restorePending
+end
+
+function NS.StartQRFrame(payload, prepared, callback)
+    if not NS.QRAvailable() then return false end
+    if not NS.Text(payload, 1024) or type(prepared) ~= "table" or #prepared < 21 or #prepared > 177
+        or (#prepared - 17) % 4 ~= 0 or type(callback) ~= "function" then return false end
+    active = { state = "queued", pixels = 4, payload = payload, matrix = prepared, callback = callback }
+    guarded(update)()
+    return active ~= nil
+end
+
+function NS.CancelQRFrame(callback)
+    if active and active.callback == callback then finish("canceled", "snapshot transfer canceled") end
 end
 
 local function initialize()

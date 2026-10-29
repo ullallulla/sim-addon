@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"needsim/transport"
+
 	"github.com/fsnotify/fsnotify"
 )
 
@@ -36,31 +38,33 @@ type Receipt struct {
 }
 
 type Status struct {
-	State       string   `json:"state"`
-	Directory   string   `json:"directory,omitempty"`
-	Workers     int      `json:"workers"`
-	Pending     int      `json:"pending"`
-	Active      int      `json:"active"`
-	Processed   uint64   `json:"processed"`
-	Received    uint64   `json:"received"`
-	Ignored     uint64   `json:"ignored"`
-	Unsupported uint64   `json:"unsupported"`
-	Duplicates  uint64   `json:"duplicates"`
-	Failed      uint64   `json:"failed"`
-	Dropped     uint64   `json:"dropped"`
-	Error       string   `json:"error,omitempty"`
-	Warning     string   `json:"warning,omitempty"`
-	LastFailure string   `json:"last_failure,omitempty"`
-	Latest      *Receipt `json:"latest"`
+	State       string           `json:"state"`
+	Directory   string           `json:"directory,omitempty"`
+	Workers     int              `json:"workers"`
+	Pending     int              `json:"pending"`
+	Active      int              `json:"active"`
+	Processed   uint64           `json:"processed"`
+	Received    uint64           `json:"received"`
+	Ignored     uint64           `json:"ignored"`
+	Unsupported uint64           `json:"unsupported"`
+	Duplicates  uint64           `json:"duplicates"`
+	Failed      uint64           `json:"failed"`
+	Dropped     uint64           `json:"dropped"`
+	Error       string           `json:"error,omitempty"`
+	Warning     string           `json:"warning,omitempty"`
+	LastFailure string           `json:"last_failure,omitempty"`
+	Latest      *Receipt         `json:"latest"`
+	Transport   transport.Status `json:"transport"`
 }
 
 // Watcher owns one coordinator, a fixed decoder pool and bounded queues/caches.
 // Start it before capturing: existing files are intentionally not imported.
 type Watcher struct {
-	mu     sync.Mutex
-	status Status
-	cancel context.CancelFunc
-	done   chan struct{}
+	mu       sync.Mutex
+	status   Status
+	cancel   context.CancelFunc
+	done     chan struct{}
+	assembly *transport.Assembler
 	// Timing and decoder hooks keep failure/concurrency tests deterministic.
 	poll, settle, lifetime time.Duration
 	decoder                func(context.Context, decodeJob) decodeResult
@@ -147,7 +151,7 @@ func start(ctx context.Context, config Config, configure func(*Watcher)) (*Watch
 	ctx, cancel := context.WithCancel(ctx)
 	w := &Watcher{status: Status{State: "watching", Directory: directory, Workers: config.Workers},
 		cancel: cancel, done: make(chan struct{}), poll: 250 * time.Millisecond,
-		settle: 750 * time.Millisecond, lifetime: 30 * time.Second, decoder: decode}
+		settle: 750 * time.Millisecond, lifetime: 30 * time.Second, decoder: decode, assembly: transport.NewAssembler()}
 	if configure != nil {
 		configure(w)
 	}
@@ -159,12 +163,15 @@ func (w *Watcher) Status() Status {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	status := w.status
+	status.Transport = w.assembly.Status()
 	if status.Latest != nil {
 		value := *status.Latest
 		status.Latest = &value
 	}
 	return status
 }
+
+func (w *Watcher) LatestSnapshot() *transport.Snapshot { return w.assembly.Latest() }
 
 // Close is idempotent and joins the coordinator and decoder pool. Cancellation
 // is checked between bounded image/QR operations; it cannot interrupt a decoder
@@ -268,6 +275,7 @@ func (w *Watcher) run(ctx context.Context, fs *fsnotify.Watcher, directoryInfo o
 			now := time.Now()
 			pending[name] = &candidate{info: info, firstSeen: now, stableSince: now}
 		case now := <-ticker.C:
+			w.assembly.Expire(now)
 			current, err := os.Stat(directory)
 			if err != nil || !current.IsDir() || !os.SameFile(current, directoryInfo) {
 				if watching {
@@ -349,22 +357,30 @@ func (w *Watcher) run(ctx context.Context, fs *fsnotify.Watcher, directoryInfo o
 			}
 			w.mu.Lock()
 			w.status.Processed++
-			if _, duplicate := digests.get(result.digest); duplicate {
+			_, duplicate := digests.get(result.digest)
+			if duplicate {
 				w.status.Duplicates++
 			} else {
 				digests.add(result.digest, nil)
-				accepted, unsupported := false, false
-				for _, payload := range result.payloads {
-					if payload == TestPayload {
-						accepted = true
-					} else if strings.HasPrefix(payload, Prefix) {
-						unsupported = true
-					}
+			}
+			accepted, unsupported, frameSeen := false, false, false
+			for _, payload := range result.payloads {
+				if payload == TestPayload {
+					accepted = true
+				} else if strings.HasPrefix(payload, transport.FramePrefix) {
+					// Identical JPGs may repair an expired assembly. Multipart
+					// identity/index deduplication belongs to the assembler.
+					frameSeen = true
+					_ = w.assembly.Add(payload, now)
+				} else if strings.HasPrefix(payload, Prefix) {
+					unsupported = true
 				}
+			}
+			if !duplicate {
 				if accepted {
 					w.status.Received++
 					w.status.Latest = &Receipt{w.status.Received, TestPayload, result.job.name, result.digest, now.UTC()}
-				} else {
+				} else if !frameSeen {
 					w.status.Ignored++
 					if unsupported {
 						w.status.Unsupported++

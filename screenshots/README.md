@@ -3,7 +3,8 @@
 Chunk 10 watches a configured local screenshot directory, reads completed
 JPEG/PNG files, decodes QR symbols, and shows the latest diagnostic payload
 in the dashboard. It works with `-no-engine` and never creates a simulation
-job. Multipart snapshots and Sim-button wiring belong to chunks 11–12.
+job. Chunk 11 adds [multipart snapshot reception](../transport/README.md);
+Sim-button wiring remains chunk 12.
 
 Start the service **before** capturing or copying a test image:
 
@@ -95,7 +96,8 @@ State and deduplication are in memory and reset on service restart; durable
 request deduplication is chunk 14.
 
 Prefix recognition is case-sensitive: only `NEEDSIM:` belongs to this app.
-For chunk 10, only the exact test string above is accepted. Other prefixed
+The diagnostic receipt accepts only the exact test string above. Multipart
+`NEEDSIM:FRAME:1:` data is routed to the bounded chunk 11 assembler. Other prefixed
 versions/frame types are counted as unsupported; foreign QR strings, ordinary
 screenshots, and corrupt data never become simulation requests. Multiple QR
 symbols can be decoded from one image; finding the test string produces at most
@@ -149,6 +151,10 @@ limits. `error` describes an unavailable directory; `warning` describes event or
 capacity loss; `last_failure` identifies the latest failed filename and reason.
 Latest receipt order reflects completion at the receiver, not screenshot names
 or client timestamps. Unknown frame data is not returned as an accepted payload.
+The status also includes `transport` progress, missing frame indices and logical
+request counters. `GET /api/v1/snapshots/latest` exposes only the latest fully
+verified snapshot, including explicit unsupported outcomes; it never exposes
+partial JSON or starts simulations. Details are in the [wire-format guide](../transport/README.md).
 
 ## Verification
 

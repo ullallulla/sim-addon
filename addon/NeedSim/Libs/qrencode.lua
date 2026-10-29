@@ -50,6 +50,22 @@
 -- NeedSim TOC adapter: keep the encoder private and ignore a global test flag.
 local _, NeedSim = ...
 local testing = false
+-- NeedSim cooperative adapter. Only opted-in coroutines yield; synchronous
+-- callers retain the upstream API and identical matrices. Each checkpoint is
+-- after 1024 instrumented loop iterations, including matrix scoring and RS
+-- division. Other fixed loops/allocations are bounded by the 1024-byte frame.
+local tasks = setmetatable({}, { __mode = "k" })
+local function work()
+	local thread = coroutine and coroutine.running and coroutine.running()
+	local task = thread and tasks[thread]
+	if task then
+		task.remaining = task.remaining - 1
+		if task.remaining == 0 then
+			task.remaining = 1024
+			task.callback()
+		end
+	end
+end
 local max,min=math.max,math.min
 local floor,abs=math.floor,math.abs
 local byte,sub,rep=string.byte,string.sub,string.rep
@@ -321,6 +337,7 @@ end
 local function encode_string_binary(str)
 	local encodebuffer = {}
 	for i = 1, #str do
+		work()
 		encodebuffer[i] = binary(byte(str,i),8)
 	end
 	return table.concat(encodebuffer)
@@ -502,6 +519,7 @@ local function calculate_error_correction(data,num_ec_codewords)
 		end
 
 		for i=highest_exponent,0,-1 do
+			work()
 			mp_int[i] = xor_lookup[alpha_int[gp_alpha[i]]][mp_int[i]]
 		end
 		-- remove leading 0's
@@ -873,6 +891,7 @@ local function prepare_matrix_with_mask(version,ec_level,mask)
 	for i=1,size do
 		tab_x[i]={}
 		for j=1,size do
+			work()
 			tab_x[i][j] = 0
 		end
 	end
@@ -934,6 +953,7 @@ local function add_data_to_matrix(matrix,data,mask)
 	local x,y=size,size     -- writing position, starts from bottom right
 	local x_dir,y_dir=-1,-1 -- state of movement, notice that Y step once each two X steps
 	while true do
+		work()
 		-- 0 means available data cell to write data
 		if matrix[x][y]==0 then
 			matrix[x][y] = get_pixel_with_mask(mask,x,y,byte(data,ptr)-48) -- '0' = 48, '1' = 49
@@ -989,6 +1009,7 @@ local function calculate_penalty(matrix)
 		number_of_consecutive_bits = 0
 		last_bit_blank = nil
 		for y = 1,size do
+			work()
 			if matrix[x][y] > 0 then
 				-- small optimization: this is for penalty 4
 				number_of_dark_cells = number_of_dark_cells + 1
@@ -1015,6 +1036,7 @@ local function calculate_penalty(matrix)
 		number_of_consecutive_bits = 0
 		last_bit_blank = nil
 		for x = 1,size do
+			work()
 			is_blank = matrix[x][y] < 0
 			if last_bit_blank == is_blank then
 				number_of_consecutive_bits = number_of_consecutive_bits + 1
@@ -1032,6 +1054,7 @@ local function calculate_penalty(matrix)
 	end
 	for x=1,size do
 		for y=1,size do
+			work()
 			-- 2: Block of modules in same color
 			-- -----------------------------------
 			-- Blocksize = m × n  -> 3 × (m-1) × (n-1)
@@ -1132,7 +1155,12 @@ end
 --     on success: true, number matrix (only has ±1&±2. positive means black, ±2 means mandatory, in case if you didn't read comments above)
 --     on failed: false, error message string
 -- If ec_level or mode is given, use the ones for generating the qrcode. (mode option is not implemented yet, but it will be determined automatically)
-local function qrcode(str,ec_level,mode_enc)
+local function qrcode(str,ec_level,mode_enc,on_work)
+	local thread = coroutine and coroutine.running and coroutine.running()
+	if on_work then
+		assert(thread, "cooperative QR encoding requires a coroutine")
+		tasks[thread] = { callback = on_work, remaining = 1024 }
+	end
 	local arranged_data, version, data_raw, mode, len_bitstring
 	version, ec_level, data_raw, mode, len_bitstring = get_version_eclevel_mode_bistringlength(str,ec_level,mode_enc)
 	data_raw = data_raw .. len_bitstring
@@ -1144,6 +1172,7 @@ local function qrcode(str,ec_level,mode_enc)
 	end
 	arranged_data = arranged_data .. rep("0",remainder[version])
 	local tab = get_matrix_with_lowest_penalty(version,ec_level,arranged_data)
+	if thread then tasks[thread] = nil end
 	return true, tab
 end
 
