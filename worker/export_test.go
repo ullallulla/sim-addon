@@ -1,0 +1,372 @@
+package worker
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"needsim/protocol"
+)
+
+func exportRequest(t *testing.T) *protocol.Request {
+	t.Helper()
+	data, err := os.ReadFile("../fixtures/warrior-export.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	request, failure := protocol.ReadRequest(bytes.NewReader(data))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	return request
+}
+
+func exportRunner(t *testing.T) *Runner {
+	t.Helper()
+	runner := helperRunner(t)
+	runner.catalogOnce.Do(func() {})
+	runner.catalog = &itemCatalog{items: map[int]catalogItem{}, enchants: map[int][]catalogEnchant{1891: {{Supported: true, Types: map[string]bool{"ItemTypeChest": true}}}}}
+	request := exportRequest(t)
+	for index, slot := range exportSlots {
+		id := request.Character.Equipment[slot].Item.ID
+		row := catalogItem{ID: id, Type: "ItemType" + exportTypes[index], HasScaling: true}
+		if slot == protocol.MainHand || slot == protocol.OffHand {
+			row.HandType, row.WeaponType = "HandTypeOneHand", "WeaponTypeAxe"
+		}
+		if slot == protocol.Ranged {
+			row.RangedType = "RangedWeaponTypeBow"
+		}
+		runner.catalog.items[id] = row
+	}
+	runner.catalog.items[12618] = catalogItem{ID: 12618, Type: "ItemTypeChest", ArmorType: "ArmorTypePlate", HasScaling: true}
+	return runner
+}
+
+func expectedExportJob(t *testing.T) *Job {
+	t.Helper()
+	data, err := os.ReadFile("fixtures/warrior-export-baseline.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	job, failure := ReadJob(bytes.NewReader(data))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	return job
+}
+
+func TestExportMatchesManuallyConfiguredNativeReference(t *testing.T) {
+	runner, request := exportRunner(t), exportRequest(t)
+	before, _ := json.Marshal(request)
+	job, err := runner.ConvertExport(request, ExportSettings{Rotation: "fury", Preset: "fury-reference-v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	actual, failure := validateJob(job)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	expected, failure := validateJob(expectedExportJob(t))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	if !bytes.Equal(actual.native, expected.native) {
+		t.Fatalf("converted request differs from native reference:\ngot %s\nwant %s", actual.native, expected.native)
+	}
+	after, _ := json.Marshal(request)
+	if !bytes.Equal(before, after) {
+		t.Fatal("conversion mutated the captured export")
+	}
+}
+
+func TestExportChangesArePreservedAndSnapshotsAreIndependent(t *testing.T) {
+	runner, request := exportRunner(t), exportRequest(t)
+	settings := ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"}
+	first, err := runner.ConvertExport(request, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Reduce a talent whose tier contribution does not invalidate this build.
+	request.Character.Talents[0].Rank--
+	request.Character.WeaponSkills[1].Rank = 237
+	request.Character.Professions[0].Rank = 280
+	*request.Character.Warrior.HasBattleShoutRank7 = true
+	entry := request.Character.Equipment[protocol.Chest]
+	entry.Item.ID, entry.Item.Link = 12618, "item:12618:1891:0:0:0:0:0:0:60"
+	enchant := 1891
+	entry.Item.EnchantID = &enchant
+	second, err := runner.ConvertExport(request, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var firstInput, secondInput map[string]any
+	_ = json.Unmarshal(first.Input, &firstInput)
+	_ = json.Unmarshal(second.Input, &secondInput)
+	player := func(input map[string]any) map[string]any {
+		return input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
+	}
+	p1, p2 := player(firstInput), player(secondInput)
+	if p1["talentsString"] == p2["talentsString"] || p2["prof1Rank"] != float64(280) {
+		t.Fatal("talents or profession rank did not change")
+	}
+	items := p2["equipment"].(map[string]any)["items"].([]any)
+	if items[4].(map[string]any)["id"] != float64(12618) || items[4].(map[string]any)["enchant"] != float64(1891) {
+		t.Fatal("gear/enchant lost during conversion")
+	}
+	if p2["weaponSkills"].([]any)[1].(map[string]any)["value"] != float64(237) {
+		t.Fatal("weapon skill defaulted to maximum")
+	}
+	if _, exists := p2["consumables"]; exists {
+		t.Fatal("unbuffed preset enabled reference consumables")
+	}
+	if !bytes.Contains(second.Input, []byte(`"hasBattleShoutRank7":true`)) {
+		t.Fatal("learned Warrior option lost")
+	}
+	if bytes.Equal(first.Input, second.Input) || !bytes.Contains(first.Input, []byte(`"id":11604`)) {
+		t.Fatal("previous generated input was mutated")
+	}
+}
+
+func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
+	cases := []struct {
+		name   string
+		change func(*protocol.Request, *Runner)
+		code   string
+	}{
+		{"incomplete", func(r *protocol.Request, _ *Runner) { r.Snapshot.Complete = false }, "incomplete_snapshot"},
+		{"level", func(r *protocol.Request, _ *Runner) { r.Character.Level = 59 }, "unsupported_character"},
+		{"class", func(r *protocol.Request, _ *Runner) { r.Character.Class = "MAGE" }, "unsupported_character"},
+		{"client", func(r *protocol.Request, _ *Runner) { r.Client.Interface = 120001 }, "unsupported_client"},
+		{"race", func(r *protocol.Request, _ *Runner) { r.Character.RaceID = 10 }, "unsupported_export"},
+		{"faction", func(r *protocol.Request, _ *Runner) { r.Character.Faction = "alliance" }, "unsupported_export"},
+		{"Warrior options", func(r *protocol.Request, _ *Runner) { r.Character.Warrior = nil }, "unsupported_export"},
+		{"no talents", func(r *protocol.Request, _ *Runner) { r.Character.Talents = []protocol.Talent{} }, "unsupported_export"},
+		{"unknown definition", func(r *protocol.Request, _ *Runner) { value := 1; r.Character.Talents[0].DefinitionID = &value }, "unsupported_export"},
+		{"wrong spell", func(r *protocol.Request, _ *Runner) { r.Character.Talents[0].SpellID = 1 }, "unsupported_export"},
+		{"Legacy", func(r *protocol.Request, _ *Runner) { r.Character.Talents[0].Kind = "legacy" }, "unsupported_export"},
+		{"ambiguous source", func(r *protocol.Request, _ *Runner) { r.Character.Talents[0].Kind = "" }, "unsupported_export"},
+		{"rank", func(r *protocol.Request, _ *Runner) { r.Character.Talents[0].Rank = 9 }, "unsupported_export"},
+		{"tier", func(r *protocol.Request, _ *Runner) {
+			r.Character.Talents = r.Character.Talents[len(r.Character.Talents)-1:]
+		}, "unsupported_export"},
+		{"duplicate definition", func(r *protocol.Request, _ *Runner) {
+			v := r.Character.Talents[0]
+			v.NodeID++
+			r.Character.Talents = append(r.Character.Talents, v)
+		}, "unsupported_export"},
+		{"no equipped skill", func(r *protocol.Request, _ *Runner) { r.Character.WeaponSkills = []protocol.WeaponSkill{} }, "unsupported_export"},
+		{"skill bonus included", func(r *protocol.Request, _ *Runner) { r.Character.WeaponSkills[0].Rank = 305 }, "unsupported_export"},
+		{"unknown skill", func(r *protocol.Request, _ *Runner) { r.Character.WeaponSkills[0].ID = 99999 }, "unsupported_export"},
+		{"unknown profession", func(r *protocol.Request, _ *Runner) { r.Character.Professions[0].ID = 99999 }, "unsupported_export"},
+		{"profession rank", func(r *protocol.Request, _ *Runner) { r.Character.Professions[0].Rank = 301 }, "unsupported_export"},
+		{"missing reference profession", func(r *protocol.Request, _ *Runner) { r.Character.Professions = []protocol.Profession{} }, "unsupported_export"},
+		{"missing item", func(_ *protocol.Request, w *Runner) { delete(w.catalog.items, 11604) }, "unsupported_export"},
+		{"wrong slot", func(r *protocol.Request, _ *Runner) {
+			r.Character.Equipment[protocol.Head], r.Character.Equipment[protocol.Chest] = r.Character.Equipment[protocol.Chest], r.Character.Equipment[protocol.Head]
+		}, "unsupported_export"},
+		{"unverified effect", func(r *protocol.Request, w *Runner) {
+			entry := r.Character.Equipment[protocol.Chest]
+			entry.Item.ID = 900001
+			entry.Item.Link = "item:900001:0:0:0:0:0:0"
+			w.catalog.items[900001] = catalogItem{ID: 900001, Type: "ItemTypeChest", HasScaling: true, Restricted: true}
+		}, "unsupported_export"},
+		{"cosmetic effects", func(r *protocol.Request, _ *Runner) {
+			r.Character.Equipment[protocol.Shirt] = r.Character.Equipment[protocol.Chest]
+		}, "unsupported_export"},
+		{"two handed", func(_ *protocol.Request, w *Runner) {
+			row := w.catalog.items[12774]
+			row.HandType = "HandTypeTwoHand"
+			w.catalog.items[12774] = row
+		}, "unsupported_export"},
+		{"no off hand", func(r *protocol.Request, _ *Runner) {
+			r.Character.Equipment[protocol.OffHand] = protocol.EquipmentEntry{Status: "empty"}
+		}, "unsupported_export"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			runner, request := exportRunner(t), exportRequest(t)
+			tc.change(request, runner)
+			job, err := runner.ConvertExport(request, ExportSettings{Rotation: "fury", Preset: "fury-reference-v1"})
+			if job != nil || err == nil || err.Code != tc.code {
+				t.Fatalf("want %s, got job %+v, error %+v", tc.code, job, err)
+			}
+		})
+	}
+	for _, settings := range []ExportSettings{{}, {Rotation: "fury"}, {Preset: "unbuffed-v1"}, {Rotation: "arms", Preset: "unbuffed-v1"}, {Rotation: "fury", Preset: "unknown"}} {
+		if _, err := exportRunner(t).ConvertExport(exportRequest(t), settings); err == nil || err.Code != "unsupported_export_settings" {
+			t.Fatalf("settings silently defaulted: %+v %v", settings, err)
+		}
+	}
+}
+
+func TestItemLinkVariantsAndMetadataCannotBeDiscarded(t *testing.T) {
+	for _, link := range []string{"item:1", "item:1::0:0:0:0:0", "item:1:0:0:0:0:0:-12", "item:1:0:1:0:0:0:0", "item:1:0:0:0:0:0:0:0:59", "item:1:0:0:0:0:0:0:0:60:0:0:2:7:9", "item:2:0:0:0:0:0:0", "item:1:0:0:0:0:0:0junk"} {
+		if _, err := convertItem(protocol.Item{ID: 1, Link: link}, "test"); err == nil {
+			t.Fatalf("lossy link accepted: %s", link)
+		}
+	}
+	value := 7
+	if _, err := convertItem(protocol.Item{ID: 1, Link: "item:1:0:0:0:0:0:0", EnchantID: &value}, "test"); err == nil {
+		t.Fatal("conflicting metadata accepted")
+	}
+	for _, link := range []string{"item:1:0:0:0:0:0:0", "|cffa335ee|Hitem:1:0:0:0:0:0:0:12345:60|h[Localized item]|h|r"} {
+		if _, err := convertItem(protocol.Item{ID: 1, Link: link}, "test"); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestRealExportParity(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to run the pinned native parity check")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	runner, err := New(ctx, Config{CacheDir: cache})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Verify the derived mapping against the exact upstream source, not names.
+	var mapping talentMapping
+	if err := json.Unmarshal(warriorMapping, &mapping); err != nil {
+		t.Fatal(err)
+	}
+	source, fileErr := os.ReadFile(filepath.Join(runner.manifest.SourcePath, filepath.FromSlash(mapping.SourcePath)))
+	if fileErr != nil {
+		t.Fatal(fileErr)
+	}
+	digest := sha256.Sum256(source)
+	if hex.EncodeToString(digest[:]) != mapping.SourceSHA256 {
+		t.Fatal("talent mapping source checksum mismatch")
+	}
+	var sourceTrees []struct {
+		Talents []struct {
+			DefinitionID int `json:"definitionId"`
+			SpellID      int `json:"spellId"`
+			MaxRank      int `json:"maxPoints"`
+			Location     struct {
+				Row    int `json:"rowIdx"`
+				Column int `json:"colIdx"`
+			} `json:"location"`
+			Prerequisite *struct {
+				Row    int `json:"rowIdx"`
+				Column int `json:"colIdx"`
+			} `json:"prereqLocation"`
+		} `json:"talents"`
+	}
+	if err := json.Unmarshal(source, &sourceTrees); err != nil {
+		t.Fatal(err)
+	}
+	if len(sourceTrees) != len(mapping.Trees) {
+		t.Fatal("mapped tree count differs from upstream")
+	}
+	for treeIndex, tree := range sourceTrees {
+		if len(tree.Talents) != len(mapping.Trees[treeIndex]) {
+			t.Fatal("mapped talent count differs from upstream")
+		}
+		for index, node := range tree.Talents {
+			mapped := mapping.Trees[treeIndex][index]
+			if mapped.DefinitionID != node.DefinitionID || mapped.SpellID != node.SpellID || mapped.MaxRank != node.MaxRank ||
+				mapped.Row != node.Location.Row || mapped.Column != node.Location.Column || !reflect.DeepEqual(mapped.Prerequisite, node.Prerequisite) {
+				t.Fatalf("mapped talent %d/%d differs from pinned upstream", treeIndex, index)
+			}
+		}
+	}
+	job, err := runner.ConvertExport(exportRequest(t), ExportSettings{Rotation: "fury", Preset: "fury-reference-v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// An independently saved native configuration goes straight to upstream.
+	expected, failure := validateJob(expectedExportJob(t))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	directory := t.TempDir()
+	inputPath, outputPath := filepath.Join(directory, "input.json"), filepath.Join(directory, "result.json")
+	if err := os.WriteFile(inputPath, expected.native, 0600); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.CommandContext(ctx, runner.manifest.BinaryPath, "sim", "--infile", inputPath, "--outfile", outputPath)
+	command.Env = workerEnvironment()
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("direct engine: %v\n%s", err, output)
+	}
+	data, fileErr := os.ReadFile(outputPath)
+	if fileErr != nil {
+		t.Fatal(fileErr)
+	}
+	direct, parseErr := readResult(data, expected)
+	if parseErr != nil {
+		t.Fatal(parseErr)
+	}
+	actual, err := runner.Run(ctx, job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if actual.DPS != direct.DPS || actual.DPSStdev != direct.DPSStdev || !reflect.DeepEqual(actual.Uncertainty, direct.Uncertainty) {
+		t.Fatalf("native parity failed: actual %+v, direct %+v", actual, direct)
+	}
+	t.Logf("real parity: %d iterations, DPS %.9f, stdev %.9f, revision %s", actual.Iterations, actual.DPS, actual.DPSStdev, actual.EngineRevision)
+	// Also send the actual Lua collector/encoder's reference output to the adapter.
+	if lua, fileErr := exec.LookPath("lua5.1"); fileErr == nil {
+		command := exec.Command(lua, "tests/run.lua", "--reference")
+		command.Dir = "../addon"
+		data, fileErr := command.Output()
+		if fileErr != nil {
+			t.Fatal(fileErr)
+		}
+		export, decodeErr := protocol.ReadRequest(bytes.NewReader(data))
+		if decodeErr != nil {
+			t.Fatal(decodeErr)
+		}
+		converted, conversionErr := runner.ConvertExport(export, ExportSettings{Rotation: "fury", Preset: "fury-reference-v1"})
+		if conversionErr != nil {
+			t.Fatal(conversionErr)
+		}
+		validated, validationErr := validateJob(converted)
+		if validationErr != nil {
+			t.Fatal(validationErr)
+		}
+		if !bytes.Equal(validated.native, expected.native) {
+			t.Fatal("Lua collector output does not match the manual native configuration")
+		}
+	}
+	// Check a supported real gear change through the same engine as well.
+	request := exportRequest(t)
+	request.Character.Equipment[protocol.Chest] = protocol.EquipmentEntry{Status: "equipped", Item: &protocol.Item{ID: 12618, Link: "item:12618:0:0:0:0:0:0:0:60"}}
+	changed, err := runner.ConvertExport(request, ExportSettings{Rotation: "fury", Preset: "fury-reference-v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(changed.Input, job.Input) {
+		t.Fatal("gear change did not change native input")
+	}
+	if _, err := runner.Run(ctx, changed); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func FuzzExportItemLink(f *testing.F) {
+	for _, link := range []string{"item:1:0:0:0:0:0:0", "item:1", "item:1:0:0:0:0:0:-12"} {
+		f.Add(link)
+	}
+	f.Fuzz(func(t *testing.T, link string) {
+		if len(link) > 2048 {
+			return
+		}
+		spec, err := convertItem(protocol.Item{ID: 1, Link: link}, "test")
+		if err == nil && (spec["id"] != 1 || spec["enchant"] < 0 || strings.TrimSpace(link) == "") {
+			t.Fatal("invalid conversion")
+		}
+	})
+}

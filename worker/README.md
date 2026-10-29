@@ -3,7 +3,8 @@
 This step builds the native [WoWSims Forever](https://github.com/wowsims/forever)
 command-line engine and runs a real Warrior reference simulation. The service
 now connects that engine through the [native worker contract](CONTRACT.md).
-Mapping addon exports into native simulator input follows in a later adapter.
+The [Warrior adapter](EXPORT.md) maps the supported addon-export subset into
+native baseline jobs with explicit rotation and simulation preset choices.
 
 ## Quick start
 

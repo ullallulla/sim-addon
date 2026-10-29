@@ -28,7 +28,12 @@ func TestCatalogReadsPinnedMetadataAndKeepsFirstDuplicate(t *testing.T) {
 	],"enchants":[
 	 {"effectId":1891,"type":"ItemTypeChest"},
 	 {"effectId":2,"type":"ItemTypeWeapon"},
-	 {"effectId":3,"type":"ItemTypeChest","classAllowlist":["ClassWarlock"]}
+	 {"effectId":3,"type":"ItemTypeChest","classAllowlist":["ClassWarlock"]},
+	 {"effectId":4,"type":"ItemTypeWeapon","enchantType":"EnchantTypeTwoHand"},
+	 {"effectId":5,"type":"ItemTypeWeapon","procKind":"EnchantProcKindCombat"},
+	 {"effectId":6,"type":"ItemTypeWeapon","enchantEffects":[{"buffId":123}]},
+	 {"effectId":7,"type":"ItemTypeChest","requiredProfession":"Engineering"},
+	 {"effectId":8,"type":"ItemTypeChest","extraTypes":["ItemTypeHead"],"enchantType":"EnchantTypeKit"}
 	]}`
 	if err := protojson.Unmarshal([]byte(data), database.Interface()); err != nil {
 		t.Fatal(err)
@@ -48,6 +53,14 @@ func TestCatalogReadsPinnedMetadataAndKeepsFirstDuplicate(t *testing.T) {
 	}
 	if !catalog.chestEnchants[1891] || catalog.chestEnchants[2] || catalog.chestEnchants[3] {
 		t.Fatal("incorrect enchant restrictions")
+	}
+	for _, id := range []int{3, 4, 5, 6, 7} {
+		if catalog.enchants[id][0].Supported {
+			t.Fatalf("unsupported enchant %d was accepted for export conversion", id)
+		}
+	}
+	if !catalog.enchants[1891][0].Supported || !catalog.enchants[8][0].Supported || !catalog.enchants[8][0].Types["ItemTypeHead"] {
+		t.Fatal("compatible stat enchant slot metadata was lost")
 	}
 	// A corrupted or changed database must fail before comparisons can use it.
 	runner.manifest.SourcePath = t.TempDir()

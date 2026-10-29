@@ -17,8 +17,22 @@ local function test(name, fn)
     count = count + 1
 end
 
-if arg[1] == "--export" then
-    local ns, state = setup()
+if arg[1] == "--export" or arg[1] == "--reference" or arg[1] == "--sim"
+    or arg[1] == "--retail-sim" or arg[1] == "--testroll" then
+    local ns, state = setup(nil, arg[1] == "--retail-sim" and function(state) state:retail() end or nil)
+    if arg[1] == "--reference" then state:reference() end
+    if arg[1] == "--testroll" then
+        assert(ns.ShowTestRoll("14624"))
+        state:clickSim(0)
+        io.write(assert(ns.GetSimJSON("sim")), "\n")
+        return
+    end
+    if arg[1] == "--sim" or arg[1] == "--retail-sim" then
+        state:begin(42, state.candidate, true, 700)
+        state:clickSim(42)
+        io.write(assert(ns.GetSimJSON("sim")), "\n")
+        return
+    end
     assert(ns.StartExport("14624"))
     state:drain()
     io.write(ns.lastExport.json, "\n")
@@ -49,7 +63,7 @@ test("full variant link, explicit zero, negative suffix, and absent metadata", f
     end
 end)
 
-test("localized character, explicit slots, default test chest, and deferred data", function()
+test("localized character, explicit slots, default test chest, and complete Warrior data", function()
     local ns, state = setup()
     local request, retry = collect(ns)
     equal(retry, false); equal(request.character.id, "Player-1-ABC123")
@@ -59,13 +73,13 @@ test("localized character, explicit slots, default test chest, and deferred data
     equal(request.character.equipment.head.item.link, state.head)
     equal(request.character.equipment.shirt.status, "empty")
     equal(request.candidate.item.link, state.chest); equal(request.candidate.equip_location, "INVTYPE_CHEST")
-    equal(request.trigger.type, "need"); equal(request.trigger.roll_id, 0)
-    equal(request.snapshot.complete, false); equal(#request.snapshot.missing_fields, 3)
-    equal(ns.Encode(request.character.talents), "[]")
-    equal(ns.Encode(request.character.professions), "[]"); equal(ns.Encode(request.character.weapon_skills), "[]")
-    for _, field in ipairs({ "talents", "professions", "weapon_skills" }) do
-        assert(contains(request.snapshot.missing_fields, "character." .. field))
-    end
+    equal(request.trigger.type, "sim"); equal(request.trigger.roll_id, 0)
+    equal(request.snapshot.complete, true); equal(#request.snapshot.missing_fields, 0)
+    equal(request.character.talents[1].definition_id, 135489)
+    equal(request.character.talents[1].kind, "class"); equal(request.character.talents[1].rank, 3)
+    equal(request.character.professions[1].id, 202); equal(request.character.professions[1].rank, 300)
+    equal(request.character.weapon_skills[1].id, 43); equal(request.character.weapon_skills[1].rank, 300)
+    equal(request.character.warrior.has_battle_shout_rank_7, false)
 end)
 
 test("all nineteen inventory IDs map to the contract slots", function()
@@ -191,9 +205,9 @@ test("missing timer ends pending collection immediately with an incomplete diagn
 end)
 
 test("missing or changed client metadata is recorded instead of guessed", function()
-    local ns = setup(); GetBuildInfo = function() return "12.0.1", "12345", "today", 120001 end
+    local ns = setup(); GetBuildInfo = function() return "3.4.5", "12345", "today", 30405 end
     local request = collect(ns, "14624")
-    equal(request.client.interface, 120001)
+    equal(request.client.interface, 30405)
     assert(contains(request.snapshot.unsupported_features, "unrecognized_forever_client"))
     GetBuildInfo = nil; request = collect(ns, "14624")
     equal(request.client.build, nil)
@@ -259,14 +273,84 @@ test("copy UI failure does not discard the saved export", function()
     equal(NeedSimDB.last_export_json, ns.lastExport.json)
 end)
 
-test("both manifests use the same module order and Forever interface", function()
+test("Forever and Retail manifests share modules with separate client metadata", function()
     local function read(name)
         local file = assert(io.open(directory .. "../NeedSim/" .. name)); local text = file:read("*a"); file:close(); return text
     end
     local toc = read("NeedSim.toc")
     equal(toc, read("NeedSim_Camelot.toc"))
     assert(toc:find("## Interface: 16001", 1, true))
-    assert(toc:find("API.lua\nJSON.lua\nSnapshot.lua\nCore.lua", 1, true))
+    local modules = "API.lua\nJSON.lua\nWarrior.lua\nSnapshot.lua\nCore.lua\nRolls.lua\n"
+    assert(toc:find(modules, 1, true))
+    local retail = read("NeedSim_Mainline.toc")
+    assert(retail:find("## Interface: 120105", 1, true))
+    assert(retail:find("Retail UI test", 1, true))
+    equal(retail:match("\n\n(.*)"), toc:match("\n\n(.*)"))
 end)
+
+test("Legacy selections retain their numeric identity and source", function()
+    local ns,state = setup(); state.genericIDs = { 2 }
+    local request = collect(ns)
+    equal(request.snapshot.complete, true); equal(#request.character.talents, 2)
+    equal(request.character.talents[2].kind, "legacy"); equal(request.character.talents[2].spell_id, 999999)
+end)
+
+test("missing, pending, empty, and staged trait configs cannot look like no talents", function()
+    for _,change in ipairs({
+        function() C_ClassTalents.GetActiveConfigID = nil end,
+        function() C_Traits.GetConfigsByType = nil end,
+        function(state) state.configs[1] = nil end,
+        function(state) state.configs[1].treeIDs = {} end,
+        function(state) state.trees[1001] = {} end,
+        function(state) state.staged = true end,
+        function() Enum = nil end,
+        function(state) state.nodes[10].currentRank = 4 end,
+        function(state) state.entries[20] = nil end,
+    }) do
+        local ns,state = setup(); change(state)
+        equal(collect(ns).snapshot.complete, false)
+    end
+end)
+
+test("nested restricted values and unknown skill signatures are rejected safely", function()
+    local ns,state = setup(); state.secret = {}; state.nodes[10].activeEntry.entryID = state.secret
+    local request = collect(ns)
+    equal(request.snapshot.complete, false)
+    assert(contains(request.snapshot.unsupported_features, "restricted_value:C_Traits.GetNodeInfo"))
+    ns = setup(); C_SkillInfo.GetSkillLineInfoByID = function() return { skillRank = 300 } end
+    request = collect(ns); equal(request.snapshot.complete, false)
+    assert(contains(request.snapshot.unsupported_features, "unrecognized_skill_info_signature"))
+end)
+
+test("profession slots preserve holes and failed reads; weapon skills preserve base ranks", function()
+    local ns = setup(); GetProfessions = function() return nil, 2 end
+    C_SkillInfo.GetSkillLineInfoByID = function(id)
+        if id == 43 then return "Schwerter", false, false, 237, 5, 5, 300 end
+    end
+    local request = collect(ns); equal(request.snapshot.complete, true)
+    equal(#request.character.professions, 1); equal(request.character.professions[1].id, 164)
+    equal(#request.character.weapon_skills, 1); equal(request.character.weapon_skills[1].rank, 237)
+    GetProfessionInfo = function() error("unavailable") end
+    equal(collect(ns).snapshot.complete, false)
+end)
+
+test("unknown spell knowledge and non-Warrior levels stay explicit", function()
+    local ns = setup(); C_SpellBook.IsSpellKnown = function() return nil end
+    equal(collect(ns).snapshot.complete, false)
+    ns = setup(); UnitLevel = function() return 59 end
+    local request = collect(ns); equal(request.snapshot.complete, false)
+    assert(contains(request.snapshot.unsupported_features, "level_60_only"))
+end)
+
+test("retries resample talents and learned options with the final gear", function()
+    local ns,state = setup(); state.infoPending = 1
+    ns.StartExport("14624"); state.nodes[10].ranksPurchased = 2; state.nodes[10].currentRank = 2
+    C_SpellBook.IsSpellKnown = function() return true end
+    state:drain(); equal(ns.lastExport.request.character.talents[1].rank, 2)
+    equal(ns.lastExport.request.character.warrior.has_battle_shout_rank_7, true)
+end)
+
+assert(loadfile(directory .. "rolls.lua"))(setup, test, equal, contains)
+assert(loadfile(directory .. "retail.lua"))(setup, test, equal, contains)
 
 io.write(string.format("Passed %d addon fixture checks (%s).\n", count, _VERSION))

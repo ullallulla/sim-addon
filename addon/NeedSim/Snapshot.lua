@@ -98,11 +98,13 @@ function NS.Collect(source, identity)
         character.equipment[slot[1]] = entry
     end
 
-    -- These collectors and numeric mappings belong to chunk 07. An empty list
-    -- here is a placeholder explicitly marked missing, never a default build.
-    miss("character.talents")
-    miss("character.professions")
-    miss("character.weapon_skills")
+    if client.product == "wow_retail" then
+        -- Retail is a button/transport diagnostic only. Do not interpret its
+        -- talents, professions or skills using the Forever Warrior collectors.
+        for _, path in ipairs({ "talents", "professions", "weapon_skills", "warrior" }) do
+            miss("character." .. path)
+        end
+    else NS.CollectWarrior(character, read, miss, unsupport) end
 
     local candidate = {}
     local candidateID, candidateLink = source.id, source.link
@@ -143,7 +145,7 @@ function NS.Collect(source, identity)
     local request = {
         protocol_version = 1, request_id = identity.request_id, session_id = identity.session_id,
         addon_version = NS.VERSION, client = client, captured_at = timestamp,
-        trigger = { type = "need", roll_id = 0 },
+        trigger = { type = "sim", roll_id = source.roll_id or 0 },
         snapshot = { complete = #missing == 0 and #unsupported == 0,
             missing_fields = missing, unsupported_features = unsupported },
         character = character, candidate = candidate,

@@ -24,7 +24,7 @@
     "trigger": {
       "type": "object", "additionalProperties": false,
       "required": ["type", "roll_id"],
-      "properties": {"type": {"const": "need"}, "roll_id": {"type": "integer", "minimum": 0}}
+      "properties": {"type": {"enum": ["sim", "need"]}, "roll_id": {"type": "integer", "minimum": 0}}
     },
     "snapshot": {
       "type": "object", "additionalProperties": false,
@@ -71,7 +71,8 @@
         },
         "talents": {"type": "array", "maxItems": 512, "items": {"$ref": "#/$defs/talent"}},
         "professions": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/rankedID"}},
-        "weapon_skills": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/rankedID"}}
+        "weapon_skills": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/rankedID"}},
+        "warrior": {"type": "object", "additionalProperties": false, "required": ["has_battle_shout_rank_7"], "properties": {"has_battle_shout_rank_7": {"type": "boolean"}}}
       }
     },
     "candidate": {
@@ -114,6 +115,8 @@
       "type": "object", "additionalProperties": false,
       "required": ["tree_id", "node_id", "spell_id", "rank"],
       "properties": {
+        "kind": {"enum": ["class", "legacy"]},
+        "definition_id": {"$ref": "#/$defs/positiveInteger"},
         "tree_id": {"$ref": "#/$defs/positiveInteger"},
         "node_id": {"$ref": "#/$defs/positiveInteger"},
         "spell_id": {"$ref": "#/$defs/positiveInteger"},

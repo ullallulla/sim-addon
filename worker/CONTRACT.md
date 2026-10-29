@@ -27,7 +27,8 @@ upstream equipment, full APL, talents, consumables, and encounter. Its
 and fixture checksum. The source data is covered by [UPSTREAM_LICENSE](UPSTREAM_LICENSE).
 
 The native job is distinct from the addon's [export contract](../protocol/README.md).
-The export-to-engine mapping is a later adapter. This endpoint handles one native
+The [Warrior adapter](EXPORT.md) provides explicit manual conversion through
+`needsim convert`. This endpoint handles one native
 simulation; the separate [comparison contract](COMPARISON.md) defines chest item
 replacements through `needsim compare` and `POST /api/v1/compare`.
 

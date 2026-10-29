@@ -48,8 +48,8 @@ func (r *Request) Validate() *Error {
 	if _, err := time.Parse(time.RFC3339Nano, r.CapturedAt); err != nil {
 		add("captured_at", "Must be an RFC 3339 timestamp with a timezone.")
 	}
-	if r.Trigger.Type != "need" {
-		add("trigger.type", "Expected need.")
+	if r.Trigger.Type != "sim" && r.Trigger.Type != "need" {
+		add("trigger.type", "Expected sim (or need for a legacy saved export).")
 	}
 	if r.Trigger.RollID == nil || *r.Trigger.RollID < 0 {
 		add("trigger.roll_id", "Must be an explicit non-negative integer.")
@@ -131,6 +131,9 @@ func (r *Request) Validate() *Error {
 	nodes := make(map[[2]int]bool)
 	for i, talent := range r.Character.Talents {
 		path := fmt.Sprintf("character.talents[%d]", i)
+		if (talent.DefinitionID != nil && *talent.DefinitionID <= 0) || (talent.Kind != "" && talent.Kind != "class" && talent.Kind != "legacy") {
+			add(path, "Optional kind must be class or legacy; definition_id must be positive when supplied.")
+		}
 		if talent.TreeID <= 0 || talent.NodeID <= 0 || talent.SpellID <= 0 || talent.Rank <= 0 {
 			add(path, "Tree, node, spell IDs and purchased rank must be positive integers.")
 		}
@@ -169,6 +172,9 @@ func (r *Request) Validate() *Error {
 		skillIDs[skill.ID] = true
 	}
 	issues = append(issues, validateItem("candidate.item", r.Candidate.Item)...)
+	if r.Character.Warrior != nil && r.Character.Warrior.HasBattleShoutRank7 == nil {
+		add("character.warrior.has_battle_shout_rank_7", "Must be an explicit boolean.")
+	}
 	if !equipLocation.MatchString(r.Candidate.EquipLocation) || len(r.Candidate.EquipLocation) > 64 {
 		add("candidate.equip_location", "Expected an equipment location token such as INVTYPE_CHEST.")
 	}

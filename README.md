@@ -2,7 +2,7 @@
 
 # sim-addon
 
-WoW Forever addon and local companion for automatically comparing loot when you press Need.
+WoW Forever addon and local companion for comparing loot with a separate Sim button beside the normal roll choices.
 
 The planned system exports character and item data through QR screenshots, runs WoWSims Forever locally on Linux or Windows, and displays results in a local browser dashboard.
 
@@ -15,8 +15,15 @@ native Warrior jobs, and compares ordinary plate chest items through a verified
 WoWSims Forever worker. A local dashboard imports the saved comparison fixture
 and shows live progress, DPS, differences, sampling uncertainty, and engine
 revision. Chunk 06's [manual addon exporter](addon/README.md) is implemented
-locally; live Forever validation remains pending. Its basic gear snapshots mark
-the chunk-07 inputs as missing. QR transport follows in subsequent chunks.
+locally; live Forever validation remains pending. Chunk 07 adds numeric Warrior
+inputs and a [strict export adapter](worker/EXPORT.md), verified against the real
+Linux engine using saved fixtures. Unsupported Legacy effects remain explicit.
+Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
+immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
+The button layout still requires live Forever validation. QR transport
+follows in subsequent chunks.
+The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
+Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 
 ## Build and check the engine
 
@@ -156,9 +163,20 @@ curl -H 'Content-Type: application/json' \
 ```
 
 On Windows PowerShell, use `curl.exe` for these curl examples. Addon export
-validation still returns `simulation_available: false`: that format needs the
-later export-to-engine adapter. The simulation endpoint accepts the separate
-native worker job shown above, not `fixtures/warrior-request.v1.json`.
+validation returns `simulation_available: false`: validation does not queue a
+simulation. The simulation endpoint accepts the separate native worker job.
+Convert a supported saved export explicitly, then run its baseline:
+
+```sh
+go run ./service/cmd/needsim convert -rotation fury -preset fury-reference-v1 \
+  fixtures/warrior-export.v1.json > /tmp/needsim-warrior-job.json
+go run ./service/cmd/needsim simulate /tmp/needsim-warrior-job.json
+```
+
+Use `unbuffed-v1` for the same encounter without reference consumables. Read the
+[adapter guide](worker/EXPORT.md) for assumptions, strict support limits, and the
+pending live-client checks. The original `fixtures/warrior-request.v1.json` is a
+transport-only synthetic fixture and cannot be converted to a real simulation.
 
 The API returns JSON with HTTP 400 for malformed JSON, 413 for an oversized
 request, 415 for a missing/wrong content type, and 422 for an invalid or incomplete

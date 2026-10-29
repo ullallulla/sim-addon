@@ -109,6 +109,13 @@ func TestSemanticValidation(t *testing.T) {
 			list := c["professions"].([]any)
 			c["professions"] = append(list, list[0])
 		}, "invalid_request", "character.professions[1]"},
+		{"zero trait definition", func(r map[string]any) {
+			object(r, "character")["talents"].([]any)[0].(map[string]any)["definition_id"] = 0
+		}, "invalid_request", "character.talents[0]"},
+		{"unknown trait source", func(r map[string]any) {
+			object(r, "character")["talents"].([]any)[0].(map[string]any)["kind"] = "inactive"
+		}, "invalid_request", "character.talents[0]"},
+		{"missing learned Warrior option", func(r map[string]any) { object(r, "character")["warrior"] = map[string]any{} }, "invalid_request", "character.warrior.has_battle_shout_rank_7"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -130,7 +137,8 @@ func TestSemanticValidation(t *testing.T) {
 
 func TestValidEdgeCases(t *testing.T) {
 	tests := map[string]func(map[string]any){
-		"explicit roll zero": func(r map[string]any) { object(r, "trigger")["roll_id"] = 0 },
+		"explicit Sim button trigger": func(r map[string]any) { object(r, "trigger")["type"] = "sim" },
+		"explicit roll zero":          func(r map[string]any) { object(r, "trigger")["roll_id"] = 0 },
 		"full colored item hyperlink": func(r map[string]any) {
 			object(object(r, "candidate"), "item")["link"] = "|cffa335ee|Hitem:14624:0:0:0:0:0:0:0:60|h[Fixture Chest]|h|r"
 		},

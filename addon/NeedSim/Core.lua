@@ -22,9 +22,10 @@ local function newIdentity()
     sequence = sequence + 1
     return { session_id = sessionID, request_id = sessionID .. "-" .. sequence }
 end
+NS.NewIdentity = newIdentity
 
-function NS.ShowExport()
-    local json = NS.lastExport and NS.lastExport.json
+function NS.ShowExport(json)
+    json = json or (NS.lastExport and NS.lastExport.json)
         or (type(NeedSimDB) == "table" and NeedSimDB.last_export_json)
     if type(json) ~= "string" then message("No saved export. Use /needsim export first."); return end
     if not window then
@@ -38,7 +39,7 @@ function NS.ShowExport()
         background:SetColorTexture(0.04, 0.05, 0.07, 0.98)
         local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         title:SetPoint("TOPLEFT", 16, -16)
-        title:SetText("NeedSim manual export")
+        title:SetText("NeedSim request export")
         local hint = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         hint:SetPoint("TOPLEFT", 16, -44)
         hint:SetText("Ctrl+C to copy JSON. Incomplete fields are listed in snapshot.missing_fields.")
@@ -74,7 +75,7 @@ local function finish(request, attempts)
     NeedSimDB.last_request_id = request.request_id
     message(string.format("%s: %s, %d bytes, %d/%d attempts.", request.request_id,
         request.snapshot.complete and "complete" or "incomplete", #json, attempts, NS.MAX_ATTEMPTS))
-    message("Manual test (need, roll_id 0); no loot roll or simulation was started.")
+    message("Manual test (sim, roll_id 0); no loot roll or simulation was started.")
     message("Missing: " .. table.concat(request.snapshot.missing_fields, ", "))
     if #request.snapshot.unsupported_features > 0 then
         message("Unsupported: " .. table.concat(request.snapshot.unsupported_features, ", "))
@@ -126,6 +127,7 @@ function NS.Diagnostics()
     message(string.format("Addon %s; client %s build %s interface %s; family %s; live verification pending.",
         NS.VERSION, client.version or "unknown", tostring(client.build or "unknown"),
         tostring(client.interface or "unknown"), supported and "recognized" or "unsupported"))
+    if client.product == "wow_retail" then message("Retail UI testing enabled; Retail simulations are unsupported.") end
     for _, name in ipairs(NS.API_NAMES) do
         message(name .. ": " .. (NS.Resolve(name) and "present" or "MISSING"))
     end
@@ -138,7 +140,8 @@ function NS.Diagnostics()
             if entry.status == "unavailable" then message(slot .. ": " .. entry.reason) end
         end
     end
-    message("Talents/Legacy, professions, and weapon skills await step 07; basic snapshots remain incomplete.")
+    message("Warrior inputs use numeric traits and skills; unknown API shapes stay incomplete. Live verification pending.")
+    if NS.RollDiagnostics then NS.RollDiagnostics() end
     if NS.bootError then message(NS.bootError) end
 end
 
@@ -149,9 +152,18 @@ SlashCmdList.NEEDSIM = function(text)
     command = command:lower()
     if command == "export" then NS.StartExport(argument)
     elseif command == "diagnostics" then NS.Diagnostics()
+    elseif command == "testroll" then
+        if not NS.ShowTestRoll or not pcall(NS.ShowTestRoll, argument) then
+            message("Test roll unavailable; use /needsim diagnostics.")
+        end
     elseif command == "show" then
-        if not pcall(NS.ShowExport) then message("Copy window unavailable; inspect NeedSimDB.last_export_json.") end
-    else message("/needsim export [item ID or link] (default: equipped chest), /needsim show, /needsim diagnostics") end
+        local json
+        if argument ~= "" then
+            json = NS.GetSimJSON and NS.GetSimJSON(argument)
+            if not json then message("No retained Sim request matches " .. argument); return end
+        end
+        if not pcall(NS.ShowExport, json) then message("Copy window unavailable; inspect NeedSimDB.") end
+    else message("/needsim export [item ID or link], /needsim testroll [item ID or link or hide], /needsim show [sim or request ID], /needsim diagnostics") end
 end
 
 local frames, reason = NS.Call("CreateFrame", "Frame")
@@ -160,6 +172,9 @@ if frames and frames[1] then
     local registered = pcall(frame.RegisterEvent, frame, "ADDON_LOADED")
     if not registered then NS.bootError = "ADDON_LOADED registration failed; slash commands remain available." end
     frame:SetScript("OnEvent", function(_, _, name)
-        if name == addonName then message("Manual exporter ready. /needsim diagnostics or /needsim export") end
+        if name == addonName then
+            message("Exporter ready. Use the Sim loot button, /needsim diagnostics, or /needsim show sim")
+            if NS.RollDiagnostics then NS.RollDiagnostics() end
+        end
     end)
 else NS.bootError = reason end

@@ -1,4 +1,4 @@
-# WoW Forever automatic item simulation
+# WoW Forever loot simulation
 
 Status: implementation plan. Updated 2026-10-29.
 
@@ -14,9 +14,9 @@ For the task-by-task build order and completion checks, see [implementation chun
 
 ## Product goal
 
-Pressing Need on a loot roll in WoW Forever automatically starts a local comparison of the dropped item against the character's current equipment. The addon exports the request through QR images in normal WoW screenshots. A local service decodes the screenshots, runs WoWSims Forever, and updates a browser dashboard. Regular engine updates run automatically inside that service.
+Pressing a separate Sim button beside the loot-roll choices in WoW Forever starts a local comparison of the dropped item against the character's current equipment. Sim leaves the roll open and casts no loot vote; Need, Greed and Pass remain independent and never start simulations. The addon exports the request through QR images in normal WoW screenshots. A local service decodes the screenshots, runs WoWSims Forever, and updates a browser dashboard. Regular engine updates run automatically inside that service.
 
-After initial setup, the normal workflow requires no copy/paste, UI reload, or manual simulation submission. Results arrive after capture and computation finish. If the client restricts capture or required data during combat, the addon queues the request and captures it when permitted; this behavior must be verified in Forever.
+After initial setup, clicking Sim is the only simulation action: no copy/paste, UI reload, or browser submission. Results arrive after capture and computation finish. If the client restricts capture or required data during combat, the addon explicitly marks the request incomplete or deferred; it must not silently replace the clicked character snapshot with a later one. This behavior must be verified in Forever.
 
 ## Agreed scope and initial assumptions
 
@@ -40,7 +40,7 @@ The inspected engine currently declares [character level as a constant of 60](ht
 
 ## Architecture
 
-1. A Lua addon caches each loot roll and collects a character snapshot when Need is selected.
+1. A Lua addon caches each loot roll, adds a separate Sim button to its card, and collects a character snapshot when Sim is clicked.
 2. It serializes the snapshot, splits it into QR frames if necessary, renders them, and takes normal WoW screenshots.
 3. A Go service watches the configured screenshot folder, decodes complete requests, and stores them locally.
 4. A versioned adapter combines the snapshot with the user's simulation settings and produces WoWSims requests.
@@ -54,7 +54,7 @@ Proposed implementation stack: Lua for the addon, Go for the service and worker 
 
 ## Addon and exported data
 
-Cache the full item link at loot-roll start, before the roll frame disappears. Verify the supported observation point for Need on the actual Forever client; a secure post-hook of `RollOnLoot` is the first candidate. Observe the player's action without replacing the normal loot action. Handle confirmation dialogs, canceled rolls, duplicate callbacks, and replacement loot UIs.
+Cache the full item link at loot-roll start, before the roll frame disappears. Add an independent Sim button beside the normal loot choices, verifying the attachment point and layout on the actual Forever client. Sim captures a request without calling or hooking the loot-vote functions or accepting a confirmation dialog. Handle canceled rolls, duplicate clicks, recycled loot frames and replacement loot UIs. Need/Greed/Pass must remain functional and create no simulation requests.
 
 Each request contains:
 
@@ -145,9 +145,9 @@ Done when a known request can be run repeatedly on both platforms with structure
 
 ### 2. Prove Forever-to-service transport
 
-Create a minimal Forever addon that renders a test payload and triggers screenshots, plus the local screenshot watcher/decoder. Exercise real JPG files, large multi-frame payloads, UI scaling, corruption, duplicates, service restarts, and combat/loading transitions. Then connect the Need observation point using cached roll item data.
+Create a minimal Forever addon that renders a test payload and triggers screenshots, plus the local screenshot watcher/decoder. Exercise real JPG files, large multi-frame payloads, UI scaling, corruption, duplicates, service restarts, and combat/loading transitions. Then connect the Sim button using cached roll item data.
 
-Done when one Need action creates one correct local request without a manual copy, reload, or submission, and capture failures result in a visible retry or failure state. Verify this in the actual client on Linux and Windows.
+Done when one Sim click creates one correct local request without a manual copy, reload, or further submission, and capture failures result in a visible retry or failure state. Need/Greed/Pass must create no sim requests. Verify this in the actual client on Linux and Windows.
 
 ### 3. Run automatic Warrior comparisons
 
@@ -159,7 +159,7 @@ Done when a real level-60 Warrior's exported baseline and item comparison match 
 
 Add first-run path selection, watcher/job health, automatic progress/results, history, and configuration. Show enough comparison context to reproduce a result and distinguish incomplete or unsupported requests.
 
-Done when a user can launch the service, configure it once, press Need in WoW, and see the resulting comparison arrive in the dashboard without another action.
+Done when a user can launch the service, configure it once, press Sim in WoW, and see the resulting comparison arrive in the dashboard without another simulation action. Choosing a loot vote is separate.
 
 ### 5. Add automatic updates and recovery
 
@@ -171,7 +171,7 @@ Done when a compatible update becomes active for subsequent jobs and failed upda
 
 Ship a Forever addon ZIP, Linux application package/archive, Windows executable package, and setup/troubleshooting instructions. Add optional user-session startup after the manual workflow works. Document the tested WoW builds, validated Warrior configurations, and known engine limitations. Preserve third-party licenses and visible WoWSims attribution.
 
-Done when a clean installation on each supported OS completes setup, captures Need requests, runs local sims, updates the engine, and recovers from a service restart. Measure capture-to-queue and simulation latency separately on the test machines; publish observed behavior instead of promising a fixed completion time in advance.
+Done when a clean installation on each supported OS completes setup, captures Sim-button requests, runs local sims, updates the engine, and recovers from a service restart. Measure capture-to-queue and simulation latency separately on the test machines; publish observed behavior instead of promising a fixed completion time in advance.
 
 ## Repository layout
 

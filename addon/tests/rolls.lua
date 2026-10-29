@@ -1,0 +1,293 @@
+local setup, test, equal = ...
+
+local function countButtons(state)
+    local count = 0
+    for _, frame in ipairs(state.frames) do
+        if frame.template == "UIPanelButtonTemplate" then count = count + 1 end
+    end
+    return count
+end
+
+test("each default roll gets an extra Sim button without changing loot actions", function()
+    local rollFunction, confirmFunction
+    local ns, state = setup(nil, function()
+        rollFunction, confirmFunction = RollOnLoot, ConfirmLootRoll
+    end)
+    local frame = state.lootFrames[1]
+    local choices = frame.LootButtonContainer
+    local need, greed, pass = choices.NeedButton, choices.GreedButton, choices.PassButton
+    state:begin(42, state.candidate)
+    local button = state:button(42)
+    assert(button:IsShown()); equal(button.text, "Sim"); equal(button.enabled, true)
+    equal(button.parent, frame); equal(button.point[2], frame); equal(button.point[3], "RIGHT")
+    equal(button.clicks, "LeftButtonUp")
+    equal(choices.NeedButton, need); equal(choices.GreedButton, greed); equal(choices.PassButton, pass)
+    equal(RollOnLoot, rollFunction); equal(ConfirmLootRoll, confirmFunction)
+    equal(state.hooks.RollOnLoot, nil); equal(state.hooks.ConfirmLootRoll, nil)
+    equal(#ns.GetSimRequests(), 0)
+end)
+
+test("Need, Greed, Pass and their confirmation dialogs never create Sim requests", function()
+    local ns, state = setup()
+    for id, choice in ipairs({ 1, 2, 0, 3, 4 }) do
+        state:begin(id, state.candidate, true)
+        RollOnLoot(id, choice); ConfirmLootRoll(id, choice)
+        state:emit("CONFIRM_LOOT_ROLL", id, choice, "BIND_CONFIRM")
+    end
+    equal(#ns.GetSimRequests(), 0); equal(#state.actions, 10)
+end)
+
+test("Sim uses the cached exact variant and submits no loot vote", function()
+    local ns, state = setup(); state:begin(42, state.head, true, 900)
+    state.rolls[42].link = nil
+    local reads = state.linkReads
+    local button = state:clickSim(42)
+    local entry = ns.GetSimRequests()[1]
+    equal(entry.roll_id, 42); equal(entry.complete, true)
+    assert(entry.json:find(ns.Encode(state.head), 1, true))
+    assert(entry.json:find('"random_suffix_id":-12', 1, true))
+    assert(entry.json:find('"type":"sim"', 1, true))
+    equal(#state.actions, 0); equal(#state.accepted, 0); equal(state.linkReads, reads)
+    equal(button.text, "Requested"); equal(button.enabled, false)
+    assert(state.lootFrames[1]:IsShown()); equal(ns.lastExport, nil)
+    RollOnLoot(42, 1); ConfirmLootRoll(42, 1)
+    equal(#state.accepted, 1); equal(#ns.GetSimRequests(), 1)
+end)
+
+test("Sim is independent of accepting or dismissing a Need confirmation", function()
+    local ns, state = setup(); state:begin(1, state.candidate, true)
+    RollOnLoot(1, 1) -- Player dismisses the dialog; no confirmation callback.
+    equal(#ns.GetSimRequests(), 0)
+    state:clickSim(1); equal(#ns.GetSimRequests(), 1)
+    state:emit("CONFIRM_LOOT_ROLL", 1, 1, "BIND_CONFIRM")
+    ConfirmLootRoll(1, 1); equal(#ns.GetSimRequests(), 1)
+end)
+
+test("duplicate clicks, setup and start callbacks create one immutable request", function()
+    local ns, state = setup(); state:begin(8, state.candidate, false, 80)
+    local button = state:clickSim(8)
+    local entry = ns.GetSimRequests()[1]
+    state.inventory[5] = { id = 42, link = "item:42:7" }
+    state:emit("START_LOOT_ROLL", 8, 60000, 80)
+    GroupLootFrame_SetupItemDisplay(button.parent)
+    button.scripts.OnClick(button, "LeftButton")
+    equal(countButtons(state), 4); equal(#ns.GetSimRequests(), 1)
+    equal(ns.GetSimRequests()[1].json, entry.json)
+    equal(ns.GetSimRequests()[1].request_id, entry.request_id)
+end)
+
+test("rapid Sim clicks freeze independent gear and talents for the correct items", function()
+    local ns, state = setup()
+    state:begin(11, state.head); state:begin(12, state.candidate)
+    state:clickSim(12)
+    state.inventory[5] = { id = 42, link = "item:42:7" }
+    state.nodes[10].ranksPurchased, state.nodes[10].currentRank = 2, 2
+    state.now = state.now + 60
+    state:clickSim(11)
+    local entries = ns.GetSimRequests(); equal(#entries, 2)
+    equal(entries[1].roll_id, 12); equal(entries[2].roll_id, 11)
+    assert(entries[1].request_id ~= entries[2].request_id)
+    equal(entries[1].json:match('"session_id":"([^"]+)"'), entries[2].json:match('"session_id":"([^"]+)"'))
+    assert(not entries[1].json:find('"id":42', 1, true))
+    assert(entries[2].json:find('"id":42', 1, true))
+    assert(entries[2].json:find(ns.Encode(state.head), 1, true))
+    assert(entries[1].json:find('"rank":3', 1, true))
+    assert(entries[2].json:find('"rank":2', 1, true))
+end)
+
+test("canceled and expired rolls hide Sim and reject late clicks", function()
+    local ns, state = setup()
+    state:begin(1, state.candidate)
+    local button = state:button(1)
+    state:emit("CANCEL_LOOT_ROLL", 1)
+    assert(not button:IsShown()); button.scripts.OnClick(button)
+    state:begin(2, state.candidate)
+    local second = state:button(2)
+    state:emit("CANCEL_ALL_LOOT_ROLLS")
+    assert(not second:IsShown()); second.scripts.OnClick(second)
+    state:begin(3, state.candidate); local third = state:button(3)
+    state:drain(); assert(not third:IsShown()); third.scripts.OnClick(third)
+    equal(#ns.GetSimRequests(), 0)
+end)
+
+test("ending a roll keeps its already captured Sim request", function()
+    local ns, state = setup(); state:begin(1, state.candidate); state:clickSim(1)
+    local json = ns.GetSimJSON("sim")
+    state:emit("CANCEL_ALL_LOOT_ROLLS"); state:drain()
+    equal(ns.GetSimJSON("sim"), json)
+end)
+
+test("recycled loot frames bind their Sim button to the newly displayed roll", function()
+    local ns, state = setup(); state:begin(1, state.candidate); state:clickSim(1)
+    local button = state:button(1)
+    state:emit("CANCEL_LOOT_ROLL", 1)
+    state:begin(2, state.head); state:display(2, 1)
+    equal(state:button(2), button); equal(button.text, "Sim"); equal(button.enabled, true)
+    state:clickSim(2)
+    equal(#ns.GetSimRequests(), 2)
+    assert(ns.GetSimRequests()[2].json:find(ns.Encode(state.head), 1, true))
+    -- Changing the frame ID before its setup hook cannot use an older binding.
+    button.parent.rollID = 999; button.scripts.OnClick(button)
+    equal(#ns.GetSimRequests(), 2)
+end)
+
+test("a reused roll ID with a new handle survives the old expiration timer", function()
+    local ns, state = setup()
+    state:begin(1, state.candidate, false, 100); state:clickSim(1)
+    state.elapsed = 10
+    state:begin(1, state.head, false, 101); state:display(1, 1)
+    state:tick() -- Old generation expires.
+    state:clickSim(1)
+    equal(#ns.GetSimRequests(), 2)
+    assert(ns.GetSimRequests()[2].json:find(ns.Encode(state.head), 1, true))
+end)
+
+test("UI-first and addon-first event delivery both expose the correct Sim button", function()
+    for _, uiFirst in ipairs({ false, true }) do
+        local ns, state = setup(); state.displayFirst = uiFirst
+        state:begin(42, state.candidate); state:clickSim(42)
+        equal(ns.GetSimRequests()[1].roll_id, 42)
+    end
+end)
+
+test("queued loot cards get Sim when displayed later", function()
+    local ns, state = setup()
+    for id = 1, 5 do state:begin(id, state.candidate) end
+    equal(state:button(5), nil)
+    state:display(5, 1); state:clickSim(5)
+    equal(ns.GetSimRequests()[1].roll_id, 5)
+end)
+
+test("uncached roll links recover before Sim with bounded reads", function()
+    local ns, state = setup(); state:begin(1, nil)
+    state.rolls[1].link = state.candidate
+    state:tick(); state:clickSim(1)
+    equal(state.linkReads, 2); equal(ns.GetSimRequests()[1].complete, true)
+    ns, state = setup(); state:begin(2, nil)
+    for _ = 1, 5 do state:tick() end
+    equal(state.linkReads, 6); state:clickSim(2)
+    equal(ns.GetSimRequests()[1].complete, false)
+    assert(ns.GetSimJSON("sim"):find('"sim_roll_item_unavailable"', 1, true))
+    assert(ns.GetSimJSON("sim"):find('"candidate.item"', 1, true))
+end)
+
+test("failed or restricted roll lookups never substitute equipped gear", function()
+    for _, restricted in ipairs({ false, true }) do
+        local ns, state = setup(); state.secret = {}
+        GetLootRollItemLink = function()
+            if restricted then return state.secret end
+            error("lookup unavailable")
+        end
+        state:begin(1, state.candidate); state:clickSim(1)
+        equal(ns.GetSimRequests()[1].complete, false)
+        assert(ns.GetSimJSON("sim"):find('"candidate":{}', 1, true))
+    end
+end)
+
+test("pending item data remains incomplete without resampling the clicked character", function()
+    local ns, state = setup(); state:begin(1, state.candidate)
+    state.pending[1], state.infoPending = 1, 1
+    local button = state:clickSim(1)
+    local json = ns.GetSimJSON("sim")
+    equal(ns.GetSimRequests()[1].complete, false); equal(button.text, "Incomplete")
+    assert(json:find('"sim_exact_capture_item_data_pending"', 1, true))
+    assert(json:find('"item_data_pending"', 1, true))
+    state.inventory[5] = { id = 42, link = "item:42:7" }
+    state:drain(); equal(ns.GetSimJSON("sim"), json)
+end)
+
+test("combat and missing Warrior APIs stay explicit in Sim snapshots", function()
+    local ns, state = setup(); state:begin(1, state.candidate)
+    state.combat, state.staged = true, true
+    C_SkillInfo.GetSkillLineInfoByID = nil
+    state:clickSim(1)
+    local json = ns.GetSimJSON("sim")
+    equal(ns.GetSimRequests()[1].complete, false)
+    for _, reason in ipairs({ "sim_capture_in_combat", "trait_changes_uncommitted", "api_missing:C_SkillInfo.GetSkillLineInfoByID" }) do
+        assert(json:find(ns.Encode(reason), 1, true))
+    end
+end)
+
+test("manual exports and Sim clicks collect independently and preserve copy history", function()
+    local ns, state = setup(); state:begin(1, state.candidate)
+    state.infoPending = 1; ns.StartExport("14624")
+    state:clickSim(1)
+    local json = ns.GetSimJSON("sim")
+    state.inventory[5] = { id = 42, link = "item:42:7" }
+    state:tick(); assert(ns.lastExport)
+    equal(ns.GetSimJSON("sim"), json)
+    local entry = ns.GetSimRequests()[1]
+    entry.json = "changed"; equal(NeedSimDB.sim_requests[1], json)
+    SlashCmdList.NEEDSIM("show " .. entry.request_id)
+    SlashCmdList.NEEDSIM("show sim")
+    local copied
+    for _, frame in ipairs(state.frames) do if frame.edit then copied = frame.edit.text end end
+    equal(copied, json)
+end)
+
+test("Sim history and the roll cache stay bounded with visible limits", function()
+    local ns, state = setup()
+    for id = 1, 129 do
+        state:begin(id, state.candidate); state:display(id, 1); state:clickSim(id)
+    end
+    local entries = ns.GetSimRequests(); equal(#entries, 32)
+    equal(entries[1].roll_id, 97); equal(entries[32].roll_id, 128)
+    equal(#NeedSimDB.sim_requests, 32)
+    local messages = table.concat(state.messages, "\n")
+    assert(messages:find("history full", 1, true)); assert(messages:find("Loot cache full", 1, true))
+end)
+
+test("unavailable functions or events preserve normal voting and manual export", function()
+    for _, configure in ipairs({
+        function() hooksecurefunc = nil end,
+        function() issecretvalue = nil end,
+        function(state) state.eventError = "CANCEL_LOOT_ROLL" end,
+    }) do
+        local ns, state = setup(nil, configure)
+        state:begin(1, state.candidate); RollOnLoot(1, 1)
+        equal(#state.accepted, 1); equal(#ns.GetSimRequests(), 0)
+        ns.StartExport("14624"); assert(ns.lastExport)
+        ns.RollDiagnostics()
+        assert(table.concat(state.messages, "\n"):find("Sim buttons unavailable", 1, true))
+    end
+end)
+
+test("the loot UI can load after the addon without installing vote hooks", function()
+    local originalSetup, originalShow
+    local ns, state = setup(nil, function()
+        originalSetup, originalShow = GroupLootFrame_SetupItemDisplay, GroupLootFrame_OnShow
+        GroupLootFrame_SetupItemDisplay, GroupLootFrame_OnShow = nil, nil
+    end)
+    equal(countButtons(state), 0)
+    GroupLootFrame_SetupItemDisplay, GroupLootFrame_OnShow = originalSetup, originalShow
+    state:emit("ADDON_LOADED", "Blizzard_UIPanels_Game")
+    state:begin(1, state.candidate); state:clickSim(1)
+    equal(#ns.GetSimRequests(), 1); equal(state.hooks.RollOnLoot, nil)
+end)
+
+test("button creation defers during combat and resumes on leaving combat", function()
+    local ns, state = setup(nil, function(state) state.combat = true end)
+    equal(countButtons(state), 0)
+    state:begin(1, state.candidate); equal(countButtons(state), 0)
+    state.combat = false; state:emit("PLAYER_REGEN_ENABLED")
+    state:clickSim(1); equal(#ns.GetSimRequests(), 1)
+end)
+
+test("collector and timer exceptions cannot break the normal game roll", function()
+    local ns, state = setup(); state:begin(1, state.candidate)
+    ns.Collect = function() error("collector failure") end
+    state:clickSim(1); equal(#ns.GetSimRequests(), 0)
+    equal(RollOnLoot(1, 1), "roll-result"); equal(#state.accepted, 1)
+    ns, state = setup(); C_Timer.After = function() error("timer failure") end
+    state:begin(1, state.candidate); RollOnLoot(1, 1)
+    equal(#ns.GetSimRequests(), 0); equal(#state.accepted, 1)
+end)
+
+test("restricted IDs and hidden cards cannot produce a Sim request", function()
+    local ns, state = setup(); state.secret = {}; state:begin(1, state.candidate)
+    local button = state:button(1)
+    button.parent.rollID = state.secret; button.scripts.OnClick(button)
+    button.parent.rollID = 1; button.parent:Hide(); button.scripts.OnClick(button)
+    equal(#ns.GetSimRequests(), 0)
+    button.parent:Show(); state:clickSim(1); equal(#ns.GetSimRequests(), 1)
+end)

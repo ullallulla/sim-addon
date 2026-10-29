@@ -59,6 +59,8 @@ type Client struct {
 }
 
 type Trigger struct {
+	// New addon requests use sim. Legacy saved need exports remain readable;
+	// accepting their data does not observe or initiate a game loot action.
 	Type string `json:"type"`
 	// A pointer distinguishes an absent roll ID from the valid integer zero.
 	RollID *int64 `json:"roll_id"`
@@ -80,6 +82,12 @@ type Character struct {
 	Talents      []Talent                `json:"talents"`
 	Professions  []Profession            `json:"professions"`
 	WeaponSkills []WeaponSkill           `json:"weapon_skills"`
+	Warrior      *WarriorOptions         `json:"warrior,omitempty"`
+}
+
+// Learned character choices are distinct from the selected simulation preset.
+type WarriorOptions struct {
+	HasBattleShoutRank7 *bool `json:"has_battle_shout_rank_7"`
 }
 
 type EquipmentEntry struct {
@@ -102,13 +110,15 @@ type Candidate struct {
 	EquipLocation string `json:"equip_location"`
 }
 
-// The tree identifier distinguishes ordinary and Legacy trait trees. Numeric
-// identifiers must be mapped by the future version-specific engine adapter.
+// Kind distinguishes the active class config from generic Legacy configs;
+// tree/node/definition identifiers preserve the client's numeric selections.
 type Talent struct {
-	TreeID  int `json:"tree_id"`
-	NodeID  int `json:"node_id"`
-	SpellID int `json:"spell_id"`
-	Rank    int `json:"rank"`
+	Kind         string `json:"kind,omitempty"` // class or legacy; older exports omit it
+	DefinitionID *int   `json:"definition_id,omitempty"`
+	TreeID       int    `json:"tree_id"`
+	NodeID       int    `json:"node_id"`
+	SpellID      int    `json:"spell_id"`
+	Rank         int    `json:"rank"`
 }
 
 type Profession struct {

@@ -1,14 +1,52 @@
-# NeedSim manual character exporter
+# NeedSim character exporter and Sim loot button
 
-Chunk 06's local implementation. **No Forever client build has been tested with
-this addon yet.** Live gear/API validation below is still required. This addon
-does not yet collect the chunk-07 inputs or send requests to the service.
+Chunks 06–08's local implementation. **No Forever client build has been tested
+with this addon yet.** Live gear/API validation below is still required. Warrior
+inputs can be collected and converted manually with the [engine adapter](../worker/EXPORT.md);
+the [Sim loot button](ROLLS.md) retains requests locally. Automatic transport
+follows in later chunks.
 
 Copy the entire [NeedSim](NeedSim/) directory into your Forever installation's
 `_forever_/Interface/AddOns/` directory, giving
 `_forever_/Interface/AddOns/NeedSim/NeedSim_Camelot.toc`. Enable NeedSim in the character
 selection AddOns list and log in. The unsuffixed `NeedSim.toc` supplies the same
 files as a fallback; verify which TOC your installed client selects.
+
+## Test the button on Retail
+
+Copy the same entire `NeedSim` directory into
+`World of Warcraft/_retail_/Interface/AddOns/`, so it contains
+`_retail_/Interface/AddOns/NeedSim/NeedSim_Mainline.toc`. Enable **NeedSim (Retail
+UI test)** in the AddOns list and log in. The Mainline TOC targets Retail 12.1.5
+(interface `120105`); if your patch differs and it is listed as outdated, enable
+**Load out of date AddOns** for this UI test.
+
+Outside combat, run:
+
+```text
+/needsim diagnostics
+/needsim testroll
+```
+
+This opens an addon-owned test card using your equipped chest. Click **Sim**;
+the button should change to **Test saved**. The preview's Need/Greed/Pass buttons
+are disabled and never invoke a game loot action. Use `/needsim testroll <item ID or full link>`
+for another cached item, `/needsim show sim` to inspect the JSON,
+and `/needsim testroll hide` (or Escape/the close button) to dismiss the preview.
+Opening it again creates a fresh test. An empty chest or uncached item produces
+an explicit message; supply a full link or retry once item data is available.
+
+The Sim button also attaches to real default Retail loot cards through
+`GroupLootFrame_OnShow` and its direct button layout. Normal Need/Greed/Pass stay
+independent. Replacement loot UI addons still need their own integration.
+
+Retail is supported for UI testing only. Captures identify `wow_retail`, include
+`retail_ui_test_only`, and remain incomplete. Forever talent/profession/weapon
+skill readers are skipped. Preview captures additionally include
+`loot_ui_test_only`, even on Forever. The service rejects these diagnostics;
+Retail characters, item effects and simulations have not been added. Seeing
+missing Forever APIs in diagnostics on Retail is expected. Live Retail and
+Forever validation still require their respective clients.
 
 ## Commands
 
@@ -20,6 +58,9 @@ Run these outside combat:
 /needsim export 14624
 /needsim export item:14624:0:0:0:0:0:0:0:60
 /needsim show
+/needsim show sim
+/needsim testroll
+/needsim testroll hide
 ```
 
 `export` without an argument uses the currently equipped chest as the test
@@ -37,9 +78,17 @@ The last JSON is also stored in `NeedSimDB.last_export_json`; a normal logout or
 use the copy window to obtain the JSON document. Saved-variable restoration is
 not assumed to work across client launches.
 
-This manual test uses the existing v1 envelope's `trigger.type: "need"` and
+This manual test uses the v1 envelope's `trigger.type: "sim"` and
 `roll_id: 0` as a local convention. It does not observe or initiate a loot roll,
 enqueue a simulation, capture a screenshot, or transfer data automatically.
+
+Each default loot card gets an extra **Sim** button beside the normal roll
+choices. Clicking Sim captures one immutable request without casting a loot
+vote or dismissing the card. You can then choose Need, Greed or Pass separately;
+none of those choices or their confirmation dialogs starts a sim. The addon
+caches exact item links at `START_LOOT_ROLL`. `/needsim show sim` copies the latest
+request, and diagnostics lists retained IDs for `/needsim show <request ID>`.
+See the [roll guide](ROLLS.md) for behavior, limits, source evidence and live checks.
 
 ## Collection and completeness
 
@@ -62,12 +111,34 @@ the timestamp and gear; an intermediate snapshot is never exported. One export
 can collect at a time. Entering combat or losing access to combat state cancels
 collection; start another export when out of combat.
 
-Talents/Legacy, professions, and weapon skills have required empty arrays plus
-explicit entries in `snapshot.missing_fields`. These collectors belong to
-chunk 07. **Every chunk-06 export remains incomplete**, including a successful
-basic gear capture. Unknown or inaccessible fields are never made into a
-default build. Missing required scalar/candidate fields are omitted and marked
-missing; those diagnostic documents can also fail structural validation.
+Those retries apply to manual exports. Sim reads the character once at the
+click: pending data and combat/access restrictions stay explicitly incomplete.
+It never resamples a queued Sim with later equipment, talents, or capture time.
+
+Warrior collection reads the active `C_ClassTalents` config and Generic
+`C_Traits` configs for Legacy. It records purchased ranks, numeric tree/node/
+definition/spell IDs, and `kind: class|legacy`. Inactive Combat loadouts are
+excluded. Pending/staged configs, absent trees/nodes, granted ranks that cannot
+be represented as purchased ranks, failed reads and unknown API shapes make
+the snapshot incomplete. The adapter currently rejects all purchased Legacy
+selections because the pinned engine has no separate Legacy schema.
+
+The two primary professions use numeric skill-line IDs and actual ranks from
+`GetProfessions`/`GetProfessionInfo`; secondary professions are excluded.
+Weapon skills use numeric IDs and base ranks from
+`C_SkillInfo.GetSkillLineInfoByID`, excluding temporary/racial/gear bonuses.
+The collector currently recognizes the relocated Classic tuple shape (name,
+header, expanded, rank, temporary points, modifier, maximum); this signature is
+an explicit live-client verification requirement, not established by API
+presence. Nil entries are omitted as unlearned; the adapter requires an explicit
+skill for each equipped weapon, so an omitted skill cannot silently become 300.
+An entirely empty weapon-skill read stays incomplete.
+
+`C_SpellBook.IsSpellKnown(25289)` records the learned Battle Shout rank-7 option
+as an explicit boolean. Stance, starting rage, shout use, buffs/consumables,
+rotation and encounter belong to the selected simulation preset. These reads
+are repeated with every gear retry. Missing APIs, nested restricted values,
+and unknown signatures remain incomplete; they never become a default build.
 
 Validate a copied export with the existing service CLI:
 
@@ -75,9 +146,16 @@ Validate a copied export with the existing service CLI:
 go run ./service/cmd/needsim validate character-export.json
 ```
 
-A normal basic export should receive `incomplete_snapshot`, because the three
-chunk-07 inputs are missing. Other errors identify additional missing/invalid
-data. Do not remove the completeness markers to submit a real character.
+A successful read can pass transport validation. An inaccessible input should
+receive `incomplete_snapshot` or a structural error, with the diagnostic paths
+retained. Do not remove completeness markers to submit a real character. A
+transport-valid export still needs to satisfy the adapter's support checks:
+
+```sh
+go run ./service/cmd/needsim convert -rotation fury -preset unbuffed-v1 \
+  character-export.json > /tmp/needsim-character-job.json
+go run ./service/cmd/needsim simulate /tmp/needsim-character-job.json
+```
 
 ## API baseline and diagnostics
 
@@ -90,9 +168,19 @@ signal, and client issues with saved-variable loading. Its
 contains the APIs used here. This is third-party client evidence, not a test of
 NeedSim or certification of the currently installed client.
 
-The addon recognizes only the observed `1.60.x` / `16001` family. Other metadata
-is preserved with `unrecognized_forever_client`; neither a Mainline project ID
-nor a version-number comparison selects a Classic fallback. Diagnostics lists
+Trait-walking evidence comes from the kit's
+[trait walker](https://github.com/Thunderz96/forever-addon-kit/blob/8dc297689059dd204bf8663a05aaa36d6a628b76/addons/ForeverBeacon/FB_Spells.lua)
+and the official exporter's
+[Forever talent reader](https://github.com/wowsims/exporter/blob/1ae82913df1adcdafd6c8de11a405416a9c0d92e/Flavors/Forever/Talents.lua).
+These establish the investigation starting point. Generic-config coverage of
+all active Legacy choices still requires live validation. Unlike the official
+reader's forgiving export, NeedSim rejects missing/granted/unknown inputs.
+
+The simulation collector recognizes only the observed `1.60.x` / `16001` family.
+Retail Mainline metadata is labeled `wow_retail` / `retail_ui_test_only` for UI
+tests, while other metadata remains `unrecognized_forever_client`. Forever's
+metadata is checked first because it also reports the Mainline project ID.
+Neither a project ID nor version comparison selects a Classic fallback. Diagnostics lists
 the observed client metadata and each API's availability. Presence alone does
 not establish that a call works. Export calls use protected error handling and
 check returned values with `issecretvalue` before inspecting them. Unknown
@@ -111,25 +199,35 @@ go test -race ./...
 go vet ./...
 ```
 
-The 25 Lua fixture checks cover JSON escaping/arrays, every inventory-slot
+The Lua fixture checks cover JSON escaping/arrays, every inventory-slot
 mapping, full variants, missing/throwing/restricted APIs, pending item recovery
 and retry exhaustion, candidate resolution, gear changes while retrying, combat
-interruption, identity, slash commands, copy text, and manifest consistency.
+interruption, identity, slash commands, copy text, manifest consistency, numeric
+class/Legacy traits, staged/missing configs, nested restricted returns, base
+weapon ranks, primary profession slots and learned spell options.
+Roll fixtures additionally cover the real Sim click handler, loot-choice
+independence, cached variants, concurrent items, duplicate clicks, canceled/expired
+rolls, recycled frames/IDs, UI/addon event ordering, deferred UI loading/combat
+creation, cache/history limits, restricted IDs and failure containment.
+Retail fixtures cover its direct-button layout and OnShow callback, absent
+Forever APIs, independent loot votes, test-card reuse/copying and service
+rejection of both Retail and preview requests.
 `go test ./addon` executes the real Lua modules and checks their output with the
-Go decoder: a basic export is rejected as incomplete, while the remaining
-contract rules and exact item-link round trip pass. That Go test skips when no
+Go decoder: both a complete manual Warrior export and an explicit Sim request
+pass transport validation with exact links and roll IDs. That Go test skips when no
 Lua interpreter is installed. Fixture metadata and gear are synthetic.
 
-Local checks on 2026-10-29 passed with Lua 5.1, LuaJIT 2.1, Lua 5.4, and Lua 5.5;
-the full Go tests, race checks, and vet also passed. The CLI rejected the
-generated basic export with `incomplete_snapshot`, as intended.
-
-To inspect the generated **synthetic, incomplete** export:
+To inspect the generated **synthetic** export:
 
 ```sh
-lua5.1 addon/tests/run.lua --export > /tmp/needsim-basic-export.json
-go run ./service/cmd/needsim validate /tmp/needsim-basic-export.json
+lua5.1 addon/tests/run.lua --export > /tmp/needsim-export.json
+go run ./service/cmd/needsim validate /tmp/needsim-export.json
 ```
+
+The default Lua fixture deliberately includes an unsupported random variant,
+so it is transport-valid but unsuitable for conversion. `--reference` supplies
+the upstream-based reference gear/talents instead. See the adapter guide for
+the opt-in real-engine parity check, which includes the Lua reference output.
 
 ## Live Forever acceptance checklist — pending
 
@@ -149,8 +247,19 @@ Retain a sanitized JSON export and API diagnostics with the results.
   it must never become empty. Change gear during a pending export and confirm
   all final gear and the capture time reflect the final read.
 - Copy JSON from the actual EditBox, parse it with the CLI, and check that
-  decoded hyperlinks and localized names survive. Confirm `incomplete_snapshot`
-  for otherwise successful basic exports; chunk-07 fields must stay missing.
+  decoded hyperlinks and localized names survive. Verify required inputs are
+  present or explicitly missing; failed reads must never pass as complete.
+- Compare numeric class talent selections/ranks and Legacy selections with
+  the visible trees. Confirm Generic configs cover every active Legacy choice
+  and inactive class loadouts are excluded. Test uncommitted changes and a
+  talent respec during a pending item retry.
+- Verify `C_SkillInfo.GetSkillLineInfoByID`'s actual return signature; confirm
+  exported values are trained base ranks, without racial/gear/temporary bonuses.
+  Test an untrained weapon, a sub-300 skill, profession changes and Battle Shout
+  rank-7 book knowledge. Unknown signatures must produce an incomplete export.
+- For a supported level-60 Fury character without Legacy selections, compare
+  the converted baseline to the same manually configured upstream input and
+  simulation preset. Verify unsupported Legacy effects/gear are rejected.
 - Confirm session/request IDs change across exports and `/reload`, while the
   same character GUID remains stable. Observe saved-variable writes/restoration
   separately; do not rely on persistence for identity or exporting.
@@ -160,3 +269,5 @@ Retain a sanitized JSON export and API diagnostics with the results.
 
 Linux and Windows in-game checks are both unverified. Local Lua fixtures cannot
 certify client metadata, API semantics, UI/copy behavior, or visible-gear parity.
+The [step 08 live-roll checklist](ROLLS.md#live-forever-acceptance--pending) is also
+pending on both platforms.

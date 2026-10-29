@@ -50,11 +50,11 @@ func TestLuaExportContract(t *testing.T) {
 	if err := protocol.DecodeObject(bytes.NewReader(data), &request); err != nil {
 		t.Fatal(err)
 	}
-	if request.Snapshot.Complete || len(request.Snapshot.MissingFields) != 3 {
-		t.Fatalf("step-7 inputs must remain explicitly missing: %+v", request.Snapshot)
+	if !request.Snapshot.Complete || len(request.Snapshot.MissingFields) != 0 {
+		t.Fatalf("Warrior inputs were not collected: %+v", request.Snapshot)
 	}
-	if _, err := protocol.ReadRequest(bytes.NewReader(data)); err == nil || err.Code != "incomplete_snapshot" {
-		t.Fatalf("basic export must be rejected as incomplete: %v", err)
+	if _, err := protocol.ReadRequest(bytes.NewReader(data)); err != nil {
+		t.Fatalf("complete export failed contract validation: %v", err)
 	}
 	head := request.Character.Equipment[protocol.Head].Item
 	wantLink := "|cffa335ee|Hitem:12640:1508:0:0:0:0:-12:123456:60:0:0:2:7:9|h[Helm \"Élite\" \\ test]|h|r"
@@ -62,14 +62,66 @@ func TestLuaExportContract(t *testing.T) {
 		head.RandomSuffixID == nil || *head.RandomSuffixID != -12 {
 		t.Fatalf("item metadata did not survive JSON: %+v", head)
 	}
-	if request.Trigger.RollID == nil || *request.Trigger.RollID != 0 || request.Trigger.Type != "need" {
+	if request.Trigger.RollID == nil || *request.Trigger.RollID != 0 || request.Trigger.Type != "sim" {
 		t.Fatalf("manual test trigger: %+v", request.Trigger)
 	}
-	// Check every other semantic contract rule without claiming that the addon
-	// collected the fields deliberately deferred to step 7.
-	request.Snapshot.Complete = true
-	request.Snapshot.MissingFields = []string{}
+	if len(request.Character.Talents) == 0 || len(request.Character.Professions) == 0 || len(request.Character.WeaponSkills) == 0 || request.Character.Warrior == nil {
+		t.Fatal("missing collected Warrior inputs")
+	}
 	if err := request.Validate(); err != nil {
 		t.Fatalf("unexpected contract error beyond deferred inputs: %v", err)
+	}
+	t.Run("explicit Sim button", func(t *testing.T) {
+		cmd := exec.Command(lua, "tests/run.lua", "--sim")
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		data, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("Lua Sim request: %v\n%s", err, stderr.String())
+		}
+		request, validationError := protocol.ReadRequest(bytes.NewReader(data))
+		if validationError != nil {
+			t.Fatalf("Sim request failed contract validation: %v", validationError)
+		}
+		if request.Trigger.RollID == nil || *request.Trigger.RollID != 42 || request.Trigger.Type != "sim" {
+			t.Fatalf("Sim button trigger: %+v", request.Trigger)
+		}
+		want := "|cff0070dd|Hitem:14624:0:0:0:0:0:0:0:60|h[Deathbone Chestplate]|h|r"
+		if request.Candidate.Item.ID != 14624 || request.Candidate.Item.Link != want || request.Candidate.EquipLocation != "INVTYPE_CHEST" {
+			t.Fatalf("Sim button candidate: %+v", request.Candidate)
+		}
+		if request.Character.Equipment[protocol.Chest].Item.ID != 11726 {
+			t.Fatal("the roll candidate replaced the character's actual equipment")
+		}
+	})
+	for _, test := range []struct {
+		mode, product, flag, code string
+	}{
+		{"--retail-sim", "wow_retail", "retail_ui_test_only", "invalid_request"},
+		{"--testroll", "wow_forever", "loot_ui_test_only", "incomplete_snapshot"},
+	} {
+		t.Run(test.mode+" cannot become a simulation", func(t *testing.T) {
+			data, err := exec.Command(lua, "tests/run.lua", test.mode).Output()
+			if err != nil {
+				t.Fatalf("Lua UI test request: %v", err)
+			}
+			var request protocol.Request
+			if failure := protocol.DecodeObject(bytes.NewReader(data), &request); failure != nil {
+				t.Fatal(failure)
+			}
+			if request.Client.Product != test.product || request.Snapshot.Complete {
+				t.Fatalf("test request claimed supported input: %+v, %+v", request.Client, request.Snapshot)
+			}
+			found := false
+			for _, flag := range request.Snapshot.UnsupportedFeatures {
+				found = found || flag == test.flag
+			}
+			if !found {
+				t.Fatalf("missing UI test marker %q: %+v", test.flag, request.Snapshot)
+			}
+			if _, failure := protocol.ReadRequest(bytes.NewReader(data)); failure == nil || failure.Code != test.code {
+				t.Fatalf("UI test request accepted or wrong error: %v", failure)
+			}
+		})
 	}
 }

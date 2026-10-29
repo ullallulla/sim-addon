@@ -9,6 +9,11 @@ NS.API_NAMES = {
     "GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture",
     "C_Item.GetItemInfo", "C_Item.RequestLoadItemDataByID", "C_Timer.After",
     "GetServerTime", "GetTimePreciseSec", "date", "issecretvalue", "InCombatLockdown", "CreateFrame",
+    "C_ClassTalents.GetActiveConfigID", "C_Traits.GetConfigsByType", "C_Traits.GetConfigInfo",
+    "C_Traits.ConfigHasStagedChanges", "C_Traits.GetTreeNodes", "C_Traits.GetNodeInfo",
+    "C_Traits.GetEntryInfo", "C_Traits.GetDefinitionInfo", "GetProfessions", "GetProfessionInfo",
+    "C_SkillInfo.GetSkillLineInfoByID", "C_SpellBook.IsSpellKnown",
+    "hooksecurefunc", "GetLootRollItemLink", "GroupLootFrame_SetupItemDisplay", "GroupLootFrame_OnShow",
 }
 
 function NS.Resolve(name)
@@ -24,6 +29,34 @@ local function pack(...)
     return { n = select("#", ...), ... }
 end
 
+-- Apply the same guard to API returns and event/post-hook arguments, before
+-- using any of them as a table key, comparing them, or formatting diagnostics.
+function NS.Public(...)
+    local values = pack(...)
+    local secret = NS.Resolve("issecretvalue")
+    local visited, budget = {}, 4096
+    local function public(value, depth)
+        if secret then
+            local ok, restricted = pcall(secret, value)
+            if not ok or restricted then return false end
+        end
+        if type(value) == "table" then
+            if visited[value] or depth > 8 then return false end
+            visited[value] = true
+            for key, child in pairs(value) do
+                budget = budget - 1
+                if budget < 0 or not public(key, depth + 1) or not public(child, depth + 1) then return false end
+            end
+            visited[value] = nil
+        end
+        return true
+    end
+    for index = 1, values.n do
+        if not public(values[index], 0) then return false end
+    end
+    return true
+end
+
 -- Never compare, format, or serialize a secret API return. Errors and secrets
 -- become missing data, including on client builds with different restrictions.
 function NS.Call(name, ...)
@@ -32,13 +65,9 @@ function NS.Call(name, ...)
     local result = pack(pcall(fn, ...))
     if not result[1] then return nil, "api_error:" .. name end
     local values = {}
-    local secret = NS.Resolve("issecretvalue")
     for index = 2, result.n do
         local value = result[index]
-        if secret then
-            local ok, restricted = pcall(secret, value)
-            if not ok or restricted then return nil, "restricted_value:" .. name end
-        end
+        if not NS.Public(value) then return nil, "restricted_value:" .. name end
         values[index - 1] = value
     end
     return values
@@ -92,5 +121,13 @@ function NS.Client()
     -- guard based on the measured baseline, not certification of any build.
     local supported = client.version and client.version:match("^1%.60%.") ~= nil
         and client.interface == 16001
-    return client, supported == true
+    if supported then return client, true end
+    -- Forever also reports MAINLINE. Check its own metadata first; Retail is
+    -- permitted only as a UI test client and never becomes an engine target.
+    if NS.Public(WOW_PROJECT_ID, WOW_PROJECT_MAINLINE) and NS.Integer(WOW_PROJECT_MAINLINE, 1)
+        and WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and client.interface and client.interface >= 100000 then
+        client.product = "wow_retail"
+        return client, false, "retail_ui_test_only"
+    end
+    return client, false, "unrecognized_forever_client"
 end

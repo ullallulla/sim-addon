@@ -3,7 +3,8 @@
 The addon and service share the types in [request.go](request.go), the structural
 [JSON Schema](request-v1.schema.json), and the synthetic
 [Warrior fixture](../fixtures/warrior-request.v1.json). This format is independent
-of WoWSims' input format. An engine adapter will translate it later.
+of WoWSims' input format. The [Warrior adapter](../worker/EXPORT.md) translates
+the supported subset into the pinned engine's input.
 
 ## Envelope and identity
 
@@ -20,8 +21,10 @@ Every export includes `protocol_version: 1`, `request_id`, `session_id`,
 - `client.product` is `wow_forever`. Version, build, and interface metadata are
   required; their presence does not certify a client build as tested.
 - `captured_at` is an RFC 3339 timestamp with a timezone.
-- `trigger.type` is `need`. `roll_id` is an explicit non-negative integer;
-  omitting it is different from supplying zero.
+- New addon exports use `trigger.type: "sim"` for an explicit simulation request.
+  `need` remains accepted for legacy saved v1 exports; accepting it does not
+  connect game loot votes to simulation. Other trigger types are rejected.
+  `roll_id` is an explicit non-negative integer; omitting it differs from zero.
 
 One request is one UTF-8 JSON document of at most 256 KiB. Duplicate object keys,
 `null`, trailing documents, and nesting beyond the decoder limit are rejected.
@@ -73,11 +76,20 @@ validation. Equipped slots require an item. Empty and unavailable slots omit
 `item`, and unavailable slots require a reason.
 
 Talent selections carry `tree_id`, `node_id`, `spell_id`, and purchased `rank` as
-positive integers. Nodes are unique within a tree. The numeric tree ID also
-preserves which Legacy tree a selection came from. Professions and weapon skills
+positive integers. Nodes are unique within a tree. New exports also include
+`kind` (`class` or `legacy`) and numeric `definition_id`; conversion requires
+these fields to distinguish unknown Legacy effects from supported class talents.
+The older transport-only fixture may omit them. Professions and weapon skills
 carry positive `id` and `rank` pairs, with unique IDs within each list. All three
 lists are required, even when empty. Authenticity, talent mapping, and supported
-effects are verified by the later engine integration.
+effects are verified by the engine adapter. Weapon skill ranks are trained base
+ranks, excluding temporary, racial, and gear modifiers, which the engine adds.
+Only the two primary professions are exported; secondary skills are excluded.
+
+`character.warrior`, when present, requires the explicit boolean
+`has_battle_shout_rank_7`. The transport still accepts older exports without this
+object; Warrior conversion rejects its absence. The selected simulation preset
+controls stance, starting rage, shout use, and other simulation choices separately.
 
 ## Completeness
 
@@ -94,11 +106,23 @@ field paths and reasons explicitly, then recapture/resend when complete. The API
 rejects incomplete exports even if the exporter accidentally sets `complete` to
 `true` while equipment remains unavailable.
 
-The [basic manual addon exporter](../addon/README.md) uses `need` with roll ID
-zero as a manual-test convention; it does not observe a real Need selection.
-Until chunk 07 collects talents/Legacy, professions, and weapon skills, their
-required arrays remain empty **and their paths remain in `missing_fields`**.
-These exports are diagnostic snapshots and are always marked incomplete.
+The [manual addon exporter](../addon/README.md) uses `sim` with roll ID zero as
+a manual-test convention. The separate [Sim loot button](../addon/ROLLS.md)
+records the actual roll ID and cached candidate link. It freezes one character
+read per Sim click. Loot choices and their confirmation dialogs never produce
+simulation requests. Pending or restricted reads stay incomplete rather than
+retrying with a later character. Both export paths preserve missing/unsupported
+Warrior inputs; transport validity does not imply engine adapter support.
+
+This extends the v1 trigger enum without changing existing fields or the meaning
+of saved `need` exports. Older services accepting only `need` must be updated
+before reading new `sim` exports; the addon never disguises Sim clicks as Need.
+
+Retail UI diagnostics identify `client.product: "wow_retail"`, include
+`retail_ui_test_only`, and stay incomplete; the service rejects them. The
+synthetic `/needsim testroll` preview always adds `loot_ui_test_only` and remains
+incomplete, including on Forever. These test paths do not extend engine support
+or make test snapshots eligible for simulation.
 
 ## Responses and versioning
 

@@ -1,0 +1,12 @@
+## Interface: 120105
+## Title: NeedSim (Retail UI test)
+## Notes: Sim loot-button testing only. Retail character simulations are unsupported.
+## Version: 0.1.0-dev
+## SavedVariables: NeedSimDB
+
+API.lua
+JSON.lua
+Warrior.lua
+Snapshot.lua
+Core.lua
+Rolls.lua

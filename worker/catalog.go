@@ -15,18 +15,31 @@ import (
 )
 
 type catalogItem struct {
-	ID         int
-	Name       string
-	Type       string
-	ArmorType  string
-	Classes    []int
-	HasScaling bool
-	Restricted bool
+	ID                 int
+	Name               string
+	Type               string
+	ArmorType          string
+	Classes            []int
+	HasScaling         bool
+	Restricted         bool
+	WeaponType         string
+	HandType           string
+	RangedType         string
+	Unique             bool
+	LimitCategory      int
+	RequiredProfession string
+	Faction            int
+}
+
+type catalogEnchant struct {
+	Types     map[string]bool
+	Supported bool
 }
 
 type itemCatalog struct {
 	items         map[int]catalogItem
 	chestEnchants map[int]bool
+	enchants      map[int][]catalogEnchant
 }
 
 func (r *Runner) loadCatalog() (*itemCatalog, *protocol.Error) {
@@ -66,6 +79,9 @@ func (r *Runner) loadCatalog() (*itemCatalog, *protocol.Error) {
 }
 
 func (c *itemCatalog) add(database protoreflect.Message) error {
+	if c.enchants == nil {
+		c.enchants = make(map[int][]catalogEnchant)
+	}
 	items := database.Get(database.Descriptor().Fields().ByName("items")).List()
 	for i := 0; i < items.Len(); i++ {
 		item := items.Get(i).Message()
@@ -83,6 +99,9 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		classes := classList(item)
 		c.items[id] = catalogItem{ID: id, Name: item.Get(fields.ByName("name")).String(), Type: enumField(item, "type"),
 			ArmorType: enumField(item, "armor_type"), Classes: classes,
+			WeaponType: enumField(item, "weapon_type"), HandType: enumField(item, "hand_type"), RangedType: enumField(item, "ranged_weapon_type"),
+			Unique: item.Get(fields.ByName("unique")).Bool(), LimitCategory: int(intField(item, "limit_category")),
+			RequiredProfession: enumField(item, "required_profession"), Faction: int(intField(item, "faction_restriction")),
 			HasScaling: scaling.Has(protoreflect.ValueOfInt32(0).MapKey()),
 			Restricted: intField(item, "set_id") != 0 || item.Get(fields.ByName("set_name")).String() != "" || intField(item, "limit_category") != 0 || item.Get(fields.ByName("unique")).Bool() ||
 				item.Get(fields.ByName("item_effects")).List().Len() != 0 || item.Get(fields.ByName("random_suffix_options")).List().Len() != 0 ||
@@ -94,7 +113,12 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		allowed := allowsWarrior(classList(enchant)) && intField(enchant, "required_profession") == 0
 		chest := enumField(enchant, "type") == "ItemTypeChest"
 		extra := enchant.Get(enchant.Descriptor().Fields().ByName("extra_types")).List()
+		types := map[string]bool{enumField(enchant, "type"): true}
 		for j := 0; j < extra.Len(); j++ {
+			field := enchant.Descriptor().Fields().ByName("extra_types")
+			if value := field.Enum().Values().ByNumber(extra.Get(j).Enum()); value != nil {
+				types[string(value.Name())] = true
+			}
 			if extra.Get(j).Enum() == 5 {
 				chest = true
 			}
@@ -102,6 +126,11 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		if allowed && chest {
 			c.chestEnchants[int(intField(enchant, "effect_id"))] = true
 		}
+		id := int(intField(enchant, "effect_id"))
+		kind := enumField(enchant, "enchant_type")
+		c.enchants[id] = append(c.enchants[id], catalogEnchant{Types: types, Supported: allowed &&
+			(kind == "EnchantTypeNormal" || kind == "EnchantTypeKit") && intField(enchant, "proc_kind") == 0 &&
+			enchant.Get(enchant.Descriptor().Fields().ByName("enchant_effects")).List().Len() == 0})
 	}
 	return nil
 }

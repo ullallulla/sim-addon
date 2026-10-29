@@ -107,8 +107,9 @@ The [addon and verification guide](../addon/README.md) supplies Forever TOCs,
 capability diagnostics, `/needsim export`, explicit equipment states, full
 item links/variant metadata, a test candidate, and bounded item-data retries.
 Local Lua fixtures and a Lua-to-Go contract check verify collection and JSON
-behavior. Talents/Legacy, professions, and weapon skills remain explicitly
-missing until chunk 07, so basic exports cannot pass as complete sim inputs.
+behavior. The initial basic exporter marked talents/Legacy, professions, and
+weapon skills explicitly missing; chunk 07 now supplies their collectors and
+the supported engine conversion.
 No actual client build, visible-gear comparison, or Linux/Windows in-game run
 has been verified; the acceptance checklist remains open.
 
@@ -120,17 +121,52 @@ Create the addon manifest, capability checks, diagnostics, and a manual export c
 
 ### 07. Complete the Warrior inputs and engine conversion
 
+**Status:** local implementation and real Linux reference parity verified;
+**live Forever acceptance pending**. The [Warrior collector](../addon/NeedSim/Warrior.lua)
+exports numeric class/Legacy traits, primary professions, base weapon skills,
+and learned Battle Shout rank. The [adapter and command](../worker/EXPORT.md)
+map the supported level-60 dual-wield Fury subset with explicit rotation/preset
+choices. Saved exports and actual Lua fixture output match an independently
+configured native reference exactly; the real engine produces matching DPS and
+uncertainty. Unsupported levels, unknown traits/effects, variants, missing skills,
+and missing options are rejected. Go tests/race checks, vet, Lua 5.1/LuaJIT,
+item-link fuzzing, Linux builds and Windows cross-builds pass. This engine has no
+separate Legacy schema;
+nonempty Legacy selections remain unsupported. The client-specific skill-return
+signature and Generic-config Legacy coverage require live checks. Chunks 08/12
+must preserve these unsupported/incomplete outcomes; fixture parity does not
+certify arbitrary live builds. Verification commands and limitations are in the
+adapter and addon guides.
+
 Collect numeric talent/Legacy selections and relevant professions, weapon skills, and Warrior options. Map the export into the pinned engine's gear and talent schemas. Select an explicit Warrior rotation and simulation preset. Reject unsupported levels and missing item effects.
 
 **Done:** the exported level-60 Warrior baseline agrees with the same manually configured upstream input. Changing gear or talents changes the generated input; unsupported information cannot silently become a default build.
 
 **Depends on:** 03, 06.
 
-### 08. Observe Need and capture the correct roll
+### 08. Add a Sim loot button and capture the correct roll
 
-Cache item links when rolls begin and verify the client-supported Need observation point. Produce an immutable request when the player selects Need. Account for confirmation dialogs, canceled rolls, duplicate callbacks, and rapidly selecting multiple items.
+**Status:** local implementation and callback fixtures verified; **live Forever
+acceptance pending**. The [Sim loot button](../addon/ROLLS.md) caches exact links
+at roll start and adds an independent button to each default loot card. A Sim
+click freezes one JSON request with trigger `sim`; Need/Greed/Pass and their
+confirmation dialogs never create sim requests. Sim submits no loot vote and
+leaves the roll open. Fixtures cover duplicate clicks, simultaneous items,
+recycled cards/IDs, cancellation/expiration, event order and incomplete inputs.
+Forever and Retail TOCs load the integration; copy commands expose bounded request history.
+Retail support is for UI testing only: its native OnShow/direct-button layout
+is supported, `/needsim testroll` supplies a safe preview, and Retail/preview
+diagnostics remain unsupported by the service. The [Retail test guide](../addon/README.md#test-the-button-on-retail)
+describes installation and pending live checks.
+Lua 5.1/LuaJIT fixtures, Lua-to-Go validation, full Go race tests and vet pass.
+The pinned Forever UI source supports the attachment design; actual placement,
+combat/taint behavior, replacement loot UIs, and Linux/Windows in-game results
+remain on the separate live checklist. QR transfer and simulation wiring are
+deferred to their planned chunks.
 
-**Done:** Need creates one request for the correct item and character snapshot. Greed/Pass do not create Need jobs, and the normal roll remains functional. Record actual Forever client test results separately from callback fixture tests.
+Cache item links when rolls begin and add a Sim button beside the normal loot choices. Produce an immutable request when Sim is clicked, independently of Need/Greed/Pass. Account for canceled rolls, duplicate clicks, recycled frames, and rapidly simming multiple items.
+
+**Done:** Sim creates one request for the correct item and character snapshot without casting a loot vote. Need/Greed/Pass create no sim jobs, and the normal roll remains functional. Record actual Forever client test results separately from UI/callback fixtures.
 
 **Depends on:** 06, 07.
 
@@ -158,11 +194,11 @@ Serialize actual snapshots and define the frame envelope: protocol version, sess
 
 **Depends on:** 01, 09, 10.
 
-### 12. Connect Need to automatic simulation
+### 12. Connect the Sim button to automatic simulation
 
-Wire Need requests through the QR transport, export adapter, comparison runner, and dashboard. Add request IDs to all stages and expose waiting-for-frames, queued, running, complete, unsupported, and failed states. Add resend-last-request and diagnostic actions.
+Wire Sim-button requests through the QR transport, export adapter, comparison runner, and dashboard. Add request IDs to all stages and expose waiting-for-frames, queued, running, complete, unsupported, and failed states. Add resend-last-request and diagnostic actions.
 
-**Done:** after setup, pressing Need on a supported armor item produces a real comparison in the browser without copy/paste, reload, or manual submission. Deferred capture is shown explicitly instead of using a silently stale snapshot.
+**Done:** after setup, pressing Sim on a supported armor item produces a real comparison in the browser without copy/paste, reload, or another submission. Need/Greed/Pass remain independent. Deferred capture is shown explicitly instead of using a silently stale snapshot.
 
 **Depends on:** 04, 05, 07, 08, 11.
 
@@ -240,6 +276,6 @@ Exercise the packaged workflow on Linux and Windows with real Forever rolls, cha
 
 ## Suggested execution order
 
-Implement 01–05 first to obtain a real local comparison with a minimal browser view. Then implement 06–12 to obtain the automatic Need workflow. Follow with 13–15 for item coverage and reliable job handling, 16–17 for automatic engine updates, and 18–20 for complete setup and release validation.
+Implement 01–05 first to obtain a real local comparison with a minimal browser view. Then implement 06–12 to obtain the Sim-button workflow. Follow with 13–15 for item coverage and reliable job handling, 16–17 for automatic engine updates, and 18–20 for complete setup and release validation.
 
 The backend, request mapping, and transport can be developed with fixtures here. Live Forever API behavior and full Windows runtime behavior require their respective environments; those checks are explicit deliverables, not assumptions.

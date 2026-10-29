@@ -32,6 +32,7 @@ Usage:
   needsim engine smoke
   needsim simulate [-timeout 30s] <worker-job.json|->
   needsim compare [-timeout 30s] <comparison.json|->
+  needsim convert -rotation fury -preset fury-reference-v1|unbuffed-v1 <export.json|->
   needsim version
 
 serve exposes the dashboard, health, validation, simulations and comparisons on loopback.
@@ -92,6 +93,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runSimulate(args[1:], stdin, stdout, stderr)
 	case "compare":
 		return runWorkerOperation("compare", args[1:], stdin, stdout, stderr)
+	case "convert":
+		return runConvert(args[1:], stdin, stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "Unknown command %q. Run needsim help.\n", args[0])
 		return 2
