@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/wowsims/forever.git",
+  "revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "protobuf_generator_version": "v1.36.10",
+  "character_level": 60,
+  "proto_version": 2,
+  "warrior_talents": "30305213002-15053105102210501",
+  "gear_path": "ui/specs/warrior/dps/gear_sets/p1_fury.gear.json",
+  "rotation_path": "ui/specs/warrior/dps/apls/fury.apl.json",
+  "files": {
+    "assets/database/db.bin": "60e4606fa15203a5ccb5381a2c65059ce843514349884f1e3a051f0dd6443f48",
+    "assets/database/leftover_db.bin": "98912c00f4666f9c360f2a96664b89fd51778edcf976875b73fe9617052cbc20",
+    "assets/db_inputs/spell_store_inputs.json": "6afdda7edad2b52609d648240914cae235f6fefd14361b44a4ce072360a2c36c",
+    "ui/specs/warrior/dps/gear_sets/p1_fury.gear.json": "346d98e442ffb7291387525186d6e9615892c85d3e9f6b7e0d7970732718007f",
+    "ui/specs/warrior/dps/apls/fury.apl.json": "a558004463f21b7c4a0789d892e3ec127eb94412b4514ddcdb9e919f5a3626cd"
+  }
+}

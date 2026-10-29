@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NeedSim chest armor comparison v1",
+  "description": "Compare one ordinary Warrior plate chest replacement using a complete native baseline. Item legality and native input are validated by the pinned engine schema and database.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["comparison_version", "request_id", "baseline", "candidate"],
+  "properties": {
+    "comparison_version": {"const": 1},
+    "request_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+    "baseline": {"$ref": "job-v1.schema.json"},
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot", "item_id"],
+      "properties": {
+        "slot": {"const": "chest"},
+        "item_id": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+      }
+    }
+  }
+}

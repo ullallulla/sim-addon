@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NeedSim character export v1",
+  "description": "Transport structure. The service also checks snapshot completeness, item-link identity, and uniqueness of talent/profession/skill identifiers. This is not a WoWSims input schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol_version", "request_id", "session_id", "addon_version", "client", "captured_at", "trigger", "snapshot", "character", "candidate"],
+  "properties": {
+    "protocol_version": {"const": 1},
+    "request_id": {"$ref": "#/$defs/identifier"},
+    "session_id": {"$ref": "#/$defs/identifier"},
+    "addon_version": {"type": "string", "minLength": 1, "maxLength": 64},
+    "client": {
+      "type": "object", "additionalProperties": false,
+      "required": ["product", "version", "build", "interface"],
+      "properties": {
+        "product": {"const": "wow_forever"},
+        "version": {"type": "string", "minLength": 1, "maxLength": 64},
+        "build": {"$ref": "#/$defs/positiveInteger"},
+        "interface": {"$ref": "#/$defs/positiveInteger"}
+      }
+    },
+    "captured_at": {"type": "string", "format": "date-time"},
+    "trigger": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "roll_id"],
+      "properties": {"type": {"const": "need"}, "roll_id": {"type": "integer", "minimum": 0}}
+    },
+    "snapshot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["complete", "missing_fields", "unsupported_features"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "missing_fields": {"$ref": "#/$defs/diagnosticList"},
+        "unsupported_features": {"$ref": "#/$defs/diagnosticList"}
+      }
+    },
+    "character": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "class", "race_id", "faction", "level", "equipment", "talents", "professions", "weapon_skills"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "class": {"enum": ["WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID"]},
+        "race_id": {"$ref": "#/$defs/positiveInteger"},
+        "faction": {"enum": ["alliance", "horde"]},
+        "level": {"type": "integer", "minimum": 1, "maximum": 255},
+        "equipment": {
+          "type": "object", "additionalProperties": false,
+          "required": ["head", "neck", "shoulder", "shirt", "chest", "waist", "legs", "feet", "wrist", "hands", "finger1", "finger2", "trinket1", "trinket2", "back", "main_hand", "off_hand", "ranged", "tabard"],
+          "properties": {
+            "head": {"$ref": "#/$defs/equipmentEntry"},
+            "neck": {"$ref": "#/$defs/equipmentEntry"},
+            "shoulder": {"$ref": "#/$defs/equipmentEntry"},
+            "shirt": {"$ref": "#/$defs/equipmentEntry"},
+            "chest": {"$ref": "#/$defs/equipmentEntry"},
+            "waist": {"$ref": "#/$defs/equipmentEntry"},
+            "legs": {"$ref": "#/$defs/equipmentEntry"},
+            "feet": {"$ref": "#/$defs/equipmentEntry"},
+            "wrist": {"$ref": "#/$defs/equipmentEntry"},
+            "hands": {"$ref": "#/$defs/equipmentEntry"},
+            "finger1": {"$ref": "#/$defs/equipmentEntry"},
+            "finger2": {"$ref": "#/$defs/equipmentEntry"},
+            "trinket1": {"$ref": "#/$defs/equipmentEntry"},
+            "trinket2": {"$ref": "#/$defs/equipmentEntry"},
+            "back": {"$ref": "#/$defs/equipmentEntry"},
+            "main_hand": {"$ref": "#/$defs/equipmentEntry"},
+            "off_hand": {"$ref": "#/$defs/equipmentEntry"},
+            "ranged": {"$ref": "#/$defs/equipmentEntry"},
+            "tabard": {"$ref": "#/$defs/equipmentEntry"}
+          }
+        },
+        "talents": {"type": "array", "maxItems": 512, "items": {"$ref": "#/$defs/talent"}},
+        "professions": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/rankedID"}},
+        "weapon_skills": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/rankedID"}}
+      }
+    },
+    "candidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["item", "equip_location"],
+      "properties": {
+        "item": {"$ref": "#/$defs/item"},
+        "equip_location": {"type": "string", "pattern": "^INVTYPE_[A-Z0-9_]+$", "maxLength": 64}
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+    "positiveInteger": {"type": "integer", "minimum": 1},
+    "diagnosticList": {"type": "array", "maxItems": 128, "items": {"type": "string", "minLength": 1, "maxLength": 256}},
+    "item": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "link"],
+      "properties": {
+        "id": {"$ref": "#/$defs/positiveInteger"},
+        "link": {"type": "string", "maxLength": 2048, "pattern": "^(item:|(\\|c[0-9A-Fa-f]{8})?\\|Hitem:)[1-9][0-9]*(:|$)"},
+        "enchant_id": {"type": "integer", "minimum": 0},
+        "random_suffix_id": {"type": "integer"}
+      }
+    },
+    "equipmentEntry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["equipped", "empty", "unavailable"]},
+        "item": {"$ref": "#/$defs/item"},
+        "reason": {"type": "string", "maxLength": 256}
+      },
+      "allOf": [
+        {"if": {"properties": {"status": {"const": "equipped"}}}, "then": {"required": ["item"]}, "else": {"not": {"required": ["item"]}}},
+        {"if": {"properties": {"status": {"const": "unavailable"}}}, "then": {"required": ["reason"], "properties": {"reason": {"minLength": 1}}}, "else": {"properties": {"reason": {"const": ""}}}}
+      ]
+    },
+    "talent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tree_id", "node_id", "spell_id", "rank"],
+      "properties": {
+        "tree_id": {"$ref": "#/$defs/positiveInteger"},
+        "node_id": {"$ref": "#/$defs/positiveInteger"},
+        "spell_id": {"$ref": "#/$defs/positiveInteger"},
+        "rank": {"$ref": "#/$defs/positiveInteger"}
+      }
+    },
+    "rankedID": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "rank"],
+      "properties": {"id": {"$ref": "#/$defs/positiveInteger"}, "rank": {"$ref": "#/$defs/positiveInteger"}}
+    }
+  }
+}

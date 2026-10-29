@@ -1,0 +1,15 @@
+{
+  "fixture_sha256": "26a77ead9f7a03dd3eef44726df6526cc295a5ac31bcb7fb7d60ebb6e30c8fdf",
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "baseline_fixture": "warrior-fury.v1.json",
+  "baseline_fixture_sha256": "99cbb842e1f5d5fa2cebd6d6a255dcbc1f87dc417596ea99b6758472874d395e",
+  "changes": [
+    "Increase iterations from 100 to 1000 for both variants.",
+    "Replace native chest index 4: Dark Iron Plate (11604) with unenchanted Enchanted Thorium Breastplate (12618)."
+  ],
+  "database_source": "Pinned upstream assets/database/db.bin + leftover_db.bin",
+  "database_sha256": {
+    "assets/database/db.bin": "60e4606fa15203a5ccb5381a2c65059ce843514349884f1e3a051f0dd6443f48",
+    "assets/database/leftover_db.bin": "98912c00f4666f9c360f2a96664b89fd51778edcf976875b73fe9617052cbc20"
+  }
+}

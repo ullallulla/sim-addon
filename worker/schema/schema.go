@@ -1,0 +1,125 @@
+// Package schema validates native requests against the pinned WoWSims schema.
+package schema
+
+import (
+	"bytes"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"sync"
+
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protodesc"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/descriptorpb"
+	"google.golang.org/protobuf/types/dynamicpb"
+)
+
+//go:embed forever.pb
+var descriptorBytes []byte
+
+//go:embed manifest.json
+var manifestBytes []byte
+
+var loadOnce sync.Once
+var descriptor protoreflect.MessageDescriptor
+var databaseDescriptor protoreflect.MessageDescriptor
+var revision string
+var loadError error
+
+func load() {
+	var manifest struct {
+		Revision string `json:"engine_revision"`
+		SHA256   string `json:"descriptor_sha256"`
+	}
+	if loadError = json.Unmarshal(manifestBytes, &manifest); loadError != nil {
+		return
+	}
+	digest := sha256.Sum256(descriptorBytes)
+	if hex.EncodeToString(digest[:]) != manifest.SHA256 {
+		loadError = fmt.Errorf("embedded native descriptor checksum mismatch")
+		return
+	}
+	var set descriptorpb.FileDescriptorSet
+	if loadError = proto.Unmarshal(descriptorBytes, &set); loadError != nil {
+		return
+	}
+	files, err := protodesc.NewFiles(&set)
+	if err != nil {
+		loadError = err
+		return
+	}
+	message, err := files.FindDescriptorByName("proto.RaidSimRequest")
+	if err != nil {
+		loadError = err
+		return
+	}
+	var ok bool
+	descriptor, ok = message.(protoreflect.MessageDescriptor)
+	if !ok {
+		loadError = fmt.Errorf("native descriptor has no RaidSimRequest message")
+		return
+	}
+	message, err = files.FindDescriptorByName("proto.UIDatabase")
+	if err != nil {
+		loadError = err
+		return
+	}
+	databaseDescriptor, ok = message.(protoreflect.MessageDescriptor)
+	if !ok {
+		loadError = fmt.Errorf("native descriptor has no UIDatabase message")
+		return
+	}
+	revision = manifest.Revision
+}
+
+// Database decodes the exact binary database embedded by a with_db engine.
+func Database(data []byte, engineRevision string) (protoreflect.Message, error) {
+	if err := Verify(engineRevision); err != nil {
+		return nil, err
+	}
+	message := dynamicpb.NewMessage(databaseDescriptor)
+	if err := proto.Unmarshal(data, message); err != nil {
+		return nil, err
+	}
+	return message.ProtoReflect(), nil
+}
+
+// Normalize checks every nested field and type and returns deterministic JSON
+// bytes. A protobuf round trip also resolves enum and snake_case aliases.
+func Normalize(input []byte, engineRevision string) ([]byte, error) {
+	if err := Verify(engineRevision); err != nil {
+		return nil, err
+	}
+	message := dynamicpb.NewMessage(descriptor)
+	if err := (protojson.UnmarshalOptions{DiscardUnknown: false, RecursionLimit: 64}).Unmarshal(input, message); err != nil {
+		return nil, err
+	}
+	data, err := protojson.Marshal(message)
+	if err != nil {
+		return nil, err
+	}
+	// Protobuf JSON does not promise stable formatting. Preserve JSON numbers
+	// and sort object keys with encoding/json before hashing or saving input.
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err != nil {
+		return nil, err
+	}
+	return json.Marshal(value)
+}
+
+func Verify(engineRevision string) error {
+	loadOnce.Do(load)
+	if loadError != nil {
+		return loadError
+	}
+	if revision != engineRevision {
+		return fmt.Errorf("native schema does not match the engine revision")
+	}
+	return nil
+}

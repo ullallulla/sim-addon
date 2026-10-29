@@ -1,0 +1,159 @@
+package worker
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"google.golang.org/protobuf/reflect/protoreflect"
+
+	"needsim/protocol"
+	"needsim/worker/schema"
+)
+
+type catalogItem struct {
+	ID         int
+	Name       string
+	Type       string
+	ArmorType  string
+	Classes    []int
+	HasScaling bool
+	Restricted bool
+}
+
+type itemCatalog struct {
+	items         map[int]catalogItem
+	chestEnchants map[int]bool
+}
+
+func (r *Runner) loadCatalog() (*itemCatalog, *protocol.Error) {
+	r.catalogOnce.Do(func() {
+		catalog := &itemCatalog{items: make(map[int]catalogItem), chestEnchants: make(map[int]bool)}
+		for _, relative := range []string{"assets/database/db.bin", "assets/database/leftover_db.bin"} {
+			path := filepath.Join(r.manifest.SourcePath, filepath.FromSlash(relative))
+			file, err := os.Open(path)
+			if err != nil {
+				r.catalogError = problem("worker_unavailable", "Cannot read pinned item database: "+err.Error())
+				return
+			}
+			data, err := io.ReadAll(io.LimitReader(file, 32*1024*1024+1))
+			file.Close()
+			if err != nil || len(data) > 32*1024*1024 {
+				r.catalogError = problem("worker_unavailable", "Item database is unreadable or exceeds 32 MiB.")
+				return
+			}
+			digest := sha256.Sum256(data)
+			if hex.EncodeToString(digest[:]) != r.manifest.InputSHA256[relative] {
+				r.catalogError = problem("worker_unavailable", "Pinned item database checksum mismatch.")
+				return
+			}
+			database, err := schema.Database(data, r.manifest.Revision)
+			if err != nil {
+				r.catalogError = problem("worker_unavailable", "Invalid pinned item database: "+shortMessage(err.Error()))
+				return
+			}
+			if err := catalog.add(database); err != nil {
+				r.catalogError = problem("worker_unavailable", err.Error())
+				return
+			}
+		}
+		r.catalog = catalog
+	})
+	return r.catalog, r.catalogError
+}
+
+func (c *itemCatalog) add(database protoreflect.Message) error {
+	items := database.Get(database.Descriptor().Fields().ByName("items")).List()
+	for i := 0; i < items.Len(); i++ {
+		item := items.Get(i).Message()
+		id := int(intField(item, "id"))
+		if id <= 0 {
+			return fmt.Errorf("Pinned database contains an invalid item ID.")
+		}
+		// The native loader appends leftovers after the main database and keeps
+		// the first row for a repeated item ID.
+		if _, exists := c.items[id]; exists {
+			continue
+		}
+		fields := item.Descriptor().Fields()
+		scaling := item.Get(fields.ByName("scaling_options")).Map()
+		classes := classList(item)
+		c.items[id] = catalogItem{ID: id, Name: item.Get(fields.ByName("name")).String(), Type: enumField(item, "type"),
+			ArmorType: enumField(item, "armor_type"), Classes: classes,
+			HasScaling: scaling.Has(protoreflect.ValueOfInt32(0).MapKey()),
+			Restricted: intField(item, "set_id") != 0 || item.Get(fields.ByName("set_name")).String() != "" || intField(item, "limit_category") != 0 || item.Get(fields.ByName("unique")).Bool() ||
+				item.Get(fields.ByName("item_effects")).List().Len() != 0 || item.Get(fields.ByName("random_suffix_options")).List().Len() != 0 ||
+				intField(item, "required_profession") != 0 || intField(item, "faction_restriction") != 0}
+	}
+	enchants := database.Get(database.Descriptor().Fields().ByName("enchants")).List()
+	for i := 0; i < enchants.Len(); i++ {
+		enchant := enchants.Get(i).Message()
+		allowed := allowsWarrior(classList(enchant)) && intField(enchant, "required_profession") == 0
+		chest := enumField(enchant, "type") == "ItemTypeChest"
+		extra := enchant.Get(enchant.Descriptor().Fields().ByName("extra_types")).List()
+		for j := 0; j < extra.Len(); j++ {
+			if extra.Get(j).Enum() == 5 {
+				chest = true
+			}
+		}
+		if allowed && chest {
+			c.chestEnchants[int(intField(enchant, "effect_id"))] = true
+		}
+	}
+	return nil
+}
+
+func intField(message protoreflect.Message, name protoreflect.Name) int64 {
+	field := message.Descriptor().Fields().ByName(name)
+	if field.Kind() == protoreflect.EnumKind {
+		return int64(message.Get(field).Enum())
+	}
+	return message.Get(field).Int()
+}
+
+func enumField(message protoreflect.Message, name protoreflect.Name) string {
+	field := message.Descriptor().Fields().ByName(name)
+	value := field.Enum().Values().ByNumber(message.Get(field).Enum())
+	if value == nil {
+		return ""
+	}
+	return string(value.Name())
+}
+
+func classList(message protoreflect.Message) []int {
+	list := message.Get(message.Descriptor().Fields().ByName("class_allowlist")).List()
+	classes := make([]int, list.Len())
+	for i := range classes {
+		classes[i] = int(list.Get(i).Enum())
+	}
+	return classes
+}
+
+func allowsWarrior(classes []int) bool {
+	if len(classes) == 0 {
+		return true
+	}
+	for _, class := range classes {
+		if class == 1 {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *itemCatalog) ordinaryChest(id int) (catalogItem, *protocol.Error) {
+	item, exists := c.items[id]
+	if !exists {
+		return catalogItem{}, problem("invalid_armor_candidate", fmt.Sprintf("Item %d is not in the pinned engine database.", id))
+	}
+	if !allowsWarrior(item.Classes) || item.Type != "ItemTypeChest" || item.ArmorType != "ArmorTypePlate" {
+		return catalogItem{}, problem("invalid_armor_candidate", "This comparison requires Warrior-compatible plate chest armor.")
+	}
+	if item.Restricted || !item.HasScaling {
+		return catalogItem{}, problem("unsupported_armor_candidate", "Sets, item effects, random variants, unique limits, profession/faction restrictions, and missing scaling data are outside this comparison's scope.")
+	}
+	return item, nil
+}

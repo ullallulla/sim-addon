@@ -1,0 +1,188 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strconv"
+	"syscall"
+	"time"
+
+	"needsim/protocol"
+	"needsim/service/httpapi"
+	"needsim/worker"
+	"needsim/worker/engine"
+)
+
+var version = "dev"
+
+const usage = `NeedSim local service
+
+Usage:
+  needsim serve [-listen 127.0.0.1:7331]
+  needsim validate <request.json|->
+  needsim engine build [-target linux/amd64|windows/amd64]
+  needsim engine smoke
+  needsim simulate [-timeout 30s] <worker-job.json|->
+  needsim compare [-timeout 30s] <comparison.json|->
+  needsim version
+
+serve exposes the dashboard, health, validation, simulations and comparisons on loopback.
+validate checks an export and prints JSON; it does not run a simulation.
+Use - to read a request from standard input.
+`
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(stdout, usage)
+		return 0
+	}
+	switch args[0] {
+	case "help", "-h", "--help":
+		fmt.Fprint(stdout, usage)
+		return 0
+	case "version":
+		if len(args) != 1 {
+			fmt.Fprintln(stderr, "version takes no arguments")
+			return 2
+		}
+		fmt.Fprintln(stdout, version)
+		return 0
+	case "validate":
+		if len(args) != 2 {
+			fmt.Fprintln(stderr, "Usage: needsim validate <request.json|->")
+			return 2
+		}
+		reader := stdin
+		if args[1] != "-" {
+			file, err := os.Open(args[1])
+			if err != nil {
+				_ = protocol.WriteError(json.NewEncoder(stderr), &protocol.Error{Code: "file_error", Message: err.Error()})
+				return 1
+			}
+			defer file.Close()
+			reader = file
+		}
+		request, err := protocol.ReadRequest(reader)
+		if err != nil {
+			_ = protocol.WriteError(json.NewEncoder(stderr), err)
+			return 1
+		}
+		if err := json.NewEncoder(stdout).Encode(protocol.Accepted(request)); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return 0
+	case "serve":
+		return serve(args[1:], stdout, stderr)
+	case "engine":
+		return runEngine(args[1:], stdout, stderr)
+	case "simulate":
+		return runSimulate(args[1:], stdin, stdout, stderr)
+	case "compare":
+		return runWorkerOperation("compare", args[1:], stdin, stdout, stderr)
+	default:
+		fmt.Fprintf(stderr, "Unknown command %q. Run needsim help.\n", args[0])
+		return 2
+	}
+}
+
+func serve(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	address := flags.String("listen", "127.0.0.1:7331", "loopback IP address and port")
+	cache := flags.String("engine-cache", engine.DefaultCacheDir, "cache containing the built native engine")
+	simulationTimeout := flags.Duration("simulation-timeout", worker.DefaultTimeout, "total simulation/comparison execution deadline (1ms–1m)")
+	noEngine := flags.Bool("no-engine", false, "run export validation without connecting a worker")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+	if flags.NArg() > 0 {
+		fmt.Fprintln(stderr, "serve takes no positional arguments")
+		return 2
+	}
+	if err := validateListenAddress(*address); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
+	}
+	if *simulationTimeout < time.Millisecond || *simulationTimeout > worker.MaxTimeout {
+		fmt.Fprintln(stderr, "simulation-timeout must be between 1ms and 1m")
+		return 2
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	options := httpapi.Options{Context: ctx}
+	if !*noEngine {
+		runner, err := worker.New(ctx, worker.Config{CacheDir: *cache, Timeout: *simulationTimeout})
+		if err != nil {
+			options.WorkerError = err
+			fmt.Fprintln(stderr, "Simulation worker unavailable:", err.Message)
+		} else {
+			options.Worker = runner
+		}
+	}
+	if ctx.Err() != nil {
+		return 0
+	}
+	listener, err := net.Listen("tcp", *address)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	defer listener.Close()
+	server := httpapi.NewServer(*address, version, options)
+	server.BaseContext = func(net.Listener) context.Context { return ctx }
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(listener) }()
+	state := "simulation worker unavailable"
+	if options.Worker != nil {
+		state = "worker ready: " + options.Worker.Info().EngineRevision
+	}
+	fmt.Fprintf(stdout, "NeedSim %s listening at http://%s (%s)\n", version, listener.Addr(), state)
+	select {
+	case err := <-done:
+		if !errors.Is(err, http.ErrServerClosed) {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			_ = server.Close()
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+	}
+	return 0
+}
+
+func validateListenAddress(address string) error {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return fmt.Errorf("listen address must include a loopback IP and port: %w", err)
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || !ip.IsLoopback() {
+		return fmt.Errorf("listen address must use a loopback IP such as 127.0.0.1 or [::1]")
+	}
+	number, err := strconv.Atoi(port)
+	if err != nil || number < 0 || number > 65535 {
+		return fmt.Errorf("listen port must be an integer between 0 and 65535")
+	}
+	return nil
+}

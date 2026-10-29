@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NeedSim native worker job v1",
+  "description": "Native job envelope, distinct from the addon export. input is validated against the embedded pinned WoWSims RaidSimRequest protobuf descriptor and the worker's execution bounds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["worker_version", "request_id", "engine_revision", "character_level", "input"],
+  "properties": {
+    "worker_version": {"const": 1},
+    "request_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+    "engine_revision": {"const": "f2a4871c8ffdb57bd579915d3964863bfa970b15"},
+    "character_level": {"const": 60},
+    "input": {"type": "object"}
+  }
+}

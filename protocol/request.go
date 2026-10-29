@@ -1,0 +1,135 @@
+// Package protocol defines the versioned character export shared by the addon
+// and local service. It deliberately does not depend on a WoWSims revision.
+package protocol
+
+const Version = 1
+
+// MaxRequestBytes bounds a decoded export, independently of future QR frames.
+const MaxRequestBytes = 256 * 1024
+
+type Slot string
+
+const (
+	Head     Slot = "head"
+	Neck     Slot = "neck"
+	Shoulder Slot = "shoulder"
+	Shirt    Slot = "shirt"
+	Chest    Slot = "chest"
+	Waist    Slot = "waist"
+	Legs     Slot = "legs"
+	Feet     Slot = "feet"
+	Wrist    Slot = "wrist"
+	Hands    Slot = "hands"
+	Finger1  Slot = "finger1"
+	Finger2  Slot = "finger2"
+	Trinket1 Slot = "trinket1"
+	Trinket2 Slot = "trinket2"
+	Back     Slot = "back"
+	MainHand Slot = "main_hand"
+	OffHand  Slot = "off_hand"
+	Ranged   Slot = "ranged"
+	Tabard   Slot = "tabard"
+)
+
+// Slots returns equipment slots in game inventory order, without exposing a
+// mutable package-level slice. A request must include every slot explicitly.
+func Slots() []Slot {
+	return []Slot{Head, Neck, Shoulder, Shirt, Chest, Waist, Legs, Feet, Wrist,
+		Hands, Finger1, Finger2, Trinket1, Trinket2, Back, MainHand, OffHand, Ranged, Tabard}
+}
+
+type Request struct {
+	ProtocolVersion int       `json:"protocol_version"`
+	RequestID       string    `json:"request_id"`
+	SessionID       string    `json:"session_id"`
+	AddonVersion    string    `json:"addon_version"`
+	Client          Client    `json:"client"`
+	CapturedAt      string    `json:"captured_at"`
+	Trigger         Trigger   `json:"trigger"`
+	Snapshot        Snapshot  `json:"snapshot"`
+	Character       Character `json:"character"`
+	Candidate       Candidate `json:"candidate"`
+}
+
+type Client struct {
+	Product   string `json:"product"`
+	Version   string `json:"version"`
+	Build     int    `json:"build"`
+	Interface int    `json:"interface"`
+}
+
+type Trigger struct {
+	Type string `json:"type"`
+	// A pointer distinguishes an absent roll ID from the valid integer zero.
+	RollID *int64 `json:"roll_id"`
+}
+
+type Snapshot struct {
+	Complete            bool     `json:"complete"`
+	MissingFields       []string `json:"missing_fields"`
+	UnsupportedFeatures []string `json:"unsupported_features"`
+}
+
+type Character struct {
+	ID           string                  `json:"id"`
+	Class        string                  `json:"class"`
+	RaceID       int                     `json:"race_id"`
+	Faction      string                  `json:"faction"`
+	Level        int                     `json:"level"`
+	Equipment    map[Slot]EquipmentEntry `json:"equipment"`
+	Talents      []Talent                `json:"talents"`
+	Professions  []Profession            `json:"professions"`
+	WeaponSkills []WeaponSkill           `json:"weapon_skills"`
+}
+
+type EquipmentEntry struct {
+	Status string `json:"status"` // equipped, empty, or unavailable
+	Item   *Item  `json:"item,omitempty"`
+	Reason string `json:"reason,omitempty"`
+}
+
+type Item struct {
+	ID   int    `json:"id"`
+	Link string `json:"link"`
+	// Optional metadata preserves absence rather than inventing an enchant or
+	// random suffix. The full item link remains available to the engine adapter.
+	EnchantID      *int `json:"enchant_id,omitempty"`
+	RandomSuffixID *int `json:"random_suffix_id,omitempty"`
+}
+
+type Candidate struct {
+	Item          Item   `json:"item"`
+	EquipLocation string `json:"equip_location"`
+}
+
+// The tree identifier distinguishes ordinary and Legacy trait trees. Numeric
+// identifiers must be mapped by the future version-specific engine adapter.
+type Talent struct {
+	TreeID  int `json:"tree_id"`
+	NodeID  int `json:"node_id"`
+	SpellID int `json:"spell_id"`
+	Rank    int `json:"rank"`
+}
+
+type Profession struct {
+	ID   int `json:"id"`
+	Rank int `json:"rank"`
+}
+
+type WeaponSkill struct {
+	ID   int `json:"id"`
+	Rank int `json:"rank"`
+}
+
+// ValidationResult is an acknowledgement of the export contract, not an
+// acknowledgement that a simulation was queued or that an engine supports it.
+type ValidationResult struct {
+	Valid               bool   `json:"valid"`
+	RequestID           string `json:"request_id"`
+	ProtocolVersion     int    `json:"protocol_version"`
+	SimulationAvailable bool   `json:"simulation_available"`
+}
+
+func Accepted(r *Request) ValidationResult {
+	return ValidationResult{Valid: true, RequestID: r.RequestID, ProtocolVersion: Version}
+}

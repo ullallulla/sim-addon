@@ -1,0 +1,228 @@
+package worker
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"needsim/protocol"
+	"needsim/worker/engine"
+	"needsim/worker/schema"
+)
+
+const DefaultTimeout = 30 * time.Second
+const MaxTimeout = time.Minute
+const maxResultBytes = 16 * 1024 * 1024
+const maxLogBytes = 64 * 1024
+
+type Config struct {
+	CacheDir string
+	Timeout  time.Duration
+}
+
+type Info struct {
+	WorkerVersion     int      `json:"worker_version"`
+	EngineRevision    string   `json:"engine_revision"`
+	EngineSHA256      string   `json:"engine_sha256"`
+	Target            string   `json:"target"`
+	CharacterLevel    int      `json:"character_level"`
+	TimeoutMS         int64    `json:"timeout_ms"`
+	MaxIterations     int      `json:"max_iterations"`
+	ComparisonVersion int      `json:"comparison_version"`
+	ComparisonSlots   []string `json:"comparison_slots"`
+}
+
+type Runner struct {
+	manifest     *engine.Manifest
+	timeout      time.Duration
+	active       chan struct{}
+	catalogOnce  sync.Once
+	catalog      *itemCatalog
+	catalogError *protocol.Error
+}
+
+// New connects only an already built native artifact. Startup never downloads
+// or builds an engine, and missing/corrupt artifacts remain unavailable.
+func New(ctx context.Context, config Config) (*Runner, *protocol.Error) {
+	if config.Timeout == 0 {
+		config.Timeout = DefaultTimeout
+	}
+	if config.Timeout < time.Millisecond || config.Timeout > MaxTimeout {
+		return nil, problem("worker_unavailable", "Worker timeout must be between 1ms and 1m.")
+	}
+	startupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	manifest, err := engine.Installed(startupCtx, engine.BuildOptions{CacheDir: config.CacheDir})
+	if err != nil {
+		return nil, problem("worker_unavailable", "Build the native engine with needsim engine build, then restart: "+shortMessage(err.Error()))
+	}
+	if err := schema.Verify(manifest.Revision); err != nil {
+		return nil, problem("worker_unavailable", err.Error())
+	}
+	runner := &Runner{manifest: manifest, timeout: config.Timeout, active: make(chan struct{}, 1)}
+	if _, err := runner.loadCatalog(); err != nil {
+		return nil, err
+	}
+	return runner, nil
+}
+
+func (r *Runner) Info() Info {
+	return Info{WorkerVersion: Version, EngineRevision: r.manifest.Revision, EngineSHA256: r.manifest.BinarySHA256,
+		Target: r.manifest.Target, CharacterLevel: 60, TimeoutMS: r.timeout.Milliseconds(), MaxIterations: MaxIterations,
+		ComparisonVersion: ComparisonVersion, ComparisonSlots: []string{"chest"}}
+}
+
+func (r *Runner) Run(ctx context.Context, job *Job) (*Result, *protocol.Error) {
+	if err := ctx.Err(); err != nil {
+		return nil, contextError(err)
+	}
+	validated, validationError := validateJob(job)
+	if validationError != nil {
+		return nil, validationError
+	}
+	if validated.job.EngineRevision != r.manifest.Revision {
+		return nil, problem("engine_revision_mismatch", "Job revision does not match the connected worker.")
+	}
+	if err := r.acquire(ctx); err != nil {
+		return nil, err
+	}
+	defer func() { <-r.active }()
+	return r.execute(ctx, validated)
+}
+
+func (r *Runner) acquire(ctx context.Context) *protocol.Error {
+	if err := ctx.Err(); err != nil {
+		return contextError(err)
+	}
+	select {
+	case r.active <- struct{}{}:
+		return nil
+	default:
+		return problem("worker_busy", "One simulation or comparison is already running; retry after it finishes.")
+	}
+}
+
+func (r *Runner) execute(ctx context.Context, validated *validatedJob) (*Result, *protocol.Error) {
+	started := time.Now()
+	runCtx, cancel := context.WithTimeout(ctx, r.timeout)
+	defer cancel()
+	base := filepath.Join(filepath.Dir(r.manifest.BinaryPath), "runs")
+	if err := os.MkdirAll(base, 0700); err != nil {
+		return nil, problem("worker_io_error", err.Error())
+	}
+	directory, err := os.MkdirTemp(base, "run-")
+	if err != nil {
+		return nil, problem("worker_io_error", err.Error())
+	}
+	artifacts := Artifacts{Job: filepath.Join(directory, "job.json"), Input: filepath.Join(directory, "request.json"),
+		Result: filepath.Join(directory, "result.json"), Log: filepath.Join(directory, "engine.log")}
+	if err := writeJSONFile(artifacts.Job, &validated.job); err != nil {
+		return nil, problem("worker_io_error", err.Error())
+	}
+	if err := os.WriteFile(artifacts.Input, validated.native, 0600); err != nil {
+		return nil, problem("worker_io_error", err.Error())
+	}
+	log, err := os.OpenFile(artifacts.Log, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return nil, problem("worker_io_error", err.Error())
+	}
+	boundedLog := &limitedLog{writer: log, remaining: maxLogBytes}
+	command := exec.CommandContext(runCtx, r.manifest.BinaryPath, "sim", "--infile", artifacts.Input, "--outfile", artifacts.Result)
+	command.Dir = directory
+	command.Env = workerEnvironment()
+	command.WaitDelay = 2 * time.Second
+	command.Stdout, command.Stderr = boundedLog, boundedLog
+	err = command.Run()
+	closeError := log.Close()
+	if runCtx.Err() != nil {
+		return nil, contextError(runCtx.Err())
+	}
+	if err != nil {
+		return nil, problem("engine_process_failed", "Engine process failed; see "+artifacts.Log+": "+shortMessage(err.Error()))
+	}
+	if closeError != nil {
+		return nil, problem("worker_io_error", closeError.Error())
+	}
+	file, err := os.Open(artifacts.Result)
+	if err != nil {
+		return nil, problem("engine_result_invalid", "Engine did not write a result; see "+artifacts.Log)
+	}
+	data, readError := io.ReadAll(io.LimitReader(file, maxResultBytes+1))
+	file.Close()
+	if readError != nil || len(data) > maxResultBytes {
+		return nil, problem("engine_result_invalid", "Engine result is unreadable or exceeds 16 MiB.")
+	}
+	result, err := readResult(data, validated)
+	if err != nil {
+		return nil, problem("engine_result_invalid", shortMessage(err.Error())+" See "+artifacts.Log)
+	}
+	digest := sha256.Sum256(validated.native)
+	result.RunID, result.EngineSHA256 = filepath.Base(directory), r.manifest.BinarySHA256
+	result.InputSHA256, result.ElapsedMS, result.Artifacts = hex.EncodeToString(digest[:]), time.Since(started).Milliseconds(), artifacts
+	if err := writeJSONFile(filepath.Join(directory, "summary.json"), result); err != nil {
+		return nil, problem("worker_io_error", err.Error())
+	}
+	return result, nil
+}
+
+func workerEnvironment() []string {
+	env := make([]string, 0, len(os.Environ())+1)
+	for _, entry := range os.Environ() {
+		key, _, _ := strings.Cut(entry, "=")
+		if !strings.EqualFold(key, "GOMAXPROCS") {
+			env = append(env, entry)
+		}
+	}
+	return append(env, "GOMAXPROCS=2")
+}
+
+func contextError(err error) *protocol.Error {
+	if err == context.DeadlineExceeded {
+		return problem("simulation_timeout", "Simulation exceeded its time budget.")
+	}
+	return problem("simulation_canceled", "Simulation was canceled.")
+}
+
+func writeJSONFile(path string, value any) error {
+	data, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(data, '\n'), 0600)
+}
+
+type limitedLog struct {
+	writer    io.Writer
+	remaining int
+	truncated bool
+}
+
+func (w *limitedLog) Write(data []byte) (int, error) {
+	original := len(data)
+	if len(data) > w.remaining {
+		data = data[:w.remaining]
+	}
+	if len(data) > 0 {
+		n, err := w.writer.Write(data)
+		w.remaining -= n
+		if err != nil {
+			return n, err
+		}
+	}
+	if original > len(data) && !w.truncated {
+		w.truncated = true
+		if _, err := fmt.Fprintln(w.writer, "\n[engine log truncated]"); err != nil {
+			return 0, err
+		}
+	}
+	return original, nil
+}

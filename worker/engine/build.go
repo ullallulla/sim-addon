@@ -1,0 +1,360 @@
+package engine
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+	"time"
+)
+
+const DefaultCacheDir = ".cache/engines"
+
+type BuildOptions struct {
+	CacheDir string
+	Target   string
+}
+
+type Manifest struct {
+	FormatVersion            int               `json:"format_version"`
+	Repository               string            `json:"repository"`
+	Revision                 string            `json:"revision"`
+	Target                   string            `json:"target"`
+	BinaryPath               string            `json:"binary_path"`
+	BinarySHA256             string            `json:"binary_sha256"`
+	SourcePath               string            `json:"source_path"`
+	GoVersion                string            `json:"go_version"`
+	ProtocVersion            string            `json:"protoc_version"`
+	ProtobufGeneratorVersion string            `json:"protobuf_generator_version"`
+	BuildTags                []string          `json:"build_tags"`
+	InputSHA256              map[string]string `json:"input_sha256"`
+	BuiltAt                  string            `json:"built_at"`
+}
+
+type paths struct {
+	cache, root, source, output, binary, manifest string
+}
+
+func targetParts(target string) (string, string, error) {
+	switch target {
+	case "linux/amd64", "windows/amd64":
+		parts := strings.Split(target, "/")
+		return parts[0], parts[1], nil
+	default:
+		return "", "", fmt.Errorf("supported engine targets are linux/amd64 and windows/amd64")
+	}
+}
+
+func buildPaths(options BuildOptions, lock Lock) (paths, error) {
+	if _, _, err := targetParts(options.Target); err != nil {
+		return paths{}, err
+	}
+	if options.CacheDir == "" {
+		options.CacheDir = DefaultCacheDir
+	}
+	cache, err := filepath.Abs(options.CacheDir)
+	if err != nil {
+		return paths{}, err
+	}
+	root := filepath.Join(cache, "forever", lock.Revision)
+	output := filepath.Join(root, "build", strings.ReplaceAll(options.Target, "/", "-"))
+	binary := "wowsimcli"
+	if strings.HasPrefix(options.Target, "windows/") {
+		binary += ".exe"
+	}
+	return paths{cache: cache, root: root, source: filepath.Join(root, "source"), output: output,
+		binary: filepath.Join(output, binary), manifest: filepath.Join(output, "manifest.json")}, nil
+}
+
+func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest, error) {
+	if log == nil {
+		log = io.Discard
+	}
+	lock, err := Pinned()
+	if err != nil {
+		return nil, err
+	}
+	p, err := buildPaths(options, lock)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(p.root, 0755); err != nil {
+		return nil, err
+	}
+	guardPath := filepath.Join(p.root, ".build.lock")
+	guard, err := os.OpenFile(guardPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return nil, fmt.Errorf("acquire engine build lock %s: %w; another build may be running", guardPath, err)
+	}
+	fmt.Fprintln(guard, os.Getpid())
+	guard.Close()
+	defer os.Remove(guardPath)
+
+	env := buildEnv(p.cache, runtime.GOOS, runtime.GOARCH)
+	if err := prepareSource(ctx, p.source, lock, env, log); err != nil {
+		return nil, err
+	}
+	if err := verifyInputs(p.source, lock); err != nil {
+		return nil, err
+	}
+	if _, err := os.Stat(p.manifest); err == nil {
+		manifest, err := readManifest(p, lock, options.Target)
+		if err != nil {
+			return nil, fmt.Errorf("cached engine failed verification: %w; use a fresh -cache-dir", err)
+		}
+		fmt.Fprintln(log, "Using the verified cached engine:", p.binary)
+		return manifest, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	if _, err := os.Stat(p.binary); err == nil {
+		return nil, fmt.Errorf("incomplete cached build at %s; use a fresh -cache-dir", p.output)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+
+	goVersion, err := capture(ctx, "", env, "go", "version")
+	if err != nil {
+		return nil, err
+	}
+	protocVersion, err := capture(ctx, "", env, "protoc", "--version")
+	if err != nil {
+		return nil, fmt.Errorf("install the Protocol Buffers compiler (protoc) and retry: %w", err)
+	}
+	toolDir := filepath.Join(p.cache, "tools", "protoc-gen-go", lock.ProtobufGeneratorVersion, runtime.GOOS+"-"+runtime.GOARCH)
+	plugin := filepath.Join(toolDir, "protoc-gen-go")
+	if runtime.GOOS == "windows" {
+		plugin += ".exe"
+	}
+	toolEnv := setEnv(env, map[string]string{"GOBIN": toolDir})
+	if _, err := os.Stat(plugin); errors.Is(err, os.ErrNotExist) {
+		if err := run(ctx, p.source, toolEnv, log, "go", "install", "google.golang.org/protobuf/cmd/protoc-gen-go@"+lock.ProtobufGeneratorVersion); err != nil {
+			return nil, err
+		}
+	} else if err != nil {
+		return nil, err
+	}
+	toolInfo, err := capture(ctx, "", env, "go", "version", "-m", plugin)
+	if err != nil {
+		return nil, err
+	}
+	if !strings.Contains(toolInfo, "google.golang.org/protobuf\t"+lock.ProtobufGeneratorVersion) {
+		return nil, fmt.Errorf("cached protoc-gen-go does not match %s", lock.ProtobufGeneratorVersion)
+	}
+	if err := os.MkdirAll(filepath.Join(p.source, "sim", "core", "proto"), 0755); err != nil {
+		return nil, err
+	}
+	protoFiles, err := filepath.Glob(filepath.Join(p.source, "proto", "*.proto"))
+	if err != nil || len(protoFiles) == 0 {
+		return nil, fmt.Errorf("no upstream protobuf input files found")
+	}
+	args := []string{"-I=./proto", "--plugin=protoc-gen-go=" + plugin,
+		"--go_opt=Mgoogle/protobuf/descriptor.proto=google.golang.org/protobuf/types/descriptorpb", "--go_out=./sim/core"}
+	for _, file := range protoFiles {
+		args = append(args, filepath.ToSlash(filepath.Join("proto", filepath.Base(file))))
+	}
+	if err := run(ctx, p.source, env, log, "protoc", args...); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(p.output, 0755); err != nil {
+		return nil, err
+	}
+	goos, goarch, _ := targetParts(options.Target)
+	buildEnvironment := buildEnv(p.cache, goos, goarch)
+	temporaryBinary := p.binary + ".building"
+	defer os.Remove(temporaryBinary)
+	if err := run(ctx, p.source, buildEnvironment, log, "go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-p=2", "-tags=with_db",
+		"-ldflags=-X main.Version="+lock.Revision+" -s -w", "-o", temporaryBinary, "./cmd/wowsimcli"); err != nil {
+		return nil, err
+	}
+	digest, err := fileSHA256(temporaryBinary)
+	if err != nil {
+		return nil, err
+	}
+	license, err := os.ReadFile(filepath.Join(p.source, "LICENSE"))
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(filepath.Join(p.output, "LICENSE.wowsims"), license, 0644); err != nil {
+		return nil, err
+	}
+	if err := os.Rename(temporaryBinary, p.binary); err != nil {
+		return nil, err
+	}
+	manifest := &Manifest{FormatVersion: 1, Repository: lock.Repository, Revision: lock.Revision, Target: options.Target,
+		BinaryPath: p.binary, BinarySHA256: digest, SourcePath: p.source, GoVersion: strings.TrimSpace(goVersion),
+		ProtocVersion: strings.TrimSpace(protocVersion), ProtobufGeneratorVersion: lock.ProtobufGeneratorVersion,
+		BuildTags: []string{"with_db"}, InputSHA256: lock.Files, BuiltAt: time.Now().UTC().Format(time.RFC3339)}
+	if err := writeJSON(p.manifest, manifest); err != nil {
+		return nil, err
+	}
+	return manifest, nil
+}
+
+func prepareSource(ctx context.Context, source string, lock Lock, env []string, log io.Writer) error {
+	if _, err := os.Stat(filepath.Join(source, ".git")); errors.Is(err, os.ErrNotExist) {
+		if err := os.MkdirAll(source, 0755); err != nil {
+			return err
+		}
+		if err := run(ctx, source, env, log, "git", "init"); err != nil {
+			return err
+		}
+		if err := run(ctx, source, env, log, "git", "remote", "add", "origin", lock.Repository); err != nil {
+			return err
+		}
+	} else if err != nil {
+		return err
+	}
+	head, headErr := capture(ctx, source, env, "git", "rev-parse", "HEAD")
+	if headErr != nil {
+		if err := run(ctx, source, env, log, "git", "fetch", "--depth", "1", lock.Repository, lock.Revision); err != nil {
+			return err
+		}
+		if err := run(ctx, source, env, log, "git", "checkout", "--detach", "FETCH_HEAD"); err != nil {
+			return err
+		}
+		head, headErr = capture(ctx, source, env, "git", "rev-parse", "HEAD")
+	}
+	if headErr != nil || strings.TrimSpace(head) != lock.Revision {
+		return fmt.Errorf("engine source is not pinned at %s; use a fresh -cache-dir", lock.Revision)
+	}
+	status, err := capture(ctx, source, env, "git", "status", "--porcelain", "--untracked-files=no")
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(status) != "" {
+		return fmt.Errorf("engine source has tracked changes; use a fresh -cache-dir")
+	}
+	return nil
+}
+
+func verifyInputs(source string, lock Lock) error {
+	for _, path := range sortedPaths(lock.Files) {
+		digest, err := fileSHA256(filepath.Join(source, filepath.FromSlash(path)))
+		if err != nil {
+			return fmt.Errorf("required engine input %s: %w", path, err)
+		}
+		if digest != lock.Files[path] {
+			return fmt.Errorf("engine input checksum mismatch: %s", path)
+		}
+	}
+	return nil
+}
+
+func readManifest(p paths, lock Lock, target string) (*Manifest, error) {
+	data, err := os.ReadFile(p.manifest)
+	if err != nil {
+		return nil, fmt.Errorf("read engine manifest (run engine build first): %w", err)
+	}
+	var m Manifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, fmt.Errorf("decode engine manifest: %w", err)
+	}
+	if m.FormatVersion != 1 || m.Repository != lock.Repository || m.Revision != lock.Revision || m.Target != target ||
+		m.BinaryPath != p.binary || m.SourcePath != p.source || m.ProtobufGeneratorVersion != lock.ProtobufGeneratorVersion ||
+		len(m.BuildTags) != 1 || m.BuildTags[0] != "with_db" || len(m.InputSHA256) != len(lock.Files) {
+		return nil, fmt.Errorf("engine manifest does not match the pinned build")
+	}
+	for path, digest := range lock.Files {
+		if m.InputSHA256[path] != digest {
+			return nil, fmt.Errorf("engine manifest input mismatch: %s", path)
+		}
+	}
+	digest, err := fileSHA256(p.binary)
+	if err != nil {
+		return nil, err
+	}
+	if digest != m.BinarySHA256 {
+		return nil, fmt.Errorf("engine executable checksum mismatch")
+	}
+	return &m, nil
+}
+
+func buildEnv(cache, goos, goarch string) []string {
+	return setEnv(os.Environ(), map[string]string{
+		"GOOS": goos, "GOARCH": goarch, "GOAMD64": "v1", "CGO_ENABLED": "0",
+		"GOTOOLCHAIN": "local", "GOWORK": "off", "GOFLAGS": "", "GOMAXPROCS": "2",
+		"GOMODCACHE": filepath.Join(cache, "go-mod"), "GOCACHE": filepath.Join(cache, "go-build"),
+		"GOPATH": filepath.Join(cache, "go-path"), "GOBIN": "",
+	})
+}
+
+func setEnv(env []string, updates map[string]string) []string {
+	result := make([]string, 0, len(env)+len(updates))
+	for _, entry := range env {
+		key, _, _ := strings.Cut(entry, "=")
+		replaced := false
+		for update := range updates {
+			if strings.EqualFold(key, update) {
+				replaced = true
+				break
+			}
+		}
+		if !replaced {
+			result = append(result, entry)
+		}
+	}
+	for _, key := range sortedPaths(updates) {
+		result = append(result, key+"="+updates[key])
+	}
+	return result
+}
+
+func run(ctx context.Context, directory string, env []string, log io.Writer, name string, args ...string) error {
+	fmt.Fprintf(log, "+ %s %s\n", name, strings.Join(args, " "))
+	command := exec.CommandContext(ctx, name, args...)
+	command.Dir, command.Env, command.Stdout, command.Stderr = directory, env, log, log
+	if err := command.Run(); err != nil {
+		return fmt.Errorf("%s failed: %w", name, err)
+	}
+	return nil
+}
+
+func capture(ctx context.Context, directory string, env []string, name string, args ...string) (string, error) {
+	command := exec.CommandContext(ctx, name, args...)
+	command.Dir, command.Env = directory, env
+	output, err := command.CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("%s %s: %w: %s", name, strings.Join(args, " "), err, strings.TrimSpace(string(output)))
+	}
+	return string(output), nil
+}
+
+func fileSHA256(path string) (string, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+func writeJSON(path string, value any) error {
+	data, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(data, '\n'), 0644)
+}
+
+func sortedPaths(values map[string]string) []string {
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}

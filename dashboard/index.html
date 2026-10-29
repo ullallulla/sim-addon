@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>NeedSim · Local comparison</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" href="/">NeedSim <span>FOREVER</span></a>
+      <span class="local">Local simulator</span>
+    </header>
+    <section class="intro">
+      <p class="eyebrow">WARRIOR / LEVEL 60 / FURY</p>
+      <h1>Is the chest an upgrade?</h1>
+      <p>Compare a saved Warrior loadout with one armor replacement using WoWSims Forever.</p>
+    </section>
+    <section class="panel fixture" aria-labelledby="fixture-title">
+      <div>
+        <p class="eyebrow">DEVELOPMENT IMPORT</p>
+        <h2 id="fixture-title">Fury chest reference</h2>
+        <p>Dark Iron Plate → Enchanted Thorium Breastplate</p>
+        <p class="muted">Saved upstream-based input · 1,000 iterations per variant · candidate unenchanted</p>
+      </div>
+      <button id="import" disabled>Import fixture &amp; run</button>
+    </section>
+    <p id="worker" class="muted" role="status">Connecting to the local worker…</p>
+    <section class="panel" aria-labelledby="comparison-title">
+      <div class="section-heading">
+        <h2 id="comparison-title">Latest comparison</h2>
+        <span id="state" class="badge" data-state="idle">Ready</span>
+      </div>
+      <ol class="steps" aria-label="Comparison progress">
+        <li data-step="queued">Queued</li>
+        <li data-step="running">Running</li>
+        <li data-step="complete">Complete</li>
+      </ol>
+      <p id="progress" role="status" aria-live="polite">Import the fixture to start a real local simulation.</p>
+      <p id="error" class="error" role="alert" hidden></p>
+      <div id="results" hidden>
+        <div class="metrics">
+          <article><p class="eyebrow">BASELINE DPS</p><strong id="baseline-dps"></strong><p id="baseline-item"></p></article>
+          <article><p class="eyebrow">CANDIDATE DPS</p><strong id="candidate-dps"></strong><p id="candidate-item"></p></article>
+          <article><p class="eyebrow">DPS DIFFERENCE</p><strong id="difference"></strong><p id="outcome"></p></article>
+        </div>
+        <figure aria-label="Baseline and candidate DPS comparison">
+          <figcaption>Average DPS <span class="muted">· equal scale from zero</span></figcaption>
+          <label for="baseline-bar">Baseline <span id="baseline-chart-value"></span></label>
+          <meter id="baseline-bar" min="0" max="1" value="0">Baseline DPS</meter>
+          <label for="candidate-bar">Candidate <span id="candidate-chart-value"></span></label>
+          <meter id="candidate-bar" min="0" max="1" value="0">Candidate DPS</meter>
+        </figure>
+        <p id="uncertainty"></p>
+        <p id="result-context" class="muted"></p>
+        <p id="completed" class="muted"></p>
+        <details>
+          <summary>Engine and reproduction details</summary>
+          <dl><dt>Engine revision</dt><dd id="revision"></dd><dt>Request</dt><dd id="request-id"></dd><dt>Comparison</dt><dd id="comparison-id"></dd><dt>Saved input</dt><dd id="request-path"></dd><dt>Saved results</dt><dd id="summary-path"></dd></dl>
+        </details>
+      </div>
+    </section>
+    <footer>Powered by WoWSims Forever. This view uses a saved fixture; game exports arrive in a later step. Only the latest job is retained in memory.</footer>
+    <noscript>Enable JavaScript to import the fixture and receive live comparison updates.</noscript>
+  </main>
+</body>
+</html>

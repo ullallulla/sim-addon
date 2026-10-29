@@ -1,0 +1,24 @@
+{
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "descriptor_sha256": "9164f25e1a26892e514622a71f3c1ecb69fc3a4a6e201860cdfd0c7c43da3d2a",
+  "protoc_version": "libprotoc 36.1",
+  "source_sha256": {
+    "proto/api.proto": "6ad710662e1ecdf781a9c06e945f6b5bcbcf8b934ba2b4b92adf4fc3eb2c5384",
+    "proto/apl.proto": "e4c061b963335d715aae1ab2a0a41654a62d5f1f38a7d843ee66e39aacb610e2",
+    "proto/buffs.proto": "53fe12557a00eee925c4303742477a6f6df8313392e9642b78fd8bdef3a7d02c",
+    "proto/common.proto": "07ae0ccead9201ee64e3748b22fd5664e7c9b5536df24fa2b80e2d473b0df772",
+    "proto/db.proto": "a1c8b9299a40ccd876c26d04e1360f16192597a3b58c166b308d90cbb2348739",
+    "proto/druid.proto": "09021c05a86999a97ea8ba87e3705c3b68f736975342df7ecb4438e8704eb6d8",
+    "proto/hunter.proto": "ceef2e2027ee833708a32276e3177f3f0b76ad8e848ea1b3bbad5f33d325bddc",
+    "proto/mage.proto": "c4b13e93c8160e8f87ce320f44dc8b1bcbd5b07c47ec3c1fe0c97ac07bb56b85",
+    "proto/paladin.proto": "62c7fef06aeba93b59b2b094dd9e19a6a7ed8168b60688d17cf70d848e9da027",
+    "proto/priest.proto": "54fa3e2b4fa9a514d5341421098165edb6e20e152467ba5cabb506842bb03b14",
+    "proto/rogue.proto": "270087b1c450e63d70f5eec3b66c28e13cfb5fc480a91cd5b44026cdb4cc0f81",
+    "proto/shaman.proto": "5968d232dd94861b7b9719404ee5d67e36be5efa91c2a9cad8e11bc9c57ac83a",
+    "proto/spell.proto": "4329578f5da59ab59ce0e963ac2f8d10aed1814531b8b805b79ccdde685d7ef8",
+    "proto/test.proto": "9c2ebd33db66a0e46afa139e5147f427b6dc95535fc0d4fca8c797b4bd011909",
+    "proto/ui.proto": "41657109e83ef06237cda5b0511a1ca3c6f0fd9925e3641ceda65d10b6114b3c",
+    "proto/warlock.proto": "11e6e3b3e618277af169b2a022cf2fa793feb6c275dade04e2bbcb52a3530d94",
+    "proto/warrior.proto": "4194decb976ca6de898be7755364fe8d06918ada81372069dd79589b6cc422ec"
+  }
+}

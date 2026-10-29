@@ -1,0 +1,268 @@
+// Package httpapi serves the local dashboard, validation, and native simulation.
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"mime"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"needsim/dashboard"
+	"needsim/protocol"
+	"needsim/worker"
+	"needsim/worker/fixtures"
+)
+
+type Simulator interface {
+	Info() worker.Info
+	Run(context.Context, *worker.Job) (*worker.Result, *protocol.Error)
+	Compare(context.Context, *worker.Comparison) (*worker.ComparisonResult, *protocol.Error)
+}
+
+type Options struct {
+	Worker      Simulator
+	WorkerError *protocol.Error
+	// Context owns asynchronous jobs; cancel it when the service stops.
+	Context context.Context
+}
+
+const requestReadTimeout = 15 * time.Second
+
+type Health struct {
+	Status              string          `json:"status"`
+	Service             string          `json:"service"`
+	Version             string          `json:"version"`
+	ProtocolVersions    []int           `json:"protocol_versions"`
+	SimulationAvailable bool            `json:"simulation_available"`
+	Worker              *worker.Info    `json:"worker,omitempty"`
+	WorkerError         *protocol.Error `json:"worker_error,omitempty"`
+}
+
+func NewServer(address, version string, options Options) *http.Server {
+	ctx := options.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	options.Context = ctx
+	server := &http.Server{
+		Addr: address, Handler: NewHandler(version, options),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       requestReadTimeout,
+		// Allow body ingestion and the worker's full deadline before writing an error.
+		WriteTimeout: requestReadTimeout + worker.MaxTimeout + 5*time.Second,
+		IdleTimeout:  60 * time.Second, MaxHeaderBytes: 16 * 1024,
+	}
+	server.RegisterOnShutdown(cancel)
+	return server
+}
+
+func NewHandler(version string, options Options) http.Handler {
+	if options.Context == nil {
+		options.Context = context.Background()
+	}
+	mux := http.NewServeMux()
+	assets := http.FileServerFS(dashboard.Files)
+	mux.Handle("GET /{$}", assets)
+	mux.Handle("GET /dashboard.css", assets)
+	mux.Handle("GET /dashboard.js", assets)
+	mux.HandleFunc("GET /api/v1/fixtures/warrior-chest", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(fixtures.WarriorChest()))
+	})
+	jobs := &comparisonJobs{ctx: options.Context, options: options}
+	jobs.register(mux)
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use GET for health checks.")
+			return
+		}
+		health := Health{Status: "ok", Service: "needsim", Version: version,
+			ProtocolVersions: []int{protocol.Version}, SimulationAvailable: options.Worker != nil, WorkerError: options.WorkerError}
+		if options.Worker != nil {
+			info := options.Worker.Info()
+			health.Worker = &info
+		}
+		writeJSON(w, http.StatusOK, health)
+	})
+	mux.HandleFunc("/api/v1/worker", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use GET for worker information.")
+			return
+		}
+		if options.Worker == nil {
+			unavailable(w, options.WorkerError)
+			return
+		}
+		writeJSON(w, http.StatusOK, options.Worker.Info())
+	})
+	mux.HandleFunc("/api/v1/simulate", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", "POST")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use POST with a native worker job.")
+			return
+		}
+		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || mediaType != "application/json" {
+			writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json.")
+			return
+		}
+		if options.Worker == nil {
+			unavailable(w, options.WorkerError)
+			return
+		}
+		defer r.Body.Close()
+		job, jobError := worker.ReadJob(r.Body)
+		if jobError != nil {
+			writeWorkerError(w, jobError)
+			return
+		}
+		result, jobError := options.Worker.Run(r.Context(), job)
+		if jobError != nil {
+			writeWorkerError(w, jobError)
+			return
+		}
+		writeJSON(w, http.StatusOK, result)
+	})
+	mux.HandleFunc("/api/v1/validate", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", "POST")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use POST to validate an export.")
+			return
+		}
+		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || mediaType != "application/json" {
+			writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json.")
+			return
+		}
+		defer r.Body.Close()
+		request, validationError := protocol.ReadRequest(r.Body)
+		if validationError != nil {
+			status := http.StatusUnprocessableEntity
+			switch validationError.Code {
+			case "invalid_json":
+				status = http.StatusBadRequest
+			case "request_too_large":
+				status = http.StatusRequestEntityTooLarge
+			}
+			writeJSON(w, status, protocol.ErrorResponse{Error: validationError})
+			return
+		}
+		writeJSON(w, http.StatusOK, protocol.Accepted(request))
+	})
+	mux.HandleFunc("/api/v1/compare", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", "POST")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use POST with an armor comparison request.")
+			return
+		}
+		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || mediaType != "application/json" {
+			writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json.")
+			return
+		}
+		if options.Worker == nil {
+			unavailable(w, options.WorkerError)
+			return
+		}
+		defer r.Body.Close()
+		request, comparisonError := worker.ReadComparison(r.Body)
+		if comparisonError != nil {
+			writeWorkerError(w, comparisonError)
+			return
+		}
+		result, comparisonError := options.Worker.Compare(r.Context(), request)
+		if comparisonError != nil {
+			writeWorkerError(w, comparisonError)
+			return
+		}
+		writeJSON(w, http.StatusOK, result)
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, http.StatusNotFound, "not_found", "Endpoint not found.")
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		if !isLocalHost(r.Host) {
+			writeError(w, http.StatusForbidden, "forbidden", "Host must be localhost or a loopback IP address.")
+			return
+		}
+		if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+			writeError(w, http.StatusForbidden, "forbidden", "Browser requests must use the service's own origin.")
+			return
+		}
+		if origin := r.Header.Get("Origin"); origin != "" {
+			parsed, err := url.Parse(origin)
+			if err != nil || parsed.Scheme != "http" || parsed.User != nil || parsed.Path != "" ||
+				parsed.RawQuery != "" || parsed.Fragment != "" || !strings.EqualFold(parsed.Host, r.Host) {
+				writeError(w, http.StatusForbidden, "forbidden", "Browser requests must use the service's own origin.")
+				return
+			}
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func unavailable(w http.ResponseWriter, err *protocol.Error) {
+	if err == nil {
+		err = &protocol.Error{Code: "worker_unavailable", Message: "Build the native engine and restart the service to enable simulations."}
+	}
+	writeJSON(w, http.StatusServiceUnavailable, protocol.ErrorResponse{Error: err})
+}
+
+func writeWorkerError(w http.ResponseWriter, err *protocol.Error) {
+	status := http.StatusUnprocessableEntity
+	switch err.Code {
+	case "invalid_json":
+		status = http.StatusBadRequest
+	case "request_too_large":
+		status = http.StatusRequestEntityTooLarge
+	case "worker_unavailable", "worker_busy":
+		status = http.StatusServiceUnavailable
+		if err.Code == "worker_busy" {
+			w.Header().Set("Retry-After", "1")
+		}
+	case "simulation_timeout":
+		status = http.StatusGatewayTimeout
+	case "simulation_canceled":
+		status = http.StatusRequestTimeout
+	case "engine_process_failed", "engine_result_invalid", "comparison_result_invalid":
+		status = http.StatusBadGateway
+	case "worker_io_error":
+		status = http.StatusInternalServerError
+	}
+	writeJSON(w, status, protocol.ErrorResponse{Error: err})
+}
+
+func isLocalHost(host string) bool {
+	if name, _, err := net.SplitHostPort(host); err == nil {
+		host = name
+	}
+	host = strings.Trim(host, "[]")
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, protocol.ErrorResponse{Error: &protocol.Error{Code: code, Message: message}})
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	// Values passed here contain only serializable response fields. A write
+	// failure means the client disconnected. Accepted dashboard jobs continue.
+	_ = json.NewEncoder(w).Encode(value)
+}

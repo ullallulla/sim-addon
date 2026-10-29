@@ -1,0 +1,235 @@
+# Implementation chunks
+
+This breaks the [project plan](PROJECT_PLAN.md) into small, independently verifiable changes. Each numbered chunk is intended to be one focused implementation task. The engine build and live-client checks are investigation tasks first; their outcome determines whether later tasks need adjustment.
+
+Target: WoW Forever, Linux and Windows, Warrior DPS first, results in a local browser dashboard. Start with the level-60 Fury reference case described in the project plan. Export actual talents and keep rotation selection configurable.
+
+## Working approach
+
+- Implement one chunk at a time, preserving a runnable application after each integration step.
+- Use saved fixtures to develop the backend without requiring WoW to be running.
+- Use real WoWSims results once the worker exists. Fixtures may exercise transport/UI states, but must never be presented as completed real sims.
+- Keep upstream engine source and generated binaries in application/build directories rather than copying them into our repository.
+- Record the commands and evidence needed to verify each chunk. Cross-compiling a Windows binary is a build check; Windows runtime validation is a separate check.
+- Stop a narrow investigation when it exposes an unsupported API or engine requirement, document the finding, and adjust the dependent chunks before expanding implementation.
+
+## First useful result: a real local comparison
+
+### 01. Define the shared request and scaffold the service
+
+**Status:** implemented. The [service CLI](../service/cmd/needsim/main.go),
+[HTTP endpoints](../service/httpapi/server.go), [v1 contract](../protocol/README.md),
+and [synthetic Warrior fixture](../fixtures/warrior-request.v1.json) are available.
+Validation covers malformed/ambiguous JSON, completeness, explicit equipment
+states, and unsupported versions. Verified with Go tests, `go vet`, a short parser
+fuzz run, Linux and Windows cross-builds, and a live Linux HTTP/shutdown smoke
+check. Windows runtime validation remains unverified. Run commands are in the
+[README](../README.md).
+
+Create the Go service entry point, repository directories, a versioned export contract, and a sanitized Warrior snapshot fixture. Define equipment slot identifiers, candidate item representation, snapshot completeness, request identity, and error responses. Add a minimal health command/endpoint.
+
+**Done:** the service starts locally and validates a known-good request while rejecting incomplete or unsupported versions. The fixture explicitly distinguishes an empty equipment slot from a failed item lookup.
+
+**Depends on:** none.
+
+### 02. Prove a reproducible upstream engine build
+
+**Status:** implemented. The [engine build/smoke commands](../worker/README.md)
+pin official commit `f2a4871c8ffdb57bd579915d3964863bfa970b15`, generate protobuf
+bindings with a pinned plugin, and build the CLI with its embedded databases.
+Verified a real 100-iteration Fury simulation on Linux, cached build reuse, and
+Windows cross-builds. Windows runtime verification remains documented and pending.
+
+Inspect and pin an official WoWSims Forever commit. Build its native executable on Linux and establish the Windows build path. Identify generated protobuf files, item/spell data, embedded assets, toolchain requirements, and available CLI behavior. Record the exact build recipe and whether the CLI can be used directly.
+
+**Done:** a real engine executable runs a known level-60 Warrior input on Linux; the Windows binary builds and has a documented runtime verification procedure. Record unsupported prerequisites or client data requirements explicitly.
+
+**Depends on:** none; do this before significant dashboard/addon work.
+
+### 03. Give the service a real simulation worker
+
+**Status:** implemented. The [worker contract](../worker/CONTRACT.md), genuine
+Fury fixture, `needsim simulate`, worker readiness metadata and HTTP simulation
+endpoint are available. Native input is validated against the pinned protobuf
+descriptor before execution. Verified real CLI/HTTP runs against the equivalent
+direct upstream request, process deadlines, failure recovery, race tests, a short
+fuzz run, and Windows cross-builds. Native Windows execution remains unverified.
+
+Wrap the verified CLI, or implement a small Go worker against the pinned engine if the CLI contract requires it. Define structured input/output, worker version reporting, timeouts, and process error handling. Add one genuine upstream Warrior fixture, including its rotation and encounter settings.
+
+**Done:** one command sends the fixture to the worker and receives structured DPS, iterations, uncertainty, and engine revision. It agrees with the equivalent upstream configuration within expected simulation uncertainty.
+
+**Depends on:** 01, 02.
+
+### 04. Compare one ordinary armor item
+
+**Status:** implemented. The [comparison contract](../worker/COMPARISON.md),
+`needsim compare`, and `POST /api/v1/compare` compare the genuine Fury baseline
+with an ordinary plate chest replacement. Both runs share one worker reservation
+and total deadline; output includes absolute/percentage DPS difference, a
+conservative uncertainty interval, and retained inputs/results. Verified against
+independent direct native requests and the real Linux HTTP endpoint, including
+invalid-item rejection and process deadlines. Unit/race checks and Windows
+cross-builds pass; native Windows execution remains unverified.
+
+Starting from the known engine request, run the baseline and a legal single-slot armor replacement. Calculate the absolute and percentage DPS difference and retain the inputs and engine revision. Limit this first comparison to a known engine item and one obvious slot.
+
+**Done:** a command produces a real baseline/candidate result for the fixture. Both variants use identical settings, and worker failures cannot become a successful comparison.
+
+**Depends on:** 03.
+
+### 05. Show that comparison in a minimal dashboard
+
+**Status:** implemented. The [embedded dashboard](../dashboard/README.md) at `/`
+imports the saved Fury chest fixture and runs the real worker through an
+asynchronous job endpoint. Server-sent events replay queued/running/terminal
+states, and the latest job survives page reloads within the service session.
+Results show both items/DPS, differences, uncertainty, completion time, engine
+revision, and artifact paths. Verified the real Linux browser workflow, mobile
+layout, reload recovery, failed-job display, origin protection, cancellation,
+and event replay. Go tests/race checks, vet, and Linux/Windows builds pass.
+Native Windows execution remains unverified; persistent history is deferred.
+
+Serve a local page and add a development import action for the saved fixture. Display queued/running/complete/failed states and real baseline/candidate results. Use a simple local progress connection; leave settings pages and historical browsing for a later chunk.
+
+**Done:** submitting the fixture in the browser runs the real worker and updates the page automatically. The server binds to loopback and protects mutation endpoints against unexpected web origins.
+
+**Depends on:** 04.
+
+At this point the local simulator and browser workflow are usable for fixture imports, independently of the addon.
+
+## Connect the game to that working service
+
+### 06. Export a basic character snapshot from Forever
+
+Create the addon manifest, capability checks, diagnostics, and a manual export command. Collect class/race/faction/level, explicit equipment slots, full item links, enchants, item variants, and a test candidate. Handle uncached item information with bounded retries.
+
+**Done:** a real Forever export matches the character's visible gear and the shared contract. Missing data is marked incomplete. Validate supported client metadata and API calls in game; local Lua fixtures cover formatting and collection logic.
+
+**Depends on:** 01.
+
+### 07. Complete the Warrior inputs and engine conversion
+
+Collect numeric talent/Legacy selections and relevant professions, weapon skills, and Warrior options. Map the export into the pinned engine's gear and talent schemas. Select an explicit Warrior rotation and simulation preset. Reject unsupported levels and missing item effects.
+
+**Done:** the exported level-60 Warrior baseline agrees with the same manually configured upstream input. Changing gear or talents changes the generated input; unsupported information cannot silently become a default build.
+
+**Depends on:** 03, 06.
+
+### 08. Observe Need and capture the correct roll
+
+Cache item links when rolls begin and verify the client-supported Need observation point. Produce an immutable request when the player selects Need. Account for confirmation dialogs, canceled rolls, duplicate callbacks, and rapidly selecting multiple items.
+
+**Done:** Need creates one request for the correct item and character snapshot. Greed/Pass do not create Need jobs, and the normal roll remains functional. Record actual Forever client test results separately from callback fixture tests.
+
+**Depends on:** 06, 07.
+
+### 09. Render and capture one QR frame
+
+Choose a suitably licensed Lua QR encoder. Render a fixed small test payload with an application prefix and proper quiet zone. Trigger a normal screenshot after rendering completes; handle success/failure/timeout, visibility cleanup, and restoration of temporary screenshot settings.
+
+**Done:** a real WoW JPG contains a decodable, exact test payload at the tested resolutions/UI scales. Document behavior during combat and loading, and defer capture when the client requires it.
+
+**Depends on:** 06.
+
+### 10. Watch the screenshot folder and decode QR data
+
+Add a folder watcher with configurable Linux/Windows paths, stable-file reads, bounded decoder workers, and recognition of our QR prefix. Expose the latest received test payload in the dashboard. Keep ordinary screenshots untouched.
+
+**Done:** placing a captured test screenshot in the configured folder updates the dashboard once. Unrelated images and partially written files do not create simulation jobs or block subsequent images.
+
+**Depends on:** 05, 09.
+
+### 11. Transfer complete snapshots across multiple frames
+
+Serialize actual snapshots and define the frame envelope: protocol version, session/request IDs, index/count, payload length, and integrity digest. Split large requests, serialize screenshot capture, reassemble out-of-order frames, and handle duplicates, timeouts, corruption, and bounded retransmission. Keep uncompressed JSON initially unless measured payloads justify compression.
+
+**Done:** a full Warrior snapshot survives an addon-to-decoder round trip through real screenshots. A corrupted or missing frame cannot produce a partially valid request, and repeated captures create one logical request. QR work stays bounded per game frame.
+
+**Depends on:** 01, 09, 10.
+
+### 12. Connect Need to automatic simulation
+
+Wire Need requests through the QR transport, export adapter, comparison runner, and dashboard. Add request IDs to all stages and expose waiting-for-frames, queued, running, complete, unsupported, and failed states. Add resend-last-request and diagnostic actions.
+
+**Done:** after setup, pressing Need on a supported armor item produces a real comparison in the browser without copy/paste, reload, or manual submission. Deferred capture is shown explicitly instead of using a silently stale snapshot.
+
+**Depends on:** 04, 05, 07, 08, 11.
+
+This is the first complete automatic workflow. Test it in the actual Forever client before adding updater or packaging complexity.
+
+## Broaden comparisons and make the service reliable
+
+### 13. Handle rings, trinkets, and Warrior weapons
+
+Enumerate both ring/trinket slots and legal main/off-hand weapon replacements, including two-handed weapons and displaced equipment. Enforce equip restrictions and set interactions through the engine. Show which slot or configuration each result compares. Explicitly state the policy for candidate enchants.
+
+**Done:** reference fixtures cover each equipment rule and match equivalent upstream configurations. Invalid combinations are rejected. Add Arms verification using an appropriate rotation fixture before marking that configuration supported.
+
+**Depends on:** 07, 12.
+
+### 14. Persist requests, results, and deduplication
+
+Add SQLite persistence for requests, QR assembly metadata where needed, job status, input snapshots, and results. Recover complete requests at startup and mark or retry interrupted work according to a documented policy.
+
+**Done:** restarting the service does not rerun completed requests, lose completed comparisons, or leave interrupted jobs appearing to run forever. Partial QR assemblies expire predictably.
+
+**Depends on:** 11, 12.
+
+### 15. Add resource limits and correct baseline caching
+
+Introduce a bounded job queue, one active comparison initially, cancellation, worker thread limits, and timeouts. Cache baselines using the full character snapshot, selected settings/rotation, engine revision, adapter version, and quality parameters. Label statistically inconclusive differences.
+
+**Done:** a burst of rolls stays within the configured CPU/queue budget. Changed talents, gear, settings, or engine invalidate affected cached results. Cancellation and worker crashes release the queue for subsequent jobs.
+
+**Depends on:** 13, 14.
+
+## Keep WoWSims current without breaking active sims
+
+### 16. Discover and build upstream updates
+
+Add version pinning, check-now, and upstream checks on service startup and every six hours. Fetch a changed official commit into a separate staging directory and build a candidate worker using the recipe from chunk 02. Record logs, revision, matching data/schema, and checksum. Keep failed checks/builds visible without replacing the active engine.
+
+**Done:** a test revision is discovered and built separately while the installed engine remains usable. Offline/network/build failures back off and preserve the active version. A version pin prevents automatic activation.
+
+**Depends on:** 02, 03, 15.
+
+### 17. Validate updates, activate, and roll back
+
+Run worker capability and known-input checks before activation. Accept legitimate tuning changes while rejecting incompatible mappings or invalid results. Activate a compatible candidate for new jobs, retain old workers for running jobs, and provide rollback to the previous working version.
+
+**Done:** tests cover a successful update, a schema-incompatible candidate, a failed smoke sim, and an update during an active comparison. Each job uses one consistent worker/data version and retains its revision for reproduction.
+
+**Depends on:** 16.
+
+## Finish the user workflow and release
+
+### 18. Finish dashboard settings and history
+
+Add first-run screenshot path selection, Warrior rotation and encounter presets, buffs/consumables, quality/CPU controls, history, watcher diagnostics, and engine update/rollback status. Make every result show its comparison assumptions and uncertainty. Keep automatic updates visible without interrupting routine use.
+
+**Done:** a user can configure the service through the dashboard, inspect old results, identify unsupported input or missing QR frames, and change engine/update settings without editing files.
+
+**Depends on:** 14, 15, 17.
+
+### 19. Package Linux, Windows, and the addon
+
+Produce the Forever addon ZIP and native service packages. Include or document the exact engine build prerequisites, application-data locations, manual startup, and optional user-session startup. Cover manual path selection and common Wine/Proton installations. Preserve dependency licenses and WoWSims attribution.
+
+**Done:** clean-install instructions work on both operating systems, packages contain the expected files, and version/build information is accessible. Document which Windows checks were actually run rather than treating cross-compilation as runtime certification.
+
+**Depends on:** 17, 18.
+
+### 20. Run the live-client release checklist
+
+Exercise the packaged workflow on Linux and Windows with real Forever rolls, character changes, several pending items, UI scaling, combat/loading transitions, a service restart, offline operation, and an engine update. Measure screenshot-to-queue and simulation latency separately.
+
+**Done:** publish the tested client builds, validated Warrior configurations, observed performance, and remaining limitations. Any untested platform/client behavior remains marked unverified.
+
+**Depends on:** 19 and access to the actual game on both platforms.
+
+## Suggested execution order
+
+Implement 01–05 first to obtain a real local comparison with a minimal browser view. Then implement 06–12 to obtain the automatic Need workflow. Follow with 13–15 for item coverage and reliable job handling, 16–17 for automatic engine updates, and 18–20 for complete setup and release validation.
+
+The backend, request mapping, and transport can be developed with fixtures here. Live Forever API behavior and full Windows runtime behavior require their respective environments; those checks are explicit deliverables, not assumptions.

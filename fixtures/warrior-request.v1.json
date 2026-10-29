@@ -1,0 +1,60 @@
+{
+  "protocol_version": 1,
+  "request_id": "fixture-need-001",
+  "session_id": "fixture-session-001",
+  "addon_version": "0.1.0-dev",
+  "client": {
+    "product": "wow_forever",
+    "version": "1.60.1",
+    "build": 70450,
+    "interface": 16001
+  },
+  "captured_at": "2026-10-29T12:00:00Z",
+  "trigger": {"type": "need", "roll_id": 1},
+  "snapshot": {
+    "complete": true,
+    "missing_fields": [],
+    "unsupported_features": []
+  },
+  "character": {
+    "id": "fixture-warrior-001",
+    "class": "WARRIOR",
+    "race_id": 1,
+    "faction": "alliance",
+    "level": 60,
+    "equipment": {
+      "head": {"status": "equipped", "item": {"id": 12640, "link": "item:12640:0:0:0:0:0:0:0:60", "enchant_id": 0}},
+      "neck": {"status": "empty"},
+      "shoulder": {"status": "empty"},
+      "shirt": {"status": "empty"},
+      "chest": {"status": "equipped", "item": {"id": 11726, "link": "item:11726:0:0:0:0:0:0:0:60", "enchant_id": 0}},
+      "waist": {"status": "empty"},
+      "legs": {"status": "empty"},
+      "feet": {"status": "empty"},
+      "wrist": {"status": "empty"},
+      "hands": {"status": "empty"},
+      "finger1": {"status": "empty"},
+      "finger2": {"status": "empty"},
+      "trinket1": {"status": "empty"},
+      "trinket2": {"status": "empty"},
+      "back": {"status": "empty"},
+      "main_hand": {"status": "equipped", "item": {"id": 16345, "link": "item:16345:0:0:0:0:0:0:0:60", "enchant_id": 0}},
+      "off_hand": {"status": "equipped", "item": {"id": 12584, "link": "item:12584:0:0:0:0:0:0:0:60", "enchant_id": 0}},
+      "ranged": {"status": "empty"},
+      "tabard": {"status": "empty"}
+    },
+    "talents": [
+      {"tree_id": 900001, "node_id": 900002, "spell_id": 900003, "rank": 1}
+    ],
+    "professions": [
+      {"id": 164, "rank": 300}
+    ],
+    "weapon_skills": [
+      {"id": 43, "rank": 300}
+    ]
+  },
+  "candidate": {
+    "item": {"id": 14624, "link": "item:14624:0:0:0:0:0:0:0:60", "enchant_id": 0},
+    "equip_location": "INVTYPE_CHEST"
+  }
+}
