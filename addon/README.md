@@ -1,9 +1,10 @@
 # NeedSim character exporter and Sim loot button
 
-Chunks 06–08's local implementation. **No Forever client build has been tested
+Chunks 06–09's local implementation. **No Forever client build has been tested
 with this addon yet.** Live gear/API validation below is still required. Warrior
 inputs can be collected and converted manually with the [engine adapter](../worker/EXPORT.md);
-the [Sim loot button](ROLLS.md) retains requests locally. Automatic transport
+the [Sim loot button](ROLLS.md) retains requests locally. The [QR capture test](QR.md)
+adds `/needsim qrtest` for one fixed diagnostic JPG. Automatic snapshot transport
 follows in later chunks.
 
 Copy the entire [NeedSim](NeedSim/) directory into your Forever installation's
@@ -61,7 +62,14 @@ Run these outside combat:
 /needsim show sim
 /needsim testroll
 /needsim testroll hide
+/needsim qrtest
+/needsim qrtest cancel
 ```
+
+`qrtest` renders one test QR and requests a normal JPG screenshot, with combat/
+loading deferral and temporary screenshot-setting restoration. It does not
+capture character data. See the [capture guide](QR.md) for exact payload,
+independent decoding, timeouts, and pending live-client checks.
 
 `export` without an argument uses the currently equipped chest as the test
 candidate. It reports a missing candidate when that slot is empty. To test a
@@ -212,6 +220,10 @@ creation, cache/history limits, restricted IDs and failure containment.
 Retail fixtures cover its direct-button layout and OnShow callback, absent
 Forever APIs, independent loot votes, test-card reuse/copying and service
 rejection of both Retail and preview requests.
+QR fixtures cover rendering and screenshot success/failure/timeout, deferral,
+cancellation, cleanup, CVar restoration, and late acknowledgements. Independent
+[synthetic JPG decoding checks](QR.md#local-verification) exercise the actual
+renderer at several resolutions and scales; real WoW JPG validation is pending.
 `go test ./addon` executes the real Lua modules and checks their output with the
 Go decoder: both a complete manual Warrior export and an explicit Sim request
 pass transport validation with exact links and roll IDs. That Go test skips when no
@@ -270,4 +282,4 @@ Retain a sanitized JSON export and API diagnostics with the results.
 Linux and Windows in-game checks are both unverified. Local Lua fixtures cannot
 certify client metadata, API semantics, UI/copy behavior, or visible-gear parity.
 The [step 08 live-roll checklist](ROLLS.md#live-forever-acceptance--pending) is also
-pending on both platforms.
+pending on both platforms, as is the [step 09 QR capture checklist](QR.md#live-client-acceptance--pending).

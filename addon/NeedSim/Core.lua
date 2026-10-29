@@ -142,6 +142,7 @@ function NS.Diagnostics()
     end
     message("Warrior inputs use numeric traits and skills; unknown API shapes stay incomplete. Live verification pending.")
     if NS.RollDiagnostics then NS.RollDiagnostics() end
+    if NS.QRDiagnostics then NS.QRDiagnostics() end
     if NS.bootError then message(NS.bootError) end
 end
 
@@ -152,6 +153,10 @@ SlashCmdList.NEEDSIM = function(text)
     command = command:lower()
     if command == "export" then NS.StartExport(argument)
     elseif command == "diagnostics" then NS.Diagnostics()
+    elseif command == "qrtest" then
+        if not NS.StartQRTest or not pcall(NS.StartQRTest, argument) then
+            message("QR test unavailable; use /needsim diagnostics.")
+        end
     elseif command == "testroll" then
         if not NS.ShowTestRoll or not pcall(NS.ShowTestRoll, argument) then
             message("Test roll unavailable; use /needsim diagnostics.")
@@ -163,7 +168,7 @@ SlashCmdList.NEEDSIM = function(text)
             if not json then message("No retained Sim request matches " .. argument); return end
         end
         if not pcall(NS.ShowExport, json) then message("Copy window unavailable; inspect NeedSimDB.") end
-    else message("/needsim export [item ID or link], /needsim testroll [item ID or link or hide], /needsim show [sim or request ID], /needsim diagnostics") end
+    else message("/needsim export [item ID or link], /needsim testroll [item ID or link or hide], /needsim qrtest [cancel], /needsim show [sim or request ID], /needsim diagnostics") end
 end
 
 local frames, reason = NS.Call("CreateFrame", "Frame")

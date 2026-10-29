@@ -14,6 +14,7 @@ NS.API_NAMES = {
     "C_Traits.GetEntryInfo", "C_Traits.GetDefinitionInfo", "GetProfessions", "GetProfessionInfo",
     "C_SkillInfo.GetSkillLineInfoByID", "C_SpellBook.IsSpellKnown",
     "hooksecurefunc", "GetLootRollItemLink", "GroupLootFrame_SetupItemDisplay", "GroupLootFrame_OnShow",
+    "Screenshot", "GetPhysicalScreenSize", "IsLoggedIn", "C_CVar.GetCVar", "C_CVar.SetCVar", "GetCVar", "SetCVar",
 }
 
 function NS.Resolve(name)

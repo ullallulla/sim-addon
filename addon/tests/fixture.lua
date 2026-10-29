@@ -1,6 +1,6 @@
 -- Synthetic API returns, not a captured Forever character or build validation.
 local directory = ...
-local modules = { "API.lua", "JSON.lua", "Warrior.lua", "Snapshot.lua", "Core.lua", "Rolls.lua" }
+local modules = { "API.lua", "JSON.lua", "Warrior.lua", "Snapshot.lua", "Core.lua", "Rolls.lua", "Libs/qrencode.lua", "QR.lua" }
 
 return function(saved, configure)
     local state = { timers = {}, messages = {}, frames = {}, loads = {}, now = 1793275200,
@@ -48,6 +48,24 @@ return function(saved, configure)
     _G.date = os.date
     _G.issecretvalue = function(value) return type(value) == "table" and value == state.secret end
     _G.InCombatLockdown = function() return state.combat end
+    state.screenWidth, state.screenHeight, state.uiScale = 1920, 1080, 0.711111
+    state.cvars = { screenshotFormat = "tga", screenshotQuality = "3" }
+    state.screenshots, state.cvarWrites, state.loggedIn = {}, {}, true
+    _G.GetPhysicalScreenSize = function() return state.screenWidth, state.screenHeight end
+    _G.IsLoggedIn = function() return state.loggedIn end
+    _G.C_CVar = {
+        GetCVar = function(name) return state.cvars[name] end,
+        SetCVar = function(name, value)
+            state.cvarWrites[#state.cvarWrites + 1] = { name = name, value = value }
+            state.cvars[name] = value
+            return true
+        end,
+    }
+    _G.GetCVar, _G.SetCVar = C_CVar.GetCVar, C_CVar.SetCVar
+    _G.Screenshot = function()
+        state.screenshots[#state.screenshots + 1] = { format = state.cvars.screenshotFormat,
+            quality = state.cvars.screenshotQuality, at = state.elapsed }
+    end
     _G.GetInventoryItemID = function(unit, slot)
         assert(unit == "player")
         return state.inventory[slot] and state.inventory[slot].id
@@ -102,12 +120,16 @@ return function(saved, configure)
     end
     _G.DEFAULT_CHAT_FRAME = { AddMessage = function(_, text) state.messages[#state.messages + 1] = text end }
     _G.SlashCmdList, _G.UISpecialFrames = {}, {}
-    _G.UIParent, _G.ChatFontNormal = { IsShown = function() return true end }, {}
+    _G.UIParent, _G.ChatFontNormal = { IsShown = function() return not state.uiHidden end }, {}
     local function widget()
-        local frame = { scripts = {}, events = {}, visible = true, enabled = true }
+        local frame = { scripts = {}, events = {}, visible = true, enabled = true, children = {} }
         for _, method in ipairs({ "SetSize", "SetPoint", "SetFrameStrata", "EnableMouse", "SetAllPoints",
             "SetColorTexture", "SetMultiLine", "SetAutoFocus", "SetFontObject", "SetWidth", "SetHeight",
-            "SetMaxLetters", "SetScrollChild", "SetFocus", "HighlightText" }) do frame[method] = function() end end
+            "SetMaxLetters", "SetScrollChild", "SetFocus", "HighlightText", "SetFrameLevel",
+            "SetIgnoreParentAlpha" }) do frame[method] = function() end end
+        function frame:GetEffectiveScale() return state.uiScale end
+        function frame:ClearAllPoints() self.point = nil end
+        function frame:SetColorTexture(...) self.color = { ... } end
         function frame:SetText(text) self.text = text end
         function frame:SetSize(width, height) self.width, self.height = width, height end
         function frame:SetPoint(...) self.point = { ... } end
@@ -119,8 +141,15 @@ return function(saved, configure)
             self.event = event
             self.events[event] = true
         end
-        function frame:CreateTexture() return widget() end
-        function frame:CreateFontString() return widget() end
+        function frame:CreateTexture(_, layer)
+            local texture = widget()
+            texture.parent, texture.layer = self, layer
+            self.children[#self.children + 1] = texture
+            return texture
+        end
+        function frame:CreateFontString()
+            local text = widget(); text.parent = self; return text
+        end
         function frame:Show()
             local wasShown = self.visible
             self.visible = true
@@ -216,6 +245,19 @@ return function(saved, configure)
         assert(timer, "No timer to run")
         self.elapsed = timer.at
         timer.callback()
+    end
+    function state:update(seconds)
+        self.elapsed = self.elapsed + (seconds or 0.05)
+        for _, frame in ipairs(self.frames) do
+            if frame.scripts.OnUpdate and frame:IsShown() then frame.scripts.OnUpdate(frame, seconds or 0.05) end
+        end
+    end
+    function state:capture()
+        local updates = 0
+        while #self.screenshots == 0 do
+            updates = updates + 1; assert(updates < 40, "Capture never issued")
+            self:update()
+        end
     end
     function state:drain()
         local count = 0

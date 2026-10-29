@@ -20,8 +20,11 @@ inputs and a [strict export adapter](worker/EXPORT.md), verified against the rea
 Linux engine using saved fixtures. Unsupported Legacy effects remain explicit.
 Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
 immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
-The button layout still requires live Forever validation. QR transport
-follows in subsequent chunks.
+The button layout still requires live Forever validation. Chunk 09 adds a
+[single-frame QR screenshot test](addon/QR.md) through `/needsim qrtest`, with
+combat/loading deferral and screenshot-setting cleanup. Synthetic JPG decoding
+passes; real WoW JPG acceptance remains pending. Snapshot transfer and automatic
+simulation wiring follow in subsequent chunks.
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 

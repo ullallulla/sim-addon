@@ -10,3 +10,5 @@ Warrior.lua
 Snapshot.lua
 Core.lua
 Rolls.lua
+Libs/qrencode.lua
+QR.lua

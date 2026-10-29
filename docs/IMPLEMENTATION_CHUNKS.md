@@ -172,6 +172,21 @@ Cache item links when rolls begin and add a Sim button beside the normal loot ch
 
 ### 09. Render and capture one QR frame
 
+**Status:** local implementation and independent synthetic JPG decoding verified;
+**live WoW JPG acceptance pending**. The [capture command and guide](../addon/QR.md)
+provide `/needsim qrtest`, a pinned BSD-3-Clause Lua encoder, the exact prefixed
+test payload, a four-module quiet zone, and integer physical-pixel rendering.
+The controller waits for visible game updates, serializes one screenshot,
+handles success/failure/timeouts/cancel, restores temporary JPEG settings, and
+defers before issuance during combat/loading/hidden UI. Uncertain issued
+captures require reload so late events cannot complete a later test. Lua
+5.1/LuaJIT fixtures, ZBar decoding of actual renderer output in synthetic JPGs
+across three resolutions/scales, Go tests/race checks, and vet pass. No real
+Forever/Retail JPG, in-game API behavior, or Linux/Windows client execution has
+been verified. The guide retains the required live checklist; synthetic images
+do not satisfy that acceptance criterion. Screenshot watching and full snapshot
+framing remain in chunks 10–11.
+
 Choose a suitably licensed Lua QR encoder. Render a fixed small test payload with an application prefix and proper quiet zone. Trigger a normal screenshot after rendering completes; handle success/failure/timeout, visibility cleanup, and restoration of temporary screenshot settings.
 
 **Done:** a real WoW JPG contains a decodable, exact test payload at the tested resolutions/UI scales. Document behavior during combat and loading, and defer capture when the client requires it.
