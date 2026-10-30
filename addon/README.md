@@ -23,7 +23,13 @@ UI test)** in the AddOns list and log in. The Mainline TOC targets Retail 12.1.5
 (interface `120105`); if your patch differs and it is listed as outdated, enable
 **Load out of date AddOns** for this UI test.
 
-Outside combat, run:
+After logging in on Retail, a **NeedSim Test** button appears below the center
+of the screen. Outside combat, click it to open a safe test card, then click
+**Sim** beside the card. No group, loot window, or slash command is needed.
+Click **NeedSim Test** again for a fresh test. The launcher is Retail-only;
+if you load the addon in combat, it appears when combat ends.
+
+For diagnostics or to open the same preview manually, run outside combat:
 
 ```text
 /needsim diagnostics
@@ -33,10 +39,14 @@ Outside combat, run:
 This opens an addon-owned test card using your equipped chest. Click **Sim**;
 the button should change to **Test saved**. The preview's Need/Greed/Pass buttons
 are disabled and never invoke a game loot action. Use `/needsim testroll <item ID or full link>`
-for another cached item, `/needsim show sim` to inspect the JSON,
+for another item, `/needsim show sim` to inspect the JSON after clicking **Sim**,
 and `/needsim testroll hide` (or Escape/the close button) to dismiss the preview.
-Opening it again creates a fresh test. An empty chest or uncached item produces
-an explicit message; supply a full link or retry once item data is available.
+Opening it again creates a fresh test. Numeric item IDs request missing item data
+and retry up to six reads over 2.5 seconds before reporting a lookup failure.
+Wait for **Test roll ready**, then click **Sim** to save a request; opening the
+card alone does not save one. An empty chest or unresolved item produces an
+explicit message; supply a full link if loading still fails. Hiding the preview,
+selecting another item, or entering combat cancels a pending item lookup.
 
 The Sim button also attaches to real default Retail loot cards through
 `GroupLootFrame_OnShow` and its direct button layout. Normal Need/Greed/Pass stay

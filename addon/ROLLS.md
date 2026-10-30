@@ -95,14 +95,25 @@ Diagnostics lists UI availability, cached rolls, and retained request IDs and
 completeness. The copy window opens only on request; Sim does not steal focus.
 Manual exports keep their separate retry loop and `/needsim show` behavior.
 
-For an immediate UI check without a group roll, use `/needsim testroll [item ID or link]`
-outside combat (default: equipped chest). It opens an addon-owned card
+For an immediate UI check without a group roll, click the **NeedSim Test**
+button below the screen center on Retail. It appears automatically outside
+combat and opens a fresh preview on each click, without a slash command or
+native loot window. Alternatively, use `/needsim testroll [item ID or link]`
+outside combat on either client (default: equipped chest). It opens an addon-owned card
 with disabled loot-choice buttons and the same Sim handler. It does not emit
 native loot events, modify real roll cards or call the loot-vote functions. Close
 it with Escape/the close button or `/needsim testroll hide`; reopening resets it.
 It has private roll state, so its diagnostic roll ID zero cannot collide with
 a real game roll ID zero. Preview requests always include `loot_ui_test_only`
 and stay incomplete.
+
+Numeric preview IDs request missing item data and retry the link lookup up to
+six times over 2.5 seconds. Hiding the preview, selecting a new item, or entering
+combat cancels pending loading. Wait for the card, then click **Sim** before
+using `/needsim show sim`; opening a preview does not capture a request.
+Only the preview's item lookup retries; a Sim click still freezes the character
+exactly once. An unresolved link reports its lookup reason and allows a full
+item hyperlink instead; no base-item link is fabricated.
 
 Retail loads `NeedSim_Mainline.toc` (interface `120105`), identifies its captures
 as `wow_retail` with `retail_ui_test_only`, and skips Forever's Warrior data

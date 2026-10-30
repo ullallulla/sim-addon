@@ -59,8 +59,67 @@ test("Retail UI-first and addon-first delivery both work without duplicate butto
         for _, frame in ipairs(state.frames) do
             if frame.template == "UIPanelButtonTemplate" then buttons = buttons + 1 end
         end
-        equal(buttons, 4)
+        equal(buttons, 5)
     end
+end)
+
+local function launcher(state)
+    local found
+    for _, frame in ipairs(state.frames) do
+        if frame.name == "NeedSimTestButton" then
+            assert(not found, "Duplicate Retail test launcher")
+            found = frame
+        end
+    end
+    return found
+end
+
+test("Retail launcher opens fresh safe previews without a loot window or slash command", function()
+    local ns, state = setup(nil, function(state)
+        state:retail()
+        GroupLootFrame_OnShow = nil
+    end)
+    local button = assert(launcher(state))
+    assert(button:IsShown()); equal(button.text, "NeedSim Test"); equal(button.parent, UIParent)
+    equal(button.clicks, "LeftButtonUp")
+    equal(#ns.GetSimRequests(), 0)
+    for _, frame in ipairs(state.lootFrames) do assert(not frame:IsShown()) end
+    button.scripts.OnClick(button)
+    local sim = state:clickSim(0)
+    local original = ns.GetSimJSON("sim")
+    equal(sim.text, "Test saved"); equal(ns.GetSimRequests()[1].test_only, true)
+    assert(original:find('"retail_ui_test_only"', 1, true))
+    assert(original:find('"loot_ui_test_only"', 1, true))
+    sim.parent:Hide()
+    button.scripts.OnClick(button)
+    equal(sim.text, "Sim"); equal(sim.enabled, true)
+    state:clickSim(0)
+    equal(#ns.GetSimRequests(), 2); equal(ns.GetSimRequests()[1].json, original)
+    equal(state.linkReads, 0); equal(#state.actions, 0)
+    state:emit("ADDON_LOADED", "Blizzard_GroupLoot")
+    state:emit("PLAYER_REGEN_ENABLED")
+    equal(launcher(state), button)
+end)
+
+test("Retail launcher defers creation during combat and rejects combat clicks", function()
+    local ns, state = setup(nil, function(state)
+        state:retail()
+        state.combat = true
+    end)
+    equal(launcher(state), nil)
+    state.combat = false; state:emit("PLAYER_REGEN_ENABLED")
+    local button = assert(launcher(state))
+    state.combat = true; button.scripts.OnClick(button)
+    equal(state:button(0), nil); equal(#ns.GetSimRequests(), 0)
+    state.combat = false; button.scripts.OnClick(button); state:clickSim(0)
+    equal(#ns.GetSimRequests(), 1); equal(#state.actions, 0)
+end)
+
+test("Forever does not show the Retail test launcher", function()
+    local _, state = setup()
+    equal(launcher(state), nil)
+    state:emit("PLAYER_REGEN_ENABLED")
+    equal(launcher(state), nil)
 end)
 
 test("the synthetic test roll works on Retail and Forever without native loot actions", function()
@@ -106,10 +165,57 @@ test("test roll requires public cached item data and out-of-combat creation", fu
     state.combat = true; equal(ns.ShowTestRoll("14624"), false)
     state.combat = false; equal(ns.ShowTestRoll("bad input"), false)
     state.inventory[5] = nil; equal(ns.ShowTestRoll(""), false)
-    state.infoPending = 1; equal(ns.ShowTestRoll("14624"), false)
+    state.infoPending = 1; equal(ns.ShowTestRoll("14624"), true)
     equal(#ns.GetSimRequests(), 0); equal(state:button(0), nil)
-    assert(ns.ShowTestRoll("14624")); state:clickSim(0)
+    state:drain(); state:clickSim(0)
     equal(#ns.GetSimRequests(), 1)
+end)
+
+test("uncached numeric preview items load automatically before any Sim capture", function()
+    local ns, state = retailSetup()
+    state.candidate = "|cff0070dd|Hitem:6975:0:0:0:0:0:0:0:80|h[Test weapon]|h|r"
+    state.infoPending = 2
+    SlashCmdList.NEEDSIM("testroll 6975")
+    equal(state:button(0), nil); equal(#ns.GetSimRequests(), 0)
+    equal(state.loads[1], 6975)
+    state:drain()
+    equal(state.elapsed, 1); equal(state.infoReads, 3)
+    equal(#ns.GetSimRequests(), 0)
+    local button = state:clickSim(0)
+    equal(button.text, "Test saved")
+    assert(ns.GetSimJSON("sim"):find(ns.Encode(state.candidate), 1, true))
+    SlashCmdList.NEEDSIM("show sim")
+    local copied
+    for _, frame in ipairs(state.frames) do if frame.edit then copied = frame.edit.text end end
+    equal(copied, ns.GetSimJSON("sim")); equal(#state.actions, 0); equal(state.linkReads, 0)
+end)
+
+test("preview item loading is bounded and reports lookup failures", function()
+    local ns, state = retailSetup()
+    state.infoPending = 100
+    assert(ns.ShowTestRoll("6975")); state:drain()
+    equal(state.infoReads, ns.MAX_ATTEMPTS); equal(state.elapsed, 2.5)
+    equal(#state.loads, 1); equal(state:button(0), nil); equal(#ns.GetSimRequests(), 0)
+    assert(table.concat(state.messages, "\n"):find("unavailable after 6 read(s)", 1, true))
+end)
+
+test("hidden or superseded preview item loads cannot open stale cards", function()
+    local ns, state = retailSetup()
+    state.infoPending = 1
+    assert(ns.ShowTestRoll("6975")); assert(ns.ShowTestRoll("hide")); state:drain()
+    equal(state:button(0), nil)
+    state.infoPending = 1
+    assert(ns.ShowTestRoll("6975")); assert(ns.ShowTestRoll(state.head)); state:drain()
+    state:clickSim(0)
+    equal(#ns.GetSimRequests(), 1)
+    assert(ns.GetSimJSON("sim"):find(ns.Encode(state.head), 1, true))
+end)
+
+test("combat interrupts pending preview item loading without creating a card", function()
+    local ns, state = retailSetup()
+    state.infoPending = 1
+    assert(ns.ShowTestRoll("6975")); state.combat = true; state:drain()
+    equal(state:button(0), nil); equal(#ns.GetSimRequests(), 0); equal(state.infoReads, 1)
 end)
 
 test("test roll can be used before the native loot UI is loaded", function()

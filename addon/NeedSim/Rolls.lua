@@ -4,6 +4,8 @@ local _, NS = ...
 -- independent: this module never hooks or calls RollOnLoot/ConfirmLootRoll.
 local rolls, recent, views = {}, {}, {}
 local enabled, uiHook, bootError, testFrame = false, nil, nil, nil
+local testLauncher
+local testJob
 local rollCount = 0
 local MAX_ROLLS, MAX_RECENT, MAX_ROLL_SECONDS = 128, 32, 600
 
@@ -13,6 +15,7 @@ local function guarded(callback)
         if not ok then
             enabled, bootError = false, "Sim buttons stopped after a callback error; /reload to retry."
             for _, view in pairs(views) do pcall(view.button.Hide, view.button) end
+            if testLauncher then pcall(testLauncher.Hide, testLauncher) end
             NS.Message(bootError)
         end
         if ok then return result end
@@ -124,28 +127,7 @@ end
 
 -- An addon-owned preview never fabricates native loot events or replaces a
 -- real roll card. Its disabled vote buttons cannot submit a game action.
-NS.ShowTestRoll = guarded(function(text)
-    text = (text or ""):match("^%s*(.-)%s*$")
-    if text == "hide" then if testFrame then testFrame:Hide() end; return true end
-    if not enabled then NS.Message(bootError or "Sim buttons unavailable."); return false end
-    local combat = NS.Call("InCombatLockdown")
-    if not combat or combat[1] then NS.Message("Open the test roll outside combat."); return false end
-    local source, reason = NS.CandidateSource(text)
-    if not source then NS.Message(reason); return false end
-    local link = source.link
-    if source.slot then
-        local links = NS.Call("GetInventoryItemLink", "player", 5)
-        link = links and links[1]
-    elseif not link then
-        local info = NS.Call("C_Item.GetItemInfo", source.id)
-        link = info and info[2]
-    end
-    local item = NS.ParseItem(link)
-    if not item or (source.id and source.id ~= item.id) then
-        if source.id then NS.Call("C_Item.RequestLoadItemDataByID", source.id) end
-        NS.Message("Test item link unavailable. Retry with a cached item ID or full link; no argument uses your equipped chest.")
-        return false
-    end
+local function showTestRoll(item)
     if not testFrame then
         testFrame = CreateFrame("Frame", "NeedSimTestRollFrame", UIParent)
         testFrame:Hide()
@@ -182,11 +164,83 @@ NS.ShowTestRoll = guarded(function(text)
     views[testFrame].testRoll = { id = 0, item = item, test = true }
     refresh(views[testFrame])
     testFrame:Show()
-    NS.Message("Test roll ready. Sim saves a diagnostic only; the preview's loot choices are disabled.")
+    NS.Message("Test roll ready. Click Sim to save a diagnostic, then /needsim show sim to copy it; loot choices are disabled.")
+end
+
+NS.ShowTestRoll = guarded(function(text)
+    text = (text or ""):match("^%s*(.-)%s*$")
+    if text == "hide" then
+        testJob = nil
+        if testFrame then testFrame:Hide() end
+        return true
+    end
+    if not enabled then NS.Message(bootError or "Sim buttons unavailable."); return false end
+    local combat = NS.Call("InCombatLockdown")
+    if not combat or combat[1] then NS.Message("Open the test roll outside combat."); return false end
+    local source, reason = NS.CandidateSource(text)
+    if not source then NS.Message(reason); return false end
+    if source.slot then
+        local links, linkReason = NS.Call("GetInventoryItemLink", "player", 5)
+        source.link = links and links[1]
+        if not source.link then
+            NS.Message("Test chest link unavailable: " .. (linkReason or "no equipped chest link")
+                .. ". Use /needsim testroll <item ID or full link> instead.")
+            return false
+        end
+    end
+    local job = { attempts = 0 }
+    testJob = job
+    if testFrame then testFrame:Hide() end
+    local function attempt()
+        if testJob ~= job or not enabled then return end
+        local state = NS.Call("InCombatLockdown")
+        if not state or state[1] then
+            testJob = nil
+            NS.Message("Test item loading stopped because combat state changed or became unavailable. Retry outside combat.")
+            return
+        end
+        job.attempts = job.attempts + 1
+        local link, lookupReason = source.link
+        if not link then
+            local info
+            info, lookupReason = NS.Call("C_Item.GetItemInfo", source.id)
+            link = info and info[2]
+        end
+        local item, itemReason = NS.ParseItem(link)
+        if item and (not source.id or source.id == item.id) then
+            testJob = nil
+            showTestRoll(item)
+            return
+        end
+        if source.id and job.attempts < NS.MAX_ATTEMPTS then
+            if job.attempts == 1 then
+                NS.Call("C_Item.RequestLoadItemDataByID", source.id)
+                NS.Message("Loading test item " .. source.id .. "; waiting up to 2.5 seconds for its link.")
+            end
+            after(NS.RETRY_SECONDS, attempt)
+            return
+        end
+        testJob = nil
+        NS.Message("Test item link unavailable after " .. job.attempts .. " read(s): "
+            .. (lookupReason or (item and "candidate_item_mismatch") or itemReason or "item_data_pending")
+            .. ". Shift-click the item into /needsim testroll to supply its full link, or omit the argument for your equipped chest.")
+    end
+    attempt()
     return true
 end)
 
 local function installUI()
+    local client = NS.Client()
+    local combat = NS.Call("InCombatLockdown")
+    if enabled and not testLauncher and client.product == "wow_retail" and combat and not combat[1] then
+        testLauncher = CreateFrame("Button", "NeedSimTestButton", UIParent, "UIPanelButtonTemplate")
+        testLauncher:SetSize(140, 28)
+        testLauncher:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
+        testLauncher:SetText("NeedSim Test")
+        testLauncher:RegisterForClicks("LeftButtonUp")
+        testLauncher:SetScript("OnClick", function() NS.ShowTestRoll("") end)
+        testLauncher:Show()
+    end
     local hook = NS.Resolve("GroupLootFrame_SetupItemDisplay") and "GroupLootFrame_SetupItemDisplay"
         or (NS.Resolve("GroupLootFrame_OnShow") and "GroupLootFrame_OnShow")
     if not uiHook and hook then
@@ -278,6 +332,9 @@ function NS.RollDiagnostics()
     NS.Message(bootError or (uiHook and ("Sim buttons installed via " .. uiHook .. "; live UI validation pending.")
         or "Sim buttons waiting for the default loot UI; replacement UIs require integration."))
     NS.Message("/needsim testroll opens a safe preview. Retail and preview captures are UI tests only.")
+    if testLauncher and enabled then
+        NS.Message("Click NeedSim Test below the screen center to open a fresh preview without a loot window.")
+    end
     NS.Message(string.format("Loot cache %d/%d; retained Sim requests %d/%d.",
         rollCount, MAX_ROLLS, #recent, MAX_RECENT))
     for _, entry in ipairs(recent) do
@@ -291,4 +348,5 @@ if ok then bootError = reason
 else
     enabled, bootError = false, "Sim button initialization failed; manual export remains available."
     for _, view in pairs(views) do pcall(view.button.Hide, view.button) end
+    if testLauncher then pcall(testLauncher.Hide, testLauncher) end
 end
