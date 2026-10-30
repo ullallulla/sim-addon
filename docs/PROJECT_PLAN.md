@@ -1,30 +1,35 @@
 # WoW Forever loot simulation
 
-Status: implementation plan. Updated 2026-10-29.
+Status: implementation plan. Updated 2026-10-30.
 
 Implementation progress: chunks 01–05 are complete. The service exposes health,
 export validation, native worker simulation, and ordinary chest comparisons with
 structured results and execution limits. A local dashboard imports the genuine
 Warrior comparison fixture and shows live job states and results. Export-to-engine
-mapping, QR transport, the addon, settings, and persistent history follow in later
-chunks. See the [dashboard guide](../dashboard/README.md),
+mapping and the addon have local implementations in chunks 06–08; live Forever
+acceptance remains pending. The QR prototype formerly built as chunks 09–11 is
+superseded by the copy/paste workflow specified below. Those chunk numbers now
+describe planned replacement work, not completed features. This revision changes
+the specification only; the existing QR code remains until implementation.
+Settings and persistent history also remain planned. See the [dashboard guide](../dashboard/README.md),
 [worker contract](../worker/CONTRACT.md), and [engine build guide](../worker/README.md).
 
 For the task-by-task build order and completion checks, see [implementation chunks](IMPLEMENTATION_CHUNKS.md).
 
 ## Product goal
 
-Pressing a separate Sim button beside the loot-roll choices in WoW Forever starts a local comparison of the dropped item against the character's current equipment. Sim leaves the roll open and casts no loot vote; Need, Greed and Pass remain independent and never start simulations. The addon exports the request through QR images in normal WoW screenshots. A local service decodes the screenshots, runs WoWSims Forever, and updates a browser dashboard. Regular engine updates run automatically inside that service.
+Pressing a separate Sim button beside the loot-roll choices in WoW Forever captures the dropped item and the character's current equipment, then opens a window containing the complete export text. The player copies it, pastes it into the local browser dashboard, and selects **Import & simulate**. The local service validates the export, runs WoWSims Forever, and updates the dashboard. Sim leaves the roll open and casts no loot vote; Need, Greed and Pass remain independent and never start simulations. Regular engine updates run automatically inside the service.
 
-After initial setup, clicking Sim is the only simulation action: no copy/paste, UI reload, or browser submission. Results arrive after capture and computation finish. If the client restricts capture or required data during combat, the addon explicitly marks the request incomplete or deferred; it must not silently replace the clicked character snapshot with a later one. This behavior must be verified in Forever.
+The normal workflow is **Sim → Ctrl+C → paste into the dashboard → Import & simulate**. One complete text block transfers one request, regardless of how many screenshots the old transport needed. Results update automatically after submission. If the client restricts required data or displaying the window during combat, the addon explicitly marks the snapshot incomplete or defers showing the already captured text; it must not silently replace the clicked character snapshot with a later one. This behavior must be verified in Forever.
 
 ## Agreed scope and initial assumptions
 
-- Support Linux and Windows. WoW and the service run on the same computer; the service reads that computer's WoW screenshot directory.
+- Support Linux and Windows. WoW and the service run on the same computer; the player transfers an export through the system clipboard to the local dashboard.
+- Replace QR rendering, screenshots, folder watching, and multipart reassembly with a copyable addon window and a dashboard paste/import flow. QR transport is no longer part of the intended product or release acceptance.
 - Use the official `wowsims/forever` engine, rather than writing a new combat simulator.
 - Validate Warrior DPS first. Use a level-60 Fury reference fixture for the first integration test; export the player's actual talents and provide a selectable Warrior rotation preset. Add verified Arms coverage after the first fixture works. This is a reference case, not a claim that every Warrior build is already validated.
 - Build a local browser dashboard for results and configuration.
-- Export a class-independent character snapshot, but initially enable automatic simulation only for explicitly validated Warrior configurations.
+- Export a class-independent character snapshot, but initially enable simulation only for explicitly validated Warrior configurations.
 - Check upstream for engine updates on startup and every six hours by default, with manual check, pause, and version pin controls.
 - Compare the dropped item against equipped items. Whole-bag gear optimization, healing metrics, tank survivability, other classes, and lower-level engine development are later scope.
 
@@ -32,7 +37,7 @@ After initial setup, clicking Sim is the only simulation action: no copy/paste, 
 
 Forever uses the modern Mainline API family, but has client-specific differences in talents, specializations, and interface numbering. Capability checks and actual Forever testing are required; identifying it as Retail is insufficient. The community's [measured Forever API baseline](https://github.com/Thunderz96/forever-addon-kit) is a starting point, not a guarantee about the current client.
 
-QR screenshot export is an established transport: [ApplicantScout documents this mechanism](https://github.com/Antrakt92/ApplicantScout-Addon#how-it-works). We will implement our own small protocol and select appropriately licensed QR libraries rather than copy its implementation without reviewing its license.
+The multipart prototype moved a 5,184-byte synthetic Warrior export through 14 JPGs. That screenshot count makes the original transport unsuitable for the desired workflow. The addon already has a copy window for manual exports; extend that foundation to Sim clicks and provide a direct paste destination in the dashboard.
 
 WoWSims Forever exposes a [Go simulation API](https://github.com/wowsims/forever/blob/master/sim/core/api.go), [request schemas](https://github.com/wowsims/forever/blob/master/proto/api.proto), and [build targets for local executables](https://github.com/wowsims/forever/blob/master/makefile). The upstream [Releases page](https://github.com/wowsims/forever/releases) currently has no releases, despite download links in its README. The updater must support building a worker from an exact source commit rather than depend on those links.
 
@@ -41,8 +46,8 @@ The inspected engine currently declares [character level as a constant of 60](ht
 ## Architecture
 
 1. A Lua addon caches each loot roll, adds a separate Sim button to its card, and collects a character snapshot when Sim is clicked.
-2. It serializes the snapshot, splits it into QR frames if necessary, renders them, and takes normal WoW screenshots.
-3. A Go service watches the configured screenshot folder, decodes complete requests, and stores them locally.
+2. It serializes the immutable request and opens a window with the complete text focused and selected for copying.
+3. The player pastes the text into the dashboard; a Go service validates and imports the complete request when **Import & simulate** is selected.
 4. A versioned adapter combines the snapshot with the user's simulation settings and produces WoWSims requests.
 5. An isolated WoWSims worker computes the baseline and each legal item replacement.
 6. A local HTTP server pushes job progress and results to the browser dashboard.
@@ -50,7 +55,7 @@ The inspected engine currently declares [character level as a constant of 60](ht
 
 The service, worker, and dashboard run locally. Network access is needed for installation and upstream updates, not for routine sims after installation. Results do not require a live communication channel back into the addon.
 
-Proposed implementation stack: Lua for the addon, Go for the service and worker adapter, and a small HTML/CSS/TypeScript dashboard served by the service. Choose and pin the QR encoder and decoder during the transport prototype based on license, correctness, size, and cross-platform packaging.
+Proposed implementation stack: Lua for the addon, Go for the service and worker adapter, and a small HTML/CSS/TypeScript dashboard served by the service. Reuse the existing v1 JSON export contract for clipboard transfer.
 
 ## Addon and exported data
 
@@ -66,33 +71,44 @@ Each request contains:
 - Professions and ranks, weapon skills, and any class-specific or seasonal choices required by the validated engine configuration.
 - Snapshot completeness and unsupported-data flags, so missing information cannot silently become default equipment or talents.
 
-Capture only inputs the supported simulation actually needs. Audit whether learned spell ranks, temporary weapon effects, and other Warrior settings are required by the engine or supplied by its selected preset. Wait for uncached item data with a bounded retry; never substitute an empty slot for a failed lookup.
+Capture only inputs the supported simulation actually needs. Audit whether learned spell ranks, temporary weapon effects, and other Warrior settings are required by the engine or supplied by its selected preset. Manual exports may wait for uncached item data with a bounded retry. Sim reads once at the click and marks pending data incomplete; never substitute an empty slot for a failed lookup.
 
-Refresh cached character data after equipment, talent, level, and relevant skill changes. Each roll request refers to an immutable snapshot taken for that request; changing gear after the click must not change a queued comparison. If exact capture is temporarily restricted, retain the last complete snapshot and explicitly identify any stale or deferred request rather than silently simulate it as current.
+Refresh cached character data after equipment, talent, level, and relevant skill changes. Each roll request refers to an immutable snapshot taken for that request; changing gear after the click must not change a queued comparison. If exact capture is restricted, preserve the clicked request with explicit incomplete markers. Deferring the copy window must not recapture the character or substitute an older complete snapshot.
 
-Expose enable/disable, QR test, resend last request, manual character export, and diagnostic slash commands. Package for Forever with verified interface metadata and its supported TOC suffix.
+Expose enable/disable, reopen the last Sim export, reopen a retained request by ID, manual character export, and diagnostic slash commands. Reopening copies the same frozen data and IDs. Package for Forever with verified interface metadata and its supported TOC suffix.
 
-## QR protocol and screenshot handling
+## Copy/paste transfer
 
-Use an application-specific prefix and a versioned envelope around compact JSON. Begin with uncompressed data for the prototype; add compression only if realistic snapshots require it.
+Use the existing versioned v1 JSON document as the export text. Preserve session/request IDs, item links, capture time, all character inputs, and completeness/unsupported markers. Keep one full snapshot per request. The initial format is uncompressed JSON; it does not need a QR frame envelope, prefix, compression, or an additional encoding layer.
 
-Every frame carries the session ID, request ID, frame index/count, total payload length, and an integrity digest. Keep a complete character snapshot in each logical request initially, even when it spans multiple images. Avoid a cached-profile/delta protocol until transport reliability is proven.
+### Addon copy window
 
-Measure the worst-case payload before choosing frame capacity. Render a high-contrast QR with a proper quiet zone and integer pixel sizing that survives WoW's JPG output, UI scaling, and common display resolutions. Yield QR generation across frames to avoid visible game stalls.
+- A Sim click opens the window automatically after the immutable request is captured. Show the candidate item, capture time, request ID, and whether the snapshot is complete.
+- Put the full JSON in one scrollable text field, focused and selected on opening. Explain **Ctrl+C, then paste into the local NeedSim dashboard**. Actual copying uses the player's keyboard action; a direct addon clipboard API is not a requirement.
+- Support selecting the full text again, closing with Escape or the close button, and reopening the exact export through `/needsim show sim` or `/needsim show <request ID>`.
+- Retain separately captured requests when several items are simmed. Display which request is selected and do not silently replace text while the player is copying it; make pending requests accessible by ID.
+- Show incomplete/unsupported inputs clearly. If opening must wait for a safe UI state, keep the original request unchanged and explain the delay.
+- Accommodate the full contract limit of 256 KiB without silent truncation. An export exceeding the supported limit fails visibly; splitting it into multiple copies is not the fallback.
 
-The addon serializes capture jobs. It waits for the QR to render before requesting a screenshot, handles screenshot success/failure events and timeouts, and hides the QR only after capture completes. It must not mix frames from separate requests. Because the service cannot acknowledge reception to the addon directly, use bounded redundant captures and a manual resend command. Restore any temporary screenshot settings after success, failure, or disable.
+### Dashboard paste and import
 
-The service waits until each image is fully written, reads existing images during startup recovery, decodes in a background worker, and reassembles frames by session and request. Reject incomplete, corrupt, oversized, unsupported-version, or expired requests. Repeated frames must create exactly one logical job, including after a service restart.
+- Place a clearly labeled **Import from WoW** panel on the main dashboard with a large multiline field and the instruction **Paste your NeedSim export here**. Ordinary Ctrl+V must work without extra setup.
+- Provide a **Paste from clipboard** convenience button when the browser supports clipboard reading. If access is unavailable or denied, keep the text field usable and tell the player to use Ctrl+V.
+- Use one primary **Import & simulate** action. Pasting alone does not start work. Also support Ctrl+Enter from the field to submit.
+- The service parses and validates one complete JSON document, checks engine support, and combines it with the selected simulation settings. Only a complete, supported request may enter the comparison queue. Keep `/api/v1/validate` validation-only; use a separate import action for job creation.
+- Accept surrounding whitespace, preserve JSON string contents, and reject truncated/malformed text, multiple documents, oversized input, unsupported versions, and incomplete snapshots with readable errors. Keep the pasted text on failure so it can be corrected or replaced.
+- On acceptance, show the imported candidate, character/snapshot identity, capture time, request/job IDs, and automatic progress/results. Missing workers and busy/full queues produce visible retry guidance without losing the text.
+- Deduplicate by session/request identity. Repeated submission of the same export returns the existing job/result; different content with the same identity is rejected. Durable deduplication follows in chunk 14. Transport validation alone never establishes engine support.
 
-Do not remove ordinary user screenshots. Default cleanup applies only to images confidently identified as this project's transport images after their request has been saved successfully; provide a keep-transport-images option for diagnostics.
+No screenshot location or filesystem watcher is required for this workflow. During implementation, retire QR commands, automatic capture, screenshot receiver controls, and QR-only dependencies after the replacement flow works. Existing QR guides describe the superseded prototype, not the new acceptance requirements.
 
 ## Local simulation service
 
-Provide a user application that can remain running while WoW is open. Configuration includes the Forever installation/screenshot path, simulation preset, CPU budget, update interval, engine version pin, and history retention. Support Linux paths, Windows paths, and common Wine/Proton layouts through discovery plus a manual path setting.
+Provide a user application that can remain running while WoW is open. Configuration includes the simulation preset, CPU budget, update interval, engine version pin, and history retention. Require no WoW screenshot path. Support Linux and Windows application-data locations, including use alongside WoW running through Wine/Proton.
 
 Persist request metadata, job state, simulation inputs, and result summaries in a local SQLite database. Store engine versions and optional detailed outputs in separate application-data directories. Resume or clearly mark interrupted jobs after restart.
 
-Separate transport decoding, input conversion, and worker execution behind explicit interfaces. Use the upstream CLI if its input/output contract passes the first milestone. If it does not, build a small JSON-in/JSON-out Go worker against the pinned upstream engine. The service must not rely on browser UI automation to run sims.
+Separate pasted-export parsing/validation, input conversion, and worker execution behind explicit interfaces. Use the upstream CLI if its input/output contract passes the first milestone. If it does not, build a small JSON-in/JSON-out Go worker against the pinned upstream engine. The service must not rely on browser UI automation to run sims.
 
 The adapter must:
 
@@ -127,13 +143,13 @@ If future upstream releases provide compatible native artifacts, add an artifact
 
 ## Browser dashboard
 
-Serve a local page bound to loopback. Show configured screenshot folder, watcher health, active worker revision, update status, and the latest decoded request. The dashboard receives updates automatically through server-sent events or an equivalent local connection.
+Serve a local page bound to loopback. Make the paste/import panel easy to find on the main page. Show service/worker health, active worker revision, update status, and the latest imported request. The dashboard receives job updates automatically through server-sent events or an equivalent local connection.
 
 For each comparison show the item and proposed replacement slot, baseline DPS, candidate DPS, absolute/percentage difference, uncertainty, progress, and completion time. Show the selected encounter and rotation and provide a history/detail view with the input snapshot and engine revision for reproduction. A Warrior DPS comparison describes damage under the selected settings, not a tank survivability recommendation.
 
-Provide clear states for waiting for QR frames, queued, running, complete, inconclusive, unsupported, failed, and canceled. Do not present an unsupported or incomplete character as a valid DPS result. Use readable messages such as "Waiting for screenshot 2 of 3" or "This engine does not support level 30" where applicable.
+Provide clear states for waiting for an export, validating, queued, running, complete, inconclusive, unsupported, failed, and canceled. Do not present an unsupported or incomplete character as a valid DPS result. Use readable messages such as "Paste your NeedSim export here", "The export is incomplete; copy it again", or "This engine does not support level 30" where applicable.
 
-Settings cover encounter duration and target profile, buffs/consumables, Warrior rotation, CPU/quality budget, screenshot location, update behavior, and local history. Validate local API mutations against unexpected web origins and keep job/configuration access local. No account or cloud upload is required.
+Settings cover encounter duration and target profile, buffs/consumables, Warrior rotation, CPU/quality budget, update behavior, and local history. Validate local API mutations against unexpected web origins and keep job/configuration access local. No account or cloud upload is required.
 
 ## Delivery milestones
 
@@ -145,11 +161,11 @@ Done when a known request can be run repeatedly on both platforms with structure
 
 ### 2. Prove Forever-to-service transport
 
-Create a minimal Forever addon that renders a test payload and triggers screenshots, plus the local screenshot watcher/decoder. Exercise real JPG files, large multi-frame payloads, UI scaling, corruption, duplicates, service restarts, and combat/loading transitions. Then connect the Sim button using cached roll item data.
+Extend the addon copy window to Sim-button requests using cached roll item data, and add the dashboard paste/import panel. Exercise full realistic exports, large payloads, UI scaling, selection/copy behavior, invalid/truncated pastes, duplicates, and combat/loading transitions. Verify ordinary paste even when browser clipboard-button access is unavailable.
 
-Done when one Sim click creates one correct local request without a manual copy, reload, or further submission, and capture failures result in a visible retry or failure state. Need/Greed/Pass must create no sim requests. Verify this in the actual client on Linux and Windows.
+Done when Sim opens the correct frozen request, one copy/paste imports the full request, and repeated submissions do not create duplicate jobs. Copying needs no reload, file save, or multiple text blocks. Need/Greed/Pass must create no sim requests. Verify this in the actual client on Linux and Windows.
 
-### 3. Run automatic Warrior comparisons
+### 3. Run Warrior comparisons from imported exports
 
 Collect real character data, implement the protocol schema and engine adapter, and connect the persistent queue to the worker. Add slot enumeration, baseline caching, unsupported-input checks, and saved simulation settings.
 
@@ -157,9 +173,9 @@ Done when a real level-60 Warrior's exported baseline and item comparison match 
 
 ### 4. Deliver the browser dashboard
 
-Add first-run path selection, watcher/job health, automatic progress/results, history, and configuration. Show enough comparison context to reproduce a result and distinguish incomplete or unsupported requests.
+Add first-run engine/settings setup, paste/import and job health, automatic progress/results, history, and configuration. Show enough comparison context to reproduce a result and distinguish incomplete or unsupported requests.
 
-Done when a user can launch the service, configure it once, press Sim in WoW, and see the resulting comparison arrive in the dashboard without another simulation action. Choosing a loot vote is separate.
+Done when a user can launch the service, configure it once, press Sim in WoW, copy the selected text, paste it into the dashboard, select Import & simulate, and see the comparison update automatically. Choosing a loot vote is separate.
 
 ### 5. Add automatic updates and recovery
 
@@ -171,25 +187,25 @@ Done when a compatible update becomes active for subsequent jobs and failed upda
 
 Ship a Forever addon ZIP, Linux application package/archive, Windows executable package, and setup/troubleshooting instructions. Add optional user-session startup after the manual workflow works. Document the tested WoW builds, validated Warrior configurations, and known engine limitations. Preserve third-party licenses and visible WoWSims attribution.
 
-Done when a clean installation on each supported OS completes setup, captures Sim-button requests, runs local sims, updates the engine, and recovers from a service restart. Measure capture-to-queue and simulation latency separately on the test machines; publish observed behavior instead of promising a fixed completion time in advance.
+Done when a clean installation on each supported OS completes setup, copies and imports Sim-button requests, runs local sims, updates the engine, and recovers from a service restart. Measure export-window readiness, import-to-queue, and simulation latency separately on the test machines; publish observed behavior instead of promising a fixed completion time in advance.
 
 ## Repository layout
 
 ```text
 addon/NeedSim/          Forever Lua addon and packaging metadata
 protocol/              Request schema, version rules, and transport fixtures
-service/               Watcher, decoder, queue, persistence, HTTP API, updater
+service/               Export import/validation, queue, persistence, HTTP API, updater
 worker/                WoWSims integration and build adapter
 dashboard/             Browser UI served by the service
-fixtures/              Sanitized snapshots, screenshots, and reference inputs
+fixtures/              Sanitized exports and reference simulation inputs
 scripts/               Linux/Windows build and packaging scripts
 docs/                  Project plan, setup, compatibility, and troubleshooting
 ```
 
 ## Validation strategy
 
-Use meaningful checks at the boundaries: Lua payload encoding to decoder round trips, real screenshot decoding, protocol integrity and deduplication, game-to-engine input mapping, legal item replacements, known upstream reference sims, and update activation/rollback. Use the same fixtures on Linux and Windows where possible.
+Use meaningful checks at the boundaries: Lua JSON encoding to pasted-export round trips, full-payload copy/import without truncation, validation and deduplication, game-to-engine input mapping, legal item replacements, known upstream reference sims, and update activation/rollback. Use the same fixtures on Linux and Windows where possible.
 
-Automated checks cannot certify the live client's loot hooks, restrictions, screenshot timing, or UI impact. Maintain an in-game checklist for each supported Forever build, and keep client verification distinct from local tests. All development can proceed with sanitized fixtures, but release acceptance requires real Forever screenshots and a real Warrior export.
+Automated checks cannot certify the live client's loot hooks, restrictions, text selection, system clipboard transfer, or UI impact. Maintain an in-game checklist for each supported Forever build, and keep client verification distinct from local tests. All development can proceed with sanitized fixtures, but release acceptance requires an actual Forever copy/paste round trip and a real Warrior export.
 
 The first two milestones determine whether the remaining design is practical. Any lower-level engine work, missing Warrior mechanics, or upstream-breaking changes discovered there should be recorded as concrete scope changes before the broader UI and packaging work.
