@@ -427,6 +427,17 @@ instead of hand-writing `warrior.v1.json`. Detect the spec from the talents, and
 rotation selection explicit. Warrior behavior must stay identical (the existing
 fixtures and real-engine tests are the regression suite).
 
+Prior art to reuse, MIT-licensed with attribution: the official WoWSims exporter addon
+(`github.com/wowsims/exporter`, read 2026-11-02 at commit `00ddbb8`) already supports
+WoW Forever for all nine classes. Its `tools/gen_forever_talents.py` generates a
+TraitDefinition-ID table in engine tree order from a `wowsims/forever` checkout, its
+`Flavors/Forever/Flavor.lua` maps each class and highest-point tree to an engine spec
+directory (for example `priest/healer`, `hunter/dps`), and its tests replay the engine's
+preset talent strings through the export. The Warrior order in our `warrior.v1.json` is
+identical to its table, from an independent source and a different engine commit.
+It does not export weapon skills, faction-independent class options (such as Battle Shout
+rank 7), snapshot completeness, or a loot candidate, so those remain ours.
+
 **Done:** Warrior Fury still produces identical native input; adding a class becomes
 data plus one options converter. **Depends on:** 13.
 
