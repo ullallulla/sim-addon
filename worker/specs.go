@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"needsim/protocol"
+	"needsim/worker/fixtures"
 )
 
 // specDefinition describes one class specialization the engine knows. Specs are
@@ -26,13 +27,44 @@ type specDefinition struct {
 	Chunk       string // where support for an unverified spec is planned
 
 	Verified bool
-	// Presets and Requires apply to verified specs only.
-	Presets  []string
-	Requires *requiredTalent
+	// The fields below apply to verified specs only.
+	//
+	// Template returns the reference native job whose rotation, consumables,
+	// encounter and simulation settings every export of this spec starts from.
+	Template func() string
+	// Presets are the simulation presets an export may select.
+	Presets []preset
+	// BuildOptions produces the native options block from the export.
+	BuildOptions func(c protocol.Character) map[string]any
+	Requires     *requiredTalent
 	// TwoHanded reports whether the validated rotation can use two-handed weapons.
 	TwoHanded bool
 	// ValidateOptions checks the spec's native options block.
 	ValidateOptions func(player map[string]json.RawMessage) *protocol.Error
+}
+
+// preset is a named simulation preset. Consumables presets copy the template's
+// consumables; if those include an explosive the character needs Engineering 300.
+type preset struct {
+	Name        string
+	Consumables bool
+}
+
+func (s specDefinition) preset(name string) (preset, bool) {
+	for _, candidate := range s.Presets {
+		if candidate.Name == name {
+			return candidate, true
+		}
+	}
+	return preset{}, false
+}
+
+func (s specDefinition) presetNames() []string {
+	names := make([]string, len(s.Presets))
+	for i, candidate := range s.Presets {
+		names[i] = candidate.Name
+	}
+	return names
 }
 
 // requiredTalent is a talent the spec's rotation depends on, found by spell ID
@@ -72,11 +104,19 @@ var specs = []specDefinition{
 	{Class: "WARLOCK", Name: "destruction", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{2}, Chunk: "24"},
 	{Class: "WARRIOR", Name: "arms", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{0}, Chunk: "23"},
 	{Class: "WARRIOR", Name: "fury", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{1},
-		Verified: true, Presets: []string{"fury-reference-v1", "unbuffed-v1"},
+		Verified: true, Template: fixtures.WarriorFury, BuildOptions: warriorOptions,
+		Presets: []preset{{Name: "fury-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
 		// Fury's APL calls Bloodthirst; a build without it must not quietly use it.
 		Requires:        &requiredTalent{Tree: 1, SpellID: bloodthirstSpellID, Name: "Bloodthirst"},
 		ValidateOptions: validateWarriorOptions},
 	{Class: "WARRIOR", Name: "protection", EngineClass: "ClassWarrior", EngineSpec: "SpecProtectionWarrior", PlayerField: "protectionWarrior", Trees: []int{2}, Chunk: "25"},
+}
+
+// warriorOptions builds the learned class options shared by the Warrior specs.
+func warriorOptions(c protocol.Character) map[string]any {
+	return map[string]any{"options": map[string]any{"classOptions": map[string]any{
+		"defaultStance": "WarriorStanceBerserker", "startingRage": 0, "stanceSnapshot": false, "hasBsT2": false,
+		"useBattleShout": true, "queueDelay": 0, "hasBattleShoutRank7": *c.Warrior.HasBattleShoutRank7}}}
 }
 
 func validateWarriorOptions(player map[string]json.RawMessage) *protocol.Error {

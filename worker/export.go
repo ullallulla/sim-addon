@@ -5,14 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
 	"needsim/protocol"
 	"needsim/worker/classes"
-	"needsim/worker/fixtures"
 	"needsim/worker/talents"
 )
 
@@ -72,8 +70,9 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	if specFailure != nil {
 		return nil, specFailure
 	}
-	if !slices.Contains(spec.Presets, settings.Preset) {
-		return nil, problem("unsupported_export_settings", "Select preset "+strings.Join(spec.Presets, " or ")+" explicitly for "+spec.Key()+".")
+	selected, presetKnown := spec.preset(settings.Preset)
+	if !presetKnown {
+		return nil, problem("unsupported_export_settings", "Select preset "+strings.Join(spec.presetNames(), " or ")+" explicitly for "+spec.Key()+".")
 	}
 	if c.Level != 60 {
 		return nil, problem("unsupported_character", "Export conversion supports level-60 characters only.")
@@ -220,7 +219,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		return nil, exportProblem("character.professions", "At most two primary professions are supported.")
 	}
 	var template Job
-	if json.Unmarshal([]byte(fixtures.WarriorFury()), &template) != nil {
+	if json.Unmarshal([]byte(spec.Template()), &template) != nil {
 		return nil, problem("worker_unavailable", "Invalid embedded preset.")
 	}
 	var input map[string]any
@@ -228,7 +227,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		return nil, problem("worker_unavailable", "Invalid preset input.")
 	}
 	presetPlayer := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
-	player := map[string]any{"apiVersion": presetPlayer["apiVersion"], "class": "ClassWarrior", "distanceFromTarget": 0,
+	player := map[string]any{"apiVersion": presetPlayer["apiVersion"], "class": spec.EngineClass, "distanceFromTarget": 0,
 		"rotation": presetPlayer["rotation"]}
 	input["raid"] = map[string]any{"parties": []any{map[string]any{"players": []any{player}}}}
 	for index, profession := range c.Professions {
@@ -238,24 +237,24 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		}
 		player[fmt.Sprintf("profession%d", index+1)], player[fmt.Sprintf("prof%dRank", index+1)] = name, profession.Rank
 	}
-	if settings.Preset == "fury-reference-v1" {
+	if selected.Consumables {
 		player["consumables"] = presetPlayer["consumables"]
-		// The reference explicitly uses engineering explosives and trinkets.
-		engineering := false
-		for _, profession := range c.Professions {
-			if profession.ID == 202 && profession.Rank == 300 {
-				engineering = true
+		// Reference consumables that include an explosive are an Engineering item.
+		if consumables, _ := presetPlayer["consumables"].(map[string]any); consumables["explosiveId"] != nil {
+			engineering := false
+			for _, profession := range c.Professions {
+				if profession.ID == 202 && profession.Rank == 300 {
+					engineering = true
+				}
 			}
-		}
-		if !engineering {
-			return nil, exportProblem("character.professions", "The reference consumables require Engineering 300; select unbuffed-v1 otherwise.")
+			if !engineering {
+				return nil, exportProblem("character.professions", "The reference consumables require Engineering 300; select a preset without consumables otherwise.")
+			}
 		}
 	}
 	player["name"], player["race"], player["talentsString"] = c.ID, "Race"+race, talentString
 	player["equipment"], player["weaponSkills"] = map[string]any{"items": items}, weaponSkills
-	player["dpsWarrior"] = map[string]any{"options": map[string]any{"classOptions": map[string]any{
-		"defaultStance": "WarriorStanceBerserker", "startingRage": 0, "stanceSnapshot": false, "hasBsT2": false,
-		"useBattleShout": true, "queueDelay": 0, "hasBattleShoutRank7": *c.Warrior.HasBattleShoutRank7}}}
+	player[spec.PlayerField] = spec.BuildOptions(c)
 	data, marshalErr := json.Marshal(input)
 	if marshalErr != nil {
 		return nil, problem("invalid_native_input", marshalErr.Error())
