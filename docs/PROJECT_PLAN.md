@@ -10,8 +10,9 @@ mapping and the addon have local implementations in chunks 06–08; live Forever
 acceptance remains pending. The QR prototype formerly built as chunks 09–11 is
 superseded by the copy/paste workflow specified below. Those chunk numbers now
 describe replacement work: chunks 09 (copy window), 10 (paste/validate panel)
-11 (import API), 12 (dashboard import and progress) and 13 (rings, trinkets and one-handed
-weapons, with effect-support labels) are implemented locally. The QR code was
+11 (import API) and 12 (dashboard import and progress) are implemented locally, and 13 is
+partly implemented (chest, rings, trinkets and one-handed weapons with effect-support
+labels; two-handed weapons and Arms remain). The QR code was
 removed on 2026-11-01 (last present in commit `f79ae93`).
 Settings and persistent history also remain planned. See the [dashboard guide](../dashboard/README.md),
 [worker contract](../worker/CONTRACT.md), and [engine build guide](../worker/README.md).

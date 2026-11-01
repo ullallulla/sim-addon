@@ -196,9 +196,10 @@ the export does not report is refused; a missing skill is never assumed to be 30
 The engine simulates an item's effect only if it has a handler registered for that
 item ID; otherwise it uses the item's stats and **silently ignores the effect**.
 The service therefore does not gate effect-bearing items. It records which item
-effects the pinned engine registers (`needsim engine build` runs upstream's
-`TestRegisteredEffects` and stores `registered_effects.txt` beside the engine
-source for that revision), and labels results:
+effects the pinned engine registers (`needsim engine build` runs a small generated test against the same
+`sim.RegisterAll` path the CLI uses, covering class packages as well as
+`sim/common`, and stores `registered_effects.txt` beside the engine source for that
+revision), and labels results:
 
 - Each variant carries `effect_notes`: `not_simulated` (no handler), `unknown` (the
   list was not recorded for this engine build) or `set_unverified` (set bonuses are
@@ -208,9 +209,27 @@ source for that revision), and labels results:
   `upgrade`, `downgrade` or `inconclusive`. The numbers are still reported.
 - Items equipped in other slots are not labeled, since they are identical in both runs.
 
-Against the pinned revision, about 61 of 156 Warrior-usable trinkets have their
-effect simulated; the rest are labeled. As upstream adds handlers, labels disappear
-without code changes here.
+Against the pinned revision (Warrior-usable items with level-60 scaling data), items
+whose effect is absent or simulated versus labeled:
+
+| Slot | Usable | No effect | Effect simulated | Effect not simulated |
+|---|---|---|---|---|
+| Rings | 246 | 243 | 2 | 1 |
+| Trinkets | 156 | 58 | 56 | 42 |
+| Weapons | 1088 | 1015 | 33 | 40 |
+
+As upstream adds handlers, labels disappear without code changes here. Packaged
+builds have no Go toolchain, so the packaging chunk must ship
+`registered_effects.txt` or every effect item will show `unknown`.
+
+Enchants are not gated by this work: an enchant with a proc or effect on equipped
+gear is still refused by the export adapter before any placement runs (see
+[EXPORT.md](EXPORT.md)). That check is the next candidate for the same
+accept-and-label treatment.
+
+No HTTP endpoint or CLI command accepts a version 2 request directly yet; only
+`POST /api/v1/imports` produces one. `/api/v1/compare` and `needsim compare` remain
+version 1.
 
 ### Result
 
