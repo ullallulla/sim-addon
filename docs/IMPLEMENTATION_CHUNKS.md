@@ -397,6 +397,73 @@ Exercise the packaged workflow on Linux and Windows with real Forever rolls, cha
 
 **Depends on:** 19 and access to the actual game on both platforms.
 
+## Support every WoWSims class and spec
+
+Scope widened 2026-11-02: support every class and spec WoWSims Forever supports,
+not only Warrior DPS. Item coverage (chunk 13) and enchant/effect labeling are already
+class-independent in intent; what follows is the per-class work. Chunks 14–20 do not
+depend on it and may proceed in parallel. At the pinned revision the engine registers
+Druid (balance, feral cat, feral bear, restoration), Hunter, Mage, Paladin (holy,
+protection, retribution), Priest (shadow, healer), Rogue, Shaman (elemental,
+enhancement, restoration), Warlock and Warrior (DPS, protection). Only 9 specs ship a
+rotation (APL) file upstream; the rest use options built into the engine, so each
+spec needs its own audit.
+
+Warrior assumptions to remove, found by survey: the protocol's `Warrior` options block
+and `validate.go`; `worker/job.go` (`ClassWarrior`, `DpsWarrior`, stance options);
+`worker/export.go` (Fury-only Bloodthirst check, `warrior.v1.json` talent mapping,
+dual-wield weapon rules, Warrior weapon skills); the catalog's `allowsWarrior` class
+filter; the Warrior-only addon collector (`addon/NeedSim/Warrior.lua`); the dashboard
+rotation/preset choices; and the pinned lock's Warrior reference files.
+
+### 21. Generalize the core for any class
+
+Replace the Warrior-specific protocol block with a per-class options object and a
+class/spec registry shared by the protocol, adapter and worker. Make item eligibility
+class-aware (class allowlist, armor proficiency, weapon types and skills, dual wield,
+two-handers, shields, relics/wands/thrown in the ranged slot). Generate each class's
+talent mapping from the pinned `ui/sim/talents/trees/<class>.json` with a script,
+instead of hand-writing `warrior.v1.json`. Detect the spec from the talents, and keep
+rotation selection explicit. Warrior behavior must stay identical (the existing
+fixtures and real-engine tests are the regression suite).
+
+**Done:** Warrior Fury still produces identical native input; adding a class becomes
+data plus one options converter. **Depends on:** 13.
+
+### 22. Addon collectors for every class
+
+Collect each class's talents, class-specific options and weapon skills in the addon
+behind one collector interface. The Forever client is not released, so every client API
+assumption stays provisional (see the live-client checklist in chunk 20).
+
+**Depends on:** 21.
+
+### 23. Melee and ranged physical DPS
+
+Warrior Arms (adds the two-handed placements deferred from chunk 13), Rogue, Hunter,
+Retribution Paladin, Enhancement Shaman, Feral Cat Druid. Each spec: rotation fixture
+or documented engine default, one reference comparison matching an equivalent upstream
+run, spec detection, and its weapon and off-hand rules.
+
+**Depends on:** 21, 22.
+
+### 24. Caster DPS
+
+Mage, Warlock, Shadow Priest, Elemental Shaman, Balance Druid, with the same per-spec
+verification. Their ranged slot holds wands and relics, which chunk 21 must model.
+
+**Depends on:** 21, 22.
+
+### 25. Tanks and healers
+
+Protection Warrior, Protection Paladin, Feral Bear Druid, and the healing specs (Holy and
+Discipline Priest, Holy Paladin, Restoration Druid and Shaman). Their results are not
+DPS: tanks need threat and survivability, healers need healing output and mana. **Open
+decision before starting:** which metric each role compares, and how the dashboard words a
+verdict that is not "more DPS". Results for these specs must say what they measure.
+
+**Depends on:** 23.
+
 ## Suggested execution order
 
 Chunks 01–05 provide a real local comparison with a minimal browser view; 06–08
@@ -405,6 +472,7 @@ paste/validate panel, import API, dashboard import) are implemented locally, giv
 the complete Sim-button copy/paste workflow. It must be confirmed in the real client
 before the updater or packaging work (blocked until Forever is released).
 Follow with 13–15 for item coverage and reliable job handling, 16–17 for automatic
-engine updates, and 18–20 for complete setup and release validation.
+engine updates, and 18–20 for complete setup and release validation. Chunks 21–25
+(every class and spec) build on 13 and can run alongside 14–20; 21 is the gate for the rest.
 
 The backend, request mapping, and transport can be developed with fixtures here. Live Forever API behavior and full Windows runtime behavior require their respective environments; those checks are explicit deliverables, not assumptions.

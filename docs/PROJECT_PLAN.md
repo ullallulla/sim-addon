@@ -30,11 +30,11 @@ The normal workflow is **Sim → Ctrl+C → paste into the dashboard → Import 
 - Support Linux and Windows. WoW and the service run on the same computer; the player transfers an export through the system clipboard to the local dashboard.
 - Replace QR rendering, screenshots, folder watching, and multipart reassembly with a copyable addon window and a dashboard paste/import flow. QR transport is no longer part of the intended product or release acceptance.
 - Use the official `wowsims/forever` engine, rather than writing a new combat simulator.
-- Validate Warrior DPS first. Use a level-60 Fury reference fixture for the first integration test; export the player's actual talents and provide a selectable Warrior rotation preset. Add verified Arms coverage after the first fixture works. This is a reference case, not a claim that every Warrior build is already validated.
+- Validate Warrior DPS first, then expand to every class and spec WoWSims Forever supports (scope widened 2026-11-02; see chunks 21–25 in the [implementation chunks](IMPLEMENTATION_CHUNKS.md)). Until a class or spec has its own verified chunk, it stays explicitly unsupported. Use a level-60 Fury reference fixture for the first integration test; export the player's actual talents and provide a selectable Warrior rotation preset. Add verified Arms coverage after the first fixture works. This is a reference case, not a claim that every Warrior build is already validated.
 - Build a local browser dashboard for results and configuration.
 - Export a class-independent character snapshot, but initially enable simulation only for explicitly validated Warrior configurations.
 - Check upstream for engine updates on startup and every six hours by default, with manual check, pause, and version pin controls.
-- Compare the dropped item against equipped items. Whole-bag gear optimization, healing metrics, tank survivability, other classes, and lower-level engine development are later scope.
+- Compare the dropped item against equipped items. Whole-bag gear optimization and lower-level engine development are later scope. Healing and tank metrics are now in scope for the all-classes work but need a decision on what to compare (see chunks 24–25); other classes and specs are chunks 21–25.
 
 ## Findings that affect implementation
 
