@@ -244,6 +244,11 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 			if note := catalog.effectNote(row, "displaced"); note != nil {
 				variant.notes = append(variant.notes, *note)
 			}
+			// The candidate is dropped bare, so the displaced item's enchant effect
+			// disappears from the candidate run but not from the baseline.
+			if note := catalog.enchantNote(row, jsonInt(old, "enchant"), "displaced"); note != nil {
+				variant.notes = append(variant.notes, *note)
+			}
 		}
 		if note := catalog.effectNote(candidate, "candidate"); note != nil {
 			variant.notes = append(variant.notes, *note)

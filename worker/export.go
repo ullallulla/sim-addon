@@ -142,13 +142,13 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			for _, enchant := range catalog.enchants[spec["enchant"]] {
 				if enchant.Types[row.Type] {
 					if !enchant.Supported {
-						return nil, exportProblem(path, "Enchant requires unsupported slot rules, restrictions, or effects.")
+						return nil, exportProblem(path, "Enchant requires unsupported slot rules, a class or profession restriction, or an unsupported enchant kind.")
 					}
 					allowed = true
 				}
 			}
 			if !allowed {
-				return nil, exportProblem(path, "Unknown, incompatible, or effect-bearing enchant.")
+				return nil, exportProblem(path, "Unknown enchant, or one that does not fit this slot.")
 			}
 		}
 		if slot == protocol.MainHand || slot == protocol.OffHand {

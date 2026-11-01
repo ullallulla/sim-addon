@@ -222,10 +222,13 @@ As upstream adds handlers, labels disappear without code changes here. Packaged
 builds have no Go toolchain, so the packaging chunk must ship
 `registered_effects.txt` or every effect item will show `unknown`.
 
-Enchants are not gated by this work: an enchant with a proc or effect on equipped
-gear is still refused by the export adapter before any placement runs (see
-[EXPORT.md](EXPORT.md)). That check is the next candidate for the same
-accept-and-label treatment.
+Enchants follow the same rule. Equipped enchants with a proc or effect list are
+accepted. When the item a candidate **replaces** carries one the engine does not
+simulate, the variant gets an `effect_notes` entry with `enchant_id` set and the
+outcome is `unverified`: the candidate is dropped bare, so that effect would be missing
+from the baseline too. Enchants are still refused when unknown, wrong for the slot,
+restricted by class or profession, or of a kind other than normal/kit. Effects on
+items that stay equipped are identical in both runs and are not labeled.
 
 No HTTP endpoint or CLI command accepts a version 2 request directly yet; only
 `POST /api/v1/imports` produces one. `/api/v1/compare` and `needsim compare` remain

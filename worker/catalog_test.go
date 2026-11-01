@@ -56,7 +56,7 @@ func TestCatalogReadsPinnedMetadataAndKeepsFirstDuplicate(t *testing.T) {
 	if !catalog.chestEnchants[1891] || catalog.chestEnchants[2] || catalog.chestEnchants[3] {
 		t.Fatal("incorrect enchant restrictions")
 	}
-	for _, id := range []int{3, 4, 5, 6, 7} {
+	for _, id := range []int{3, 4, 7} {
 		if catalog.enchants[id][0].Supported {
 			t.Fatalf("unsupported enchant %d was accepted for export conversion", id)
 		}
@@ -117,5 +117,45 @@ func TestParseRegisteredEffects(t *testing.T) {
 		if _, _, err := engine.ParseRegisteredEffects(strings.NewReader(bad)); err == nil {
 			t.Fatalf("accepted %q", bad)
 		}
+	}
+}
+
+func TestEffectEnchantsAreAcceptedAndLabeled(t *testing.T) {
+	runner := helperRunner(t)
+	database, err := schema.Database(nil, runner.manifest.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := `{"items":[],"enchants":[
+	 {"effectId":10,"type":"ItemTypeWeapon"},
+	 {"effectId":11,"type":"ItemTypeWeapon","procKind":"EnchantProcKindCombat"},
+	 {"effectId":12,"type":"ItemTypeWeapon","enchantEffects":[{"buffId":123}]},
+	 {"effectId":13,"type":"ItemTypeWeapon","classAllowlist":["ClassWarlock"],"procKind":"EnchantProcKindCombat"}
+	]}`
+	if err := protojson.Unmarshal([]byte(data), database.Interface()); err != nil {
+		t.Fatal(err)
+	}
+	catalog := &itemCatalog{items: map[int]catalogItem{}, chestEnchants: map[int]bool{}}
+	if err := catalog.add(database); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[int][2]bool{10: {true, false}, 11: {true, true}, 12: {true, true}, 13: {false, true}} {
+		if got := [2]bool{catalog.enchants[id][0].Supported, catalog.enchants[id][0].HasEffects}; got != want {
+			t.Fatalf("enchant %d: supported/effects %v, want %v", id, got, want)
+		}
+	}
+	weapon := catalogItem{ID: 1, Name: "Sword", Type: "ItemTypeWeapon"}
+	if catalog.enchantNote(weapon, 10, "displaced") != nil || catalog.enchantNote(weapon, 0, "displaced") != nil {
+		t.Fatal("stat-only or absent enchants must not be flagged")
+	}
+	if note := catalog.enchantNote(weapon, 11, "displaced"); note == nil || note.Status != EffectUnknown || note.EnchantID != 11 {
+		t.Fatalf("a missing list must report unknown: %+v", note)
+	}
+	catalog.modeledEnchants = map[int]bool{12: true}
+	if note := catalog.enchantNote(weapon, 11, "displaced"); note == nil || note.Status != EffectNotSimulated {
+		t.Fatalf("unmodeled proc enchant not flagged: %+v", note)
+	}
+	if catalog.enchantNote(weapon, 12, "displaced") != nil {
+		t.Fatal("a simulated enchant must not be flagged")
 	}
 }

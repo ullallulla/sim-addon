@@ -35,8 +35,13 @@ type catalogItem struct {
 }
 
 type catalogEnchant struct {
-	Types     map[string]bool
+	Types map[string]bool
+	// Supported means the adapter can represent the enchant: usable by a
+	// Warrior, no profession requirement, and a plain or kit kind.
 	Supported bool
+	// HasEffects marks an enchant whose benefit needs an engine handler (a
+	// proc or effect list) rather than plain stats.
+	HasEffects bool
 }
 
 type itemCatalog struct {
@@ -45,7 +50,8 @@ type itemCatalog struct {
 	enchants      map[int][]catalogEnchant
 	// modeledItems lists items the engine registers an effect for. It is nil
 	// when the engine build did not record the list, which means "unknown".
-	modeledItems map[int]bool
+	modeledItems    map[int]bool
+	modeledEnchants map[int]bool
 }
 
 func (r *Runner) loadCatalog() (*itemCatalog, *protocol.Error) {
@@ -81,8 +87,8 @@ func (r *Runner) loadCatalog() (*itemCatalog, *protocol.Error) {
 		}
 		// Best effort: a missing list reports effect support as unknown.
 		if file, err := os.Open(filepath.Join(filepath.Dir(r.manifest.SourcePath), engine.RegisteredEffectsFile)); err == nil {
-			if items, _, err := engine.ParseRegisteredEffects(file); err == nil {
-				catalog.modeledItems = items
+			if items, enchants, err := engine.ParseRegisteredEffects(file); err == nil {
+				catalog.modeledItems, catalog.modeledEnchants = items, enchants
 			}
 			file.Close()
 		}
@@ -141,9 +147,10 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		}
 		id := int(intField(enchant, "effect_id"))
 		kind := enumField(enchant, "enchant_type")
-		c.enchants[id] = append(c.enchants[id], catalogEnchant{Types: types, Supported: allowed &&
-			(kind == "EnchantTypeNormal" || kind == "EnchantTypeKit") && intField(enchant, "proc_kind") == 0 &&
-			enchant.Get(enchant.Descriptor().Fields().ByName("enchant_effects")).List().Len() == 0})
+		c.enchants[id] = append(c.enchants[id], catalogEnchant{Types: types,
+			Supported: allowed && (kind == "EnchantTypeNormal" || kind == "EnchantTypeKit"),
+			HasEffects: intField(enchant, "proc_kind") != 0 ||
+				enchant.Get(enchant.Descriptor().Fields().ByName("enchant_effects")).List().Len() != 0})
 	}
 	return nil
 }
@@ -209,10 +216,12 @@ const (
 
 // EffectNote explains why an item's contribution may be understated.
 type EffectNote struct {
-	ItemID int    `json:"item_id"`
-	Name   string `json:"name"`
-	Role   string `json:"role"`
-	Status string `json:"status"`
+	ItemID int `json:"item_id"`
+	// EnchantID is set when the note concerns the item's enchant, not the item.
+	EnchantID int    `json:"enchant_id,omitempty"`
+	Name      string `json:"name"`
+	Role      string `json:"role"`
+	Status    string `json:"status"`
 }
 
 // effectNote returns nil when everything the item does is simulated or
@@ -232,4 +241,27 @@ func (c *itemCatalog) effectNote(item catalogItem, role string) *EffectNote {
 		return nil
 	}
 	return &EffectNote{ItemID: item.ID, Name: item.Name, Role: role, Status: status}
+}
+
+// enchantNote reports an enchant whose effect the engine does not simulate.
+// The same enchant ID can exist on several slots, so any matching row with
+// effects counts; stat-only enchants never need a handler.
+func (c *itemCatalog) enchantNote(item catalogItem, enchantID int, role string) *EffectNote {
+	if enchantID == 0 {
+		return nil
+	}
+	effects := false
+	for _, enchant := range c.enchants[enchantID] {
+		effects = effects || enchant.Types[item.Type] && enchant.HasEffects
+	}
+	if !effects {
+		return nil
+	}
+	status := EffectNotSimulated
+	if c.modeledEnchants == nil {
+		status = EffectUnknown
+	} else if c.modeledEnchants[enchantID] {
+		return nil
+	}
+	return &EffectNote{ItemID: item.ID, EnchantID: enchantID, Name: item.Name, Role: role, Status: status}
 }

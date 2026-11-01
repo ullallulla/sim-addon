@@ -318,3 +318,21 @@ func TestUniqueWeaponCannotBeEquippedInBothHands(t *testing.T) {
 		t.Fatalf("duplicate unique weapon accepted: %v", err)
 	}
 }
+
+func TestDisplacedItemsUnsimulatedEnchantIsLabeled(t *testing.T) {
+	runner := placementRunner(t)
+	runner.catalog.modeledItems, runner.catalog.modeledEnchants = map[int]bool{}, map[int]bool{}
+	runner.catalog.enchants = map[int][]catalogEnchant{777: {{Types: map[string]bool{"ItemTypeFinger": true}, Supported: true, HasEffects: true}}}
+	request := placementRequest(t, testRing, func(items []any) { items[10] = map[string]any{"id": 18821, "enchant": 777} })
+	prepared, err := runner.preparePlacements(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, second := prepared.variants[0], prepared.variants[1]
+	if len(first.notes) != 1 || first.notes[0].EnchantID != 777 || first.notes[0].Role != "displaced" || first.notes[0].Status != EffectNotSimulated {
+		t.Fatalf("replacing the enchanted ring must flag its enchant: %+v", first.notes)
+	}
+	if len(second.notes) != 0 {
+		t.Fatalf("the untouched enchanted ring must not be flagged on the other placement: %+v", second.notes)
+	}
+}

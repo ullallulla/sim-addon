@@ -108,11 +108,13 @@ const outcomeNames = {
 
 function effectNoteText(note) {
   const role = note.role === "candidate" ? "the candidate" : "the replaced item";
+  const what = note.enchant_id ? "enchant" : "effect";
+  const owner = note.enchant_id ? `${note.name}'s enchant` : note.name;
   return {
-    not_simulated: `${note.name} (${role}): the engine has no model for this item's effect, so the result leaves it out.`,
-    unknown: `${note.name} (${role}): this engine build could not report whether the item's effect is simulated.`,
-    set_unverified: `${note.name} (${role}): set bonus support has not been verified.`,
-  }[note.status] || `${note.name} (${role}): ${note.status}`;
+    not_simulated: `${owner} (${role}): the engine has no model for this ${what}, so the result leaves it out.`,
+    unknown: `${owner} (${role}): this engine build could not report whether the ${what} is simulated.`,
+    set_unverified: `${owner} (${role}): set bonus support has not been verified.`,
+  }[note.status] || `${owner} (${role}): ${note.status}`;
 }
 
 function cell(row, text) {

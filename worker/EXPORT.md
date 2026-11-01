@@ -77,9 +77,9 @@ compared items include an effect the engine does not simulate is labeled
 (see [COMPARISON.md](COMPARISON.md#item-effects-the-engine-does-not-simulate)).
 Random-suffix items are refused unless they are among the 17 upstream reference gear
 IDs exercised by the native fixture. Unique/limit categories, weapon hands, faction,
-and reference profession requirements are checked. Unknown items, missing scaling and
-effect-bearing enchants fail; this enchant refusal is the remaining gate and has not
-been revisited. Known compatible stat-only enchants can be mapped.
+and reference profession requirements are checked. Unknown items and missing scaling
+fail. Enchants with a proc or effect list are accepted and labeled like item effects;
+unknown, wrong-slot, class- or profession-restricted and non-normal/kit enchants fail.
 
 Full links must explicitly contain enchant and suffix fields. Parsed metadata
 must agree with them. Random suffixes, gems, nonzero bonus/upgrade/variant fields,
