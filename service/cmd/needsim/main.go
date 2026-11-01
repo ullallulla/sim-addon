@@ -27,13 +27,14 @@ var version = "dev"
 const usage = `NeedSim local service
 
 Usage:
-  needsim serve [-listen 127.0.0.1:7331] [-screenshots-dir <directory>] [-screenshot-workers 2]
+  needsim serve [-listen 127.0.0.1:7331] [-no-engine] [-engine-cache <directory>] [-simulation-timeout 30s]
+                [-screenshots-dir <directory>] [-screenshot-workers 2]
   needsim validate <request.json|->
   needsim engine build [-target linux/amd64|windows/amd64]
   needsim engine smoke
   needsim simulate [-timeout 30s] <worker-job.json|->
   needsim compare [-timeout 30s] <comparison.json|->
-  needsim convert -rotation fury -preset fury-reference-v1|unbuffed-v1 <export.json|->
+  needsim convert -rotation fury -preset fury-reference-v1|unbuffed-v1 [-engine-cache <directory>] <export.json|->
   needsim version
 
 serve exposes the dashboard, health, validation, simulations and comparisons on loopback.

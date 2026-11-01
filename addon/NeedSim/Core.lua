@@ -76,7 +76,9 @@ local function finish(request, attempts)
     message(string.format("%s: %s, %d bytes, %d/%d attempts.", request.request_id,
         request.snapshot.complete and "complete" or "incomplete", #json, attempts, NS.MAX_ATTEMPTS))
     message("Manual test (sim, roll_id 0); no loot roll or simulation was started.")
-    message("Missing: " .. table.concat(request.snapshot.missing_fields, ", "))
+    if #request.snapshot.missing_fields > 0 then
+        message("Missing: " .. table.concat(request.snapshot.missing_fields, ", "))
+    end
     if #request.snapshot.unsupported_features > 0 then
         message("Unsupported: " .. table.concat(request.snapshot.unsupported_features, ", "))
     end

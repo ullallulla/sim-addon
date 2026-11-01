@@ -15,6 +15,9 @@ import (
 
 const AdapterVersion = 1
 
+// bloodthirstSpellID is the Fury capstone the validated rotation depends on.
+const bloodthirstSpellID = 23881
+
 // ExportSettings is deliberately explicit: a missing choice cannot select a build.
 type ExportSettings struct {
 	Rotation string `json:"rotation"`
@@ -248,6 +251,19 @@ func convertTalents(selections []protocol.Talent, revision string) (string, *pro
 	if json.Unmarshal(warriorMapping, &mapping) != nil || mapping.Revision != revision {
 		return "", problem("worker_unavailable", "Warrior talent mapping does not match the engine revision.")
 	}
+	// Locate Bloodthirst by spell ID in the Fury tree rather than by position, so
+	// reordering the mapping cannot silently change which talent is required.
+	bloodthirst := -1
+	if len(mapping.Trees) > 1 {
+		for index, node := range mapping.Trees[1] {
+			if node.SpellID == bloodthirstSpellID {
+				bloodthirst = index
+			}
+		}
+	}
+	if bloodthirst < 0 {
+		return "", problem("worker_unavailable", "Warrior talent mapping does not contain Bloodthirst in the Fury tree.")
+	}
 	ranks := make([][]int, len(mapping.Trees))
 	for i, tree := range mapping.Trees {
 		ranks[i] = make([]int, len(tree))
@@ -308,7 +324,7 @@ func convertTalents(selections []protocol.Talent, revision string) (string, *pro
 		parts[treeIndex] = strings.TrimRight(parts[treeIndex], "0")
 	}
 	// Fury's APL calls Bloodthirst; unsupported specs must not quietly use it.
-	if ranks[1][len(ranks[1])-1] != 1 {
+	if ranks[1][bloodthirst] != 1 {
 		return "", exportProblem("character.talents", "The validated Fury rotation requires Bloodthirst; Arms coverage is deferred.")
 	}
 	return strings.TrimRight(strings.Join(parts, "-"), "-"), nil
