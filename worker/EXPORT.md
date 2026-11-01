@@ -79,7 +79,9 @@ not claim support for every item in the engine database.
 Full links must explicitly contain enchant and suffix fields. Parsed metadata
 must agree with them. Random suffixes, gems, nonzero bonus/upgrade/variant fields,
 and conflicting tooltip scaling levels fail instead of losing their effects.
-Unique link IDs do not affect stats. No candidate item is applied to the baseline;
+Link field 9 (the viewer's specialization ID on Mainline-family links) is
+accepted and ignored because it does not change item stats; this is provisional
+until a real Forever link is captured. Unique link IDs do not affect stats. No candidate item is applied to the baseline;
 the existing ordinary-chest comparison contract remains separate.
 
 Primary profession IDs/ranks map to native enums and `prof1Rank`/`prof2Rank`.

@@ -96,7 +96,6 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (jobs *comparisonJobs) run(record *jobRecord, request *worker.Comparison) {
-	defer jobs.gate.release() // acquired by submit before the job was accepted
 	jobs.mu.Lock()
 	job := record.events[0]
 	started := time.Now().UTC()
@@ -125,6 +124,10 @@ func (jobs *comparisonJobs) run(record *jobRecord, request *worker.Comparison) {
 	} else {
 		job.State, job.Result = "complete", result
 	}
+	// Acquired by submit before the job was accepted. Release it under mu, in
+	// the same section that publishes the terminal state, so a submit that sees
+	// the terminal job can never be refused by a gate still held for it.
+	jobs.gate.release()
 	jobs.publish(record, job)
 }
 

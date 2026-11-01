@@ -7,8 +7,9 @@ import (
 	"strings"
 )
 
-// A comparison creates two runs, so runs keep twice as many directories and a
-// retained comparison's artifact paths stay valid.
+// A comparison creates two runs, so runs keep twice as many directories as
+// comparisons. Direct simulations also create runs, so a comparison's run
+// directories can be pruned earlier than its own comparison.json/summary.json.
 const (
 	retainedComparisons = 100
 	retainedRuns        = 2 * retainedComparisons

@@ -156,8 +156,8 @@ func NewHandler(version string, options Options) http.Handler {
 			writeWorkerError(w, errWorkerBusy)
 			return
 		}
-		defer gate.release()
 		result, jobError := options.Worker.Run(r.Context(), job)
+		gate.release() // before responding, so a client never sees a result while the gate is held
 		if jobError != nil {
 			writeWorkerError(w, jobError)
 			return
@@ -215,8 +215,8 @@ func NewHandler(version string, options Options) http.Handler {
 			writeWorkerError(w, errWorkerBusy)
 			return
 		}
-		defer gate.release()
 		result, comparisonError := options.Worker.Compare(r.Context(), request)
+		gate.release() // before responding, so a client never sees a result while the gate is held
 		if comparisonError != nil {
 			writeWorkerError(w, comparisonError)
 			return
