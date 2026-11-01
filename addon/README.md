@@ -4,7 +4,7 @@ Chunks 06–09's local addon implementation. **No Forever client build has been 
 with this addon yet.** Live gear/API validation below is still required. Warrior
 inputs can be collected and converted manually with the [engine adapter](../worker/EXPORT.md);
 the [Sim loot button](ROLLS.md) retains requests locally. Automatic Sim-button
-dashboard import and simulation wiring follow in chunks 10–12; the former QR transport was removed.
+connecting the dashboard import to the Sim workflow follows in chunk 12; the former QR transport was removed.
 
 Copy the entire [NeedSim](NeedSim/) directory into your Forever installation's
 `_forever_/Interface/AddOns/` directory, giving

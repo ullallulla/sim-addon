@@ -150,7 +150,8 @@ origins/hosts/fetch metadata.
 
 The optional [browser smoke script](../scripts/dashboard-smoke.mjs) needs Node
 and Playwright installed separately. It connects to an already running service
-with a real worker; the runtime service needs neither dependency. For an
+with a real worker, started fresh (a leftover finished job fails its first
+assertion); the runtime service needs neither dependency. For an
 isolated test dependency installation from the repository root:
 
 ```sh

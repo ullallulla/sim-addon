@@ -6,7 +6,7 @@ Target: WoW Forever, Linux and Windows, Warrior DPS first, results in a local br
 
 Specification revised 2026-10-30: replace QR/screenshot transfer with one complete
 copyable export and a dashboard paste/import flow. Chunks 09–12 below describe
-the replacement work; 09 is implemented locally and 10–12 are **planned**, even though the removed QR
+the replacement work; 09–11 are implemented locally and 12 is **planned**, even though the removed QR
 prototype used the same numbers. The QR prototype itself was deleted on 2026-11-01.
 
 ## Working approach

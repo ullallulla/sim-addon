@@ -31,7 +31,7 @@ Linux engine using saved fixtures. Unsupported Legacy effects remain explicit.
 Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
 immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
 The button layout still requires live Forever validation. The former QR screenshot
-chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09 is done).
+chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09–11 are done).
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 
@@ -152,6 +152,20 @@ curl -H 'Content-Type: application/json' \
   --data-binary @worker/fixtures/warrior-chest.v1.json \
   http://127.0.0.1:7331/api/v1/compare
 ```
+
+Import a complete addon export as a comparison job (the reference export is a
+genuine supported one; both settings are required):
+
+```sh
+curl -H 'Content-Type: application/json' \
+  --data-binary @fixtures/warrior-export.v1.json \
+  'http://127.0.0.1:7331/api/v1/imports?rotation=fury&preset=fury-reference-v1'
+curl http://127.0.0.1:7331/api/v1/comparison-jobs/latest
+```
+
+The second command shows the job's progress and, when complete, its result.
+Sending the same export again returns the same job. See the
+[import API](dashboard/README.md#import-api) for outcomes and limits.
 
 Validate the synthetic Warrior fixture without running a server:
 

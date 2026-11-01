@@ -7,8 +7,9 @@ creates a simulation request without casting a loot vote or closing the card.
 Need, Greed, Pass and their confirmation dialogs create no sim requests.
 
 This step captures and retains requests locally and opens a copy window for each
-Sim click (chunk 09). Dashboard import and automatic worker execution remain chunks 10–12; the button does not claim to
-have run a simulation before those are connected.
+Sim click (chunk 09). The dashboard paste panel (chunk 10) and import API (chunk 11) exist; connecting
+them to this workflow is chunk 12, and the button does not claim to have run a
+simulation before then.
 
 ## Behavior
 
