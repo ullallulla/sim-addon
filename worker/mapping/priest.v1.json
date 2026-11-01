@@ -1,0 +1,409 @@
+{
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "source_path": "ui/sim/talents/trees/priest.json",
+  "source_sha256": "b14c3ef37bdb2320605c1b280b60c5a94ea13300a9ebd6ef2e1c8373dd662f93",
+  "trees": [
+    [
+      {
+        "definition_id": 142599,
+        "spell_id": 1309969,
+        "max_rank": 5,
+        "row": 0,
+        "column": 0
+      },
+      {
+        "definition_id": 135380,
+        "spell_id": 14524,
+        "max_rank": 2,
+        "row": 0,
+        "column": 1
+      },
+      {
+        "definition_id": 135379,
+        "spell_id": 1225132,
+        "max_rank": 5,
+        "row": 0,
+        "column": 2
+      },
+      {
+        "definition_id": 135378,
+        "spell_id": 14523,
+        "max_rank": 3,
+        "row": 1,
+        "column": 0
+      },
+      {
+        "definition_id": 142598,
+        "spell_id": 1309957,
+        "max_rank": 3,
+        "row": 1,
+        "column": 1
+      },
+      {
+        "definition_id": 135367,
+        "spell_id": 18551,
+        "max_rank": 5,
+        "row": 1,
+        "column": 2
+      },
+      {
+        "definition_id": 135375,
+        "spell_id": 14531,
+        "max_rank": 2,
+        "row": 1,
+        "column": 3
+      },
+      {
+        "definition_id": 135372,
+        "spell_id": 14520,
+        "max_rank": 3,
+        "row": 2,
+        "column": 0
+      },
+      {
+        "definition_id": 135374,
+        "spell_id": 14751,
+        "max_rank": 1,
+        "row": 2,
+        "column": 1
+      },
+      {
+        "definition_id": 135376,
+        "spell_id": 14748,
+        "max_rank": 3,
+        "row": 2,
+        "column": 2
+      },
+      {
+        "definition_id": 135373,
+        "spell_id": 14521,
+        "max_rank": 3,
+        "row": 2,
+        "column": 3
+      },
+      {
+        "definition_id": 135371,
+        "spell_id": 14747,
+        "max_rank": 3,
+        "row": 3,
+        "column": 0
+      },
+      {
+        "definition_id": 135368,
+        "spell_id": 14750,
+        "max_rank": 2,
+        "row": 3,
+        "column": 1
+      },
+      {
+        "definition_id": 135369,
+        "spell_id": 402000,
+        "max_rank": 1,
+        "row": 3,
+        "column": 2,
+        "prerequisite": {
+          "rowIdx": 2,
+          "colIdx": 2
+        }
+      },
+      {
+        "definition_id": 135364,
+        "spell_id": 402174,
+        "max_rank": 1,
+        "row": 4,
+        "column": 1
+      },
+      {
+        "definition_id": 135365,
+        "spell_id": 425280,
+        "max_rank": 5,
+        "row": 4,
+        "column": 2,
+        "prerequisite": {
+          "rowIdx": 3,
+          "colIdx": 2
+        }
+      },
+      {
+        "definition_id": 135370,
+        "spell_id": 431622,
+        "max_rank": 3,
+        "row": 5,
+        "column": 2
+      },
+      {
+        "definition_id": 135366,
+        "spell_id": 10060,
+        "max_rank": 1,
+        "row": 6,
+        "column": 1,
+        "prerequisite": {
+          "rowIdx": 4,
+          "colIdx": 1
+        }
+      }
+    ],
+    [
+      {
+        "definition_id": 135397,
+        "spell_id": 14913,
+        "max_rank": 3,
+        "row": 0,
+        "column": 0
+      },
+      {
+        "definition_id": 135396,
+        "spell_id": 14908,
+        "max_rank": 3,
+        "row": 0,
+        "column": 1
+      },
+      {
+        "definition_id": 142601,
+        "spell_id": 14889,
+        "max_rank": 5,
+        "row": 0,
+        "column": 2
+      },
+      {
+        "definition_id": 135394,
+        "spell_id": 27900,
+        "max_rank": 5,
+        "row": 1,
+        "column": 1
+      },
+      {
+        "definition_id": 135393,
+        "spell_id": 18530,
+        "max_rank": 5,
+        "row": 1,
+        "column": 2
+      },
+      {
+        "definition_id": 135392,
+        "spell_id": 15237,
+        "max_rank": 1,
+        "row": 2,
+        "column": 0
+      },
+      {
+        "definition_id": 135391,
+        "spell_id": 27811,
+        "max_rank": 3,
+        "row": 2,
+        "column": 1
+      },
+      {
+        "definition_id": 135390,
+        "spell_id": 14892,
+        "max_rank": 3,
+        "row": 2,
+        "column": 3
+      },
+      {
+        "definition_id": 135389,
+        "spell_id": 27789,
+        "max_rank": 2,
+        "row": 3,
+        "column": 0
+      },
+      {
+        "definition_id": 135388,
+        "spell_id": 14912,
+        "max_rank": 3,
+        "row": 3,
+        "column": 1
+      },
+      {
+        "definition_id": 135387,
+        "spell_id": 14909,
+        "max_rank": 2,
+        "row": 3,
+        "column": 2,
+        "prerequisite": {
+          "rowIdx": 1,
+          "colIdx": 2
+        }
+      },
+      {
+        "definition_id": 135386,
+        "spell_id": 401937,
+        "max_rank": 1,
+        "row": 3,
+        "column": 3
+      },
+      {
+        "definition_id": 135385,
+        "spell_id": 1317006,
+        "max_rank": 2,
+        "row": 4,
+        "column": 0
+      },
+      {
+        "definition_id": 135384,
+        "spell_id": 20711,
+        "max_rank": 1,
+        "row": 4,
+        "column": 1
+      },
+      {
+        "definition_id": 135383,
+        "spell_id": 14901,
+        "max_rank": 5,
+        "row": 4,
+        "column": 2
+      },
+      {
+        "definition_id": 135382,
+        "spell_id": 14898,
+        "max_rank": 3,
+        "row": 5,
+        "column": 2
+      },
+      {
+        "definition_id": 135381,
+        "spell_id": 401859,
+        "max_rank": 1,
+        "row": 6,
+        "column": 1,
+        "prerequisite": {
+          "rowIdx": 4,
+          "colIdx": 1
+        }
+      }
+    ],
+    [
+      {
+        "definition_id": 142597,
+        "spell_id": 15260,
+        "max_rank": 5,
+        "row": 0,
+        "column": 0
+      },
+      {
+        "definition_id": 135362,
+        "spell_id": 15326,
+        "max_rank": 5,
+        "row": 0,
+        "column": 1
+      },
+      {
+        "definition_id": 135363,
+        "spell_id": 15270,
+        "max_rank": 5,
+        "row": 0,
+        "column": 2
+      },
+      {
+        "definition_id": 135361,
+        "spell_id": 15273,
+        "max_rank": 5,
+        "row": 1,
+        "column": 0
+      },
+      {
+        "definition_id": 135360,
+        "spell_id": 15275,
+        "max_rank": 2,
+        "row": 1,
+        "column": 2
+      },
+      {
+        "definition_id": 135359,
+        "spell_id": 17322,
+        "max_rank": 2,
+        "row": 1,
+        "column": 3
+      },
+      {
+        "definition_id": 135358,
+        "spell_id": 15392,
+        "max_rank": 2,
+        "row": 2,
+        "column": 1,
+        "prerequisite": {
+          "rowIdx": 0,
+          "colIdx": 1
+        }
+      },
+      {
+        "definition_id": 135356,
+        "spell_id": 15407,
+        "max_rank": 1,
+        "row": 2,
+        "column": 2
+      },
+      {
+        "definition_id": 135355,
+        "spell_id": 1225139,
+        "max_rank": 2,
+        "row": 2,
+        "column": 3,
+        "prerequisite": {
+          "rowIdx": 2,
+          "colIdx": 2
+        }
+      },
+      {
+        "definition_id": 135353,
+        "spell_id": 1326159,
+        "max_rank": 5,
+        "row": 3,
+        "column": 0
+      },
+      {
+        "definition_id": 135350,
+        "spell_id": 15286,
+        "max_rank": 1,
+        "row": 3,
+        "column": 1
+      },
+      {
+        "definition_id": 135351,
+        "spell_id": 15257,
+        "max_rank": 3,
+        "row": 3,
+        "column": 2
+      },
+      {
+        "definition_id": 135354,
+        "spell_id": 15487,
+        "max_rank": 1,
+        "row": 4,
+        "column": 0
+      },
+      {
+        "definition_id": 135349,
+        "spell_id": 1309950,
+        "max_rank": 2,
+        "row": 4,
+        "column": 2
+      },
+      {
+        "definition_id": 142600,
+        "spell_id": 1310076,
+        "max_rank": 2,
+        "row": 5,
+        "column": 0
+      },
+      {
+        "definition_id": 135348,
+        "spell_id": 15259,
+        "max_rank": 5,
+        "row": 5,
+        "column": 2
+      },
+      {
+        "definition_id": 135347,
+        "spell_id": 15473,
+        "max_rank": 1,
+        "row": 6,
+        "column": 1,
+        "prerequisite": {
+          "rowIdx": 3,
+          "colIdx": 1
+        }
+      }
+    ]
+  ]
+}
