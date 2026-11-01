@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -432,7 +433,7 @@ func TestComparisonFromExportRejectsUnsupportedInputBeforeQueueing(t *testing.T)
 		change func(*protocol.Request, *Runner)
 		code   string
 	}{
-		{"not a supported slot", func(r *protocol.Request, _ *Runner) { r.Candidate.EquipLocation = "INVTYPE_WEAPON" }, "unsupported_candidate"},
+		{"not a supported slot", func(r *protocol.Request, _ *Runner) { r.Candidate.EquipLocation = "INVTYPE_NECK" }, "unsupported_candidate"},
 		{"candidate with enchant", func(r *protocol.Request, _ *Runner) {
 			r.Candidate.Item.Link = "item:12618:2661:0:0:0:0:0:0:60"
 		}, "unsupported_export"},
@@ -505,5 +506,47 @@ func TestComparisonFromExportAcceptsRingTrinketAndEmptyChest(t *testing.T) {
 	}
 	if prepared, _ := runner.preparePlacements(comparison); prepared == nil || len(prepared.variants[0].replaces) != 0 {
 		t.Fatal("empty chest should displace nothing")
+	}
+}
+
+// A real one-handed weapon from the pinned database, imported through the whole
+// export path and simulated in both hands by the pinned engine.
+func TestRealWeaponImportRunsBothHands(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to simulate a weapon against the pinned engine")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	catalog, _ := runner.loadCatalog()
+	id := 0
+	for candidate, item := range catalog.items {
+		if item.Type == "ItemTypeWeapon" && item.HandType == "HandTypeOneHand" && item.WeaponType == "WeaponTypeSword" && !item.HasEffects && !item.HasSet &&
+			!item.HasRandomSuffix && !item.Unique && item.LimitCategory == 0 && item.HasScaling && allowsWarrior(item.Classes) && item.Faction == 0 &&
+			(item.RequiredProfession == "" || item.RequiredProfession == "ProfessionUnknown") && (id == 0 || candidate < id) {
+			id = candidate
+		}
+	}
+	request := exportRequest(t)
+	request.RequestID = "real-weapon-1"
+	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: id, Link: fmt.Sprintf("item:%d:0:0:0:0:0:0:0:60", id)}, EquipLocation: "INVTYPE_WEAPON"}
+	comparison, failure := runner.ComparisonFromExport(request, ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"})
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	result, failure := runner.ComparePlacements(context.Background(), comparison)
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	if len(result.Variants) != 2 || result.Variants[0].Placement != "main_hand" || result.Variants[1].Placement != "off_hand" {
+		t.Fatalf("unexpected placements: %+v", result.Variants)
+	}
+	for _, variant := range result.Variants {
+		t.Logf("%s replaces %v: %.1f vs baseline %.1f (%s)", variant.Placement, variant.Replaces, variant.Result.DPS, result.Baseline.DPS, variant.Difference.Outcome)
+	}
+	if result.Variants[0].Result.DPS == result.Variants[1].Result.DPS {
+		t.Fatal("main hand and off hand placements simulated identically; the candidate probably landed in one slot twice")
 	}
 }

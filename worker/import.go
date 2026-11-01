@@ -6,6 +6,7 @@ import "needsim/protocol"
 // catalog still decides whether the item itself is usable.
 var importLocations = map[string]bool{
 	"INVTYPE_CHEST": true, "INVTYPE_ROBE": true, "INVTYPE_FINGER": true, "INVTYPE_TRINKET": true,
+	"INVTYPE_WEAPON": true, "INVTYPE_WEAPONMAINHAND": true, "INVTYPE_WEAPONOFFHAND": true, "INVTYPE_2HWEAPON": true,
 }
 
 // ComparisonFromExport turns a complete addon export into the exact comparison
@@ -23,7 +24,7 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 		return nil, err
 	}
 	if location := request.Candidate.EquipLocation; !importLocations[location] {
-		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "Only chest armor, rings and trinkets can be compared until weapons are added.",
+		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "Only chest armor, rings, trinkets and one-handed weapons can be compared.",
 			Issues: []protocol.Issue{{Path: "candidate.equip_location", Message: "Expected a chest, finger or trinket location, found " + location + "."}}}
 	}
 	spec, err := convertItem(request.Candidate.Item, "candidate.item")

@@ -230,3 +230,91 @@ func TestRealEngineIgnoresRingAndTrinketListOrder(t *testing.T) {
 		})
 	}
 }
+
+func weaponRequest(t *testing.T, candidate int, skills ...string) *PlacementComparison {
+	t.Helper()
+	request := placementRequest(t, candidate, nil)
+	var input map[string]any
+	_ = json.Unmarshal(request.Baseline.Input, &input)
+	list := []any{}
+	for _, skill := range skills {
+		list = append(list, map[string]any{"skill": "WeaponSkill" + skill, "value": 300})
+	}
+	nativePlayer(map[string]any{"input": input})["weaponSkills"] = list
+	request.Baseline.Input, _ = json.Marshal(input)
+	return request
+}
+
+func weaponRunner(t *testing.T) *Runner {
+	runner := placementRunner(t)
+	for id, hand := range map[int]string{900030: "HandTypeOneHand", 900031: "HandTypeMainHand", 900032: "HandTypeOffHand", 900033: "HandTypeTwoHand"} {
+		runner.catalog.items[id] = catalogItem{ID: id, Name: "Test weapon", Type: "ItemTypeWeapon", HandType: hand, WeaponType: "WeaponTypeSword", HasScaling: true}
+	}
+	runner.catalog.items[900034] = catalogItem{ID: 900034, Name: "Shield", Type: "ItemTypeWeapon", HandType: "HandTypeOffHand", WeaponType: "WeaponTypeShield", HasScaling: true}
+	runner.catalog.items[900035] = catalogItem{ID: 900035, Name: "Dagger", Type: "ItemTypeWeapon", HandType: "HandTypeOneHand", WeaponType: "WeaponTypeDagger", HasScaling: true}
+	return runner
+}
+
+func TestWeaponsFollowHandTypeAndNeverMergeHands(t *testing.T) {
+	runner := weaponRunner(t)
+	for id, want := range map[int][]string{900030: {"main_hand", "off_hand"}, 900031: {"main_hand"}, 900032: {"off_hand"}} {
+		prepared, err := runner.preparePlacements(weaponRequest(t, id, "Swords"))
+		if err != nil {
+			t.Fatalf("item %d: %v", id, err)
+		}
+		var got []string
+		for _, variant := range prepared.variants {
+			got = append(got, variant.placement)
+		}
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Fatalf("item %d: placements %v, want %v", id, got, want)
+		}
+	}
+	// Identical weapons in both hands are still two different placements.
+	request := weaponRequest(t, 900030, "Swords")
+	var input map[string]any
+	_ = json.Unmarshal(request.Baseline.Input, &input)
+	object(nativePlayer(map[string]any{"input": input}), "equipment")["items"].([]any)[offHandIndex] = map[string]any{"id": 12774}
+	request.Baseline.Input, _ = json.Marshal(input)
+	if prepared, err := runner.preparePlacements(request); err != nil || len(prepared.variants) != 2 {
+		t.Fatalf("hands must not be merged: %+v %v", prepared, err)
+	}
+}
+
+func TestWeaponCandidatesAreRefusedUnlessTheRotationAndSkillsAreValidated(t *testing.T) {
+	runner := weaponRunner(t)
+	for _, tt := range []struct {
+		name   string
+		id     int
+		skills []string
+		code   string
+	}{
+		{"two-handed", 900033, []string{"Swords"}, "unsupported_candidate"},
+		{"shield", 900034, []string{"Swords"}, "unsupported_candidate"},
+		{"skill not reported", 900035, []string{"Swords"}, "candidate_not_equippable"},
+		{"no skills at all", 900030, nil, "candidate_not_equippable"},
+	} {
+		if _, err := runner.preparePlacements(weaponRequest(t, tt.id, tt.skills...)); err == nil || err.Code != tt.code {
+			t.Fatalf("%s: want %s, got %v", tt.name, tt.code, err)
+		}
+	}
+	if _, err := runner.preparePlacements(weaponRequest(t, 900035, "Swords", "Daggers")); err != nil {
+		t.Fatalf("a reported skill must be accepted: %v", err)
+	}
+}
+
+func TestUniqueWeaponCannotBeEquippedInBothHands(t *testing.T) {
+	runner := weaponRunner(t)
+	row := runner.catalog.items[900030]
+	row.Unique = true
+	runner.catalog.items[900030] = row
+	request := weaponRequest(t, 900030, "Swords")
+	var input map[string]any
+	_ = json.Unmarshal(request.Baseline.Input, &input)
+	object(nativePlayer(map[string]any{"input": input}), "equipment")["items"].([]any)[mainHandIndex] = map[string]any{"id": 900030}
+	request.Baseline.Input, _ = json.Marshal(input)
+	runner.catalog.items[900030] = row
+	if _, err := runner.preparePlacements(request); err == nil || err.Code != "no_legal_placement" {
+		t.Fatalf("duplicate unique weapon accepted: %v", err)
+	}
+}

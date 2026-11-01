@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NeedSim placement comparison v2",
+  "description": "Compare one candidate item in every legal position of a complete native baseline. The candidate names no slot: chest armor, rings, trinkets and one-handed weapons follow from the item. Item legality and native input are validated by the pinned engine schema and database.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["comparison_version", "request_id", "baseline", "candidate"],
+  "properties": {
+    "comparison_version": {"const": 2},
+    "request_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+    "baseline": {"$ref": "job-v1.schema.json"},
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item_id"],
+      "properties": {
+        "item_id": {"type": "integer", "minimum": 1, "maximum": 2147483647}
+      }
+    },
+    "faction": {"enum": ["alliance", "horde"], "description": "Needed only for faction-restricted candidates."},
+    "professions": {
+      "type": "array",
+      "items": {"type": "integer", "minimum": 1},
+      "description": "Primary profession IDs at rank 300, needed only for profession-restricted candidates."
+    }
+  }
+}

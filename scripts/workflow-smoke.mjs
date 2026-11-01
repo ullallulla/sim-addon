@@ -137,7 +137,7 @@ async function realWorkflow() {
   await page.locator("#preset").selectOption("unbuffed-v1");
 
   // An unsupported candidate is refused as "not supported", with nothing queued.
-  const ring = exportText((e) => { e.request_id = "ring-candidate-1"; e.candidate.equip_location = "INVTYPE_WEAPON"; });
+  const ring = exportText((e) => { e.request_id = "ring-candidate-1"; e.candidate.equip_location = "INVTYPE_NECK"; });
   await field.fill(ring);
   await enabled(page);
   await submit.click();

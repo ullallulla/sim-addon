@@ -39,6 +39,9 @@ type Info struct {
 	MaxIterations     int      `json:"max_iterations"`
 	ComparisonVersion int      `json:"comparison_version"`
 	ComparisonSlots   []string `json:"comparison_slots"`
+	// PlacementVersion is the comparison_version that evaluates every legal
+	// placement of an item; ComparisonVersion remains the chest-only version.
+	PlacementVersion int `json:"placement_comparison_version"`
 }
 
 type Runner struct {
@@ -78,7 +81,8 @@ func New(ctx context.Context, config Config) (*Runner, *protocol.Error) {
 func (r *Runner) Info() Info {
 	return Info{WorkerVersion: Version, EngineRevision: r.manifest.Revision, EngineSHA256: r.manifest.BinarySHA256,
 		Target: r.manifest.Target, CharacterLevel: 60, TimeoutMS: r.timeout.Milliseconds(), MaxIterations: MaxIterations,
-		ComparisonVersion: ComparisonVersion, ComparisonSlots: []string{"chest"}}
+		ComparisonVersion: ComparisonVersion, ComparisonSlots: []string{"chest"},
+		PlacementVersion: PlacementComparisonVersion}
 }
 
 func (r *Runner) Run(ctx context.Context, job *Job) (*Result, *protocol.Error) {
