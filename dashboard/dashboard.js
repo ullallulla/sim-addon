@@ -8,64 +8,6 @@ let busy = false;
 let importing = false;
 let stream;
 let currentJob;
-let screenshotTimer;
-let screenshotRequest;
-let pageHidden = false;
-
-function renderTransport(transport) {
-  const latest = transport?.transfers?.[0] || transport?.latest;
-  const state = latest?.state || "waiting";
-  byId("snapshot-state").textContent = { waiting: "Waiting", receiving: "Receiving", complete: "Received", unsupported: "Unsupported", failed: "Failed", expired: "Expired" }[state] || state;
-  byId("snapshot-state").dataset.state = state === "complete" ? "complete" : state === "receiving" ? "running" : state === "waiting" ? "idle" : "failed";
-  byId("snapshot-status").textContent = latest
-    ? `${latest.request_id} · ${latest.received_frames}/${latest.total_frames} frames · ${number(latest.payload_bytes)} bytes · attempt ${latest.attempt}`
-    : "No snapshot frames received.";
-  const missing = latest?.missing_frames || [];
-  byId("snapshot-missing").textContent = missing.length
-    ? `Missing frames: ${missing.slice(0, 24).join(", ")}${missing.length > 24 ? ` and ${missing.length - 24} more` : ""}. Use /needsim transfer resend.` : "";
-  byId("snapshot-missing").hidden = missing.length === 0;
-  byId("snapshot-error").textContent = latest?.error || (state === "complete" || state === "unsupported" ? "" : transport?.last_error ? `Recent frame error: ${transport.last_error}` : "");
-  byId("snapshot-error").hidden = !byId("snapshot-error").textContent;
-  byId("snapshot-json").hidden = !(transport?.completed || transport?.unsupported);
-}
-
-async function refreshScreenshots() {
-  if (pageHidden || screenshotRequest) return;
-  clearTimeout(screenshotTimer);
-  const controller = new AbortController();
-  screenshotRequest = controller;
-  const timeout = setTimeout(() => controller.abort(), 5000);
-  try {
-    const status = await jsonRequest("/api/v1/screenshots", { signal: controller.signal });
-    renderTransport(status.transport);
-    byId("screenshot-state").textContent = { disabled: "Disabled", watching: "Watching", unavailable: "Unavailable", stopped: "Stopped" }[status.state] || status.state;
-    byId("screenshot-state").dataset.state = status.state === "watching" ? "complete" : "idle";
-    byId("screenshot-status").textContent = status.state === "disabled"
-      ? "Start the service with -screenshots-dir pointing to your WoW Screenshots folder."
-      : status.state === "watching"
-        ? `${status.received} test capture${status.received === 1 ? "" : "s"} received. ${status.pending ? `${status.pending} screenshot${status.pending === 1 ? "" : "s"} pending.` : "Waiting for new screenshots."}`
-        : status.error || "The screenshot receiver has stopped.";
-    byId("screenshot-directory").textContent = status.directory || "";
-    byId("screenshot-directory").hidden = !status.directory;
-    byId("screenshot-warning").textContent = [status.warning, status.last_failure].filter(Boolean).join(" ");
-    byId("screenshot-warning").hidden = !byId("screenshot-warning").textContent;
-    byId("screenshot-latest").hidden = !status.latest;
-    if (status.latest) {
-      byId("screenshot-payload").textContent = status.latest.payload;
-      byId("screenshot-receipt").textContent = `${status.latest.filename} · received ${new Date(status.latest.received_at).toLocaleString()} · capture ${status.latest.sequence}`;
-    }
-  } catch (error) {
-    if (!pageHidden) {
-      byId("screenshot-state").textContent = "Disconnected";
-      byId("screenshot-state").dataset.state = "idle";
-      byId("screenshot-status").textContent = `Cannot reach the screenshot receiver. Retrying automatically. ${error.message}`;
-    }
-  } finally {
-    clearTimeout(timeout);
-    screenshotRequest = undefined;
-    if (!pageHidden) screenshotTimer = setTimeout(refreshScreenshots, 1000);
-  }
-}
 
 async function jsonRequest(path, options) {
   const response = await fetch(path, { cache: "no-store", ...options });
@@ -213,12 +155,5 @@ async function initialize() {
   updateButton();
 }
 
-window.addEventListener("pagehide", () => {
-  pageHidden = true;
-  clearTimeout(screenshotTimer);
-  screenshotRequest?.abort();
-  stream?.close();
-});
-window.addEventListener("pageshow", () => { pageHidden = false; refreshScreenshots(); });
-refreshScreenshots();
+window.addEventListener("pagehide", () => stream?.close());
 initialize();

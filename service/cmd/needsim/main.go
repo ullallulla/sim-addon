@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"needsim/protocol"
-	"needsim/screenshots"
 	"needsim/service/httpapi"
 	"needsim/worker"
 	"needsim/worker/engine"
@@ -28,7 +27,6 @@ const usage = `NeedSim local service
 
 Usage:
   needsim serve [-listen 127.0.0.1:7331] [-no-engine] [-engine-cache <directory>] [-simulation-timeout 30s]
-                [-screenshots-dir <directory>] [-screenshot-workers 2]
   needsim validate <request.json|->
   needsim engine build [-target linux/amd64|windows/amd64]
   needsim engine smoke
@@ -110,8 +108,6 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	cache := flags.String("engine-cache", engine.DefaultCacheDir, "cache containing the built native engine")
 	simulationTimeout := flags.Duration("simulation-timeout", worker.DefaultTimeout, "total simulation/comparison execution deadline (1ms–1m)")
 	noEngine := flags.Bool("no-engine", false, "run export validation without connecting a worker")
-	screenshotDirectory := flags.String("screenshots-dir", "", "watch new JPEG/PNG captures in this directory (disabled when empty)")
-	screenshotWorkers := flags.Int("screenshot-workers", screenshots.DefaultWorkers, "concurrent screenshot decoders (1–4)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -130,22 +126,9 @@ func serve(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "simulation-timeout must be between 1ms and 1m")
 		return 2
 	}
-	if *screenshotWorkers < 1 || *screenshotWorkers > 4 {
-		fmt.Fprintln(stderr, "screenshot-workers must be between 1 and 4")
-		return 2
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	options := httpapi.Options{Context: ctx}
-	if *screenshotDirectory != "" {
-		receiver, err := screenshots.New(ctx, screenshots.Config{Directory: *screenshotDirectory, Workers: *screenshotWorkers})
-		if err != nil {
-			fmt.Fprintln(stderr, err)
-			return 2
-		}
-		defer receiver.Close()
-		options.Screenshots = receiver
-	}
 	if !*noEngine {
 		runner, err := worker.New(ctx, worker.Config{CacheDir: *cache, Timeout: *simulationTimeout})
 		if err != nil {
@@ -173,9 +156,6 @@ func serve(args []string, stdout, stderr io.Writer) int {
 		state = "worker ready: " + options.Worker.Info().EngineRevision
 	}
 	fmt.Fprintf(stdout, "NeedSim %s listening at http://%s (%s)\n", version, listener.Addr(), state)
-	if options.Screenshots != nil {
-		fmt.Fprintln(stdout, "Watching new screenshots in", options.Screenshots.Status().Directory)
-	}
 	select {
 	case err := <-done:
 		if !errors.Is(err, http.ErrServerClosed) {

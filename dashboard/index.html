@@ -29,31 +29,6 @@
       <button id="import" disabled>Import fixture &amp; run</button>
     </section>
     <p id="worker" class="muted" role="status">Connecting to the local worker…</p>
-    <section class="panel screenshots" aria-labelledby="screenshots-title">
-      <div class="section-heading">
-        <h2 id="screenshots-title">Screenshot receiver</h2>
-        <span id="screenshot-state" class="badge">Connecting</span>
-      </div>
-      <p id="screenshot-status" role="status" aria-live="polite">Connecting to the local screenshot receiver…</p>
-      <p id="screenshot-directory" class="muted" hidden></p>
-      <p id="screenshot-warning" class="error" role="status" hidden></p>
-      <div id="screenshot-latest" hidden>
-        <p class="eyebrow">LATEST TEST PAYLOAD</p>
-        <pre><code id="screenshot-payload"></code></pre>
-        <p id="screenshot-receipt" class="muted"></p>
-      </div>
-      <div class="snapshot-transfer">
-        <div class="section-heading">
-          <h3>Snapshot transfer</h3>
-          <span id="snapshot-state" class="badge">Waiting</span>
-        </div>
-        <p id="snapshot-status" role="status" aria-live="polite">No snapshot frames received.</p>
-        <p id="snapshot-missing" class="muted" hidden></p>
-        <p id="snapshot-error" class="error" role="status" hidden></p>
-        <a id="snapshot-json" href="/api/v1/snapshots/latest" hidden>View latest received snapshot JSON</a>
-      </div>
-      <p class="muted">Use /needsim export, then /needsim transfer to send that saved snapshot. Use /needsim transfer resend for missing frames. Received snapshots do not start simulations.</p>
-    </section>
     <section class="panel" aria-labelledby="comparison-title">
       <div class="section-heading">
         <h2 id="comparison-title">Latest comparison</h2>
@@ -88,7 +63,7 @@
         </details>
       </div>
     </section>
-    <footer>Powered by WoWSims Forever. Simulations use a saved fixture. QR test captures and manual snapshots are retained locally in memory.</footer>
+    <footer>Powered by WoWSims Forever. Simulations use a saved fixture.</footer>
     <noscript>Enable JavaScript to import the fixture and receive live comparison updates.</noscript>
   </main>
 </body>

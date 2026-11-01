@@ -4,7 +4,7 @@ package protocol
 
 const Version = 1
 
-// MaxRequestBytes bounds a decoded export, independently of future QR frames.
+// MaxRequestBytes bounds one complete copied export document.
 const MaxRequestBytes = 256 * 1024
 
 type Slot string
