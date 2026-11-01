@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 )
@@ -181,5 +182,51 @@ func TestPlacementRequestValidation(t *testing.T) {
 	data, _ := json.Marshal(placementRequest(t, testRing, nil))
 	if _, err := ReadPlacementComparison(strings.NewReader(strings.Replace(string(data), `"candidate"`, `"candidates"`, 1))); err == nil {
 		t.Fatal("unknown field accepted")
+	}
+}
+
+// The native loader fills rings and trinkets by order, not list index. Two
+// layouts holding the same items must therefore simulate identically.
+func TestRealEngineIgnoresRingAndTrinketListOrder(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to run the pinned native placement check")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for _, tt := range []struct {
+		name         string
+		a, b         int // native positions of the two slots
+		first, other int
+		candidate    int
+	}{
+		{"rings", 10, 11, 18821, 15855, 1116},
+		{"trinkets", 12, 13, 10659, 10779, 11811},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dps := map[string]float64{}
+			for name, swapped := range map[string]bool{"original": false, "swapped": true} {
+				request := placementRequest(t, tt.candidate, func(items []any) {
+					if swapped {
+						items[tt.a], items[tt.b] = map[string]any{"id": tt.other}, map[string]any{"id": tt.first}
+					}
+				})
+				result, failure := runner.ComparePlacements(context.Background(), request)
+				if failure != nil {
+					t.Fatal(failure)
+				}
+				// Whichever variant displaces `first` leaves {candidate, other}.
+				for _, variant := range result.Variants {
+					if len(variant.Replaces) == 1 && variant.Replaces[0].ItemID == tt.first {
+						dps[name] = variant.Result.DPS
+					}
+				}
+			}
+			if dps["original"] == 0 || dps["original"] != dps["swapped"] {
+				t.Fatalf("slot order changed the result: %+v", dps)
+			}
+		})
 	}
 }
