@@ -4,7 +4,7 @@ Chunks 06–11's local addon implementation. **No Forever client build has been 
 with this addon yet.** Live gear/API validation below is still required. Warrior
 inputs can be collected and converted manually with the [engine adapter](../worker/EXPORT.md);
 the [Sim loot button](ROLLS.md) retains requests locally. Automatic Sim-button
-copy window and simulation wiring follow in chunk 12; the former QR transport was removed.
+dashboard import and simulation wiring follow in chunks 10–12; the former QR transport was removed.
 
 Copy the entire [NeedSim](NeedSim/) directory into your Forever installation's
 `_forever_/Interface/AddOns/` directory, giving
@@ -96,8 +96,8 @@ Each default loot card gets an extra **Sim** button beside the normal roll
 choices. Clicking Sim captures one immutable request without casting a loot
 vote or dismissing the card. You can then choose Need, Greed or Pass separately;
 none of those choices or their confirmation dialogs starts a sim. The addon
-caches exact item links at `START_LOOT_ROLL`. `/needsim show sim` copies the latest
-request, and diagnostics lists retained IDs for `/needsim show <request ID>`.
+caches exact item links at `START_LOOT_ROLL`. Each Sim click opens the copy window with that request; `/needsim show sim`
+reopens the latest, and diagnostics lists retained IDs for `/needsim show <request ID>`.
 See the [roll guide](ROLLS.md) for behavior, limits, source evidence and live checks.
 
 ## Collection and completeness

@@ -6,8 +6,8 @@ The addon adds a **Sim** button beside the normal loot choices. Clicking Sim
 creates a simulation request without casting a loot vote or closing the card.
 Need, Greed, Pass and their confirmation dialogs create no sim requests.
 
-This step captures and retains requests locally. The copy window and automatic
-worker/dashboard execution remain chunks 09–12; the button does not claim to
+This step captures and retains requests locally and opens a copy window for each
+Sim click (chunk 09). Dashboard import and automatic worker execution remain chunks 10–12; the button does not claim to
 have run a simulation before those are connected.
 
 ## Behavior
@@ -92,8 +92,25 @@ are checked for secrets. `/reload` reinstalls a disabled integration.
 ```
 
 Diagnostics lists UI availability, cached rolls, and retained request IDs and
-completeness. The copy window opens only on request; Sim does not steal focus.
-Manual exports keep their separate retry loop and `/needsim show` behavior.
+completeness.
+
+A Sim click opens the copy window automatically, after the request is frozen and
+saved. The window shows the candidate item, capture time, request ID and
+completeness (an incomplete snapshot lists its first few problems and says the
+dashboard will reject it), and selects the complete JSON for Ctrl+C. The text is
+read-only in effect: typing in the box restores the export. **Select all**
+re-selects it; Escape or the close button hides it. Behavior worth knowing:
+
+- If the window already shows a different request, the new one does **not**
+  replace it. The window and chat name the newer request; `/needsim show <ID>`
+  switches. Explicit `/needsim show` and manual exports always replace the text.
+- In combat the window is deferred. The request stays frozen (the character is
+  never recaptured) and opens when combat ends; `/needsim show <ID>` works sooner.
+- A window failure keeps the request; reopen it with `/needsim show <ID>`.
+- An export over 256 KiB fails on that roll only (**Failed**); it is never truncated
+  or split.
+
+Manual exports keep their separate retry loop and also use this window.
 
 For an immediate UI check without a group roll, click the **NeedSim Test**
 button below the screen center on Retail. It appears automatically outside

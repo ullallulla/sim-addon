@@ -57,7 +57,7 @@ test("Retail UI-first and addon-first delivery both work without duplicate butto
         equal(#ns.GetSimRequests(), 1)
         local buttons = 0
         for _, frame in ipairs(state.frames) do
-            if frame.template == "UIPanelButtonTemplate" then buttons = buttons + 1 end
+            if frame.template == "UIPanelButtonTemplate" and frame.parent.name ~= "NeedSimExportFrame" then buttons = buttons + 1 end
         end
         equal(buttons, 5)
     end

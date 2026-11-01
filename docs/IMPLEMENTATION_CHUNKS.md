@@ -186,7 +186,15 @@ The implementation was removed on 2026-11-01; the last commit containing it is
 
 ### 09. Open a copyable export window from Sim
 
-**Status:** planned replacement. Reuse the existing manual export/copy window.
+**Status:** local implementation and Lua fixtures verified; **live Forever
+acceptance blocked until the game is released**. A Sim click now opens the
+[copy window](../addon/ROLLS.md) with a header (candidate, capture time, request
+ID, completeness and first problems), selected read-only text, Select all, and
+Escape/close. A different request never replaces showing text (notice instead);
+combat defers the open without recapturing; failures keep the request. Fixtures
+cover these plus a 256 KiB round trip. Focus, selection, scrolling with large
+text, real clipboard transfer on Linux and Windows, and combat behavior remain
+unverified in the client.
 
 After a Sim click freezes the request, open a scrollable window containing the
 entire v1 JSON document, with the text focused and selected for Ctrl+C. Show the

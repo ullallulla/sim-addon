@@ -109,7 +109,13 @@ return function(saved, configure)
         for _, method in ipairs({ "SetSize", "SetPoint", "SetFrameStrata", "EnableMouse", "SetAllPoints",
             "SetColorTexture", "SetMultiLine", "SetAutoFocus", "SetFontObject", "SetWidth", "SetHeight",
             "SetMaxLetters", "SetScrollChild", "SetFocus", "HighlightText", "SetFrameLevel",
-            "SetIgnoreParentAlpha" }) do frame[method] = function() end end
+            "SetIgnoreParentAlpha", "SetJustifyH", "SetTextColor", "SetWordWrap" }) do frame[method] = function() end end
+        -- Record edit-box state so tests can assert focus, selection and limits.
+        function frame:SetFocus() self.focused = true end
+        function frame:ClearFocus() self.focused = false end
+        function frame:HighlightText() self.highlighted = true end
+        function frame:SetMaxLetters(value) self.maxLetters = value end
+        function frame:GetText() return self.text end
         function frame:GetEffectiveScale() return state.uiScale end
         function frame:ClearAllPoints() self.point = nil end
         function frame:SetColorTexture(...) self.color = { ... } end

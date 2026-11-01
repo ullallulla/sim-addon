@@ -31,7 +31,9 @@ function NS.GetSimRequests()
     local result = {}
     for index, entry in ipairs(recent) do
         result[index] = { request_id = entry.request_id, roll_id = entry.roll_id,
-            complete = entry.complete, json = entry.json, test_only = entry.test_only }
+            complete = entry.complete, json = entry.json, test_only = entry.test_only,
+            captured_at = entry.captured_at, candidate_link = entry.candidate_link,
+            problems = entry.problems, problem_count = entry.problem_count }
     end
     return result
 end
@@ -47,10 +49,33 @@ function NS.RestoreSimRequests()
             and type(saved.complete) == "boolean" and type(saved.json) == "string"
             and #saved.json > 0 and #saved.json <= NS.MAX_BYTES
             and (saved.test_only == nil or type(saved.test_only) == "boolean") then
-            recent[#recent + 1] = { request_id = saved.request_id, roll_id = saved.roll_id,
+            local entry = { request_id = saved.request_id, roll_id = saved.roll_id,
                 complete = saved.complete, json = saved.json, test_only = saved.test_only or false }
+            -- Display metadata is optional: entries saved before it existed lack it.
+            if NS.Text(saved.captured_at, 64) then entry.captured_at = saved.captured_at end
+            if NS.Text(saved.candidate_link, 2048) then entry.candidate_link = saved.candidate_link end
+            if type(saved.problems) == "table" and #saved.problems <= 6 then
+                local problems = {}
+                for _, name in ipairs(saved.problems) do
+                    if NS.Text(name, 256) then problems[#problems + 1] = name end
+                end
+                entry.problems = problems
+                if NS.Integer(saved.problem_count, #problems, 4096) then entry.problem_count = saved.problem_count end
+            end
+            recent[#recent + 1] = entry
         end
     end
+end
+
+-- Copy of a retained entry (or the latest for "sim"), including display metadata.
+function NS.GetSimEntry(id)
+    local source
+    if id == "sim" then source = recent[#recent]
+    else for _, entry in ipairs(recent) do if entry.request_id == id then source = entry end end end
+    if not source then return nil end
+    local copy = {}
+    for key, value in pairs(source) do copy[key] = value end
+    return copy
 end
 
 function NS.GetSimJSON(id)
@@ -92,9 +117,12 @@ local function capture(roll)
     local combat, reason = NS.Call("InCombatLockdown")
     if not combat then unsupported(reason)
     elseif combat[1] ~= false and combat[1] ~= nil then unsupported("sim_capture_in_combat") end
+    local meta = NS.ExportMeta(request)
     return { request_id = request.request_id, roll_id = roll.id,
         complete = request.snapshot.complete, json = NS.Encode(request),
-        test_only = roll.test or request.client.product == "wow_retail" }
+        test_only = roll.test or request.client.product == "wow_retail",
+        captured_at = meta.captured_at, candidate_link = meta.candidate_link,
+        problems = meta.problems, problem_count = meta.problem_count }
 end
 
 local function click(view)
@@ -124,12 +152,19 @@ local function click(view)
     NeedSimDB.sim_requests = {}
     for index, saved in ipairs(recent) do
         NeedSimDB.sim_requests[index] = { request_id = saved.request_id, roll_id = saved.roll_id,
-            complete = saved.complete, test_only = saved.test_only and true or false, json = saved.json }
+            complete = saved.complete, test_only = saved.test_only and true or false, json = saved.json,
+            captured_at = saved.captured_at, candidate_link = saved.candidate_link,
+            problems = saved.problems, problem_count = saved.problem_count }
     end
     refreshAll()
-    NS.Message(string.format("Sim roll %d: %s (%s). /needsim show sim to copy.",
+    NS.Message(string.format("Sim roll %d: %s (%s). /needsim show sim reopens the copy window.",
         entry.roll_id, entry.request_id, entry.test_only and "UI test only"
             or (entry.complete and "complete" or "incomplete")))
+    -- Last, in its own pcall: a window failure must neither discard the frozen
+    -- request nor trip guarded() and disable every Sim button.
+    if NS.OfferExport and not pcall(NS.OfferExport, entry) then
+        NS.Message("Copy window unavailable; /needsim show " .. entry.request_id .. " to retry.")
+    end
 end
 
 local function attach(frame)

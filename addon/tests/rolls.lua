@@ -3,7 +3,10 @@ local setup, test, equal = ...
 local function countButtons(state)
     local count = 0
     for _, frame in ipairs(state.frames) do
-        if frame.template == "UIPanelButtonTemplate" then count = count + 1 end
+        -- The export window's own Select all button is not a loot-card button.
+        if frame.template == "UIPanelButtonTemplate" and frame.parent.name ~= "NeedSimExportFrame" then
+            count = count + 1
+        end
     end
     return count
 end
@@ -324,4 +327,90 @@ test("a capture failure marks only that roll and leaves other Sim buttons workin
     assert(other:IsShown()); equal(other.text, "Sim"); equal(other.enabled, true)
     state:clickSim(2); equal(#ns.GetSimRequests(), 1)
     state:clickSim(1); equal(#ns.GetSimRequests(), 1) -- a failed roll is not retried silently
+end)
+
+local function exportWindow(state)
+    for _, frame in ipairs(state.frames) do if frame.name == "NeedSimExportFrame" then return frame end end
+end
+
+test("a Sim click opens the frozen export focused and selected with its header", function()
+    local ns, state = setup(); state:begin(1, state.candidate); state:clickSim(1)
+    local window = assert(exportWindow(state)); local entry = ns.GetSimRequests()[1]
+    assert(window:IsShown()); equal(window.edit.text, entry.json)
+    equal(window.edit.focused, true); equal(window.edit.highlighted, true); equal(window.edit.maxLetters, 0)
+    assert(window.candidate.text:find("Candidate: ", 1, true))
+    assert(window.identity.text:find(entry.request_id, 1, true))
+    assert(window.identity.text:find(entry.captured_at, 1, true))
+    assert(window.status.text:find("complete", 1, true) or window.status.text:find("Incomplete", 1, true))
+    assert(window.hint.text:find("Ctrl+C", 1, true))
+    equal(#state.actions, 0) -- opening the window casts no loot vote
+end)
+
+test("a newer Sim request never replaces text that is already showing", function()
+    local ns, state = setup(); state:begin(1, state.candidate); state:begin(2, state.head)
+    state:clickSim(1); local window = exportWindow(state); local first = window.edit.text
+    state:clickSim(2)
+    local entries = ns.GetSimRequests(); equal(#entries, 2)
+    equal(window.edit.text, first)
+    assert(window.notice.text:find(entries[2].request_id, 1, true))
+    assert(table.concat(state.messages, "\n"):find("Newer request " .. entries[2].request_id, 1, true))
+    SlashCmdList.NEEDSIM("show " .. entries[2].request_id)
+    equal(window.edit.text, entries[2].json); equal(window.notice.text, "")
+    assert(window.identity.text:find(entries[2].request_id, 1, true))
+end)
+
+test("closing and reopening by ID or sim returns identical bytes; edits are reverted", function()
+    local ns, state = setup(); state:begin(1, state.candidate); state:clickSim(1)
+    local window = exportWindow(state); local entry = ns.GetSimRequests()[1]
+    window.edit.scripts.OnEscapePressed(window.edit); equal(window:IsShown(), false)
+    SlashCmdList.NEEDSIM("show sim"); equal(window:IsShown(), true); equal(window.edit.text, entry.json)
+    window.edit.scripts.OnEscapePressed(window.edit)
+    SlashCmdList.NEEDSIM("show " .. entry.request_id); equal(window.edit.text, entry.json)
+    window.edit.text, window.edit.highlighted = "typed over the export", false
+    window.edit.scripts.OnTextChanged(window.edit, true)
+    equal(window.edit.text, entry.json); equal(window.edit.highlighted, true)
+    window.edit.text = "set by the addon"; window.edit.scripts.OnTextChanged(window.edit, false)
+    equal(window.edit.text, "set by the addon") -- programmatic changes are not reverted
+    window.edit.focused, window.edit.highlighted = false, false
+    for _, frame in ipairs(state.frames) do
+        if frame.template == "UIPanelButtonTemplate" and frame.parent == window then frame.scripts.OnClick(frame) end
+    end
+    equal(window.edit.focused, true); equal(window.edit.highlighted, true)
+end)
+
+test("combat defers the window without recapturing, then opens the same frozen request", function()
+    local ns, state = setup(); state:begin(1, state.candidate)
+    state.combat = true; state:clickSim(1)
+    local entry = ns.GetSimRequests()[1]; equal(#ns.GetSimRequests(), 1)
+    assert(not exportWindow(state)); assert(table.concat(state.messages, "\n"):find("delayed until combat ends", 1, true))
+    state.inventory[5] = { id = 42, link = "item:42:7" } -- gear changes while waiting
+    state.combat = false; state:emit("PLAYER_REGEN_ENABLED")
+    local window = assert(exportWindow(state)); equal(window.edit.text, entry.json)
+    equal(#ns.GetSimRequests(), 1); equal(ns.GetSimRequests()[1].request_id, entry.request_id)
+    assert(window.status.text:find("Incomplete", 1, true)); assert(window.status.text:find("sim_capture_in_combat", 1, true))
+    state:emit("PLAYER_REGEN_ENABLED"); equal(window.edit.text, entry.json) -- nothing left pending
+end)
+
+test("a 256 KiB export is shown without truncation", function()
+    local ns, state = setup()
+    local text = string.rep("0123456789abcdef", 16 * 1024)
+    equal(#text, 256 * 1024)
+    assert(ns.ShowExport(text, { request_id = "big-1", complete = true }))
+    local window = exportWindow(state); equal(window.edit.text, text); equal(window.edit.maxLetters, 0)
+end)
+
+test("window failures keep the frozen request, and oversized exports show Failed", function()
+    local ns, state = setup(); state:begin(1, state.candidate); state:begin(2, state.head)
+    local createFrame = CreateFrame
+    CreateFrame = function(kind, name, ...) if name == "NeedSimExportFrame" then error("UI unavailable") end return createFrame(kind, name, ...) end
+    state:clickSim(1)
+    CreateFrame = createFrame
+    local entry = ns.GetSimRequests()[1]; equal(#ns.GetSimRequests(), 1)
+    assert(table.concat(state.messages, "\n"):find("Copy window unavailable", 1, true))
+    SlashCmdList.NEEDSIM("show " .. entry.request_id); equal(exportWindow(state).edit.text, entry.json)
+    local encode = ns.Encode
+    ns.Encode = function() error("Export exceeds the 256 KiB contract limit") end
+    local failed = state:clickSim(2); ns.Encode = encode
+    equal(failed.text, "Failed"); equal(#ns.GetSimRequests(), 1)
+    equal(state:button(1).enabled, false) -- unaffected buttons keep their own state
 end)
