@@ -370,3 +370,118 @@ func FuzzExportItemLink(f *testing.F) {
 		}
 	})
 }
+
+// Checks the genuine reference export against the real pinned item catalog:
+// every equipped item, the chest and the candidate must pass before queueing.
+func TestRealComparisonFromExport(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to prepare the reference export against the pinned engine")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	runner, err := New(ctx, Config{CacheDir: cache})
+	if err != nil {
+		t.Fatal(err)
+	}
+	comparison, failure := runner.ComparisonFromExport(exportRequest(t), ExportSettings{Rotation: "fury", Preset: "fury-reference-v1"})
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	if comparison.Candidate.ItemID != 12618 || comparison.RequestID != "warrior-export-reference-001" {
+		t.Fatalf("unexpected comparison: %+v", comparison)
+	}
+	t.Logf("prepared: baseline job for %s, candidate %d", comparison.Baseline.RequestID, comparison.Candidate.ItemID)
+}
+
+func importRunner(t *testing.T) (*Runner, *protocol.Request) {
+	t.Helper()
+	runner, request := exportRunner(t), exportRequest(t)
+	chest := request.Character.Equipment[protocol.Chest].Item.ID
+	row := runner.catalog.items[chest]
+	row.ArmorType = "ArmorTypePlate"
+	runner.catalog.items[chest] = row
+	return runner, request
+}
+
+var furySettings = ExportSettings{Rotation: "fury", Preset: "fury-reference-v1"}
+
+func TestComparisonFromExportBuildsTheExactRunnableComparison(t *testing.T) {
+	runner, request := importRunner(t)
+	comparison, err := runner.ComparisonFromExport(request, furySettings)
+	if err != nil {
+		t.Fatalf("%+v", err)
+	}
+	baseline, convertErr := runner.ConvertExport(request, furySettings)
+	if convertErr != nil {
+		t.Fatal(convertErr)
+	}
+	if comparison.ComparisonVersion != ComparisonVersion || comparison.RequestID != request.RequestID ||
+		comparison.Candidate != (ArmorCandidate{Slot: "chest", ItemID: 12618}) || !bytes.Equal(comparison.Baseline.Input, baseline.Input) {
+		t.Fatalf("unexpected comparison: %+v", comparison)
+	}
+	if _, err := runner.prepareComparison(comparison); err != nil {
+		t.Fatalf("returned comparison is not runnable: %+v", err)
+	}
+}
+
+func TestComparisonFromExportRejectsUnsupportedInputBeforeQueueing(t *testing.T) {
+	cases := []struct {
+		name   string
+		change func(*protocol.Request, *Runner)
+		code   string
+	}{
+		{"not a chest", func(r *protocol.Request, _ *Runner) { r.Candidate.EquipLocation = "INVTYPE_FINGER" }, "unsupported_candidate"},
+		{"empty chest slot", func(r *protocol.Request, _ *Runner) {
+			r.Character.Equipment[protocol.Chest] = protocol.EquipmentEntry{Status: "empty"}
+		}, "unsupported_export"},
+		{"candidate with enchant", func(r *protocol.Request, _ *Runner) {
+			r.Candidate.Item.Link = "item:12618:2661:0:0:0:0:0:0:60"
+		}, "unsupported_export"},
+		{"candidate with random suffix", func(r *protocol.Request, _ *Runner) {
+			r.Candidate.Item.Link = "item:12618:0:0:0:0:0:-12:0:60"
+		}, "unsupported_export"},
+		{"candidate is not plate", func(_ *protocol.Request, w *Runner) {
+			row := w.catalog.items[12618]
+			row.ArmorType = "ArmorTypeCloth"
+			w.catalog.items[12618] = row
+		}, "invalid_armor_candidate"},
+		{"candidate with effects", func(_ *protocol.Request, w *Runner) {
+			row := w.catalog.items[12618]
+			row.Restricted = true
+			w.catalog.items[12618] = row
+		}, "unsupported_armor_candidate"},
+		{"unknown candidate", func(r *protocol.Request, _ *Runner) {
+			r.Candidate.Item = protocol.Item{ID: 999999, Link: "item:999999:0:0:0:0:0:0:0:60"}
+		}, "invalid_armor_candidate"},
+		{"incomplete snapshot", func(r *protocol.Request, _ *Runner) { r.Snapshot.Complete = false }, "incomplete_snapshot"},
+		{"wrong level", func(r *protocol.Request, _ *Runner) { r.Character.Level = 59 }, "unsupported_character"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			runner, request := importRunner(t)
+			tc.change(request, runner)
+			comparison, err := runner.ComparisonFromExport(request, furySettings)
+			if comparison != nil || err == nil || err.Code != tc.code {
+				t.Fatalf("want %s, got comparison %+v, error %+v", tc.code, comparison, err)
+			}
+		})
+	}
+	for _, settings := range []ExportSettings{{}, {Rotation: "fury"}, {Preset: "unbuffed-v1"}, {Rotation: "arms", Preset: "unbuffed-v1"}} {
+		runner, request := importRunner(t)
+		if comparison, err := runner.ComparisonFromExport(request, settings); comparison != nil || err == nil || err.Code != "unsupported_export_settings" {
+			t.Fatalf("settings %+v silently defaulted: %+v %+v", settings, comparison, err)
+		}
+	}
+	if comparison, err := (&Runner{}).ComparisonFromExport(nil, furySettings); comparison != nil || err == nil {
+		t.Fatal("a nil export must be rejected")
+	}
+}
+
+func TestComparisonFromExportAcceptsRobeLocationButCatalogDecides(t *testing.T) {
+	runner, request := importRunner(t)
+	request.Candidate.EquipLocation = "INVTYPE_ROBE"
+	if _, err := runner.ComparisonFromExport(request, furySettings); err != nil {
+		t.Fatalf("a plate robe candidate is decided by the catalog, not the location: %+v", err)
+	}
+}
