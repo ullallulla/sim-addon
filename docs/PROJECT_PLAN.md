@@ -9,7 +9,8 @@ Warrior comparison fixture and shows live job states and results. Export-to-engi
 mapping and the addon have local implementations in chunks 06–08; live Forever
 acceptance remains pending. The QR prototype formerly built as chunks 09–11 is
 superseded by the copy/paste workflow specified below. Those chunk numbers now
-describe planned replacement work, not completed features. The QR code was
+describe replacement work: chunk 09 (copy window) is implemented locally and
+chunks 10–12 are planned. The QR code was
 removed on 2026-11-01 (last present in commit `f79ae93`).
 Settings and persistent history also remain planned. See the [dashboard guide](../dashboard/README.md),
 [worker contract](../worker/CONTRACT.md), and [engine build guide](../worker/README.md).

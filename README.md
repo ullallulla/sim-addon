@@ -11,8 +11,8 @@ The dashboard updates progress and results automatically.
 
 Specification revised 2026-10-30: copy/paste replaces QR screenshots. The QR
 prototype was removed on 2026-11-01 (last present in commit `f79ae93`). Automatic
-Sim copy-window opening and dashboard paste/import are planned in revised chunks
-09–12. The existing manual exporter already has a copy window.
+Automatic Sim copy-window opening is implemented locally (chunk 09); dashboard
+paste/import is planned in revised chunks 10–12.
 
 See the [project plan](docs/PROJECT_PLAN.md) for scope, architecture, milestones, engine updates, and validation.
 
@@ -29,7 +29,7 @@ Linux engine using saved fixtures. Unsupported Legacy effects remain explicit.
 Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
 immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
 The button layout still requires live Forever validation. The former QR screenshot
-chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead.
+chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09 is done).
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 

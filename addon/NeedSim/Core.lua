@@ -46,38 +46,39 @@ local function itemName(link)
     return link:match("%[(.-)%]") or link
 end
 
-local function ensureWindow()
-    if window then return window end
-    window = CreateFrame("Frame", "NeedSimExportFrame", UIParent)
-    window:SetSize(680, 480)
-    window:SetPoint("CENTER")
-    window:SetFrameStrata("DIALOG")
-    window:EnableMouse(true)
-    local background = window:CreateTexture(nil, "BACKGROUND")
+-- Build into a local frame, hidden at once, and publish it only when complete:
+-- a missing template must not leave a click-blocking half-built rectangle that
+-- every later open would reuse.
+local function buildWindow(frame)
+    frame:SetSize(680, 480)
+    frame:SetPoint("CENTER")
+    frame:SetFrameStrata("DIALOG")
+    frame:EnableMouse(true)
+    local background = frame:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
     background:SetColorTexture(0.04, 0.05, 0.07, 0.98)
     local function line(font, y)
-        local text = window:CreateFontString(nil, "OVERLAY", font)
+        local text = frame:CreateFontString(nil, "OVERLAY", font)
         text:SetPoint("TOPLEFT", 16, y)
         text:SetWidth(620)
         text:SetJustifyH("LEFT")
         return text
     end
-    window.title = line("GameFontNormalLarge", -16)
-    window.title:SetText("NeedSim request export")
-    window.candidate = line("GameFontHighlight", -42)
-    window.identity = line("GameFontHighlightSmall", -62)
-    window.status = line("GameFontHighlightSmall", -80)
-    window.notice = line("GameFontNormalSmall", -112)
-    window.hint = line("GameFontHighlightSmall", -130)
-    window.hint:SetText("Press Ctrl+C to copy, then paste into the local NeedSim dashboard.")
-    local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
+    frame.title = line("GameFontNormalLarge", -16)
+    frame.title:SetText("NeedSim request export")
+    frame.candidate = line("GameFontHighlight", -42)
+    frame.identity = line("GameFontHighlightSmall", -62)
+    frame.status = line("GameFontHighlightSmall", -80)
+    frame.notice = line("GameFontNormalSmall", -112)
+    frame.hint = line("GameFontHighlightSmall", -130)
+    frame.hint:SetText("Press Ctrl+C to copy, then paste into the local NeedSim dashboard.")
+    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -2, -2)
-    local selectAll = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+    local selectAll = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     selectAll:SetSize(90, 22)
     selectAll:SetPoint("TOPRIGHT", -36, -14)
     selectAll:SetText("Select all")
-    local scroll = CreateFrame("ScrollFrame", nil, window, "UIPanelScrollFrameTemplate")
+    local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 16, -156)
     scroll:SetPoint("BOTTOMRIGHT", -36, 16)
     local edit = CreateFrame("EditBox", nil, scroll)
@@ -87,16 +88,27 @@ local function ensureWindow()
     edit:SetWidth(620)
     edit:SetHeight(300)
     edit:SetMaxLetters(0)
-    edit:SetScript("OnEscapePressed", function() window:Hide() end)
+    -- Closing must not leave keyboard focus captured by a hidden edit box.
+    edit:SetScript("OnEscapePressed", function(self) self:ClearFocus(); frame:Hide() end)
     -- The export is read-only in effect: a stray keypress must not alter the
     -- bytes about to be copied. Programmatic SetText passes userInput false.
     edit:SetScript("OnTextChanged", function(self, userInput)
-        if userInput and window.json then self:SetText(window.json); self:HighlightText() end
+        if userInput and frame.json then self:SetText(frame.json); self:HighlightText() end
     end)
     edit:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
     selectAll:SetScript("OnClick", function() edit:SetFocus(); edit:HighlightText() end)
+    frame:SetScript("OnHide", function() edit:ClearFocus() end)
     scroll:SetScrollChild(edit)
-    window.edit = edit
+    frame.edit = edit
+end
+
+local function ensureWindow()
+    if window then return window end
+    local frame = CreateFrame("Frame", "NeedSimExportFrame", UIParent)
+    frame:Hide()
+    local ok, failure = pcall(buildWindow, frame)
+    if not ok then frame:Hide(); error(failure, 0) end
+    window = frame
     if type(UISpecialFrames) == "table" then UISpecialFrames[#UISpecialFrames + 1] = "NeedSimExportFrame" end
     return window
 end
@@ -145,7 +157,7 @@ end
 -- different request never replaces the text that is already showing.
 local pending = {}
 local function openOffered(entry)
-    if window and window:IsShown() and window.requestID and window.requestID ~= entry.request_id then
+    if window and window:IsShown() and window.requestID ~= entry.request_id then
         local text = "Newer request " .. entry.request_id .. " is ready: /needsim show " .. entry.request_id
         window.notice:SetText(text)
         message(text)
@@ -156,7 +168,12 @@ end
 
 function NS.OfferExport(entry)
     local combat = NS.Call("InCombatLockdown")
-    if not combat or combat[1] ~= false then
+    if not combat then
+        message("Cannot tell whether you are in combat, so the copy window will not open automatically. "
+            .. entry.request_id .. " is frozen; use /needsim show " .. entry.request_id .. ".")
+        return false
+    end
+    if combat[1] ~= false then
         if #pending < 32 then pending[#pending + 1] = entry end
         message("Copy window delayed until combat ends. " .. entry.request_id
             .. " stays frozen; /needsim show " .. entry.request_id .. " opens it.")

@@ -224,6 +224,12 @@ sanitized diagnostics/JSON. No Linux or Windows in-game result has been recorded
 - Change gear/talents between clicks and after capture. Exercise uncached
   items and combat; incomplete flags must survive copying and be rejected by
   the service, without a later silent character recapture.
+- Copy window: confirm it opens on a Sim click with the text focused and fully
+  selected, that Ctrl+C copies the whole export, and that a large export scrolls.
+  Confirm Escape and the close button release keyboard focus, Select all works,
+  a second Sim does not replace showing text, and an in-combat Sim defers the
+  window until combat ends. Paste the clipboard into a UTF-8 file and validate it
+  on both Linux and Windows.
 - Cancel/expire one roll or all rolls, leave the group/change zones, hide/reuse
   cards and receive late callbacks. Sim must hide or bind to the current roll;
   an old timer or click must never create a request for a different item.

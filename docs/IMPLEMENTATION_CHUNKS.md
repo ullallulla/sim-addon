@@ -6,7 +6,7 @@ Target: WoW Forever, Linux and Windows, Warrior DPS first, results in a local br
 
 Specification revised 2026-10-30: replace QR/screenshot transfer with one complete
 copyable export and a dashboard paste/import flow. Chunks 09–12 below describe
-the replacement work and are **planned**, even though the removed QR
+the replacement work; 09 is implemented locally and 10–12 are **planned**, even though the removed QR
 prototype used the same numbers. The QR prototype itself was deleted on 2026-11-01.
 
 ## Working approach
@@ -348,8 +348,9 @@ Exercise the packaged workflow on Linux and Windows with real Forever rolls, cha
 ## Suggested execution order
 
 Chunks 01–05 provide a real local comparison with a minimal browser view; 06–08
-have local implementations with live acceptance pending. Implement the revised
-09–12 to obtain the Sim-button copy/paste workflow.
+have local implementations with live acceptance pending, and 09 (copy window) is
+implemented locally. Implement the revised 10–12 to obtain the Sim-button
+copy/paste workflow.
 Follow with 13–15 for item coverage and reliable job handling, 16–17 for automatic
 engine updates, and 18–20 for complete setup and release validation.
 

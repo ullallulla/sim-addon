@@ -228,7 +228,7 @@ local function showTestRoll(item)
     views[testFrame].testRoll = { id = 0, item = item, test = true }
     refresh(views[testFrame])
     testFrame:Show()
-    NS.Message("Test roll ready. Click Sim to save a diagnostic, then /needsim show sim to copy it; loot choices are disabled.")
+    NS.Message("Test roll ready. Click Sim to save a diagnostic and open its copy window (/needsim show sim reopens it); loot choices are disabled.")
 end
 
 NS.ShowTestRoll = guarded(function(text)

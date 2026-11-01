@@ -1,6 +1,6 @@
 # NeedSim character exporter and Sim loot button
 
-Chunks 06–11's local addon implementation. **No Forever client build has been tested
+Chunks 06–09's local addon implementation. **No Forever client build has been tested
 with this addon yet.** Live gear/API validation below is still required. Warrior
 inputs can be collected and converted manually with the [engine adapter](../worker/EXPORT.md);
 the [Sim loot button](ROLLS.md) retains requests locally. Automatic Sim-button

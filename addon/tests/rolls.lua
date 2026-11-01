@@ -1,4 +1,4 @@
-local setup, test, equal = ...
+local setup, test, equal, contains = ...
 
 local function countButtons(state)
     local count = 0
@@ -413,4 +413,58 @@ test("window failures keep the frozen request, and oversized exports show Failed
     local failed = state:clickSim(2); ns.Encode = encode
     equal(failed.text, "Failed"); equal(#ns.GetSimRequests(), 1)
     equal(state:button(1).enabled, false) -- unaffected buttons keep their own state
+end)
+
+test("a window showing unknown text is never replaced by a Sim click", function()
+    local ns, state = setup({ last_export_json = '{"saved":"before reload"}' })
+    SlashCmdList.NEEDSIM("show")
+    local window = exportWindow(state); equal(window.edit.text, '{"saved":"before reload"}')
+    state:begin(1, state.candidate); state:clickSim(1)
+    local entry = ns.GetSimRequests()[1]
+    equal(window.edit.text, '{"saved":"before reload"}')
+    assert(window.notice.text:find(entry.request_id, 1, true))
+end)
+
+test("a half-built window is hidden, reported, and recoverable", function()
+    local ns, state = setup(); state:begin(1, state.candidate)
+    local createFrame = CreateFrame
+    CreateFrame = function(kind, name, ...) if kind == "ScrollFrame" then error("template missing") end return createFrame(kind, name, ...) end
+    state:clickSim(1)
+    CreateFrame = createFrame
+    for _, frame in ipairs(state.frames) do
+        if frame.name == "NeedSimExportFrame" then equal(frame:IsShown(), false) end
+    end
+    assert(not contains(UISpecialFrames, "NeedSimExportFrame"))
+    local entry = ns.GetSimRequests()[1]; equal(#ns.GetSimRequests(), 1)
+    assert(table.concat(state.messages, "\n"):find("Copy window unavailable", 1, true))
+    SlashCmdList.NEEDSIM("show " .. entry.request_id)
+    local window
+    for _, frame in ipairs(state.frames) do if frame.name == "NeedSimExportFrame" and frame.edit then window = frame end end
+    assert(window and window:IsShown()); equal(window.edit.text, entry.json)
+end)
+
+test("restored entries render their headers with or without display metadata", function()
+    local saved = { sim_requests = {
+        { request_id = "old-1", roll_id = 3, complete = true, json = '{"old":true}' },
+        { request_id = "new-1", roll_id = 4, complete = false, json = '{"new":true}', captured_at = "2026-11-01T10:00:00Z",
+          candidate_link = "item:1:0:0:0:0:0:0:0:60", problems = { "character.talents" }, problem_count = 3 },
+    } }
+    local ns, state = setup(saved); state:emit("ADDON_LOADED", "NeedSim")
+    SlashCmdList.NEEDSIM("show old-1")
+    local window = exportWindow(state); equal(window.edit.text, '{"old":true}')
+    assert(window.candidate.text:find("unknown item", 1, true)); assert(window.identity.text:find("time unavailable", 1, true))
+    SlashCmdList.NEEDSIM("show new-1"); equal(window.edit.text, '{"new":true}')
+    assert(window.identity.text:find("2026-11-01T10:00:00Z", 1, true))
+    assert(window.status.text:find("Incomplete", 1, true)); assert(window.status.text:find("character.talents", 1, true))
+    assert(window.status.text:find("(+2 more)", 1, true))
+end)
+
+test("an unreadable combat state never opens the window and says how to open it", function()
+    local ns, state = setup(); state:begin(1, state.candidate)
+    InCombatLockdown = nil
+    state:clickSim(1)
+    local entry = ns.GetSimRequests()[1]; assert(entry)
+    assert(not exportWindow(state))
+    local messages = table.concat(state.messages, "\n")
+    assert(messages:find("Cannot tell whether you are in combat", 1, true)); assert(messages:find("/needsim show " .. entry.request_id, 1, true))
 end)
