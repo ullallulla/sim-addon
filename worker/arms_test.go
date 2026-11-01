@@ -7,9 +7,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"needsim/protocol"
 	"needsim/worker/fixtures"
@@ -291,4 +293,96 @@ func TestArmsExportNativeInputIsUnchanged(t *testing.T) {
 			}
 		}
 	}
+}
+
+func expectedArmsExportJob(t *testing.T) *validatedJob {
+	t.Helper()
+	data, err := os.ReadFile("fixtures/warrior-arms-export-baseline.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	job, failure := ReadJob(bytes.NewReader(data))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	validated, failure := validateJob(job)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	return validated
+}
+
+// Converting the Arms export must give the engine exactly the configuration
+// saved independently from upstream's files: same results at the same seed.
+func TestRealArmsExportMatchesTheIndependentConfiguration(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to run the pinned native Arms parity check")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	job, failure := runner.ConvertExport(armsExportRequest(t), ExportSettings{Rotation: "arms", Preset: "arms-reference-v1"})
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	expected := expectedArmsExportJob(t)
+	directory := t.TempDir()
+	input, output := filepath.Join(directory, "input.json"), filepath.Join(directory, "result.json")
+	if err := os.WriteFile(input, expected.native, 0600); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.CommandContext(ctx, runner.manifest.BinaryPath, "sim", "--infile", input, "--outfile", output)
+	command.Env = workerEnvironment()
+	if out, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("direct engine: %v\n%s", err, out)
+	}
+	data, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	direct, parseErr := readResult(data, expected)
+	if parseErr != nil {
+		t.Fatal(parseErr)
+	}
+	actual, failure := runner.Run(ctx, job)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	if actual.DPS != direct.DPS || actual.DPSStdev != direct.DPSStdev || actual.DPS <= 0 {
+		t.Fatalf("Arms parity failed: converted %+v, direct %+v", actual, direct)
+	}
+	t.Logf("Arms parity: %d iterations, DPS %.3f, stdev %.3f", actual.Iterations, actual.DPS, actual.DPSStdev)
+}
+
+// A real two-hander from the pinned database, imported through the whole path and
+// simulated in the main hand by the pinned engine.
+func TestRealArmsTwoHandedImportRuns(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to simulate an Arms weapon comparison")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	comparison, failure := runner.ComparisonFromExport(armsExportRequest(t), ExportSettings{Rotation: "arms", Preset: "arms-reference-v1"})
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	result, failure := runner.ComparePlacements(context.Background(), comparison)
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	if len(result.Variants) != 1 || result.Variants[0].Placement != "main_hand" || result.Variants[0].Replaces[0].ItemID != 12784 {
+		t.Fatalf("unexpected placements: %+v", result.Variants)
+	}
+	variant := result.Variants[0]
+	if variant.Result.DPS <= 0 || result.Baseline.DPS <= 0 || variant.Result.DPS == result.Baseline.DPS {
+		t.Fatalf("a different weapon must change the result: baseline %.1f, candidate %.1f", result.Baseline.DPS, variant.Result.DPS)
+	}
+	t.Logf("%s replaces %s: %.1f vs baseline %.1f (%s)", result.Candidate.Name, variant.Replaces[0].Name, variant.Result.DPS, result.Baseline.DPS, variant.Difference.Outcome)
 }
