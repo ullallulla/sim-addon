@@ -130,7 +130,7 @@ func TestImportQueuesARealIdentityAndRunsOnce(t *testing.T) {
 	waitSignal(t, simulator.started)
 	close(simulator.release)
 	done := waitTerminal(t, server.URL)
-	if done.State != "complete" || done.ID != job.ID || done.Import == nil || done.Import.Fingerprint != info.Fingerprint || done.Result == nil {
+	if done.State != "complete" || done.ID != job.ID || done.Import == nil || done.Import.Fingerprint != info.Fingerprint || done.Placements == nil || done.Result != nil {
 		t.Fatalf("unexpected final job: %+v", done)
 	}
 	if simulator.calls.Load() != 1 {
@@ -157,7 +157,7 @@ func TestIdenticalResubmissionReturnsTheExistingJobEvenReformatted(t *testing.T)
 	close(simulator.release)
 	waitTerminal(t, server.URL)
 	third := postImport(t, server.URL, importQuery, exportBody(t, nil))
-	if third.status != 200 || !third.response.Duplicate || third.response.Job.State != "complete" || third.response.Job.Result == nil ||
+	if third.status != 200 || !third.response.Duplicate || third.response.Job.State != "complete" || third.response.Job.Placements == nil ||
 		third.header.Get("Location") != "" {
 		t.Fatalf("finished duplicate must carry the result and no stream: %+v", third)
 	}
@@ -303,7 +303,7 @@ func TestEarlierImportIsStillAnsweredAfterNewerOnes(t *testing.T) {
 	waitTerminal(t, server.URL)
 	again := postImport(t, server.URL, importQuery, exportBody(t, withRequestID("request-a")))
 	if again.status != 200 || !again.response.Duplicate || again.response.Job.ID != a.response.Job.ID ||
-		again.response.Job.State != "complete" || again.response.Job.Result == nil || simulator.calls.Load() != 2 {
+		again.response.Job.State != "complete" || again.response.Job.Placements == nil || simulator.calls.Load() != 2 {
 		t.Fatalf("an older import was not answered from memory: %+v", again)
 	}
 }

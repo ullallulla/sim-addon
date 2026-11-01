@@ -26,7 +26,10 @@ type ComparisonJob struct {
 	StartedAt   *time.Time               `json:"started_at,omitempty"`
 	CompletedAt *time.Time               `json:"completed_at,omitempty"`
 	Result      *worker.ComparisonResult `json:"result,omitempty"`
-	Error       *protocol.Error          `json:"error,omitempty"`
+	// Placements holds a version 2 result. A job carries exactly one of Result
+	// (comparison version 1) and Placements.
+	Placements *worker.PlacementResult `json:"placements,omitempty"`
+	Error      *protocol.Error         `json:"error,omitempty"`
 	// Import identifies the export, settings and engine behind a job created by
 	// POST /api/v1/imports. The export itself is not repeated in every event.
 	Import *ImportInfo `json:"import,omitempty"`
@@ -59,19 +62,32 @@ func (jobs *comparisonJobs) register(mux *http.ServeMux) {
 
 // enqueueLocked admits one job under the single-active-job rule. jobs.mu must be
 // held. A refusal records nothing, so the caller can simply retry later.
-func (jobs *comparisonJobs) enqueueLocked(request *worker.Comparison, info *ImportInfo) (ComparisonJob, *protocol.Error) {
+// jobWork is the comparison a job runs: exactly one field is set.
+type jobWork struct {
+	compare    *worker.Comparison
+	placements *worker.PlacementComparison
+}
+
+func (w jobWork) requestID() string {
+	if w.placements != nil {
+		return w.placements.RequestID
+	}
+	return w.compare.RequestID
+}
+
+func (jobs *comparisonJobs) enqueueLocked(work jobWork, info *ImportInfo) (ComparisonJob, *protocol.Error) {
 	if jobs.latest != nil && !jobs.latest.events[len(jobs.latest.events)-1].terminal() {
 		return ComparisonJob{}, &protocol.Error{Code: "worker_busy", Message: "A dashboard comparison is already queued or running."}
 	}
 	if !jobs.gate.tryAcquire() {
 		return ComparisonJob{}, errWorkerBusy
 	}
-	job := ComparisonJob{ID: rand.Text(), RequestID: request.RequestID, State: "queued", Sequence: 1, QueuedAt: time.Now().UTC(), Import: info}
+	job := ComparisonJob{ID: rand.Text(), RequestID: work.requestID(), State: "queued", Sequence: 1, QueuedAt: time.Now().UTC(), Import: info}
 	record := &jobRecord{events: []ComparisonJob{job}, changed: make(chan struct{})}
 	jobs.latest = record
 	// The response and progress connection may close without canceling a job.
 	// Service shutdown and the worker deadline still cancel the native processes.
-	go jobs.run(record, request)
+	go jobs.run(record, work)
 	return job, nil
 }
 
@@ -99,7 +115,7 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jobs.mu.Lock()
-	job, busy := jobs.enqueueLocked(request, nil)
+	job, busy := jobs.enqueueLocked(jobWork{compare: request}, nil)
 	jobs.mu.Unlock()
 	if busy != nil {
 		writeWorkerError(w, busy)
@@ -109,7 +125,7 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-func (jobs *comparisonJobs) run(record *jobRecord, request *worker.Comparison) {
+func (jobs *comparisonJobs) run(record *jobRecord, work jobWork) {
 	jobs.mu.Lock()
 	job := record.events[0]
 	started := time.Now().UTC()
@@ -118,15 +134,21 @@ func (jobs *comparisonJobs) run(record *jobRecord, request *worker.Comparison) {
 	jobs.mu.Unlock()
 	ctx, cancel := context.WithTimeout(jobs.ctx, worker.MaxTimeout)
 	defer cancel()
-	result, failure := jobs.options.Worker.Compare(ctx, request)
+	var result *worker.ComparisonResult
+	var placements *worker.PlacementResult
+	var failure *protocol.Error
+	if work.placements != nil {
+		placements, failure = jobs.options.Worker.ComparePlacements(ctx, work.placements)
+	} else {
+		result, failure = jobs.options.Worker.Compare(ctx, work.compare)
+	}
 	if failure == nil && ctx.Err() != nil {
 		failure = &protocol.Error{Code: "simulation_canceled", Message: "The service stopped or the comparison exceeded its deadline."}
 		if ctx.Err() == context.DeadlineExceeded {
 			failure.Code = "simulation_timeout"
 		}
 	}
-	if failure == nil && (result == nil || result.Status != "complete" || result.Baseline == nil || result.Candidate == nil ||
-		result.Baseline.Status != "complete" || result.Candidate.Status != "complete") {
+	if failure == nil && !completeResult(result, placements) {
 		failure = &protocol.Error{Code: "comparison_result_invalid", Message: "The worker returned an incomplete comparison."}
 	}
 	jobs.mu.Lock()
@@ -136,13 +158,30 @@ func (jobs *comparisonJobs) run(record *jobRecord, request *worker.Comparison) {
 	if failure != nil {
 		job.State, job.Error = "failed", failure
 	} else {
-		job.State, job.Result = "complete", result
+		job.State, job.Result, job.Placements = "complete", result, placements
 	}
 	// Acquired by submit before the job was accepted. Release it under mu, in
 	// the same section that publishes the terminal state, so a submit that sees
 	// the terminal job can never be refused by a gate still held for it.
 	jobs.gate.release()
 	jobs.publish(record, job)
+}
+
+// completeResult checks the one result a finished job must carry.
+func completeResult(result *worker.ComparisonResult, placements *worker.PlacementResult) bool {
+	if placements != nil {
+		if placements.Status != "complete" || placements.Baseline == nil || placements.Baseline.Status != "complete" || len(placements.Variants) == 0 {
+			return false
+		}
+		for _, variant := range placements.Variants {
+			if variant.Result == nil || variant.Result.Status != "complete" {
+				return false
+			}
+		}
+		return true
+	}
+	return result != nil && result.Status == "complete" && result.Baseline != nil && result.Candidate != nil &&
+		result.Baseline.Status == "complete" && result.Candidate.Status == "complete"
 }
 
 // publish is called with jobs.mu held. Closing a notification never blocks on

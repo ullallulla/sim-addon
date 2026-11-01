@@ -21,8 +21,19 @@ type simulatorStub struct {
 }
 
 func (s *simulatorStub) Info() worker.Info { return s.info }
-func (s *simulatorStub) ComparisonFromExport(request *protocol.Request, _ worker.ExportSettings) (*worker.Comparison, *protocol.Error) {
-	return &worker.Comparison{ComparisonVersion: 1, RequestID: request.RequestID}, nil
+func (s *simulatorStub) ComparisonFromExport(request *protocol.Request, _ worker.ExportSettings) (*worker.PlacementComparison, *protocol.Error) {
+	return &worker.PlacementComparison{ComparisonVersion: 2, RequestID: request.RequestID}, nil
+}
+func (s *simulatorStub) ComparePlacements(ctx context.Context, request *worker.PlacementComparison) (*worker.PlacementResult, *protocol.Error) {
+	s.calls++
+	if ctx.Err() != nil {
+		return nil, &protocol.Error{Code: "simulation_canceled", Message: "Canceled."}
+	}
+	if s.failure != nil {
+		return nil, s.failure
+	}
+	return &worker.PlacementResult{Status: "complete", ComparisonVersion: 2, RequestID: request.RequestID,
+		Baseline: &worker.Result{Status: "complete"}, Variants: []worker.PlacementVariant{{Placement: "chest", Result: &worker.Result{Status: "complete"}}}}, nil
 }
 func (s *simulatorStub) Compare(ctx context.Context, request *worker.Comparison) (*worker.ComparisonResult, *protocol.Error) {
 	s.calls++

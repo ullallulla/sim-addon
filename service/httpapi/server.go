@@ -21,8 +21,10 @@ type Simulator interface {
 	Info() worker.Info
 	Run(context.Context, *worker.Job) (*worker.Result, *protocol.Error)
 	// ComparisonFromExport runs every check on an addon export without queueing it.
-	ComparisonFromExport(*protocol.Request, worker.ExportSettings) (*worker.Comparison, *protocol.Error)
+	ComparisonFromExport(*protocol.Request, worker.ExportSettings) (*worker.PlacementComparison, *protocol.Error)
+	// Compare serves the chest-only version 1 comparison; ComparePlacements the version 2 one.
 	Compare(context.Context, *worker.Comparison) (*worker.ComparisonResult, *protocol.Error)
+	ComparePlacements(context.Context, *worker.PlacementComparison) (*worker.PlacementResult, *protocol.Error)
 }
 
 type Options struct {

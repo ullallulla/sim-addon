@@ -26,6 +26,8 @@ type dashboardSimulator struct {
 	calls   atomic.Int32
 	failure *protocol.Error
 	result  *worker.ComparisonResult
+	// placements is returned for version 2 comparisons (imports).
+	placements *worker.PlacementResult
 	// prepareFailure makes ComparisonFromExport refuse input; prepared counts calls.
 	prepareFailure *protocol.Error
 	prepared       atomic.Int32
@@ -33,18 +35,31 @@ type dashboardSimulator struct {
 
 func newDashboardSimulator() *dashboardSimulator {
 	return &dashboardSimulator{started: make(chan struct{}, 4), stopped: make(chan struct{}, 4), release: make(chan struct{}),
-		result: &worker.ComparisonResult{Status: "complete", Baseline: &worker.Result{Status: "complete", DPS: 300}, Candidate: &worker.Result{Status: "complete", DPS: 310}}}
+		result: &worker.ComparisonResult{Status: "complete", Baseline: &worker.Result{Status: "complete", DPS: 300}, Candidate: &worker.Result{Status: "complete", DPS: 310}},
+		placements: &worker.PlacementResult{Status: "complete", Baseline: &worker.Result{Status: "complete", DPS: 300},
+			Variants: []worker.PlacementVariant{{Placement: "chest", Result: &worker.Result{Status: "complete", DPS: 310}}}}}
 }
 
 func (s *dashboardSimulator) Info() worker.Info {
 	return worker.Info{EngineRevision: "test", EngineSHA256: "test-sha"}
 }
-func (s *dashboardSimulator) ComparisonFromExport(request *protocol.Request, _ worker.ExportSettings) (*worker.Comparison, *protocol.Error) {
+func (s *dashboardSimulator) ComparisonFromExport(request *protocol.Request, _ worker.ExportSettings) (*worker.PlacementComparison, *protocol.Error) {
 	s.prepared.Add(1)
 	if s.prepareFailure != nil {
 		return nil, s.prepareFailure
 	}
-	return &worker.Comparison{ComparisonVersion: 1, RequestID: request.RequestID}, nil
+	return &worker.PlacementComparison{ComparisonVersion: 2, RequestID: request.RequestID}, nil
+}
+func (s *dashboardSimulator) ComparePlacements(ctx context.Context, _ *worker.PlacementComparison) (*worker.PlacementResult, *protocol.Error) {
+	s.calls.Add(1)
+	s.started <- struct{}{}
+	defer func() { s.stopped <- struct{}{} }()
+	select {
+	case <-ctx.Done():
+		return nil, &protocol.Error{Code: "simulation_canceled", Message: "Service stopped."}
+	case <-s.release:
+		return s.placements, s.failure
+	}
 }
 func (s *dashboardSimulator) Run(context.Context, *worker.Job) (*worker.Result, *protocol.Error) {
 	panic("dashboard must use Compare")

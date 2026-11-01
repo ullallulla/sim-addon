@@ -2,26 +2,29 @@ package worker
 
 import "needsim/protocol"
 
+// importLocations lists the equip locations a comparison can evaluate. The
+// catalog still decides whether the item itself is usable.
+var importLocations = map[string]bool{
+	"INVTYPE_CHEST": true, "INVTYPE_ROBE": true, "INVTYPE_FINGER": true, "INVTYPE_TRINKET": true,
+}
+
 // ComparisonFromExport turns a complete addon export into the exact comparison
 // the runner will execute, running every check that could reject it first, so a
 // caller can refuse unsupported input before it is queued. It starts no work.
 //
-// Only an ordinary plate chest replacing the equipped chest is supported until
-// chunk 13. The candidate is evaluated as dropped: its link must carry no
-// variant, and an enchant on it is rejected rather than silently discarded.
-func (r *Runner) ComparisonFromExport(request *protocol.Request, settings ExportSettings) (*Comparison, *protocol.Error) {
+// The candidate is evaluated as dropped: its link must carry no variant, and an
+// enchant on it is rejected rather than silently discarded. Items whose effects
+// the engine does not simulate are accepted, and their results are labeled.
+func (r *Runner) ComparisonFromExport(request *protocol.Request, settings ExportSettings) (*PlacementComparison, *protocol.Error) {
 	if request == nil {
 		return nil, problem("invalid_request", "An addon export is required.")
 	}
 	if err := request.Validate(); err != nil {
 		return nil, err
 	}
-	if location := request.Candidate.EquipLocation; location != "INVTYPE_CHEST" && location != "INVTYPE_ROBE" {
-		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "Only chest armor comparisons are supported until rings, trinkets and weapons are added.",
-			Issues: []protocol.Issue{{Path: "candidate.equip_location", Message: "Expected INVTYPE_CHEST, found " + location + "."}}}
-	}
-	if request.Character.Equipment[protocol.Chest].Status != "equipped" {
-		return nil, exportProblem("character.equipment.chest", "A chest comparison needs an equipped chest to replace; the slot is empty.")
+	if location := request.Candidate.EquipLocation; !importLocations[location] {
+		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "Only chest armor, rings and trinkets can be compared until weapons are added.",
+			Issues: []protocol.Issue{{Path: "candidate.equip_location", Message: "Expected a chest, finger or trinket location, found " + location + "."}}}
 	}
 	spec, err := convertItem(request.Candidate.Item, "candidate.item")
 	if err != nil {
@@ -34,9 +37,14 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 	if err != nil {
 		return nil, err
 	}
-	comparison := &Comparison{ComparisonVersion: ComparisonVersion, RequestID: request.RequestID, Baseline: job,
-		Candidate: ArmorCandidate{Slot: "chest", ItemID: request.Candidate.Item.ID}}
-	if _, err := r.prepareComparison(comparison); err != nil {
+	comparison := &PlacementComparison{ComparisonVersion: PlacementComparisonVersion, RequestID: request.RequestID, Baseline: job,
+		Candidate: PlacementCandidate{ItemID: request.Candidate.Item.ID}, Faction: request.Character.Faction}
+	for _, profession := range request.Character.Professions {
+		if profession.Rank == 300 {
+			comparison.Professions = append(comparison.Professions, profession.ID)
+		}
+	}
+	if _, err := r.preparePlacements(comparison); err != nil {
 		return nil, err
 	}
 	return comparison, nil

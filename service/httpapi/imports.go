@@ -146,7 +146,7 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 		writeJSON(w, http.StatusOK, ImportResponse{Job: snapshot, Duplicate: true})
 		return
 	}
-	job, busy := jobs.enqueueLocked(comparison, info)
+	job, busy := jobs.enqueueLocked(jobWork{placements: comparison}, info)
 	if busy == nil {
 		if jobs.imports == nil {
 			jobs.imports = make(map[importKey]*importEntry)

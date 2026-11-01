@@ -416,12 +416,13 @@ func TestComparisonFromExportBuildsTheExactRunnableComparison(t *testing.T) {
 	if convertErr != nil {
 		t.Fatal(convertErr)
 	}
-	if comparison.ComparisonVersion != ComparisonVersion || comparison.RequestID != request.RequestID ||
-		comparison.Candidate != (ArmorCandidate{Slot: "chest", ItemID: 12618}) || !bytes.Equal(comparison.Baseline.Input, baseline.Input) {
+	if comparison.ComparisonVersion != PlacementComparisonVersion || comparison.RequestID != request.RequestID ||
+		comparison.Candidate != (PlacementCandidate{ItemID: 12618}) || !bytes.Equal(comparison.Baseline.Input, baseline.Input) {
 		t.Fatalf("unexpected comparison: %+v", comparison)
 	}
-	if _, err := runner.prepareComparison(comparison); err != nil {
-		t.Fatalf("returned comparison is not runnable: %+v", err)
+	prepared, err := runner.preparePlacements(comparison)
+	if err != nil || len(prepared.variants) != 1 || prepared.variants[0].placement != "chest" {
+		t.Fatalf("returned comparison is not runnable: %+v %+v", prepared, err)
 	}
 }
 
@@ -431,10 +432,7 @@ func TestComparisonFromExportRejectsUnsupportedInputBeforeQueueing(t *testing.T)
 		change func(*protocol.Request, *Runner)
 		code   string
 	}{
-		{"not a chest", func(r *protocol.Request, _ *Runner) { r.Candidate.EquipLocation = "INVTYPE_FINGER" }, "unsupported_candidate"},
-		{"empty chest slot", func(r *protocol.Request, _ *Runner) {
-			r.Character.Equipment[protocol.Chest] = protocol.EquipmentEntry{Status: "empty"}
-		}, "unsupported_export"},
+		{"not a supported slot", func(r *protocol.Request, _ *Runner) { r.Candidate.EquipLocation = "INVTYPE_WEAPON" }, "unsupported_candidate"},
 		{"candidate with enchant", func(r *protocol.Request, _ *Runner) {
 			r.Candidate.Item.Link = "item:12618:2661:0:0:0:0:0:0:60"
 		}, "unsupported_export"},
@@ -445,15 +443,15 @@ func TestComparisonFromExportRejectsUnsupportedInputBeforeQueueing(t *testing.T)
 			row := w.catalog.items[12618]
 			row.ArmorType = "ArmorTypeCloth"
 			w.catalog.items[12618] = row
-		}, "invalid_armor_candidate"},
-		{"candidate with effects", func(_ *protocol.Request, w *Runner) {
+		}, "invalid_candidate"},
+		{"candidate with random suffix row", func(_ *protocol.Request, w *Runner) {
 			row := w.catalog.items[12618]
 			row.HasRandomSuffix = true
 			w.catalog.items[12618] = row
-		}, "unsupported_armor_candidate"},
+		}, "unsupported_candidate"},
 		{"unknown candidate", func(r *protocol.Request, _ *Runner) {
 			r.Candidate.Item = protocol.Item{ID: 999999, Link: "item:999999:0:0:0:0:0:0:0:60"}
-		}, "invalid_armor_candidate"},
+		}, "invalid_candidate"},
 		{"incomplete snapshot", func(r *protocol.Request, _ *Runner) { r.Snapshot.Complete = false }, "incomplete_snapshot"},
 		{"wrong level", func(r *protocol.Request, _ *Runner) { r.Character.Level = 59 }, "unsupported_character"},
 	}
@@ -483,5 +481,29 @@ func TestComparisonFromExportAcceptsRobeLocationButCatalogDecides(t *testing.T) 
 	request.Candidate.EquipLocation = "INVTYPE_ROBE"
 	if _, err := runner.ComparisonFromExport(request, furySettings); err != nil {
 		t.Fatalf("a plate robe candidate is decided by the catalog, not the location: %+v", err)
+	}
+}
+
+func TestComparisonFromExportAcceptsRingTrinketAndEmptyChest(t *testing.T) {
+	runner, request := importRunner(t)
+	runner.catalog.items[900010] = catalogItem{ID: 900010, Name: "Test Ring", Type: "ItemTypeFinger", HasScaling: true, HasEffects: true}
+	request.Candidate.Item = protocol.Item{ID: 900010, Link: "item:900010:0:0:0:0:0:0:0:60"}
+	request.Candidate.EquipLocation = "INVTYPE_FINGER"
+	comparison, err := runner.ComparisonFromExport(request, furySettings)
+	if err != nil || comparison.Candidate.ItemID != 900010 {
+		t.Fatalf("ring export rejected: %+v", err)
+	}
+	prepared, err := runner.preparePlacements(comparison)
+	if err != nil || len(prepared.variants) != 2 || len(prepared.variants[0].notes) == 0 {
+		t.Fatalf("ring should have two placements and an effect note: %+v %v", prepared, err)
+	}
+	runner, request = importRunner(t)
+	request.Character.Equipment[protocol.Chest] = protocol.EquipmentEntry{Status: "empty"}
+	comparison, err = runner.ComparisonFromExport(request, furySettings)
+	if err != nil {
+		t.Fatalf("an empty chest slot is a legal placement: %+v", err)
+	}
+	if prepared, _ := runner.preparePlacements(comparison); prepared == nil || len(prepared.variants[0].replaces) != 0 {
+		t.Fatal("empty chest should displace nothing")
 	}
 }
