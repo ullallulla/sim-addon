@@ -17,6 +17,17 @@ local function test(name, fn)
     count = count + 1
 end
 
+-- Prints the Sim request for a roll on the reference character, as the addon would
+-- copy it: used to feed real addon output through the dashboard (workflow smoke).
+if arg[1] == "--reference-roll" then
+    local ns, state = setup()
+    state:reference()
+    state:begin(1, arg[2] or "item:12618:0:0:0:0:0:0:0:60", true, 700)
+    state:clickSim(1)
+    io.write(assert(ns.GetSimJSON("sim")), "\n")
+    return
+end
+
 if arg[1] == "--export" or arg[1] == "--reference" or arg[1] == "--sim"
     or arg[1] == "--retail-sim" or arg[1] == "--testroll" then
     local ns, state = setup(nil, arg[1] == "--retail-sim" and function(state) state:retail() end or nil)

@@ -20,6 +20,11 @@ p { margin: 9px 0; }
 .import textarea { display: block; width: 100%; resize: vertical; min-height: 140px; padding: 12px; border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .import textarea:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
 .import .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 6px; }
+.import .settings { margin-top: 6px; }
+.import .settings .field-label { margin-top: 6px; }
+.import select { display: block; width: 100%; max-width: 420px; padding: 10px 12px; border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: inherit; }
+#import-link { font-size: 14px; }
+#import-link a { color: #d4b879; }
 button.secondary { background: transparent; color: #d4b879; }
 button.secondary:hover:enabled { background: #232c3d; }
 #import-note { font-size: 13px; }

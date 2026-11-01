@@ -53,7 +53,7 @@ async function outcome(page) {
   });
 }
 
-const forbidden = /^\/api\/v1\/(comparison-jobs|compare|simulate)$/;
+const forbidden = /^\/api\/v1\/(comparison-jobs|compare|simulate|imports)$/;
 async function sessionChecks() {
   const { context, page, problems, requests } = await open(["clipboard-read", "clipboard-write"]);
   const field = page.locator("#export-text");
@@ -62,7 +62,8 @@ async function sessionChecks() {
 
   // Nothing is validated or started by merely loading the page.
   assert.equal(await page.locator("#import-submit").isDisabled(), true, "Import & simulate is disabled");
-  assert.match(await page.locator("#import-note").textContent(), /not connected yet/);
+  // Without an engine nothing can be simulated: the button says why instead of failing later.
+  assert.match(await page.locator("#import-note").textContent(), /worker is unavailable/);
   assert.equal(await page.getByText("Paste your NeedSim export here").first().isVisible(), true);
 
   // A valid export, pasted as-is, shows its context.
@@ -169,10 +170,13 @@ async function sessionChecks() {
   assert.equal(shown.valid, true, JSON.stringify(shown));
   assert.equal(await field.inputValue(), fixture);
 
-  // Ctrl+Enter validates only: no newline is inserted and no job is started.
+  // With no worker, the button stays disabled even for a valid export, and Ctrl+Enter
+  // refuses locally: no newline is inserted, nothing is posted and the draft stays.
+  assert.equal(await page.locator("#import-submit").isDisabled(), true);
   const length = (await field.inputValue()).length;
   await field.press("Control+Enter");
-  await outcome(page);
+  shown = await outcome(page);
+  assert.match(shown.error, /nothing was sent/);
   assert.equal((await field.inputValue()).length, length, "Ctrl+Enter must not edit the export");
 
   // Pasting and shortcuts never start work.
@@ -227,7 +231,7 @@ try {
   console.log(JSON.stringify({ status: "passed", checks: [
     "valid export context", "surrounding whitespace", "truncated text kept", "two documents", "incomplete reasons", "omitted-field incomplete", "stale response ignored",
     "unsupported version", "retail export", "oversized not uploaded", "byte-based limit", "clear", "clipboard paste",
-    "clipboard denied fallback", "no clipboard API fallback", "Ctrl+Enter validates only", "no job started",
+    "clipboard denied fallback", "no clipboard API fallback", "no-engine: button disabled, Ctrl+Enter sends nothing", "no job started",
     "mobile layout", "no page or CSP errors" ] }, null, 2));
 } finally {
   await browser.close();

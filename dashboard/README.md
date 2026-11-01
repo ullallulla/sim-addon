@@ -123,15 +123,49 @@ multi-document, incomplete (with the missing/unsupported reasons), Retail, and
 unsupported-version exports show readable errors; the pasted text is always kept.
 Validation works with `serve -no-engine`.
 
-**Import & simulate** is disabled and says why: the import API exists (below) but
-chunk 12 connects the button to it, so nothing is simulated from the page yet. Ctrl+Enter only validates. The optional
-[import smoke script](../scripts/import-smoke.mjs) drives the panel in a real
-browser against `serve -no-engine` (same Playwright setup as below):
+## Import & simulate
+
+**Import & simulate** (or Ctrl+Enter in the field) posts the field's text, unchanged,
+to `POST /api/v1/imports?rotation=fury&preset=…`; the checking above only previews
+it. The button is enabled when the worker is ready, no comparison is running, and
+the current text has been accepted as a valid export; otherwise it stays disabled
+and the note beneath it says why. Ctrl+Enter may submit text that has not been
+previewed yet, because the service validates it anyway. Nothing ever edits or clears
+the field, so a pasted draft survives every outcome.
+
+Choose a **simulation preset** first: *Unbuffed* works for any character (the
+default); *Reference consumables* needs Engineering 300. The rotation is fixed to
+Fury, the only validated one. The choice is remembered in the browser. Importing the
+same request again with a different preset is refused as a conflict.
+
+The **Latest comparison** panel shows what happens next, with import wording for jobs
+created from an export: *waiting for an export* (nothing yet), *queued*, *running*,
+*complete* (badged *Inconclusive* when the interval includes zero), *failed*, and
+*canceled* (the service stopped or the time limit passed). An export the service
+refuses is shown above as *not supported yet* (or *incomplete; copy it again*) and
+never becomes a job. Importing an export that was already imported links to the
+existing comparison instead of starting another (a finished one is shown from the
+response); a network failure says the import may have been accepted, and repeating it
+is safe. The reproduction details list the session, character, capture time,
+settings, export fingerprint and engine checksum. Reloading restores the latest job.
+
+Optional browser checks (Node and Playwright installed separately, as below) drive
+the real page:
 
 ```sh
+# panel only, no engine needed: serve -no-engine
 PLAYWRIGHT_MODULE="$PWD/.cache/dashboard-test/node_modules/playwright/index.mjs" \
   node scripts/import-smoke.mjs http://127.0.0.1:7331
+# whole workflow against a FRESH `serve` with a built engine
+PLAYWRIGHT_MODULE="$PWD/.cache/dashboard-test/node_modules/playwright/index.mjs" \
+  node scripts/workflow-smoke.mjs http://127.0.0.1:7331
 ```
+
+`workflow-smoke.mjs` pastes an export, imports it, checks the real result, duplicates,
+conflicts, refusals, reload and the 390px layout, and uses synthetic responses for
+states the engine cannot produce on demand (canceled, failed, busy, network loss).
+Set `EXPORT_FILE` to use another export, for example the real addon output from
+`lua5.1 addon/tests/run.lua --reference-roll`.
 
 ## Verification for chunk 05
 

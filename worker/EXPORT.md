@@ -7,7 +7,7 @@ the dashboard service's `POST /api/v1/imports`) builds the baseline plus an ordi
 plate-chest replacement and runs every check without starting work. The candidate must
 be `INVTYPE_CHEST` or `INVTYPE_ROBE` with a plain full link (no suffix, gems or bonus
 fields) and no enchant, and the equipped chest must be present; everything else is
-refused up front. Chunk 12 connects the dashboard button. Validation alone never claims
+refused up front. The dashboard button uses it (chunk 12). Validation alone never claims
 that an export is supported by this adapter.
 
 Build the engine first, then run from the repository root:

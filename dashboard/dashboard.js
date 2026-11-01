@@ -17,7 +17,8 @@ async function jsonRequest(path, options) {
 }
 
 function updateButton() {
-  byId("import").disabled = !workerReady || busy || importing;
+  byId("import").disabled = !workerReady || busy || importing || submitting;
+  updateImportButton();
 }
 
 function showError(message) {
@@ -25,15 +26,30 @@ function showError(message) {
   byId("error").hidden = !message;
 }
 
+function showImportDetails(info) {
+  document.querySelectorAll("[data-import-only]").forEach((element) => { element.hidden = !info; });
+  if (!info) return;
+  byId("import-session").textContent = info.session_id;
+  byId("import-character").textContent = info.character_id;
+  byId("import-captured").textContent = info.captured_at;
+  byId("import-preset").textContent = `rotation ${info.rotation} · preset ${info.preset} · adapter v${info.adapter_version}`;
+  byId("import-fingerprint").textContent = info.fingerprint;
+  byId("import-engine-sha").textContent = info.engine_sha256;
+}
+
 function renderJob(job) {
   if (currentJob?.id === job.id && currentJob.sequence > job.sequence) return;
   currentJob = job;
   busy = job.state === "queued" || job.state === "running";
   updateButton();
-  byId("state").textContent = job.state[0].toUpperCase() + job.state.slice(1);
+  // Canceled is a failed job stopped by shutdown or the time limit; show it as its own state.
+  const canceled = job.state === "failed" && job.error?.code === "simulation_canceled";
+  const inconclusive = job.state === "complete" && job.result?.difference?.outcome === "inconclusive";
+  byId("state").textContent = canceled ? "Canceled" : inconclusive ? "Inconclusive" : job.state[0].toUpperCase() + job.state.slice(1);
   byId("state").dataset.state = job.state;
   const stages = ["queued", "running", "complete"];
   const active = stages.indexOf(job.state);
+  const imported = Boolean(job.import);
   document.querySelectorAll("[data-step]").forEach((step, index) => {
     step.classList.toggle("active", index === active);
     step.classList.toggle("done", active > index);
@@ -41,11 +57,14 @@ function renderJob(job) {
     else step.removeAttribute("aria-current");
   });
   byId("progress").textContent = {
-    queued: "Fixture accepted. Waiting to start the local worker…",
+    queued: imported ? "Export accepted. Waiting to start the local worker…" : "Fixture accepted. Waiting to start the local worker…",
     running: "Running the baseline and candidate with identical simulation settings…",
     complete: "Both simulations completed successfully.",
-    failed: "The comparison failed. You can import the fixture again to retry.",
+    failed: canceled
+      ? (imported ? "The comparison was canceled (the service stopped or the time limit passed). Click Sim in WoW again for a new request to retry." : "The comparison was canceled. You can import the fixture again to retry.")
+      : (imported ? "The comparison failed. This request keeps this result; click Sim in WoW again for a new request to retry." : "The comparison failed. You can import the fixture again to retry."),
   }[job.state];
+  showImportDetails(job.import);
   showError(job.error ? `${job.error.message} (${job.error.code})` : "");
   byId("results").hidden = job.state !== "complete" || !job.result;
   if (job.state !== "complete" || !job.result) return;
@@ -97,7 +116,9 @@ function followJob(job) {
         busy = false;
         byId("state").textContent = "Interrupted";
         byId("state").dataset.state = "failed";
-        byId("progress").textContent = "The service restarted. Import the fixture to run a new comparison.";
+        byId("progress").textContent = job.import
+          ? "The service restarted. Paste your export and import it again to run the comparison."
+          : "The service restarted. Import the fixture to run a new comparison.";
         updateButton();
       } else if (latest.job.id !== job.id || latest.job.state === "complete" || latest.job.state === "failed") {
         followJob(latest.job);
@@ -155,23 +176,27 @@ async function initialize() {
   updateButton();
 }
 
-// ---- Import from WoW: paste, validate (never simulate) -------------------------
-// This panel only checks the export through the validation-only API. Chunk 11 added
-// POST /api/v1/imports; chunk 12 connects the button and flips this flag. Validation
-// never depends on the worker.
-const importAvailable = false;
+// ---- Import from WoW: paste, validate, then import & simulate -------------------
+// Checking an export (debounced, validation-only API) never starts work; only
+// Import & simulate / Ctrl+Enter post to /api/v1/imports. The field is never
+// modified by an outcome, so a draft always survives a refusal.
 const MAX_EXPORT_BYTES = 256 * 1024;
 const VALIDATE_DELAY_MS = 300;
 const MAX_LISTED = 8;
+const PRESET_KEY = "needsim.preset";
 let validateTimer;
 let validateSeq = 0;
 let validateController;
+let validatedText = null; // the exact text the service last accepted as a valid export
+let submitting = false;
+let clipboardReadable = false;
 
 const exportBytes = (text) => new TextEncoder().encode(text).length;
 
 function resetImportView() {
   byId("import-status").hidden = true;
   byId("import-status").className = "";
+  byId("import-link").hidden = true;
   byId("import-error").hidden = true;
   byId("import-issues").replaceChildren();
   byId("import-context").hidden = true;
@@ -215,16 +240,20 @@ function parsedExport(text) {
   try { return JSON.parse(text); } catch { return null; }
 }
 
-function showValidExport(text, result) {
+function showExportContext(text, requestId) {
   const parsed = parsedExport(text);
-  showImportStatus("Valid export. Engine support is checked when you import it.", true);
   const character = parsed?.character;
   byId("ctx-candidate").textContent = parsed ? `${candidateName(parsed.candidate)} · ${parsed.candidate?.equip_location ?? "slot unknown"}` : "Not shown";
   byId("ctx-character").textContent = character ? `${character.class} · level ${character.level} · ${character.id}` : "Not shown";
   byId("ctx-captured").textContent = parsed?.captured_at ?? "Not shown";
-  byId("ctx-request").textContent = result.request_id;
+  byId("ctx-request").textContent = requestId;
   byId("ctx-session").textContent = parsed?.session_id ?? "Not shown";
   byId("import-context").hidden = false;
+}
+
+function showValidExport(text, result) {
+  showImportStatus("Valid export. Press Import & simulate (or Ctrl+Enter) to compare it; engine support is checked then.", true);
+  showExportContext(text, result.request_id);
 }
 
 function incompleteReasons(parsed) {
@@ -241,6 +270,7 @@ function describeServerError(status, error, text) {
   const detail = error?.message ? [`Service message: ${error.message}`] : [];
   const issues = (error?.issues || []).map((issue) => `${issue.path}: ${issue.message}`);
   const parsed = parsedExport(text);
+  const withIssues = issues.length ? issues : detail;
   switch (error?.code) {
     case "invalid_json":
       return ["This does not look like a complete NeedSim export. It may be cut off; copy it again using Select all in the WoW window.", detail];
@@ -250,20 +280,38 @@ function describeServerError(status, error, text) {
       return [`This export uses protocol version ${parsed?.protocol_version ?? "unknown"}; only version 1 is supported. Update the addon and service together.`, detail];
     case "incomplete_snapshot":
     case "unsupported_features":
-      return ["The export is incomplete; copy it again.", [...incompleteNotes(parsed), ...(incompleteReasons(parsed).length ? [] : detail)].concat(incompleteReasons(parsed))];
+      return ["The export is incomplete; copy it again.", [...incompleteNotes(parsed), ...incompleteReasons(parsed), ...(incompleteReasons(parsed).length ? [] : detail)]];
     case "invalid_request": {
       if ((error.issues || []).some((issue) => issue.path === "client.product")) {
-        return ["This export came from a Retail client; only WoW Forever exports are supported.", issues.length ? issues : detail];
+        return ["This export came from a Retail client; only WoW Forever exports are supported.", withIssues];
       }
       // The addon omits a field it could not read and marks the snapshot incomplete;
       // that is "copy it again", not a format problem.
       if (parsed?.snapshot?.complete === false) {
         return ["The export is incomplete; copy it again.", [...incompleteNotes(parsed), ...incompleteReasons(parsed), ...issues]];
       }
-      return ["The export does not match the NeedSim v1 format.", issues.length ? issues : detail];
+      return ["The export does not match the NeedSim v1 format.", withIssues];
     }
+    // Refusals from the import API: the export is well formed but cannot be simulated.
+    case "unsupported_candidate":
+      return ["Not supported yet: only chest armor can be compared. Nothing was simulated.", withIssues];
+    case "unsupported_export":
+      return ["Not supported yet: this character or gear cannot be simulated without losing information. Nothing was simulated.", withIssues];
+    case "unsupported_export_settings":
+      return ["Choose a rotation and simulation preset.", detail];
+    case "unsupported_character":
+      return ["Not supported yet: only level-60 Warrior DPS can be simulated.", detail];
+    case "unsupported_client":
+      return ["Not supported yet: this game client build is not recognised.", detail];
+    case "invalid_armor_candidate":
+    case "unsupported_armor_candidate":
+      return ["Not supported yet: only ordinary Warrior plate chest armor can be compared.", detail];
+    case "import_conflict":
+      return ["This request was imported earlier with different content or settings. Switch back to the preset it used, or click Sim in WoW again for a new request.", detail];
+    case "invalid_query":
+      return ["The page sent an invalid request. Reload the page and try again.", detail];
     default:
-      return [status === 403 || status === 415 ? "The local service refused the request." : `The export could not be checked (HTTP ${status}).`, detail];
+      return [status === 403 || status === 415 ? "The local service refused the request." : `The export was not accepted (HTTP ${status}).`, detail];
   }
 }
 
@@ -272,6 +320,8 @@ async function validateExport() {
   const text = byId("export-text").value;
   const sequence = ++validateSeq;
   validateController?.abort();
+  validatedText = null;
+  updateImportButton();
   if (!text.trim()) {
     resetImportView();
     return;
@@ -293,14 +343,18 @@ async function validateExport() {
     });
     const data = await response.json().catch(() => null);
     if (sequence !== validateSeq) return;
-    if (response.ok && data?.valid) showValidExport(text, data);
-    else {
+    if (response.ok && data?.valid) {
+      validatedText = text;
+      showValidExport(text, data);
+    } else {
       const [summary, details] = describeServerError(response.status, data?.error, text);
       showImportError(summary, details);
     }
   } catch (error) {
     if (sequence !== validateSeq || error.name === "AbortError") return;
     showImportError("Cannot reach the local NeedSim service. Check that it is still running; your pasted text is kept.");
+  } finally {
+    if (sequence === validateSeq) updateImportButton();
   }
 }
 
@@ -309,16 +363,98 @@ function scheduleValidation() {
   // Invalidate any check already in flight: its answer is about older text.
   validateSeq++;
   validateController?.abort();
+  validatedText = null; // an edit disables Import & simulate until it is checked again
+  updateImportButton();
   // A result describes the text that was checked; never leave it showing for edited text.
   if (byId("export-text").value.trim()) showImportStatus("Checking export…", false);
   else resetImportView();
   validateTimer = setTimeout(validateExport, VALIDATE_DELAY_MS);
 }
 
+// Why Import & simulate is unavailable right now, or "" when it can be used.
+function importBlocker() {
+  if (!workerReady) return "The simulation worker is unavailable (see above), so nothing can be simulated.";
+  if (submitting) return "Importing…";
+  if (busy) return "A comparison is already running; it will finish shortly.";
+  if (validatedText === null || validatedText !== byId("export-text").value) return "Paste a complete export above; Import & simulate is enabled once it checks out.";
+  return "";
+}
+
+function updateImportButton() {
+  const blocker = importBlocker();
+  byId("import-submit").disabled = Boolean(blocker);
+  byId("import-note").textContent = `${blocker || "Ready: press Import & simulate or Ctrl+Enter."} ${clipboardReadable
+    ? "Press Ctrl+V in the field, or use Paste from clipboard."
+    : "The clipboard button is unavailable in this browser context: click the field and press Ctrl+V."}`;
+}
+
+async function followActiveJob() {
+  try {
+    const latest = await jsonRequest("/api/v1/comparison-jobs/latest");
+    if (latest.job) followJob(latest.job);
+  } catch { /* The page keeps whatever it already shows. */ }
+}
+
+function showImported(text, data) {
+  const job = data.job;
+  showImportStatus(data.duplicate
+    ? `Already imported: showing the existing ${job.state === "failed" ? "failed " : ""}comparison instead of starting another.`
+    : "Import accepted. The comparison runs below and updates automatically.", true);
+  showExportContext(text, job.request_id);
+  byId("import-link-text").textContent = data.duplicate ? `Request ${job.request_id} was imported before.` : `Imported as request ${job.request_id}.`;
+  byId("import-link").hidden = false;
+  followJob(job); // A finished duplicate renders from this response; a running one streams.
+}
+
 async function submitImport() {
-  await validateExport();
-  // Submission stays disabled until chunk 12 connects POST /api/v1/imports.
-  if (!importAvailable) return;
+  clearTimeout(validateTimer);
+  if (submitting) return;
+  const text = byId("export-text").value; // read once; exactly this string is posted
+  const preset = byId("preset").value;
+  if (!text.trim()) {
+    showImportError("Nothing to import yet: paste your NeedSim export in the field above first.");
+    return;
+  }
+  if (!workerReady) {
+    showImportError("The simulation worker is unavailable, so nothing was sent. Your pasted text is kept.", [byId("worker").textContent]);
+    return;
+  }
+  if (busy) {
+    showImportError("A comparison is already running. Your pasted text is kept; press Import & simulate again when it finishes.");
+    return;
+  }
+  if (exportBytes(text) > MAX_EXPORT_BYTES) {
+    showImportError(`The export is larger than the ${MAX_EXPORT_BYTES / 1024} KiB limit, so it was not sent. Copy it again from the WoW window.`);
+    return;
+  }
+  validateSeq++; // a pending check must not overwrite the import outcome
+  validateController?.abort();
+  submitting = true;
+  updateButton();
+  showImportStatus("Importing…", false);
+  try {
+    const response = await fetch(`/api/v1/imports?rotation=fury&preset=${encodeURIComponent(preset)}`, {
+      method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: text,
+    });
+    const data = await response.json().catch(() => null);
+    if ((response.status === 200 || response.status === 202) && data?.job) {
+      showImported(text, data);
+    } else if (data?.error?.code === "worker_busy") {
+      showImportError("Another comparison is already running. Your pasted text is kept; press Import & simulate again when it finishes.");
+      await followActiveJob();
+    } else if (data?.error?.code === "worker_unavailable") {
+      showImportError("The simulation worker is unavailable. Your pasted text is kept.", data.error.message ? [data.error.message] : []);
+      await refreshWorker();
+    } else {
+      const [summary, details] = describeServerError(response.status, data?.error, text);
+      showImportError(summary, details);
+    }
+  } catch {
+    showImportError("The service did not answer, so the import may or may not have been accepted. Press Import & simulate again: repeating it is safe and returns the same comparison.");
+  } finally {
+    submitting = false;
+    updateButton();
+  }
 }
 
 async function pasteFromClipboard() {
@@ -349,15 +485,23 @@ function initializeImport() {
     field.value = "";
     validateSeq++;
     validateController?.abort();
+    validatedText = null;
     resetImportView();
+    updateImportButton();
     field.focus();
   });
-  const canRead = window.isSecureContext && typeof navigator.clipboard?.readText === "function";
-  byId("paste-clipboard").disabled = !canRead;
+  // The preset is a per-viewer convenience; the page works without storage.
+  try {
+    const saved = localStorage.getItem(PRESET_KEY);
+    if ([...byId("preset").options].some((option) => option.value === saved)) byId("preset").value = saved;
+  } catch { /* storage may be unavailable */ }
+  byId("preset").addEventListener("change", () => {
+    try { localStorage.setItem(PRESET_KEY, byId("preset").value); } catch { /* ignore */ }
+  });
+  clipboardReadable = window.isSecureContext && typeof navigator.clipboard?.readText === "function";
+  byId("paste-clipboard").disabled = !clipboardReadable;
   byId("paste-clipboard").addEventListener("click", pasteFromClipboard);
-  byId("import-submit").disabled = !importAvailable;
-  byId("import-note").textContent = (importAvailable ? "" : "Import & simulate is not connected yet: pasting only checks that the export is complete, and nothing is simulated. ")
-    + (canRead ? "Press Ctrl+V in the field, or use Paste from clipboard." : "Clipboard button unavailable in this browser context: click the field and press Ctrl+V.");
+  updateImportButton();
 }
 
 window.addEventListener("pagehide", () => stream?.close());

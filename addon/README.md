@@ -4,7 +4,7 @@ Chunks 06–09's local addon implementation. **No Forever client build has been 
 with this addon yet.** Live gear/API validation below is still required. Warrior
 inputs can be collected and converted manually with the [engine adapter](../worker/EXPORT.md);
 the [Sim loot button](ROLLS.md) retains requests locally. Automatic Sim-button
-connecting the dashboard import to the Sim workflow follows in chunk 12; the former QR transport was removed.
+the dashboard imports and simulates the copied export (chunks 10–12); the former QR transport was removed.
 
 Copy the entire [NeedSim](NeedSim/) directory into your Forever installation's
 `_forever_/Interface/AddOns/` directory, giving
@@ -238,6 +238,9 @@ The default Lua fixture deliberately includes an unsupported random variant,
 so it is transport-valid but unsuitable for conversion. `--reference` supplies
 the upstream-based reference gear/talents instead. See the adapter guide for
 the opt-in real-engine parity check, which includes the Lua reference output.
+`lua5.1 addon/tests/run.lua --reference-roll [item link]` prints the Sim request for a roll
+on that reference character (default: plate chest 12618), which the dashboard's
+workflow smoke test pastes into the real page.
 
 ## Live Forever acceptance checklist — pending
 

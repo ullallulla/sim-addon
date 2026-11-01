@@ -10,7 +10,7 @@ mapping and the addon have local implementations in chunks 06–08; live Forever
 acceptance remains pending. The QR prototype formerly built as chunks 09–11 is
 superseded by the copy/paste workflow specified below. Those chunk numbers now
 describe replacement work: chunks 09 (copy window), 10 (paste/validate panel)
-and 11 (import API) are implemented locally and chunk 12 is planned. The QR code was
+11 (import API) and 12 (dashboard import and progress) are implemented locally. The QR code was
 removed on 2026-11-01 (last present in commit `f79ae93`).
 Settings and persistent history also remain planned. See the [dashboard guide](../dashboard/README.md),
 [worker contract](../worker/CONTRACT.md), and [engine build guide](../worker/README.md).

@@ -9,12 +9,13 @@ Copy the selected text, paste it into the local dashboard, and select
 **Import & simulate** to run WoWSims Forever locally on Linux or Windows.
 The dashboard updates progress and results automatically.
 
-Specification revised 2026-10-30: copy/paste replaces QR screenshots. The QR
-prototype was removed on 2026-11-01 (last present in commit `f79ae93`). Automatic
-Automatic Sim copy-window opening (chunk 09), the dashboard paste/validate
-panel (chunk 10) and the `POST /api/v1/imports` job API with in-memory
-deduplication (chunk 11) are implemented locally; connecting the dashboard
-button is planned in chunk 12.
+Specification revised 2026-10-30: copy/paste replaces QR screenshots; the QR
+prototype was removed on 2026-11-01 (last present in commit `f79ae93`). The
+copy/paste workflow is implemented locally end to end: the addon opens a copy window
+on a Sim click (chunk 09), the dashboard validates the pasted export (chunk 10) and
+imports it through `POST /api/v1/imports` with in-memory deduplication (chunk 11),
+and **Import & simulate** now runs a real comparison with live progress (chunk 12).
+It has not been tried in the real Forever client, which is not released yet.
 
 See the [project plan](docs/PROJECT_PLAN.md) for scope, architecture, milestones, engine updates, and validation.
 

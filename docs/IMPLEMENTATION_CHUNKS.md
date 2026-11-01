@@ -219,7 +219,7 @@ combat behavior, and actual clipboard transfer in Forever on both platforms.
 released**. The [Import from WoW panel](../dashboard/README.md#import-from-wow-paste-and-validate)
 validates pasted exports through the unchanged validation-only API, shows candidate
 and request context or readable errors, keeps the text on failure, and leaves
-**Import & simulate** disabled until chunk 12 connects it. Verified in headless Brave with
+**Import & simulate** disabled until chunk 12 connected it. Verified in headless Brave with
 [`scripts/import-smoke.mjs`](../scripts/import-smoke.mjs) (clipboard granted, denied
 and absent; oversized/truncated/incomplete/version/Retail inputs; no job started).
 Firefox and Windows browsers, and a real WoW-to-dashboard paste, are unverified.
@@ -251,7 +251,7 @@ identity on the job. A failed job is returned as a duplicate rather than silentl
 rerun (a new Sim click is the retry). Verified with the genuine reference export:
 real comparison, duplicates (incl. CRLF/indent reformatting), conflicts, and refusals
 for incomplete, ring-candidate and missing-preset input. The dashboard button stays
-disabled until chunk 12. Windows runtime is unverified.
+disabled until chunk 12 connected it. Windows runtime is unverified.
 
 Add a protected import/job-creation API for complete v1 exports, separate from
 `/api/v1/validate`. Validate the full document within the 256 KiB contract limit,
@@ -272,7 +272,16 @@ payloads cannot replace the original. Job state retains snapshot and engine iden
 
 ### 12. Connect copy/paste to the complete comparison workflow
 
-**Status:** planned replacement.
+**Status:** implemented locally and verified in headless Brave against the pinned
+engine (Linux); **the live Forever workflow is blocked until the game is released**.
+**Import & simulate** and Ctrl+Enter post the unchanged pasted text to
+`/api/v1/imports` with an explicit preset; the page shows waiting, queued, running,
+complete (inconclusive when applicable), failed and canceled jobs, refusals as
+not-supported/incomplete messages, links duplicates to the existing result, and keeps
+the draft through every outcome. [`scripts/workflow-smoke.mjs`](../scripts/workflow-smoke.mjs)
+ran the whole path with the real addon's Lua output (a Sim click on plate chest 12618)
+and the real engine. Firefox, Windows, a hand-typed Ctrl+V and a real WoW copy are
+unverified.
 
 Connect **Import & simulate** and Ctrl+Enter to the import API and automatic
 progress/results. Show waiting-for-export, validating, queued, running, complete,
@@ -364,9 +373,10 @@ Exercise the packaged workflow on Linux and Windows with real Forever rolls, cha
 ## Suggested execution order
 
 Chunks 01–05 provide a real local comparison with a minimal browser view; 06–08
-have local implementations with live acceptance pending, and 09 (copy window) and
-10 (paste/validate panel) and 11 (import API) are implemented locally. Implement the revised 12 to obtain the Sim-button
-copy/paste workflow.
+have local implementations with live acceptance pending, and 09–12 (copy window,
+paste/validate panel, import API, dashboard import) are implemented locally, giving
+the complete Sim-button copy/paste workflow. It must be confirmed in the real client
+before the updater or packaging work (blocked until Forever is released).
 Follow with 13–15 for item coverage and reliable job handling, 16–17 for automatic
 engine updates, and 18–20 for complete setup and release validation.
 

@@ -71,3 +71,22 @@ func TestPasteFieldHasNoLengthLimit(t *testing.T) {
 		t.Fatal("the export field must not set maxlength")
 	}
 }
+
+// The page must post to the import API with explicit settings, and offer only
+// presets the adapter knows.
+func TestImportSubmissionUsesTheImportAPIWithKnownPresets(t *testing.T) {
+	script, html := read(t, "dashboard.js"), read(t, "index.html")
+	if !regexp.MustCompile("/api/v1/imports\\?rotation=fury&preset=\\$\\{encodeURIComponent\\(").MatchString(script) {
+		t.Fatal("dashboard.js must post to /api/v1/imports with explicit rotation and preset")
+	}
+	options := regexp.MustCompile(`<option value="([^"]+)"`).FindAllStringSubmatch(html, -1)
+	known := map[string]bool{"unbuffed-v1": true, "fury-reference-v1": true}
+	if len(options) != len(known) {
+		t.Fatalf("expected %d preset options, found %d", len(known), len(options))
+	}
+	for _, option := range options {
+		if !known[option[1]] {
+			t.Errorf("unknown preset option %q", option[1])
+		}
+	}
+}

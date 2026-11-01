@@ -25,6 +25,14 @@
       <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here.</p>
       <label for="export-text" class="field-label">Paste your NeedSim export here</label>
       <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste your NeedSim export here" aria-describedby="import-status import-error"></textarea>
+      <div class="settings">
+        <p id="rotation-note" class="muted">Rotation: Fury (the only validated rotation)</p>
+        <label for="preset" class="field-label">Simulation preset</label>
+        <select id="preset">
+          <option value="unbuffed-v1">Unbuffed: works for any character</option>
+          <option value="fury-reference-v1">Reference consumables: needs Engineering 300</option>
+        </select>
+      </div>
       <div class="actions">
         <button id="paste-clipboard" type="button">Paste from clipboard</button>
         <button id="export-clear" type="button" class="secondary">Clear</button>
@@ -32,6 +40,7 @@
       </div>
       <p id="import-note" class="muted" role="note"></p>
       <p id="import-status" role="status" aria-live="polite" hidden></p>
+      <p id="import-link" hidden><span id="import-link-text"></span> <a href="#comparison-title">View the comparison</a></p>
       <div id="import-error" role="alert" hidden>
         <p id="import-error-summary" class="error"></p>
         <ul id="import-issues" class="issues"></ul>
@@ -64,7 +73,7 @@
         <li data-step="running">Running</li>
         <li data-step="complete">Complete</li>
       </ol>
-      <p id="progress" role="status" aria-live="polite">Import the fixture to start a real local simulation.</p>
+      <p id="progress" role="status" aria-live="polite">Waiting for an export: click Sim in WoW, press Ctrl+C in the export window, then paste it above.</p>
       <p id="error" class="error" role="alert" hidden></p>
       <div id="results" hidden>
         <div class="metrics">
@@ -84,12 +93,18 @@
         <p id="completed" class="muted"></p>
         <details>
           <summary>Engine and reproduction details</summary>
-          <dl><dt>Engine revision</dt><dd id="revision"></dd><dt>Request</dt><dd id="request-id"></dd><dt>Comparison</dt><dd id="comparison-id"></dd><dt>Saved input</dt><dd id="request-path"></dd><dt>Saved results</dt><dd id="summary-path"></dd></dl>
+          <dl><dt>Engine revision</dt><dd id="revision"></dd><dt>Request</dt><dd id="request-id"></dd><dt>Comparison</dt><dd id="comparison-id"></dd><dt>Saved input</dt><dd id="request-path"></dd><dt>Saved results</dt><dd id="summary-path"></dd>
+          <dt data-import-only hidden>Session</dt><dd id="import-session" data-import-only hidden></dd>
+          <dt data-import-only hidden>Character</dt><dd id="import-character" data-import-only hidden></dd>
+          <dt data-import-only hidden>Captured</dt><dd id="import-captured" data-import-only hidden></dd>
+          <dt data-import-only hidden>Settings</dt><dd id="import-preset" data-import-only hidden></dd>
+          <dt data-import-only hidden>Export fingerprint</dt><dd id="import-fingerprint" data-import-only hidden></dd>
+          <dt data-import-only hidden>Engine checksum</dt><dd id="import-engine-sha" data-import-only hidden></dd></dl>
         </details>
       </div>
     </section>
-    <footer>Powered by WoWSims Forever. Simulations use a saved fixture.</footer>
-    <noscript>Enable JavaScript to import the fixture and receive live comparison updates.</noscript>
+    <footer>Powered by WoWSims Forever. The fixture button runs a saved development comparison; an import simulates the exported character.</footer>
+    <noscript>Enable JavaScript to import an export and receive live comparison updates.</noscript>
   </main>
 </body>
 </html>
