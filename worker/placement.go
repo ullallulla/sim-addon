@@ -1,0 +1,339 @@
+package worker
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"time"
+
+	"needsim/protocol"
+)
+
+// PlacementComparisonVersion identifies comparisons with one baseline and one
+// result per legal placement of the candidate. Version 1 compares a chest only.
+const PlacementComparisonVersion = 2
+
+// PlacementCandidate names the item to evaluate. Where it can go follows from
+// the item itself, so the request never names a slot.
+type PlacementCandidate struct {
+	ItemID int `json:"item_id"`
+}
+
+// PlacementComparison is the version 2 request. Faction and Professions carry
+// the character facts that decide whether an item may be equipped at all; the
+// native baseline job does not contain them.
+type PlacementComparison struct {
+	ComparisonVersion int                `json:"comparison_version"`
+	RequestID         string             `json:"request_id"`
+	Baseline          *Job               `json:"baseline"`
+	Candidate         PlacementCandidate `json:"candidate"`
+	Faction           string             `json:"faction,omitempty"`
+	Professions       []int              `json:"professions,omitempty"`
+}
+
+// PlacementVariant is one result: the candidate in one position.
+type PlacementVariant struct {
+	Placement   string         `json:"placement"`
+	Replaces    []ComparedItem `json:"replaces"`
+	Result      *Result        `json:"result"`
+	Difference  DPSDifference  `json:"difference"`
+	EffectNotes []EffectNote   `json:"effect_notes"`
+}
+
+type PlacementResult struct {
+	Status            string              `json:"status"`
+	ComparisonVersion int                 `json:"comparison_version"`
+	RequestID         string              `json:"request_id"`
+	ComparisonID      string              `json:"comparison_id"`
+	EngineRevision    string              `json:"engine_revision"`
+	EngineSHA256      string              `json:"engine_sha256"`
+	CandidatePolicy   string              `json:"candidate_policy"`
+	Candidate         ComparedItem        `json:"candidate"`
+	Baseline          *Result             `json:"baseline"`
+	Variants          []PlacementVariant  `json:"variants"`
+	ElapsedMS         int64               `json:"elapsed_ms"`
+	Artifacts         ComparisonArtifacts `json:"artifacts"`
+}
+
+// placementIndexes maps a catalog item type to the native positions it can fill.
+var placementIndexes = map[string][]int{
+	"ItemTypeChest":   {chestIndex},
+	"ItemTypeFinger":  {10, 11},
+	"ItemTypeTrinket": {12, 13},
+}
+
+func ReadPlacementComparison(reader io.Reader) (*PlacementComparison, *protocol.Error) {
+	var request PlacementComparison
+	if err := protocol.DecodeObject(reader, &request); err != nil {
+		return nil, err
+	}
+	if _, err := validatePlacementComparison(&request); err != nil {
+		return nil, err
+	}
+	return &request, nil
+}
+
+func validatePlacementComparison(request *PlacementComparison) (*validatedJob, *protocol.Error) {
+	if request == nil {
+		return nil, problem("invalid_comparison_request", "A comparison request is required.")
+	}
+	if request.ComparisonVersion != PlacementComparisonVersion {
+		return nil, problem("unsupported_comparison_version", "Expected comparison_version 2.")
+	}
+	if !requestIdentifier.MatchString(request.RequestID) {
+		return nil, problem("invalid_comparison_request", "request_id must be a 1–128 character identifier.")
+	}
+	if request.Candidate.ItemID <= 0 || int64(request.Candidate.ItemID) > math.MaxInt32 {
+		return nil, problem("invalid_candidate", "Specify a positive 32-bit candidate item_id.")
+	}
+	if request.Faction != "" && request.Faction != "alliance" && request.Faction != "horde" {
+		return nil, problem("invalid_comparison_request", "faction must be alliance or horde when given.")
+	}
+	return validateJob(request.Baseline)
+}
+
+type preparedVariant struct {
+	placement string
+	replaces  []ComparedItem
+	job       *validatedJob
+	notes     []EffectNote
+}
+
+type preparedPlacements struct {
+	request   PlacementComparison
+	baseline  *validatedJob
+	candidate ComparedItem
+	variants  []preparedVariant
+}
+
+func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlacements, *protocol.Error) {
+	baseline, err := validatePlacementComparison(request)
+	if err != nil {
+		return nil, err
+	}
+	gear, err := r.loadBaselineGear(request.Baseline, baseline, -1)
+	if err != nil {
+		return nil, err
+	}
+	catalog := gear.catalog
+	candidate, exists := catalog.items[request.Candidate.ItemID]
+	if !exists {
+		return nil, problem("invalid_candidate", fmt.Sprintf("Item %d is not in the pinned engine database.", request.Candidate.ItemID))
+	}
+	indexes, supported := placementIndexes[candidate.Type]
+	if !supported {
+		return nil, problem("unsupported_candidate", "This item type cannot be compared yet; chest armor, rings and trinkets are supported.")
+	}
+	if !allowsWarrior(candidate.Classes) || !candidate.HasScaling {
+		return nil, problem("invalid_candidate", "The item is not usable by a Warrior or has no level-60 scaling data.")
+	}
+	if candidate.Type == "ItemTypeChest" && candidate.ArmorType != "ArmorTypePlate" {
+		return nil, problem("invalid_candidate", "Chest candidates must be plate armor.")
+	}
+	if candidate.HasRandomSuffix {
+		return nil, problem("unsupported_candidate", "Random-suffix items are not supported: the suffix is not part of the engine item.")
+	}
+	if (candidate.Faction == 1 && request.Faction != "alliance") || (candidate.Faction == 2 && request.Faction != "horde") {
+		return nil, problem("candidate_not_equippable", "The item's faction restriction is not satisfied by the character's faction.")
+	}
+	if candidate.RequiredProfession != "" && candidate.RequiredProfession != "ProfessionUnknown" {
+		met := false
+		for _, id := range request.Professions {
+			met = met || professions[id] == candidate.RequiredProfession
+		}
+		if !met {
+			return nil, problem("candidate_not_equippable", "The item requires a profession the character does not have.")
+		}
+	}
+
+	// A candidate identical to what is already worn changes nothing, and two
+	// placements that produce the same set of items are one comparison.
+	seen := map[string]bool{}
+	var variants []preparedVariant
+	skipped := ""
+	for _, index := range indexes {
+		old := gear.items[index].(map[string]any)
+		oldID := jsonInt(old, "id")
+		if oldID == candidate.ID {
+			skipped = "an identical item is already equipped there"
+			continue
+		}
+		if reason := equipRule(gear, candidate, index); reason != "" {
+			skipped = reason
+			continue
+		}
+		signature := layoutSignature(gear.items, indexes, index, candidate.ID)
+		if seen[signature] {
+			continue
+		}
+		seen[signature] = true
+		replaced := cloneEquipment(gear.items)
+		replaced[index] = map[string]any{"id": candidate.ID}
+		input := cloneInput(gear.input, replaced)
+		job := baseline.job
+		job.RequestID = request.RequestID
+		job.Input, _ = json.Marshal(input)
+		validated, err := validateJob(&job)
+		if err != nil {
+			return nil, err
+		}
+		variant := preparedVariant{placement: string(exportSlots[index]), job: validated, replaces: []ComparedItem{}}
+		if oldID != 0 {
+			row := catalog.items[oldID]
+			variant.replaces = append(variant.replaces, ComparedItem{ItemID: oldID, Name: row.Name, Enchant: jsonInt(old, "enchant")})
+			if note := catalog.effectNote(row, "displaced"); note != nil {
+				variant.notes = append(variant.notes, *note)
+			}
+		}
+		if note := catalog.effectNote(candidate, "candidate"); note != nil {
+			variant.notes = append(variant.notes, *note)
+		}
+		variants = append(variants, variant)
+	}
+	if len(variants) == 0 {
+		message := "The candidate has no legal placement."
+		if skipped != "" {
+			message += " " + skipped + "."
+		}
+		return nil, problem("no_legal_placement", message)
+	}
+	snapshot := *request
+	snapshot.Baseline = &baseline.job
+	return &preparedPlacements{request: snapshot, baseline: baseline, variants: variants,
+		candidate: ComparedItem{ItemID: candidate.ID, Name: candidate.Name}}, nil
+}
+
+// equipRule applies the game's unique and limit-category rules against
+// everything that stays equipped once the position is replaced.
+func equipRule(gear *baselineGear, candidate catalogItem, replacedIndex int) string {
+	for index, value := range gear.items {
+		if index == replacedIndex {
+			continue
+		}
+		other := gear.catalog.items[jsonInt(value.(map[string]any), "id")]
+		if other.ID == 0 {
+			continue
+		}
+		if candidate.Unique && other.ID == candidate.ID {
+			return "the item is unique and is already equipped in another slot"
+		}
+		if candidate.LimitCategory != 0 && other.LimitCategory == candidate.LimitCategory {
+			return "another equipped item shares its limit category"
+		}
+	}
+	return ""
+}
+
+// layoutSignature identifies the resulting set of items among the positions
+// the candidate competes for, ignoring which of two equivalent slots holds what.
+func layoutSignature(items []any, indexes []int, replaced, candidateID int) string {
+	var parts []string
+	for _, index := range indexes {
+		id, enchant := candidateID, 0
+		if index != replaced {
+			entry := items[index].(map[string]any)
+			id, enchant = jsonInt(entry, "id"), jsonInt(entry, "enchant")
+		}
+		parts = append(parts, fmt.Sprintf("%d:%d", id, enchant))
+	}
+	sort.Strings(parts)
+	return fmt.Sprint(parts)
+}
+
+func cloneEquipment(items []any) []any {
+	copied := make([]any, len(items))
+	for i, value := range items {
+		entry := map[string]any{}
+		for key, field := range value.(map[string]any) {
+			entry[key] = field
+		}
+		copied[i] = entry
+	}
+	return copied
+}
+
+// cloneInput shares the unmodified native input but swaps in new equipment.
+func cloneInput(input map[string]any, items []any) map[string]any {
+	encoded, _ := json.Marshal(input)
+	decoder := json.NewDecoder(bytes.NewReader(encoded))
+	decoder.UseNumber()
+	var copied map[string]any
+	_ = decoder.Decode(&copied)
+	player := copied["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
+	player["equipment"].(map[string]any)["items"] = items
+	return copied
+}
+
+// ComparePlacements runs the baseline once and then each legal placement, all
+// under the worker's single reservation and one shared deadline.
+func (r *Runner) ComparePlacements(ctx context.Context, request *PlacementComparison) (*PlacementResult, *protocol.Error) {
+	if err := ctx.Err(); err != nil {
+		return nil, contextError(err)
+	}
+	prepared, err := r.preparePlacements(request)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.acquire(ctx); err != nil {
+		return nil, err
+	}
+	defer func() { <-r.active }()
+	r.pruneArtifacts()
+	started := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, r.timeout)
+	defer cancel()
+	base := filepath.Join(filepath.Dir(r.manifest.BinaryPath), "comparisons")
+	if err := os.MkdirAll(base, 0700); err != nil {
+		return nil, problem("worker_io_error", err.Error())
+	}
+	directory, fileErr := os.MkdirTemp(base, "comparison-")
+	if fileErr != nil {
+		return nil, problem("worker_io_error", fileErr.Error())
+	}
+	artifacts := ComparisonArtifacts{Request: filepath.Join(directory, "comparison.json"), Summary: filepath.Join(directory, "summary.json")}
+	if err := writeJSONFile(artifacts.Request, &prepared.request); err != nil {
+		return nil, problem("worker_io_error", err.Error())
+	}
+	baseline, err := r.execute(ctx, prepared.baseline)
+	if err != nil {
+		return nil, variantError("Baseline", err)
+	}
+	result := &PlacementResult{Status: "complete", ComparisonVersion: PlacementComparisonVersion, RequestID: prepared.request.RequestID,
+		ComparisonID: filepath.Base(directory), EngineRevision: r.manifest.Revision, EngineSHA256: r.manifest.BinarySHA256,
+		CandidatePolicy: "as_dropped_unenchanted", Candidate: prepared.candidate, Baseline: baseline, Artifacts: artifacts,
+		Variants: make([]PlacementVariant, 0, len(prepared.variants))}
+	for _, variant := range prepared.variants {
+		run, err := r.execute(ctx, variant.job)
+		if err != nil {
+			return nil, variantError("Candidate in "+variant.placement, err)
+		}
+		difference, err := compareResults(baseline, run)
+		if err != nil {
+			return nil, err
+		}
+		notes := variant.notes
+		if notes == nil {
+			notes = []EffectNote{}
+		}
+		if len(notes) > 0 {
+			// A missing effect makes either direction unsupported.
+			difference.Outcome = "unverified"
+		}
+		result.Variants = append(result.Variants, PlacementVariant{Placement: variant.placement, Replaces: variant.replaces,
+			Result: run, Difference: *difference, EffectNotes: notes})
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, contextError(err)
+	}
+	result.ElapsedMS = time.Since(started).Milliseconds()
+	if err := writeJSONFile(artifacts.Summary, result); err != nil {
+		return nil, problem("worker_io_error", err.Error())
+	}
+	return result, nil
+}

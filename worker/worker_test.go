@@ -205,6 +205,11 @@ func helperEngine(mode string) {
 	if (mode == "comparison" || mode == "comparison_slow" || mode == "candidate_error") && chest == 12618 {
 		average = 550
 	}
+	for _, item := range gear.Items {
+		if item.ID == 900010 && mode == "comparison" {
+			average = 560
+		}
+	}
 	data := fmt.Sprintf(`{"iterationsDone":%d,"error":null,"raidMetrics":{"dps":{"avg":%d,"stdev":20},"parties":[{"players":[{"name":%q,"dps":{"avg":%d,"stdev":20}}]}]}}`, iterations, average, request.Raid.Parties[0].Players[0].Name, average)
 	switch mode {
 	case "embedded_error":

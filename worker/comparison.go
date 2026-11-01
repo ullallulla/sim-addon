@@ -105,19 +105,28 @@ type preparedComparison struct {
 	baselineItem, candidateItem ComparedItem
 }
 
-func (r *Runner) prepareComparison(request *Comparison) (*preparedComparison, *protocol.Error) {
-	baseline, err := validateComparison(request)
-	if err != nil {
-		return nil, err
-	}
-	if baseline.job.EngineRevision != r.manifest.Revision {
+// baselineGear is a validated baseline with its decoded native input.
+type baselineGear struct {
+	validated *validatedJob
+	input     map[string]any
+	items     []any // the 17 native equipment entries, aliasing input
+	catalog   *itemCatalog
+}
+
+// nativeSlotTypes lists the item type each of the 17 native positions requires.
+var nativeSlotTypes = []string{"Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Finger", "Finger", "Trinket", "Trinket", "Weapon", "Weapon", "Ranged"}
+
+// loadBaselineGear performs the checks shared by every comparison shape.
+// requiredIndex names a position that must be occupied, or -1.
+func (r *Runner) loadBaselineGear(job *Job, validated *validatedJob, requiredIndex int) (*baselineGear, *protocol.Error) {
+	if validated.job.EngineRevision != r.manifest.Revision {
 		return nil, problem("engine_revision_mismatch", "Comparison revision does not match the connected worker.")
 	}
 	catalog, err := r.loadCatalog()
 	if err != nil {
 		return nil, err
 	}
-	decoder := json.NewDecoder(bytes.NewReader(baseline.native))
+	decoder := json.NewDecoder(bytes.NewReader(validated.native))
 	decoder.UseNumber()
 	var input map[string]any
 	if err := decoder.Decode(&input); err != nil {
@@ -135,20 +144,33 @@ func (r *Runner) prepareComparison(request *Comparison) (*preparedComparison, *p
 	if len(items) != 17 {
 		return nil, problem("invalid_armor_candidate", "Baseline equipment must use all 17 native slot positions, including empty objects for unequipped slots.")
 	}
-	// The native loader equips by item type, rather than trusting list indices.
-	// Checking every occupied position prevents another chest overriding ours.
-	slotTypes := []string{"Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Finger", "Finger", "Trinket", "Trinket", "Weapon", "Weapon", "Ranged"}
+	// Chest, finger, trinket and weapon items are placed by the native loader by
+	// item type and order, not by list index; checking every occupied position
+	// keeps the baseline's own layout unambiguous.
 	for index, value := range items {
 		item := value.(map[string]any)
 		id := jsonInt(item, "id")
-		if id == 0 && len(item) == 0 && index != chestIndex {
+		if id == 0 && len(item) == 0 && index != requiredIndex {
 			continue
 		}
 		row, exists := catalog.items[id]
-		if !exists || row.Type != "ItemType"+slotTypes[index] {
+		if !exists || row.Type != "ItemType"+nativeSlotTypes[index] {
 			return nil, problem("invalid_armor_candidate", fmt.Sprintf("Baseline equipment item at index %d is missing, unknown, or in the wrong native slot.", index))
 		}
 	}
+	return &baselineGear{validated: validated, input: input, items: items, catalog: catalog}, nil
+}
+
+func (r *Runner) prepareComparison(request *Comparison) (*preparedComparison, *protocol.Error) {
+	baseline, err := validateComparison(request)
+	if err != nil {
+		return nil, err
+	}
+	gear, err := r.loadBaselineGear(request.Baseline, baseline, chestIndex)
+	if err != nil {
+		return nil, err
+	}
+	catalog, input, items := gear.catalog, gear.input, gear.items
 	oldSpec := items[chestIndex].(map[string]any)
 	old, err := catalog.ordinaryChest(jsonInt(oldSpec, "id"))
 	if err != nil {
