@@ -96,6 +96,7 @@ func (r *Runner) Run(ctx context.Context, job *Job) (*Result, *protocol.Error) {
 		return nil, err
 	}
 	defer func() { <-r.active }()
+	r.pruneArtifacts()
 	return r.execute(ctx, validated)
 }
 

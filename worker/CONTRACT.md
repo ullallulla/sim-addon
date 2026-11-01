@@ -81,6 +81,8 @@ native result, and accepts a legitimate explicit zero DPS result. A missing metr
 cannot silently become zero.
 
 Each call writes into a fresh `runs/run-*` directory next to its engine artifact.
+The newest 200 run directories and 100 comparison directories are retained; older
+ones are removed when the next job starts.
 An old result cannot satisfy a new call. Input and logs use user-private file
 permissions on systems supporting them. Logs are capped at 64 KiB plus a truncation
 marker, and results are limited to 16 MiB. Completed calls also write `summary.json`.

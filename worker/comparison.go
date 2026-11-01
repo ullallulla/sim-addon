@@ -217,6 +217,7 @@ func (r *Runner) Compare(ctx context.Context, request *Comparison) (*ComparisonR
 		return nil, err
 	}
 	defer func() { <-r.active }()
+	r.pruneArtifacts()
 	started := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
