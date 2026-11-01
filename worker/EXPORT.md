@@ -2,7 +2,7 @@
 
 `needsim convert` maps a complete [addon export](../protocol/README.md) into a
 native baseline job for the installed, pinned engine. It does not start a sim,
-replace the candidate, queue a comparison, or connect the screenshot transport.
+replace the candidate, queue a comparison, or connect the addon copy window to the dashboard.
 Those integrations follow in chunk 12. Validation alone never claims that an
 export is supported by this adapter.
 

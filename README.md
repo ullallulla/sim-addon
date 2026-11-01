@@ -9,11 +9,10 @@ Copy the selected text, paste it into the local dashboard, and select
 **Import & simulate** to run WoWSims Forever locally on Linux or Windows.
 The dashboard updates progress and results automatically.
 
-Specification revised 2026-10-30: copy/paste replaces QR screenshots. This is a
-documentation-only change; automatic Sim copy-window opening and dashboard
-paste/import are planned in revised chunks 09–12. The existing manual exporter
-already has a copy window. QR code and its operating guides remain as a
-superseded prototype until the replacement is implemented.
+Specification revised 2026-10-30: copy/paste replaces QR screenshots. The QR
+prototype was removed on 2026-11-01 (last present in commit `f79ae93`). Automatic
+Sim copy-window opening and dashboard paste/import are planned in revised chunks
+09–12. The existing manual exporter already has a copy window.
 
 See the [project plan](docs/PROJECT_PLAN.md) for scope, architecture, milestones, engine updates, and validation.
 
@@ -29,15 +28,8 @@ inputs and a [strict export adapter](worker/EXPORT.md), verified against the rea
 Linux engine using saved fixtures. Unsupported Legacy effects remain explicit.
 Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
 immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
-The button layout still requires live Forever validation. The former chunk 09 added a
-[single-frame QR screenshot test](addon/QR.md) through `/needsim qrtest`, with
-combat/loading deferral and screenshot-setting cleanup. Synthetic JPG decoding
-passes; real WoW JPG acceptance remains unverified. The former chunk 10 added a
-[screenshot folder receiver](screenshots/README.md) and dashboard test-payload
-display. The former chunk 11 added [manual multipart snapshot transfer](transport/README.md)
-through `/needsim transfer`, with immutable input, integrity checks, missing-frame
-progress and bounded resend. These QR features are superseded; revised chunks
-09–12 replace them with the copy/paste workflow rather than extending them.
+The button layout still requires live Forever validation. The former QR screenshot
+chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead.
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 
@@ -119,25 +111,6 @@ Only the latest dashboard job is kept in memory, with one active comparison and
 no waiting backlog. Restarting clears that job; the worker's saved artifacts
 remain on disk. Settings and historical browsing are later chunks. See the
 [dashboard guide](dashboard/README.md) for endpoints and browser verification.
-
-The following optional commands exercise the superseded QR prototype that is
-still in the code. They are not setup requirements for the planned copy/paste
-workflow. To receive QR test captures, configure the screenshot folder at startup:
-
-```sh
-go run ./service/cmd/needsim serve -screenshots-dir '/path/to/WoW/_forever_/Screenshots'
-```
-
-Start the service before capturing or copying a JPG into that directory. The
-dashboard's **Screenshot receiver** panel updates with the latest exact test
-payload. Add `-no-engine` to test reception without simulations, and use
-`-screenshot-workers 1` to reduce decoder concurrency. Screenshot reception
-does not start simulation jobs. See the [receiver guide](screenshots/README.md)
-for Linux/Wine and Windows paths, limits, and pending live-client checks.
-After `/needsim export [item]` in game, `/needsim transfer` sends that saved JSON
-through multiple screenshots. The dashboard shows missing frames and the full
-received snapshot; `/needsim transfer resend` repeats the same frozen batch.
-See the [multipart guide](transport/README.md) for bounds and live acceptance.
 
 Startup verifies and connects the cached native engine. Restart any existing
 service process to load the dashboard and worker support. If the engine is

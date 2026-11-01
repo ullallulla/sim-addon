@@ -133,7 +133,7 @@ Successful validation returns:
 ```
 
 This does not enqueue work or claim that a character, item, level, or talent build
-is supported by a simulator. QR transport, persistent deduplication, and worker
+is supported by a simulator. Dashboard import, persistent deduplication, and worker
 execution are subsequent chunks.
 
 Errors use one envelope in both the CLI and HTTP API:

@@ -9,8 +9,8 @@ Warrior comparison fixture and shows live job states and results. Export-to-engi
 mapping and the addon have local implementations in chunks 06–08; live Forever
 acceptance remains pending. The QR prototype formerly built as chunks 09–11 is
 superseded by the copy/paste workflow specified below. Those chunk numbers now
-describe planned replacement work, not completed features. This revision changes
-the specification only; the existing QR code remains until implementation.
+describe planned replacement work, not completed features. The QR code was
+removed on 2026-11-01 (last present in commit `f79ae93`).
 Settings and persistent history also remain planned. See the [dashboard guide](../dashboard/README.md),
 [worker contract](../worker/CONTRACT.md), and [engine build guide](../worker/README.md).
 
@@ -100,7 +100,7 @@ Use the existing versioned v1 JSON document as the export text. Preserve session
 - On acceptance, show the imported candidate, character/snapshot identity, capture time, request/job IDs, and automatic progress/results. Missing workers and busy/full queues produce visible retry guidance without losing the text.
 - Deduplicate by session/request identity. Repeated submission of the same export returns the existing job/result; different content with the same identity is rejected. Durable deduplication follows in chunk 14. Transport validation alone never establishes engine support.
 
-No screenshot location or filesystem watcher is required for this workflow. During implementation, retire QR commands, automatic capture, screenshot receiver controls, and QR-only dependencies after the replacement flow works. Existing QR guides describe the superseded prototype, not the new acceptance requirements.
+No screenshot location or filesystem watcher is required for this workflow. The QR commands, automatic capture, screenshot receiver and QR-only dependencies were removed on 2026-11-01; they remain in git history (last present in commit `f79ae93`).
 
 ## Local simulation service
 

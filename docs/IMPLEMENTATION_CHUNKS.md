@@ -6,8 +6,8 @@ Target: WoW Forever, Linux and Windows, Warrior DPS first, results in a local br
 
 Specification revised 2026-10-30: replace QR/screenshot transfer with one complete
 copyable export and a dashboard paste/import flow. Chunks 09–12 below describe
-the replacement work and are **planned**, even though the superseded QR
-prototype used the same numbers. This revision makes no code changes.
+the replacement work and are **planned**, even though the removed QR
+prototype used the same numbers. The QR prototype itself was deleted on 2026-11-01.
 
 ## Working approach
 
@@ -175,16 +175,14 @@ Cache item links when rolls begin and add a Sim button beside the normal loot ch
 
 **Depends on:** 06, 07.
 
-### Superseded QR prototype
+### Removed QR prototype
 
-The previous chunks 09–11 implemented a [single-frame capture test](../addon/QR.md),
-[screenshot receiver](../screenshots/README.md), and [multipart sender/reassembly](../transport/README.md).
-Local Lua, decoder, browser, and Linux checks passed, with Windows cross-builds;
-real WoW screenshots and native Windows runtime acceptance remained unverified.
-A 5,184-byte Warrior fixture required 14 synthetic JPGs. These implementations
-remain in the repository pending replacement, but their live acceptance work
-is no longer required for the copy/paste product. Their guides document current
-prototype behavior rather than the revised target.
+The previous chunks 09–11 implemented a single-frame QR capture test, a screenshot
+receiver, and a multipart sender/reassembly. Local Lua, decoder, browser, and Linux
+checks passed, but real WoW screenshots and native Windows runtime acceptance
+remained unverified, and a 5,184-byte Warrior fixture required 14 synthetic JPGs.
+The implementation was removed on 2026-11-01; the last commit containing it is
+`f79ae93`.
 
 ### 09. Open a copyable export window from Sim
 
@@ -255,10 +253,9 @@ payloads cannot replace the original. Job state retains snapshot and engine iden
 Connect **Import & simulate** and Ctrl+Enter to the import API and automatic
 progress/results. Show waiting-for-export, validating, queued, running, complete,
 inconclusive, unsupported, failed, and canceled states. Preserve drafts on failed
-submission and link duplicate imports to their existing job/result. Retire QR
-commands, screenshot capture/watching, receiver UI/settings, frame reassembly,
-and QR-only dependencies and tests once the replacement works. Update operating
-guides to match; retain any useful protocol/worker coverage independently.
+submission and link duplicate imports to their existing job/result. (The QR
+commands, screenshot receiver and QR-only dependencies were already removed on
+2026-11-01.)
 
 **Done:** **Sim → Ctrl+C → dashboard paste → Import & simulate** produces a real
 comparison for a supported item and preserves the clicked snapshot. Results update
@@ -344,7 +341,7 @@ Exercise the packaged workflow on Linux and Windows with real Forever rolls, cha
 
 Chunks 01–05 provide a real local comparison with a minimal browser view; 06–08
 have local implementations with live acceptance pending. Implement the revised
-09–12 to obtain the Sim-button copy/paste workflow and retire the QR prototype.
+09–12 to obtain the Sim-button copy/paste workflow.
 Follow with 13–15 for item coverage and reliable job handling, 16–17 for automatic
 engine updates, and 18–20 for complete setup and release validation.
 

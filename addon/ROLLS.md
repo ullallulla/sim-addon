@@ -6,7 +6,7 @@ The addon adds a **Sim** button beside the normal loot choices. Clicking Sim
 creates a simulation request without casting a loot vote or closing the card.
 Need, Greed, Pass and their confirmation dialogs create no sim requests.
 
-This step captures and retains requests locally. QR transfer and automatic
+This step captures and retains requests locally. The copy window and automatic
 worker/dashboard execution remain chunks 09–12; the button does not claim to
 have run a simulation before those are connected.
 
