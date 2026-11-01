@@ -183,6 +183,7 @@ if frames and frames[1] then
     if not registered then NS.bootError = "ADDON_LOADED registration failed; slash commands remain available." end
     frame:SetScript("OnEvent", function(_, _, name)
         if name == addonName then
+            if NS.RestoreSimRequests then pcall(NS.RestoreSimRequests) end
             message("Exporter ready. Use the Sim loot button, /needsim diagnostics, or /needsim show sim")
             if NS.RollDiagnostics then NS.RollDiagnostics() end
         end

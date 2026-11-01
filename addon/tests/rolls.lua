@@ -217,7 +217,7 @@ test("manual exports and Sim clicks collect independently and preserve copy hist
     state:tick(); assert(ns.lastExport)
     equal(ns.GetSimJSON("sim"), json)
     local entry = ns.GetSimRequests()[1]
-    entry.json = "changed"; equal(NeedSimDB.sim_requests[1], json)
+    entry.json = "changed"; equal(NeedSimDB.sim_requests[1].json, json)
     SlashCmdList.NEEDSIM("show " .. entry.request_id)
     SlashCmdList.NEEDSIM("show sim")
     local copied
@@ -290,4 +290,38 @@ test("restricted IDs and hidden cards cannot produce a Sim request", function()
     button.parent.rollID = 1; button.parent:Hide(); button.scripts.OnClick(button)
     equal(#ns.GetSimRequests(), 0)
     button.parent:Show(); state:clickSim(1); equal(#ns.GetSimRequests(), 1)
+end)
+
+test("saved Sim requests are restored after a reload and malformed entries are dropped", function()
+    local ns, state = setup(); state:begin(7, state.candidate); state:clickSim(7)
+    local first = ns.GetSimRequests()[1]
+    local saved = { sim_requests = { NeedSimDB.sim_requests[1], "legacy bare json", { request_id = "bad id", roll_id = 1,
+        complete = true, json = "{}" }, { request_id = "x-1", roll_id = "7", complete = true, json = "{}" } } }
+    local ns2, state2 = setup(saved)
+    equal(ns2.GetSimJSON(first.request_id), nil) -- nothing is loaded before the addon's own ADDON_LOADED
+    state2:emit("ADDON_LOADED", "SomeOtherAddon"); equal(#ns2.GetSimRequests(), 0)
+    state2:emit("ADDON_LOADED", "NeedSim")
+    local entries = ns2.GetSimRequests(); equal(#entries, 1)
+    equal(entries[1].request_id, first.request_id); equal(entries[1].roll_id, 7)
+    equal(entries[1].complete, first.complete); equal(ns2.GetSimJSON(first.request_id), first.json)
+    equal(ns2.GetSimJSON("sim"), first.json)
+    state2:emit("ADDON_LOADED", "NeedSim"); equal(#ns2.GetSimRequests(), 1) -- idempotent
+    state2:begin(8, state2.candidate); state2:clickSim(8)
+    equal(#ns2.GetSimRequests(), 2); equal(#saved.sim_requests, 2)
+    equal(saved.sim_requests[1].request_id, first.request_id)
+    ns2.Diagnostics() -- restored entries must be safe to format
+end)
+
+test("a capture failure marks only that roll and leaves other Sim buttons working", function()
+    local ns, state = setup(); state:begin(1, state.candidate); state:begin(2, state.head)
+    local encode = ns.Encode
+    ns.Encode = function() error("Export exceeds the 256 KiB contract limit") end
+    local failed = state:clickSim(1)
+    ns.Encode = encode
+    equal(failed.text, "Failed"); equal(failed.enabled, false); equal(#ns.GetSimRequests(), 0)
+    assert(table.concat(state.messages, "\n"):find("capture failed for roll 1", 1, true))
+    local other = state:button(2)
+    assert(other:IsShown()); equal(other.text, "Sim"); equal(other.enabled, true)
+    state:clickSim(2); equal(#ns.GetSimRequests(), 1)
+    state:clickSim(1); equal(#ns.GetSimRequests(), 1) -- a failed roll is not retried silently
 end)

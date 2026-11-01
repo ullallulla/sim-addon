@@ -36,6 +36,23 @@ function NS.GetSimRequests()
     return result
 end
 
+-- SavedVariables are available when this addon's ADDON_LOADED fires. Core.lua
+-- calls this before any Sim click can overwrite the saved list. Malformed or
+-- legacy bare-string entries are dropped rather than trusted.
+function NS.RestoreSimRequests()
+    if #recent > 0 or type(NeedSimDB) ~= "table" or type(NeedSimDB.sim_requests) ~= "table" then return end
+    for _, saved in ipairs(NeedSimDB.sim_requests) do
+        if #recent >= MAX_RECENT then break end
+        if type(saved) == "table" and NS.Identifier(saved.request_id) and NS.Integer(saved.roll_id, 0)
+            and type(saved.complete) == "boolean" and type(saved.json) == "string"
+            and #saved.json > 0 and #saved.json <= NS.MAX_BYTES
+            and (saved.test_only == nil or type(saved.test_only) == "boolean") then
+            recent[#recent + 1] = { request_id = saved.request_id, roll_id = saved.roll_id,
+                complete = saved.complete, json = saved.json, test_only = saved.test_only or false }
+        end
+    end
+end
+
 function NS.GetSimJSON(id)
     if id == "sim" then return recent[#recent] and recent[#recent].json end
     for _, entry in ipairs(recent) do if entry.request_id == id then return entry.json end end
@@ -47,9 +64,9 @@ local function refresh(view)
     local roll = view.testRoll or (NS.Integer(id, 0) and rolls[id])
     view.roll = roll
     if not enabled or not roll or roll.terminal then view.button:Hide(); return end
-    view.button:SetText(roll.request and (roll.request.test_only and "Test saved"
+    view.button:SetText(roll.failed and "Failed" or roll.request and (roll.request.test_only and "Test saved"
         or (roll.request.complete and "Requested" or "Incomplete")) or "Sim")
-    view.button:SetEnabled(not roll.request and not roll.collecting)
+    view.button:SetEnabled(not roll.request and not roll.collecting and not roll.failed)
     view.button:Show()
 end
 
@@ -84,11 +101,20 @@ local function click(view)
     local roll = view.roll
     local id = view.frame.rollID
     if not enabled or not NS.Public(id) or not roll or id ~= roll.id
-        or (view.testRoll or rolls[id]) ~= roll or roll.terminal or roll.request or roll.collecting
+        or (view.testRoll or rolls[id]) ~= roll or roll.terminal or roll.request or roll.collecting or roll.failed
         or not view.frame:IsShown() then return end
     roll.collecting = true
-    local entry = capture(roll)
-    roll.request, roll.collecting = entry, nil
+    -- A failure here (for example an export over the size limit) affects only
+    -- this roll; it must not disable every Sim button through guarded().
+    local ok, entry = pcall(capture, roll)
+    roll.collecting = nil
+    if not ok then
+        roll.failed = true
+        refreshAll()
+        NS.Message("Sim capture failed for roll " .. tostring(roll.id) .. ": " .. tostring(entry):sub(1, 200))
+        return
+    end
+    roll.request = entry
     if #recent == MAX_RECENT then
         table.remove(recent, 1)
         NS.Message("Sim history full; the oldest local diagnostic was discarded.")
@@ -96,7 +122,10 @@ local function click(view)
     recent[#recent + 1] = entry
     if type(NeedSimDB) ~= "table" then NeedSimDB = {} end
     NeedSimDB.sim_requests = {}
-    for index, saved in ipairs(recent) do NeedSimDB.sim_requests[index] = saved.json end
+    for index, saved in ipairs(recent) do
+        NeedSimDB.sim_requests[index] = { request_id = saved.request_id, roll_id = saved.roll_id,
+            complete = saved.complete, test_only = saved.test_only and true or false, json = saved.json }
+    end
     refreshAll()
     NS.Message(string.format("Sim roll %d: %s (%s). /needsim show sim to copy; transport pending.",
         entry.roll_id, entry.request_id, entry.test_only and "UI test only"
