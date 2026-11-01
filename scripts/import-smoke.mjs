@@ -102,6 +102,35 @@ async function sessionChecks() {
   assert.ok(shown.issues.some((line) => /testroll diagnostic/.test(line)), JSON.stringify(shown.issues));
   assert.ok(shown.issues.includes("Missing: character.talents"));
 
+  // A field the addon could not read is omitted and flagged incomplete: "copy it again".
+  await field.fill(exportWith((r) => {
+    delete r.captured_at; delete r.character.id;
+    r.snapshot = { complete: false, missing_fields: ["captured_at", "character.id"], unsupported_features: [] };
+    return r;
+  }));
+  shown = await outcome(page);
+  assert.match(shown.error, /incomplete; copy it again/);
+  assert.ok(shown.issues.includes("Missing: captured_at") && shown.issues.includes("Missing: character.id"), JSON.stringify(shown.issues));
+
+  // A slow answer about older text must never describe newer text.
+  await page.route("**/api/v1/validate", async (route) => {
+    if (route.request().postData() === fixture) await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  await field.fill(fixture); // valid, but its answer is delayed
+  await page.waitForFunction(() => document.getElementById("import-status").textContent === "Checking export…");
+  // Timeline from the first fill: request sent at ~300 ms, answered at ~800 ms. Edit at
+  // ~600 ms so the debounced re-check (~900 ms) has not run yet: only the edit itself
+  // can invalidate the in-flight answer that arrives in between.
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  await field.fill(fixture.slice(0, 40));
+  shown = await outcome(page);
+  assert.equal(shown.valid, false, "a stale valid result must not describe edited text");
+  assert.match(shown.error, /complete NeedSim export/);
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  assert.equal(await page.locator("#import-context").isVisible(), false, "the delayed answer must not appear later");
+  await page.unroute("**/api/v1/validate");
+
   // Unsupported protocol versions say which version was found.
   await field.fill(exportWith((r) => { r.protocol_version = 2; return r; }));
   assert.match((await outcome(page)).error, /protocol version 2/);
@@ -145,7 +174,6 @@ async function sessionChecks() {
   await field.press("Control+Enter");
   await outcome(page);
   assert.equal((await field.inputValue()).length, length, "Ctrl+Enter must not edit the export");
-  await page.locator("#import-submit").click({ force: true, trial: true }).catch(() => {});
 
   // Pasting and shortcuts never start work.
   const jobs = await page.evaluate(async () => (await (await fetch("/api/v1/comparison-jobs/latest")).json()).job);
@@ -197,7 +225,7 @@ try {
   await deniedClipboard();
   await noClipboardApi();
   console.log(JSON.stringify({ status: "passed", checks: [
-    "valid export context", "surrounding whitespace", "truncated text kept", "two documents", "incomplete reasons",
+    "valid export context", "surrounding whitespace", "truncated text kept", "two documents", "incomplete reasons", "omitted-field incomplete", "stale response ignored",
     "unsupported version", "retail export", "oversized not uploaded", "byte-based limit", "clear", "clipboard paste",
     "clipboard denied fallback", "no clipboard API fallback", "Ctrl+Enter validates only", "no job started",
     "mobile layout", "no page or CSP errors" ] }, null, 2));

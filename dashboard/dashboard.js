@@ -226,6 +226,16 @@ function showValidExport(text, result) {
   byId("import-context").hidden = false;
 }
 
+function incompleteReasons(parsed) {
+  return [...stringList(parsed?.snapshot?.missing_fields).map((name) => `Missing: ${name}`),
+    ...stringList(parsed?.snapshot?.unsupported_features).map((name) => `Unsupported: ${name}`)];
+}
+
+function incompleteNotes(parsed) {
+  return stringList(parsed?.snapshot?.unsupported_features).includes("loot_ui_test_only")
+    ? ["This is a /needsim testroll diagnostic, not a real loot roll."] : [];
+}
+
 function describeServerError(status, error, text) {
   const detail = error?.message ? [`Service message: ${error.message}`] : [];
   const issues = (error?.issues || []).map((issue) => `${issue.path}: ${issue.message}`);
@@ -238,16 +248,18 @@ function describeServerError(status, error, text) {
     case "unsupported_protocol_version":
       return [`This export uses protocol version ${parsed?.protocol_version ?? "unknown"}; only version 1 is supported. Update the addon and service together.`, detail];
     case "incomplete_snapshot":
-    case "unsupported_features": {
-      const reasons = [...stringList(parsed?.snapshot?.missing_fields).map((name) => `Missing: ${name}`),
-        ...stringList(parsed?.snapshot?.unsupported_features).map((name) => `Unsupported: ${name}`)];
-      const notes = stringList(parsed?.snapshot?.unsupported_features).includes("loot_ui_test_only")
-        ? ["This is a /needsim testroll diagnostic, not a real loot roll."] : [];
-      return ["The export is incomplete; copy it again.", [...notes, ...reasons, ...(reasons.length ? [] : detail)]];
-    }
+    case "unsupported_features":
+      return ["The export is incomplete; copy it again.", [...incompleteNotes(parsed), ...(incompleteReasons(parsed).length ? [] : detail)].concat(incompleteReasons(parsed))];
     case "invalid_request": {
-      const retail = (error.issues || []).some((issue) => issue.path === "client.product");
-      return [retail ? "This export came from a Retail client; only WoW Forever exports are supported." : "The export does not match the NeedSim v1 format.", issues.length ? issues : detail];
+      if ((error.issues || []).some((issue) => issue.path === "client.product")) {
+        return ["This export came from a Retail client; only WoW Forever exports are supported.", issues.length ? issues : detail];
+      }
+      // The addon omits a field it could not read and marks the snapshot incomplete;
+      // that is "copy it again", not a format problem.
+      if (parsed?.snapshot?.complete === false) {
+        return ["The export is incomplete; copy it again.", [...incompleteNotes(parsed), ...incompleteReasons(parsed), ...issues]];
+      }
+      return ["The export does not match the NeedSim v1 format.", issues.length ? issues : detail];
     }
     default:
       return [status === 403 || status === 415 ? "The local service refused the request." : `The export could not be checked (HTTP ${status}).`, detail];
@@ -293,6 +305,9 @@ async function validateExport() {
 
 function scheduleValidation() {
   clearTimeout(validateTimer);
+  // Invalidate any check already in flight: its answer is about older text.
+  validateSeq++;
+  validateController?.abort();
   // A result describes the text that was checked; never leave it showing for edited text.
   if (byId("export-text").value.trim()) showImportStatus("Checking export…", false);
   else resetImportView();
