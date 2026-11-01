@@ -15,7 +15,7 @@ copy/paste workflow is implemented locally end to end: the addon opens a copy wi
 on a Sim click (chunk 09), the dashboard validates the pasted export (chunk 10) and
 imports it through `POST /api/v1/imports` with in-memory deduplication (chunk 11),
 **Import & simulate** runs a real comparison with live progress (chunk 12), and chunk 13
-(partly done: no two-handed weapons or Arms yet) compares chest armor, rings, trinkets and one-handed weapons in every legal slot,
+(partly done) compares chest armor, rings, trinkets and one-handed or, on Arms builds, two-handed weapons in every legal slot,
 labeling results whose item effects the engine does not simulate.
 It has not been tried in the real Forever client, which is not released yet.
 
@@ -35,8 +35,8 @@ Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
 immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
 The button layout still requires live Forever validation. The former QR screenshot
 chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09–12 are done locally, 13 partly). Chunk 21 (every class and spec) is partly
-done: a spec registry, generated talent and equip-rule data for all nine classes, with only
-Warrior Fury verified.
+done: a spec registry, generated talent and equip-rule data for all nine classes, with Warrior
+Fury and Arms verified (chunk 23).
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 

@@ -323,11 +323,8 @@ registered effects (from the CLI's own registration path) and results involving 
 unsimulated effect or unverified set are labeled `unverified` instead of given a
 verdict. Candidate enchant policy: candidates are compared as dropped, unenchanted.
 
-**Not done, deliberately:** two-handed weapons, shields, off-hand holdables, ranged
-slots and non-chest armor are refused; the Arms configuration remains unsupported.
-Upstream ships an Arms rotation and gear sets at the pinned revision, but the adapter
-has no Arms talent mapping, so an Arms rotation fixture and its verification are
-follow-up work before any two-handed comparison. Only Linux has been exercised; the
+**Not done, deliberately:** shields, off-hand holdables, ranged slots and non-chest armor are
+refused. Two-handed weapons were added with Warrior Arms in chunk 23. Only Linux has been exercised; the
 reference fixtures here are the saved Fury export plus engine-gated tests
 (`NEEDSIM_ENGINE_CACHE`), not a hand-built corpus for every equipment rule.
 
@@ -473,10 +470,9 @@ Forever client IDs are unknown, so they are refused. The v2 chest rule now follo
 class armor table (a Warrior may compare a cloth chest); the legacy v1 comparison is
 unchanged.
 
-**Remaining inside this chunk:** moving the Fury preset builder (template, consumables,
-weapon-skill choices) behind the registry. It lands with the second verified spec, because
-a second implementation is what shows the right seam. Beyond it, chunks 22–25 add the
-addon collectors and the per-spec options, rotations and verification.
+**Remaining inside this chunk:** nothing: the Fury preset builder moved behind the registry
+with Arms (chunk 23). Beyond it, chunks 22–25 add the addon collectors and the per-spec options,
+rotations and verification.
 **Depends on:** 13.
 
 ### 22. Addon collectors for every class
@@ -489,12 +485,28 @@ assumption stays provisional (see the live-client checklist in chunk 20).
 
 ### 23. Melee and ranged physical DPS
 
-Warrior Arms (adds the two-handed placements deferred from chunk 13; Arms and Fury share
-the native `dpsWarrior` field, so once both are verified `specForNativePlayer` needs another
-discriminator, such as the rotation, to pick between them), Rogue, Hunter,
-Retribution Paladin, Enhancement Shaman, Feral Cat Druid. Each spec: rotation fixture
-or documented engine default, one reference comparison matching an equivalent upstream
-run, spec detection, and its weapon and off-hand rules.
+**Status:** **partially implemented**. **Warrior Arms is verified** (2026-11-02). Remaining: Rogue,
+Hunter, Retribution Paladin, Enhancement Shaman, Feral Cat Druid.
+
+Arms is built from upstream's own `dps_test.go` configuration: gear `p1_arms`, the upstream
+`DefaultArmsTalents` string (`30325213132515201-0505-2`), the pinned `arms.apl.json`, the test's
+options and consumables (including its off-hand imbue on an empty off hand, kept verbatim so the
+fixture matches an upstream run), and the same target, encounter, iterations and seed as Fury.
+[`warrior-arms.v1.json`](../worker/fixtures/warrior-arms.v1.json) records checksums of its three
+source files in its provenance file; an engine-gated test checks them against the cached source.
+Evidence against the pinned engine (Linux): converting a saved Arms export gives exactly the
+same DPS and standard deviation, at the same seed, as an independently saved native configuration
+([`warrior-arms-export-baseline.v1.json`](../worker/fixtures/warrior-arms-export-baseline.v1.json));
+a real two-hander (Bastard Sword) replacing the Arcanite Reaper runs in the main hand only;
+golden files lock the Arms native input as they do Fury's; and the browser workflow imports a
+real Arms export. Arms and Fury share the native `dpsWarrior` field, so the spec is chosen by
+the talent string (the verified spec whose required talent, Mortal Strike or Bloodthirst, is
+present). The Fury builder (template, presets, options) now lives behind the spec registry, which
+closes the remaining item of chunk 21, and the weapon-skill maps come from the engine.
+
+Each remaining spec needs: rotation fixture or documented engine default, one reference comparison
+matching an equivalent upstream run, spec detection, and its weapon and off-hand rules. Other
+two-handed melee builds (Retribution, Enhancement, Feral) will reuse the two-hander placement.
 
 **Depends on:** 21, 22.
 

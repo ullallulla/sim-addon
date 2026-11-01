@@ -35,3 +35,9 @@ the existing genuine Fury fixture. The addon also supplies synthetic API returns
 for these inputs in `addon/tests/reference.lua`, exercised through the actual Lua
 collector and encoder. See the [adapter guide](../worker/EXPORT.md) for parity
 verification, assumptions, limitations and live checks still pending.
+
+`warrior-export.v1.json` is the Fury reference export; `warrior-arms-export.v1.json` is its Arms
+counterpart (gear `p1_arms`, the upstream Arms talent string expanded into client talent
+selections, a two-handed weapon and an empty off hand, and a two-handed candidate). Both are
+synthetic exports built from upstream's reference data, not captures from the live Forever
+client, which is not released.

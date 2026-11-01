@@ -183,12 +183,14 @@ ring or one-handed weapon is three runs). Rules:
   by list index. A test against the pinned engine confirms two layouts holding the
   same rings or trinkets simulate identically.
 
-**Not supported yet:** two-handed weapons, shields and off-hand holdables, ranged
-slots, and armor other than the chest. The only validated rotation is Fury dual
-wield, which needs two one-handed weapons. A two-handed weapon needs an Arms
-rotation fixture first. Upstream ships `arms.apl.json` and Arms gear sets at the
-pinned revision, but the adapter has no Arms talent/rotation mapping, so Arms
-stays explicitly unsupported rather than approximated. A weapon whose base skill
+**Weapons follow the build's validated loadout.** On a Fury build (two one-handed weapons) only
+one-handed weapons are compared, in each legal hand. On an Arms build (one two-hander, empty off
+hand) only two-handed weapons are compared, in the main hand, and a one-hander is refused; a
+two-hander on a Fury build is refused with a pointer to Arms. The spec comes from the baseline's
+talent string: the verified spec whose required talent (Bloodthirst, Mortal Strike) is present.
+
+**Not supported yet:** shields and off-hand holdables, ranged slots, and armor other than the chest.
+A weapon whose base skill
 the export does not report is refused; a missing skill is never assumed to be 300.
 
 ### Item effects the engine does not simulate

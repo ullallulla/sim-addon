@@ -33,10 +33,11 @@ their validation/native-job contracts.
 
 ## Explicit choices
 
-Only rotation `fury` is currently validated, using the pinned upstream Fury APL.
-Arms, protection, two-handed weapons, shields, and non-Warriors are rejected.
-The character must be level 60, have Bloodthirst, and dual wield compatible
-one-handed weapons. Other legal talent allocations are encoded from their
+Two rotations are validated, each using its pinned upstream APL: `fury` (the character
+must have Bloodthirst and dual wield two one-handed weapons) and `arms` (the character must
+have Mortal Strike, a two-handed weapon in the main hand and an empty off hand, with the
+two-handed weapon skill reported). Warrior protection, shields, and every other class are
+rejected, each with the chunk that plans it. The character must be level 60. Other legal talent allocations are encoded from their
 actual selections; they are not certified as optimal rotations.
 
 - `fury-reference-v1`: the existing upstream-based reference consumables,
