@@ -173,3 +173,20 @@ summary with the tested OS/toolchain versions.
 
 WoWSims Forever is MIT licensed, copyright the WoWSims team. Its repository and
 license remain linked above and included with downloaded/built engine artifacts.
+
+## Generated class data
+
+Two files are generated from the exact cached upstream commit and checked in:
+
+```sh
+go run ./scripts/talent-mapping      # worker/mapping/<class>.v1.json: client talent definition IDs in the engine's tree order
+go run ./scripts/class-capabilities  # worker/classes/capabilities.v1.json: armor, weapon, ranged and dual-wield rules
+```
+
+Each file records the engine revision and the checksum of its source. The
+engine-gated tests (`NEEDSIM_ENGINE_CACHE`) regenerate them and require byte
+equality, and the talent generator refuses to emit a table with a missing
+definition ID, a repeated one, or a tree count other than three. The class-rules
+script writes a throwaway test into the cached source, runs it, and removes it.
+Neither file is part of the engine lock, so changing them never invalidates a
+built engine.

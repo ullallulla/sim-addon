@@ -10,6 +10,11 @@ one-handed weapon location with a plain full link (no suffix, gems or bonus fiel
 no enchant; everything else is refused up front. The dashboard button uses it (chunk 12). Validation alone never claims
 that an export is supported by this adapter.
 
+The export's `Rotation` setting names the specialization explicitly (`arms`, `fury`, `protection` for a
+Warrior). The class and rotation are resolved through the spec registry; only `fury` is verified, and every
+other recognized spec is refused with the chunk that plans it. A talent build that does not match the
+selected spec is refused and says what the talents look like.
+
 Build the engine first, then run from the repository root:
 
 ```sh
