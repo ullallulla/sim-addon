@@ -26,7 +26,11 @@
       <label for="export-text" class="field-label">Paste your NeedSim export here</label>
       <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste your NeedSim export here" aria-describedby="import-status import-error"></textarea>
       <div class="settings">
-        <p id="rotation-note" class="muted">Rotation: Fury (the only validated rotation)</p>
+        <label for="rotation" class="field-label">Rotation (match your talents and weapons)</label>
+        <select id="rotation">
+          <option value="fury">Fury: two one-handed weapons</option>
+          <option value="arms">Arms: one two-handed weapon</option>
+        </select>
         <label for="preset" class="field-label">Simulation preset</label>
         <select id="preset">
           <option value="unbuffed-v1">Unbuffed: works for any character</option>

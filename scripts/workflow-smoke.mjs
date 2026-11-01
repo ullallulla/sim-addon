@@ -12,6 +12,7 @@ const address = process.argv[2] || "http://127.0.0.1:7331";
 // A genuine addon export (a file produced by the addon can be supplied instead).
 const exportPath = process.env.EXPORT_FILE || new URL("../fixtures/warrior-export.v1.json", import.meta.url);
 const reference = JSON.parse(readFileSync(exportPath, "utf8"));
+const armsReference = JSON.parse(readFileSync(new URL("../fixtures/warrior-arms-export.v1.json", import.meta.url), "utf8"));
 
 const browser = await chromium.launch({
   headless: true,
@@ -209,6 +210,26 @@ async function realWorkflow() {
   assert.equal(await page.locator("#placement-result").isVisible(), true);
   assert.equal(await page.locator("#single-result").isVisible(), false);
 
+  // An Arms export needs the Arms rotation: under Fury it is refused with the reason,
+  // and under Arms a two-handed candidate is compared in the main hand only.
+  const armsExport = (id) => { const copy = structuredClone(armsReference); copy.request_id = id; return JSON.stringify(copy, null, 2); };
+  await field.fill(armsExport("arms-under-fury-1"));
+  await enabled(page);
+  await submit.click();
+  shown = await importOutcome(page);
+  assert.match(shown.error + shown.issues.join(" "), /Mortal Strike|talents look like/);
+  await page.locator("#rotation").selectOption("arms");
+  assert.equal(await page.locator("#preset").inputValue(), "unbuffed-v1");
+  await page.locator("#preset").selectOption({ label: "Reference consumables: needs Engineering 300" });
+  assert.equal(await page.locator("#preset").inputValue(), "arms-reference-v1", "the reference preset follows the rotation");
+  await page.locator("#preset").selectOption("unbuffed-v1");
+  await field.fill(armsExport("arms-real-1"));
+  await field.press("Control+Enter");
+  await page.waitForFunction(() => document.getElementById("state").dataset.state === "complete" && document.getElementById("request-id").textContent === "arms-real-1", null, { timeout: 90_000 });
+  assert.equal(await page.locator("#placement-rows tr").count(), 1);
+  assert.match(await page.locator("#placement-rows").textContent(), /Main hand[\s\S]*Arcanite Reaper/);
+  assert.equal((await latest(page)).import.rotation, "arms");
+
   // Mobile layout: nothing overflows.
   await page.setViewportSize({ width: 390, height: 844 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -281,7 +302,7 @@ try {
     checks: ["waiting for export", "paste does not import", "import & simulate runs a real comparison", "queued/running/complete events",
       "posted bytes unchanged + explicit settings", "results match the API", "duplicate links to existing job", "preset conflict keeps draft",
       "unsupported candidate refused", "incomplete export refused", "Ctrl+Enter imports unchecked text", "older import answered from memory",
-      "reload restores import labels", "real ring import shows both finger placements", "mobile layout", "canceled state", "failed state", "busy refusal", "worker unavailable refusal",
+      "reload restores import labels", "real ring import shows both finger placements", "Arms export refused under Fury with a reason", "real Arms two-hander import compared in the main hand", "reference preset follows the rotation", "mobile layout", "canceled state", "failed state", "busy refusal", "worker unavailable refusal",
       "network loss", "finished duplicate rendered from response", "no page or CSP errors"] }, null, 2));
 } finally {
   await browser.close();

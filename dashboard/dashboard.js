@@ -247,6 +247,7 @@ const MAX_EXPORT_BYTES = 256 * 1024;
 const VALIDATE_DELAY_MS = 300;
 const MAX_LISTED = 8;
 const PRESET_KEY = "needsim.preset";
+const ROTATION_KEY = "needsim.rotation";
 let validateTimer;
 let validateSeq = 0;
 let validateController;
@@ -363,7 +364,7 @@ function describeServerError(status, error, text) {
     case "no_legal_placement":
       return [`${error.message} Nothing was simulated.`, withIssues];
     case "unsupported_export":
-      if (byId("preset").value === "fury-reference-v1" && (error.issues || []).some((issue) => issue.path === "character.professions")) {
+      if (byId("preset").value.endsWith("-reference-v1") && (error.issues || []).some((issue) => issue.path === "character.professions")) {
         return ["The Reference consumables preset needs Engineering 300. Choose Unbuffed, or use a character with it. Nothing was simulated.", withIssues];
       }
       return ["Not supported yet: this character or gear cannot be simulated without losing information. Nothing was simulated.", withIssues];
@@ -479,11 +480,20 @@ function showImported(text, data) {
   followJob(job); // A finished duplicate renders from this response; a running one streams.
 }
 
+// Each rotation has its own reference-consumables preset, named after it.
+function referencePreset() { return `${byId("rotation").value}-reference-v1`; }
+
+function syncPresetToRotation() {
+  const option = [...byId("preset").options].find((candidate) => candidate.value.endsWith("-reference-v1"));
+  if (option) option.value = referencePreset();
+}
+
 async function submitImport() {
   clearTimeout(validateTimer);
   if (submitting) return;
   const text = byId("export-text").value; // read once; exactly this string is posted
   const preset = byId("preset").value;
+  const rotation = byId("rotation").value;
   if (!text.trim()) {
     showImportError("Nothing to import yet: paste your NeedSim export in the field above first.");
     return;
@@ -506,7 +516,7 @@ async function submitImport() {
   updateButton();
   showImportStatus("Importing…", false);
   try {
-    const response = await fetch(`/api/v1/imports?rotation=fury&preset=${encodeURIComponent(preset)}`, {
+    const response = await fetch(`/api/v1/imports?rotation=${encodeURIComponent(rotation)}&preset=${encodeURIComponent(preset)}`, {
       method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: text,
     });
     const data = await response.json().catch(() => null);
@@ -563,11 +573,23 @@ function initializeImport() {
     updateImportButton();
     field.focus();
   });
-  // The preset is a per-viewer convenience; the page works without storage.
+  // The rotation and preset are per-viewer conveniences; the page works without storage.
+  try {
+    const savedRotation = localStorage.getItem(ROTATION_KEY);
+    if ([...byId("rotation").options].some((option) => option.value === savedRotation)) byId("rotation").value = savedRotation;
+  } catch { /* storage may be unavailable */ }
+  syncPresetToRotation();
   try {
     const saved = localStorage.getItem(PRESET_KEY);
-    if ([...byId("preset").options].some((option) => option.value === saved)) byId("preset").value = saved;
+    const wanted = saved?.endsWith("-reference-v1") ? referencePreset() : saved;
+    if ([...byId("preset").options].some((option) => option.value === wanted)) byId("preset").value = wanted;
   } catch { /* storage may be unavailable */ }
+  byId("rotation").addEventListener("change", () => {
+    const wasReference = byId("preset").value.endsWith("-reference-v1");
+    syncPresetToRotation();
+    if (wasReference) byId("preset").value = referencePreset();
+    try { localStorage.setItem(ROTATION_KEY, byId("rotation").value); } catch { /* ignore */ }
+  });
   byId("preset").addEventListener("change", () => {
     try { localStorage.setItem(PRESET_KEY, byId("preset").value); } catch { /* ignore */ }
   });
