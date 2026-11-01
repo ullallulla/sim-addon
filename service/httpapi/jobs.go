@@ -41,6 +41,7 @@ type comparisonJobs struct {
 	latest  *jobRecord
 	ctx     context.Context
 	options Options
+	gate    workGate
 }
 
 func (jobs *comparisonJobs) register(mux *http.ServeMux) {
@@ -78,6 +79,11 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 		writeWorkerError(w, &protocol.Error{Code: "worker_busy", Message: "A dashboard comparison is already queued or running."})
 		return
 	}
+	if !jobs.gate.tryAcquire() {
+		jobs.mu.Unlock()
+		writeWorkerError(w, errWorkerBusy)
+		return
+	}
 	job := ComparisonJob{ID: rand.Text(), RequestID: request.RequestID, State: "queued", Sequence: 1, QueuedAt: time.Now().UTC()}
 	record := &jobRecord{events: []ComparisonJob{job}, changed: make(chan struct{})}
 	jobs.latest = record
@@ -90,6 +96,7 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (jobs *comparisonJobs) run(record *jobRecord, request *worker.Comparison) {
+	defer jobs.gate.release() // acquired by submit before the job was accepted
 	jobs.mu.Lock()
 	job := record.events[0]
 	started := time.Now().UTC()

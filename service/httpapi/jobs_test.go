@@ -366,3 +366,35 @@ func TestDashboardServerShutdown(t *testing.T) {
 	}
 	waitSignal(t, simulator.stopped)
 }
+
+// A direct comparison holds the shared worker gate, so a dashboard submit must
+// be refused immediately instead of being accepted and then failing.
+func TestDashboardSubmitRefusedWhileDirectComparisonRuns(t *testing.T) {
+	simulator := newDashboardSimulator()
+	server := dashboardServer(t, simulator)
+	done := make(chan int, 1)
+	go func() {
+		response, err := http.Post(server.URL+"/api/v1/compare", "application/json", strings.NewReader(fixtures.WarriorChest()))
+		if err != nil {
+			done <- -1
+			return
+		}
+		response.Body.Close()
+		done <- response.StatusCode
+	}()
+	waitSignal(t, simulator.started)
+	response, err := http.Post(server.URL+"/api/v1/comparison-jobs", "application/json", strings.NewReader(fixtures.WarriorChest()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusServiceUnavailable || response.Header.Get("Retry-After") == "" {
+		t.Fatalf("dashboard submit during direct comparison: %d, Retry-After %q", response.StatusCode, response.Header.Get("Retry-After"))
+	}
+	close(simulator.release)
+	if status := <-done; status != http.StatusOK {
+		t.Fatalf("direct comparison finished with %d", status)
+	}
+	// The gate is released afterwards: a dashboard job is accepted again.
+	submitDashboardJob(t, server.URL)
+}

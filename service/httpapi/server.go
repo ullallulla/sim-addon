@@ -76,7 +76,10 @@ func NewHandler(version string, options Options) http.Handler {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write([]byte(fixtures.WarriorChest()))
 	})
-	jobs := &comparisonJobs{ctx: options.Context, options: options}
+	// One gate covers every endpoint that starts native work, so a dashboard job
+	// is never accepted and then fails because a direct request holds the worker.
+	gate := make(workGate, 1)
+	jobs := &comparisonJobs{ctx: options.Context, options: options, gate: gate}
 	jobs.register(mux)
 	mux.HandleFunc("/api/v1/screenshots", func(w http.ResponseWriter, r *http.Request) {
 		if !jobMethod(w, r, http.MethodGet) {
@@ -149,6 +152,11 @@ func NewHandler(version string, options Options) http.Handler {
 			writeWorkerError(w, jobError)
 			return
 		}
+		if !gate.tryAcquire() {
+			writeWorkerError(w, errWorkerBusy)
+			return
+		}
+		defer gate.release()
 		result, jobError := options.Worker.Run(r.Context(), job)
 		if jobError != nil {
 			writeWorkerError(w, jobError)
@@ -203,6 +211,11 @@ func NewHandler(version string, options Options) http.Handler {
 			writeWorkerError(w, comparisonError)
 			return
 		}
+		if !gate.tryAcquire() {
+			writeWorkerError(w, errWorkerBusy)
+			return
+		}
+		defer gate.release()
 		result, comparisonError := options.Worker.Compare(r.Context(), request)
 		if comparisonError != nil {
 			writeWorkerError(w, comparisonError)
@@ -237,6 +250,22 @@ func NewHandler(version string, options Options) http.Handler {
 		mux.ServeHTTP(w, r)
 	})
 }
+
+// workGate admits one native simulation or comparison at a time.
+type workGate chan struct{}
+
+func (g workGate) tryAcquire() bool {
+	select {
+	case g <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
+func (g workGate) release() { <-g }
+
+var errWorkerBusy = &protocol.Error{Code: "worker_busy", Message: "One simulation or comparison is already running; retry after it finishes."}
 
 func unavailable(w http.ResponseWriter, err *protocol.Error) {
 	if err == nil {
