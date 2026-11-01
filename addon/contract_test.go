@@ -125,3 +125,30 @@ func TestLuaExportContract(t *testing.T) {
 		})
 	}
 }
+
+// The --reference-roll mode feeds the real addon's Sim output into the dashboard
+// workflow smoke test; keep it a valid, complete Sim request for the chest roll.
+func TestReferenceRollProducesACompleteSimRequest(t *testing.T) {
+	var lua string
+	for _, name := range []string{"lua5.1", "luajit", "lua"} {
+		if path, err := exec.LookPath(name); err == nil {
+			lua = path
+			break
+		}
+	}
+	if lua == "" {
+		t.Skip("Lua not installed")
+	}
+	data, err := exec.Command(lua, "tests/run.lua", "--reference-roll").Output()
+	if err != nil {
+		t.Fatalf("Lua reference roll: %v", err)
+	}
+	request, failure := protocol.ReadRequest(bytes.NewReader(data))
+	if failure != nil {
+		t.Fatalf("reference roll failed contract validation: %+v", failure)
+	}
+	if request.Trigger.Type != "sim" || request.Trigger.RollID == nil || *request.Trigger.RollID != 1 ||
+		request.Candidate.Item.ID != 12618 || request.Candidate.EquipLocation != "INVTYPE_CHEST" || !request.Snapshot.Complete {
+		t.Fatalf("unexpected reference roll: trigger %+v candidate %+v snapshot %+v", request.Trigger, request.Candidate, request.Snapshot)
+	}
+}

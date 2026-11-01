@@ -162,6 +162,23 @@ async function realWorkflow() {
   const secondJob = await latest(page);
   assert.notEqual(secondJob.id, firstID);
   assert.equal(secondJob.import.request_id, "second-request-1");
+  // The button and its note must agree with the status after a Ctrl+Enter import.
+  await enabled(page);
+  assert.doesNotMatch(await page.locator("#import-note").textContent(), /Paste a complete export/);
+
+  // Reference consumables need Engineering 300; the headline says so.
+  const noEngineering = exportText((e) => {
+    e.request_id = "no-engineering-1";
+    for (const profession of e.character.professions) if (profession.id === 202) profession.rank = 299;
+  });
+  await page.locator("#preset").selectOption("fury-reference-v1");
+  await field.fill(noEngineering);
+  await enabled(page);
+  await submit.click();
+  shown = await importOutcome(page);
+  assert.match(shown.error, /needs Engineering 300/);
+  assert.equal((await latest(page)).id, secondJob.id, "a refused import must not create a job");
+  await page.locator("#preset").selectOption("unbuffed-v1");
 
   // The earlier export is still answered from memory, even though it is no longer the latest.
   await field.fill(text);

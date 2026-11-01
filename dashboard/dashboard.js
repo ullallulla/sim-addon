@@ -296,6 +296,9 @@ function describeServerError(status, error, text) {
     case "unsupported_candidate":
       return ["Not supported yet: only chest armor can be compared. Nothing was simulated.", withIssues];
     case "unsupported_export":
+      if (byId("preset").value === "fury-reference-v1" && (error.issues || []).some((issue) => issue.path === "character.professions")) {
+        return ["The Reference consumables preset needs Engineering 300. Choose Unbuffed, or use a character with it. Nothing was simulated.", withIssues];
+      }
       return ["Not supported yet: this character or gear cannot be simulated without losing information. Nothing was simulated.", withIssues];
     case "unsupported_export_settings":
       return ["Choose a rotation and simulation preset.", detail];
@@ -403,6 +406,9 @@ function showImported(text, data) {
   showExportContext(text, job.request_id);
   byId("import-link-text").textContent = data.duplicate ? `Request ${job.request_id} was imported before.` : `Imported as request ${job.request_id}.`;
   byId("import-link").hidden = false;
+  // The service just accepted this text as a valid export; keep the button honest
+  // even when the preview check was skipped (Ctrl+Enter straight after pasting).
+  validatedText = text;
   followJob(job); // A finished duplicate renders from this response; a running one streams.
 }
 
