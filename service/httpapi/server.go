@@ -20,6 +20,8 @@ import (
 type Simulator interface {
 	Info() worker.Info
 	Run(context.Context, *worker.Job) (*worker.Result, *protocol.Error)
+	// ComparisonFromExport runs every check on an addon export without queueing it.
+	ComparisonFromExport(*protocol.Request, worker.ExportSettings) (*worker.Comparison, *protocol.Error)
 	Compare(context.Context, *worker.Comparison) (*worker.ComparisonResult, *protocol.Error)
 }
 
@@ -255,6 +257,8 @@ func writeWorkerError(w http.ResponseWriter, err *protocol.Error) {
 		status = http.StatusBadRequest
 	case "request_too_large":
 		status = http.StatusRequestEntityTooLarge
+	case "import_conflict":
+		status = http.StatusConflict
 	case "worker_unavailable", "worker_busy":
 		status = http.StatusServiceUnavailable
 		if err.Code == "worker_busy" {

@@ -53,6 +53,7 @@ deduplication, and a general queue remain later chunks.
 | `GET /` | Embedded dashboard. |
 | `GET /api/v1/fixtures/warrior-chest` | Exact committed development comparison input. |
 | `POST /api/v1/comparison-jobs` | Validate a native comparison envelope; return HTTP 202 with a `queued` job and a progress `Location`. Requires `application/json`. |
+| `POST /api/v1/imports?rotation=…&preset=…` | Import one complete addon export (the raw v1 JSON body, up to 256 KiB) as a comparison job; see [Import API](#import-api). |
 | `GET /api/v1/comparison-jobs/latest` | `{ "job": null }` before submission; otherwise the latest job snapshot. |
 | `GET /api/v1/comparison-jobs/{id}/events` | Server-sent `job` events with JSON snapshots and sequence IDs 1–3. |
 
@@ -75,6 +76,36 @@ assets and connections to the local service and prevents framing. CLI clients
 without browser Origin/fetch metadata remain supported. The CLI accepts only
 literal loopback listen addresses, including IPv6 loopback.
 
+## Import API
+
+`POST /api/v1/imports?rotation=fury&preset=fury-reference-v1|unbuffed-v1` takes the
+export text unchanged (`application/json`) and, unlike `/api/v1/validate`, queues a
+real comparison. Both settings are required and explicit; unknown or repeated query
+parameters are a 400. Everything that can reject an export (protocol, completeness,
+adapter support, chest candidate rules, catalog checks) runs **before** anything is
+queued or recorded, so a refusal can simply be retried.
+
+| Outcome | Status | Notes |
+| --- | --- | --- |
+| New job | `202` | `{ "job", "duplicate": false }` plus a progress `Location`. |
+| Same session and request ID, same export and settings | `200` | `{ "job", "duplicate": true }`: the existing job in whatever state it is in, with its result when finished. `Location` only while it is running. Reformatting (whitespace, CRLF) does not change identity. |
+| Same IDs, different export or settings | `409` `import_conflict` | The original is untouched; click Sim again in WoW for a new request. |
+| Malformed, truncated, two documents / oversized / wrong media type | `400` / `413` / `415` | |
+| Incomplete, unsupported version, unsupported input | `422` | e.g. `incomplete_snapshot`, `unsupported_candidate` (not a chest), `unsupported_export`. |
+| No engine, or another comparison running | `503` | `worker_unavailable`, or `worker_busy` with `Retry-After`; nothing is recorded. |
+
+A job created this way carries an `import` object: session, request and character
+IDs, `captured_at`, candidate item, rotation, preset, a SHA-256 `fingerprint`,
+adapter version, and the engine revision and checksum that ran it (the export itself
+is not repeated in events). Identity is session ID + request ID. Duplicates are
+answered before the busy rule, so resubmitting the running export returns that job.
+
+Deduplication is in memory only: the newest 32 identities are kept, so an evicted or
+restarted one starts a new job (durable deduplication is chunk 14). A *failed* job is
+returned like any other; a new Sim click (new request ID) is the retry. Only the
+latest job has a progress stream, so a finished duplicate is rendered from the
+response, and `/comparison-jobs/latest` need not point at it.
+
 ## Import from WoW (paste and validate)
 
 The **Import from WoW** panel at the top of the page takes the text copied from the
@@ -92,8 +123,8 @@ multi-document, incomplete (with the missing/unsupported reasons), Retail, and
 unsupported-version exports show readable errors; the pasted text is always kept.
 Validation works with `serve -no-engine`.
 
-**Import & simulate** is disabled and says why: the import service is chunk 11, so
-nothing is simulated yet. Ctrl+Enter only validates. The optional
+**Import & simulate** is disabled and says why: the import API exists (below) but
+chunk 12 connects the button to it, so nothing is simulated from the page yet. Ctrl+Enter only validates. The optional
 [import smoke script](../scripts/import-smoke.mjs) drives the panel in a real
 browser against `serve -no-engine` (same Playwright setup as below):
 

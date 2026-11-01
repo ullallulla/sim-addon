@@ -2,9 +2,13 @@
 
 `needsim convert` maps a complete [addon export](../protocol/README.md) into a
 native baseline job for the installed, pinned engine. It does not start a sim,
-replace the candidate, queue a comparison, or connect the addon copy window to the dashboard.
-Those integrations follow in chunk 12. Validation alone never claims that an
-export is supported by this adapter.
+replace the candidate, or queue a comparison. `Runner.ComparisonFromExport` (used by
+the dashboard service's `POST /api/v1/imports`) builds the baseline plus an ordinary
+plate-chest replacement and runs every check without starting work. The candidate must
+be `INVTYPE_CHEST` or `INVTYPE_ROBE` with a plain full link (no suffix, gems or bonus
+fields) and no enchant, and the equipped chest must be present; everything else is
+refused up front. Chunk 12 connects the dashboard button. Validation alone never claims
+that an export is supported by this adapter.
 
 Build the engine first, then run from the repository root:
 

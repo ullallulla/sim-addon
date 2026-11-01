@@ -219,7 +219,7 @@ combat behavior, and actual clipboard transfer in Forever on both platforms.
 released**. The [Import from WoW panel](../dashboard/README.md#import-from-wow-paste-and-validate)
 validates pasted exports through the unchanged validation-only API, shows candidate
 and request context or readable errors, keeps the text on failure, and leaves
-**Import & simulate** disabled until chunk 11. Verified in headless Brave with
+**Import & simulate** disabled until chunk 12 connects it. Verified in headless Brave with
 [`scripts/import-smoke.mjs`](../scripts/import-smoke.mjs) (clipboard granted, denied
 and absent; oversized/truncated/incomplete/version/Retail inputs; no job started).
 Firefox and Windows browsers, and a real WoW-to-dashboard paste, are unverified.
@@ -242,7 +242,16 @@ inputs show useful feedback. Ordinary paste works without clipboard-button acces
 
 ### 11. Import complete exports and deduplicate submissions
 
-**Status:** planned replacement.
+**Status:** implemented locally and verified end to end against the pinned engine
+(Linux). `POST /api/v1/imports` (see the [Import API](../dashboard/README.md#import-api))
+runs every unsupported-input check before queueing, deduplicates by session + request ID
+in memory (identical → the existing job, changed export or settings → `409`, newest 32
+kept), refuses busy/missing-worker without recording, and retains snapshot and engine
+identity on the job. A failed job is returned as a duplicate rather than silently
+rerun (a new Sim click is the retry). Verified with the genuine reference export:
+real comparison, duplicates (incl. CRLF/indent reformatting), conflicts, and refusals
+for incomplete, ring-candidate and missing-preset input. The dashboard button stays
+disabled until chunk 12. Windows runtime is unverified.
 
 Add a protected import/job-creation API for complete v1 exports, separate from
 `/api/v1/validate`. Validate the full document within the 256 KiB contract limit,
@@ -356,7 +365,7 @@ Exercise the packaged workflow on Linux and Windows with real Forever rolls, cha
 
 Chunks 01–05 provide a real local comparison with a minimal browser view; 06–08
 have local implementations with live acceptance pending, and 09 (copy window) and
-10 (paste/validate panel) are implemented locally. Implement the revised 11–12 to obtain the Sim-button
+10 (paste/validate panel) and 11 (import API) are implemented locally. Implement the revised 12 to obtain the Sim-button
 copy/paste workflow.
 Follow with 13–15 for item coverage and reliable job handling, 16–17 for automatic
 engine updates, and 18–20 for complete setup and release validation.

@@ -11,9 +11,10 @@ The dashboard updates progress and results automatically.
 
 Specification revised 2026-10-30: copy/paste replaces QR screenshots. The QR
 prototype was removed on 2026-11-01 (last present in commit `f79ae93`). Automatic
-Automatic Sim copy-window opening (chunk 09) and the dashboard paste/validate
-panel (chunk 10) are implemented locally; import and simulate are planned in
-revised chunks 11–12.
+Automatic Sim copy-window opening (chunk 09), the dashboard paste/validate
+panel (chunk 10) and the `POST /api/v1/imports` job API with in-memory
+deduplication (chunk 11) are implemented locally; connecting the dashboard
+button is planned in chunk 12.
 
 See the [project plan](docs/PROJECT_PLAN.md) for scope, architecture, milestones, engine updates, and validation.
 

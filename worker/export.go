@@ -57,7 +57,7 @@ var professions = map[int]string{164: "Blacksmithing", 165: "Leatherworking", 17
 var skills = map[int]string{43: "Swords", 44: "Axes", 45: "Bows", 46: "Guns", 54: "Maces", 55: "TwoHandedSwords", 136: "Staves", 160: "TwoHandedMaces", 172: "TwoHandedAxes", 173: "Daggers", 176: "Thrown", 226: "Crossbows", 229: "Polearms", 473: "FistWeapons"}
 
 // ConvertExport produces a baseline only. It neither queues work nor substitutes
-// the request's candidate; the automatic comparison workflow belongs to chunk 12.
+// the request's candidate; comparisons are built by ComparisonFromExport.
 func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSettings) (*Job, *protocol.Error) {
 	if request == nil {
 		return nil, problem("invalid_request", "An addon export is required.")

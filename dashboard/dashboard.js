@@ -156,8 +156,9 @@ async function initialize() {
 }
 
 // ---- Import from WoW: paste, validate (never simulate) -------------------------
-// Chunk 10 only checks the export through the validation-only API. Chunk 11 adds
-// the import service; flip this flag then. Validation never depends on the worker.
+// This panel only checks the export through the validation-only API. Chunk 11 added
+// POST /api/v1/imports; chunk 12 connects the button and flips this flag. Validation
+// never depends on the worker.
 const importAvailable = false;
 const MAX_EXPORT_BYTES = 256 * 1024;
 const VALIDATE_DELAY_MS = 300;
@@ -316,7 +317,7 @@ function scheduleValidation() {
 
 async function submitImport() {
   await validateExport();
-  // Submission stays disabled until the import service exists (chunk 11).
+  // Submission stays disabled until chunk 12 connects POST /api/v1/imports.
   if (!importAvailable) return;
 }
 

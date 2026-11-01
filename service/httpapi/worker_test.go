@@ -21,6 +21,9 @@ type simulatorStub struct {
 }
 
 func (s *simulatorStub) Info() worker.Info { return s.info }
+func (s *simulatorStub) ComparisonFromExport(request *protocol.Request, _ worker.ExportSettings) (*worker.Comparison, *protocol.Error) {
+	return &worker.Comparison{ComparisonVersion: 1, RequestID: request.RequestID}, nil
+}
 func (s *simulatorStub) Compare(ctx context.Context, request *worker.Comparison) (*worker.ComparisonResult, *protocol.Error) {
 	s.calls++
 	if ctx.Err() != nil {

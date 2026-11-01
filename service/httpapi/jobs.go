@@ -27,6 +27,9 @@ type ComparisonJob struct {
 	CompletedAt *time.Time               `json:"completed_at,omitempty"`
 	Result      *worker.ComparisonResult `json:"result,omitempty"`
 	Error       *protocol.Error          `json:"error,omitempty"`
+	// Import identifies the export, settings and engine behind a job created by
+	// POST /api/v1/imports. The export itself is not repeated in every event.
+	Import *ImportInfo `json:"import,omitempty"`
 }
 
 func (j ComparisonJob) terminal() bool { return j.State == "complete" || j.State == "failed" }
@@ -42,12 +45,34 @@ type comparisonJobs struct {
 	ctx     context.Context
 	options Options
 	gate    workGate
+	// In-memory import identities (bounded); durable deduplication is chunk 14.
+	imports     map[importKey]*importEntry
+	importOrder []importKey
 }
 
 func (jobs *comparisonJobs) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/comparison-jobs", jobs.submit)
 	mux.HandleFunc("/api/v1/comparison-jobs/latest", jobs.getLatest)
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/events", jobs.events)
+	mux.HandleFunc("/api/v1/imports", jobs.importExport)
+}
+
+// enqueueLocked admits one job under the single-active-job rule. jobs.mu must be
+// held. A refusal records nothing, so the caller can simply retry later.
+func (jobs *comparisonJobs) enqueueLocked(request *worker.Comparison, info *ImportInfo) (ComparisonJob, *protocol.Error) {
+	if jobs.latest != nil && !jobs.latest.events[len(jobs.latest.events)-1].terminal() {
+		return ComparisonJob{}, &protocol.Error{Code: "worker_busy", Message: "A dashboard comparison is already queued or running."}
+	}
+	if !jobs.gate.tryAcquire() {
+		return ComparisonJob{}, errWorkerBusy
+	}
+	job := ComparisonJob{ID: rand.Text(), RequestID: request.RequestID, State: "queued", Sequence: 1, QueuedAt: time.Now().UTC(), Import: info}
+	record := &jobRecord{events: []ComparisonJob{job}, changed: make(chan struct{})}
+	jobs.latest = record
+	// The response and progress connection may close without canceling a job.
+	// Service shutdown and the worker deadline still cancel the native processes.
+	go jobs.run(record, request)
+	return job, nil
 }
 
 func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
@@ -74,25 +99,14 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jobs.mu.Lock()
-	if jobs.latest != nil && !jobs.latest.events[len(jobs.latest.events)-1].terminal() {
-		jobs.mu.Unlock()
-		writeWorkerError(w, &protocol.Error{Code: "worker_busy", Message: "A dashboard comparison is already queued or running."})
-		return
-	}
-	if !jobs.gate.tryAcquire() {
-		jobs.mu.Unlock()
-		writeWorkerError(w, errWorkerBusy)
-		return
-	}
-	job := ComparisonJob{ID: rand.Text(), RequestID: request.RequestID, State: "queued", Sequence: 1, QueuedAt: time.Now().UTC()}
-	record := &jobRecord{events: []ComparisonJob{job}, changed: make(chan struct{})}
-	jobs.latest = record
+	job, busy := jobs.enqueueLocked(request, nil)
 	jobs.mu.Unlock()
+	if busy != nil {
+		writeWorkerError(w, busy)
+		return
+	}
 	w.Header().Set("Location", "/api/v1/comparison-jobs/"+job.ID+"/events")
 	writeJSON(w, http.StatusAccepted, job)
-	// The response and progress connection may close without canceling a job.
-	// Service shutdown and the worker deadline still cancel the native processes.
-	go jobs.run(record, request)
 }
 
 func (jobs *comparisonJobs) run(record *jobRecord, request *worker.Comparison) {

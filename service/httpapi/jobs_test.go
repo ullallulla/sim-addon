@@ -26,6 +26,9 @@ type dashboardSimulator struct {
 	calls   atomic.Int32
 	failure *protocol.Error
 	result  *worker.ComparisonResult
+	// prepareFailure makes ComparisonFromExport refuse input; prepared counts calls.
+	prepareFailure *protocol.Error
+	prepared       atomic.Int32
 }
 
 func newDashboardSimulator() *dashboardSimulator {
@@ -33,7 +36,16 @@ func newDashboardSimulator() *dashboardSimulator {
 		result: &worker.ComparisonResult{Status: "complete", Baseline: &worker.Result{Status: "complete", DPS: 300}, Candidate: &worker.Result{Status: "complete", DPS: 310}}}
 }
 
-func (s *dashboardSimulator) Info() worker.Info { return worker.Info{EngineRevision: "test"} }
+func (s *dashboardSimulator) Info() worker.Info {
+	return worker.Info{EngineRevision: "test", EngineSHA256: "test-sha"}
+}
+func (s *dashboardSimulator) ComparisonFromExport(request *protocol.Request, _ worker.ExportSettings) (*worker.Comparison, *protocol.Error) {
+	s.prepared.Add(1)
+	if s.prepareFailure != nil {
+		return nil, s.prepareFailure
+	}
+	return &worker.Comparison{ComparisonVersion: 1, RequestID: request.RequestID}, nil
+}
 func (s *dashboardSimulator) Run(context.Context, *worker.Job) (*worker.Result, *protocol.Error) {
 	panic("dashboard must use Compare")
 }
