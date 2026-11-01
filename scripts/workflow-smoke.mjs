@@ -142,7 +142,7 @@ async function realWorkflow() {
   await enabled(page);
   await submit.click();
   shown = await importOutcome(page);
-  assert.match(shown.error, /Not supported yet: Only chest armor, rings and trinkets/);
+  assert.match(shown.error, /Not supported yet: Only chest armor, rings, trinkets and one-handed weapons/);
   assert.equal((await latest(page)).id, firstID);
   assert.equal(await field.inputValue(), ring.replaceAll("\r\n", "\n"), "the draft survives a refusal");
 

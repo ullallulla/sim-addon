@@ -21,6 +21,12 @@ and errors go to stderr. Failed engine operations include a structured
 a successful smoke run prints `status: "ok"`, iterations, DPS and standard
 deviation, and paths to its native request, raw result, and log files.
 
+`engine build` also records which item effects the pinned engine simulates, by running
+upstream's `TestRegisteredEffects` and saving `registered_effects.txt` next to the source
+(it needs the Go toolchain and the cached source, and also runs when the engine is already
+built). If that step fails the build still succeeds and effect support is reported as
+`unknown`.
+
 The default target is the host OS/architecture. Supported targets in this step
 are `linux/amd64` and `windows/amd64`. A Linux host can cross-build Windows:
 

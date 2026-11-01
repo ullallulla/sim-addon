@@ -14,7 +14,9 @@ prototype was removed on 2026-11-01 (last present in commit `f79ae93`). The
 copy/paste workflow is implemented locally end to end: the addon opens a copy window
 on a Sim click (chunk 09), the dashboard validates the pasted export (chunk 10) and
 imports it through `POST /api/v1/imports` with in-memory deduplication (chunk 11),
-and **Import & simulate** now runs a real comparison with live progress (chunk 12).
+**Import & simulate** runs a real comparison with live progress (chunk 12), and chunk 13
+compares chest armor, rings, trinkets and one-handed weapons in every legal slot,
+labeling results whose item effects the engine does not simulate.
 It has not been tried in the real Forever client, which is not released yet.
 
 See the [project plan](docs/PROJECT_PLAN.md) for scope, architecture, milestones, engine updates, and validation.
@@ -22,8 +24,8 @@ See the [project plan](docs/PROJECT_PLAN.md) for scope, architecture, milestones
 The [implementation chunks](docs/IMPLEMENTATION_CHUNKS.md) break that plan into focused tasks with dependencies and completion checks.
 
 Status: chunks 01–05 implemented. The service validates addon exports, runs
-native Warrior jobs, and compares ordinary plate chest items through a verified
-WoWSims Forever worker. A local dashboard imports the saved comparison fixture
+native Warrior jobs, and compares chest, ring, trinket and one-handed weapon
+candidates through a verified WoWSims Forever worker. A local dashboard imports the saved comparison fixture
 and shows live progress, DPS, differences, sampling uncertainty, and engine
 revision. Chunk 06's [manual addon exporter](addon/README.md) is implemented
 locally; live Forever validation remains pending. Chunk 07 adds numeric Warrior
@@ -32,7 +34,7 @@ Linux engine using saved fixtures. Unsupported Legacy effects remain explicit.
 Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
 immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
 The button layout still requires live Forever validation. The former QR screenshot
-chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09–11 are done).
+chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09–13 are done locally).
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 

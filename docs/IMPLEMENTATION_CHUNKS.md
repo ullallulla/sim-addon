@@ -6,7 +6,7 @@ Target: WoW Forever, Linux and Windows, Warrior DPS first, results in a local br
 
 Specification revised 2026-10-30: replace QR/screenshot transfer with one complete
 copyable export and a dashboard paste/import flow. Chunks 09–12 below describe
-the replacement work; 09–11 are implemented locally and 12 is **planned**, even though the removed QR
+the replacement work; 09–13 are implemented locally, even though the removed QR
 prototype used the same numbers. The QR prototype itself was deleted on 2026-11-01.
 
 ## Working approach
@@ -304,7 +304,32 @@ This is the first complete copy/paste workflow. Test it in the actual Forever cl
 
 ### 13. Handle rings, trinkets, and Warrior weapons
 
-Enumerate both ring/trinket slots and legal main/off-hand weapon replacements, including two-handed weapons and displaced equipment. Enforce equip restrictions and set interactions through the engine. Show which slot or configuration each result compares. Explicitly state the policy for candidate enchants.
+**Status:** implemented locally and verified against the pinned engine (Linux);
+**the live Forever workflow is still blocked until the game is released**. Imports now
+produce [version 2 placement comparisons](../worker/COMPARISON.md#placement-comparisons-v2-chunk-13):
+one baseline run plus one run per legal placement of chest armor, rings (`finger1`,
+`finger2`), trinkets (`trinket1`, `trinket2`) and one-handed axes, daggers, fist
+weapons, maces and swords (`main_hand`, `off_hand`). Empty target slots, displaced
+items, unique and limit-category rules, faction/profession/class restrictions and
+weapon-skill availability are enforced; equivalent placements are merged. The
+dashboard shows one row per placement with its displaced item, difference, interval
+and outcome. The browser workflow imports a real ring and shows both finger slots.
+
+The item-effect gate was removed. WoWSims loads any item, but silently skips the
+effect of items without a registered handler, so the engine build records its
+registered effects (upstream's `TestRegisteredEffects`) and results involving an
+unsimulated effect or unverified set are labeled `unverified` instead of given a
+verdict. Candidate enchant policy: candidates are compared as dropped, unenchanted.
+
+**Not done, deliberately:** two-handed weapons, shields, off-hand holdables, ranged
+slots and non-chest armor are refused; the Arms configuration remains unsupported.
+Upstream ships an Arms rotation and gear sets at the pinned revision, but the adapter
+has no Arms talent mapping, so an Arms rotation fixture and its verification are
+follow-up work before any two-handed comparison. Only Linux has been exercised; the
+reference fixtures here are the saved Fury export plus engine-gated tests
+(`NEEDSIM_ENGINE_CACHE`), not a hand-built corpus for every equipment rule.
+
+Original description: Enumerate both ring/trinket slots and legal main/off-hand weapon replacements, including two-handed weapons and displaced equipment. Enforce equip restrictions and set interactions through the engine. Show which slot or configuration each result compares. Explicitly state the policy for candidate enchants.
 
 **Done:** reference fixtures cover each equipment rule and match equivalent upstream configurations. Invalid combinations are rejected. Add Arms verification using an appropriate rotation fixture before marking that configuration supported.
 

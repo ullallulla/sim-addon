@@ -140,3 +140,86 @@ both failure stages, shared deadline, worker exclusion during the candidate,
 cancellation, undefined percentages, conservative uncertainty, and HTTP errors.
 Race tests, `go vet`, and Linux/Windows cross-build checks pass. Native Windows
 execution and actual Forever-client behavior remain unverified.
+
+## Placement comparisons v2 (chunk 13)
+
+Version 1 above compares an ordinary plate chest only. Version 2 evaluates one
+candidate item in **every legal position** of the same complete native baseline,
+and is what an addon import produces. The request has no slot: where the item can
+go follows from the item. See [placement-v2.schema.json](placement-v2.schema.json).
+
+```json
+{"comparison_version": 2, "request_id": "...", "baseline": {}, "candidate": {"item_id": 12345},
+ "faction": "horde", "professions": [202]}
+```
+
+`faction` and `professions` (primary professions at rank 300) are the character
+facts a faction- or profession-restricted candidate needs; the native baseline does
+not contain them. They are optional otherwise.
+
+| Candidate | Placements |
+|---|---|
+| Plate chest armor | `chest` |
+| Ring | `finger1`, `finger2` |
+| Trinket | `trinket1`, `trinket2` |
+| One-handed weapon (axe, dagger, fist weapon, mace, sword) | `main_hand` and/or `off_hand`, by the item's hand type |
+
+The baseline runs once, then each placement once, under one worker reservation and
+the same deadline as version 1 (about 0.5 s per run on the reference machine, so a
+ring or one-handed weapon is three runs). Rules:
+
+- An empty target slot is a legal placement that displaces nothing.
+- Placements that produce the same set of items are merged (two identical rings, or
+  an empty finger slot, give one result). Hands are never merged.
+- A candidate identical to the item already in a slot is skipped for that slot.
+- `unique` and limit-category rules apply against everything that stays equipped.
+  A candidate with no legal placement is refused (`no_legal_placement`).
+- Faction, profession and class restrictions refuse with `candidate_not_equippable`
+  or `invalid_candidate`. Random-suffix items are refused: the suffix is not part
+  of the engine item.
+- The candidate is evaluated as dropped, without enchants. The displaced item's
+  enchant is not transferred. Candidate enchant overrides remain unsupported.
+- The native loader fills rings, trinkets and weapons by order and hand type, not
+  by list index. A test against the pinned engine confirms two layouts holding the
+  same rings or trinkets simulate identically.
+
+**Not supported yet:** two-handed weapons, shields and off-hand holdables, ranged
+slots, and armor other than the chest. The only validated rotation is Fury dual
+wield, which needs two one-handed weapons. A two-handed weapon needs an Arms
+rotation fixture first. Upstream ships `arms.apl.json` and Arms gear sets at the
+pinned revision, but the adapter has no Arms talent/rotation mapping, so Arms
+stays explicitly unsupported rather than approximated. A weapon whose base skill
+the export does not report is refused; a missing skill is never assumed to be 300.
+
+### Item effects the engine does not simulate
+
+The engine simulates an item's effect only if it has a handler registered for that
+item ID; otherwise it uses the item's stats and **silently ignores the effect**.
+The service therefore does not gate effect-bearing items. It records which item
+effects the pinned engine registers (`needsim engine build` runs upstream's
+`TestRegisteredEffects` and stores `registered_effects.txt` beside the engine
+source for that revision), and labels results:
+
+- Each variant carries `effect_notes`: `not_simulated` (no handler), `unknown` (the
+  list was not recorded for this engine build) or `set_unverified` (set bonuses are
+  not part of the registry and no source says they are modeled). Each note names the
+  item and whether it is the `candidate` or the `displaced` item.
+- With any note present the variant's `difference.outcome` is `unverified`, never
+  `upgrade`, `downgrade` or `inconclusive`. The numbers are still reported.
+- Items equipped in other slots are not labeled, since they are identical in both runs.
+
+Against the pinned revision, about 61 of 156 Warrior-usable trinkets have their
+effect simulated; the rest are labeled. As upstream adds handlers, labels disappear
+without code changes here.
+
+### Result
+
+```text
+status, comparison_version 2, request_id, comparison_id, engine_revision, candidate,
+candidate_policy, baseline (one run), variants[], elapsed_ms, artifacts
+variants[]: placement, replaces[] (displaced items), result (run), difference, effect_notes[]
+```
+
+Variants are listed in placement order and never ranked. Errors carry the failing
+placement in their message. Imports return this shape in the dashboard job's
+`placements` field; version 1 jobs keep using `result`.
