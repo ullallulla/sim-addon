@@ -92,7 +92,7 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 	if twoHanded && !gear.spec.TwoHanded {
 		return nil, false, problem("unsupported_candidate", "Two-handed weapons cannot be compared yet: the validated "+gear.spec.Name+" rotation does not use them, and a two-handed rotation fixture (Arms) is required first.")
 	}
-	if oneHandSkills[candidate.WeaponType] == "" {
+	if gear.rules.WeaponSkill(candidate.WeaponType, false) == "" {
 		return nil, false, problem("unsupported_candidate", "Only one-handed axes, daggers, fist weapons, maces and swords can be compared with the validated dual-wield rotation.")
 	}
 	canDualWield := gear.rules.SpecCanDualWield(gear.spec.EngineSpec)
@@ -209,8 +209,8 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 		}
 	}
 
-	if candidate.Type == "ItemTypeWeapon" && !baselineWeaponSkills(gear.input)["WeaponSkill"+oneHandSkills[candidate.WeaponType]] {
-		return nil, problem("candidate_not_equippable", "The character reports no base skill for "+oneHandSkills[candidate.WeaponType]+"; the export must include every weapon skill compared, and a missing one is never assumed to be 300.")
+	if skill := gear.rules.WeaponSkill(candidate.WeaponType, candidate.HandType == "HandTypeTwoHand"); candidate.Type == "ItemTypeWeapon" && !baselineWeaponSkills(gear.input)["WeaponSkill"+skill] {
+		return nil, problem("candidate_not_equippable", "The character reports no base skill for "+skill+"; the export must include every weapon skill compared, and a missing one is never assumed to be 300.")
 	}
 	// A candidate identical to what is already worn changes nothing, and two
 	// placements that produce the same set of items are one comparison.

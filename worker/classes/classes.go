@@ -8,6 +8,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"sync"
 )
 
@@ -35,6 +36,9 @@ type Capabilities struct {
 	SourceSHA256 string           `json:"source_sha256"`
 	Classes      map[string]Class `json:"classes"`
 	DualWield    []string         `json:"dual_wield_specs"`
+	// SkillByType maps a weapon type to the skill it uses: "one_hand",
+	// "two_hand" and "ranged" give engine skill names such as WeaponSkillAxes.
+	SkillByType map[string]map[string]string `json:"weapon_skill_by_type"`
 }
 
 var (
@@ -108,4 +112,19 @@ func (c *Capabilities) SpecCanDualWield(spec string) bool {
 		}
 	}
 	return false
+}
+
+// WeaponSkill names the skill a melee weapon uses, without the engine's
+// "WeaponSkill" prefix (for example "TwoHandedAxes"), or "" if none applies.
+func (c *Capabilities) WeaponSkill(weaponType string, twoHanded bool) string {
+	table := "one_hand"
+	if twoHanded {
+		table = "two_hand"
+	}
+	return strings.TrimPrefix(c.SkillByType[table][weaponType], "WeaponSkill")
+}
+
+// RangedSkill names the skill a ranged weapon type uses, or "" if none applies.
+func (c *Capabilities) RangedSkill(rangedType string) string {
+	return strings.TrimPrefix(c.SkillByType["ranged"][rangedType], "WeaponSkill")
 }

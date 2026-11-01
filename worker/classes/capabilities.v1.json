@@ -459,5 +459,28 @@
     "SpecHunter",
     "SpecProtectionWarrior",
     "SpecRogue"
-  ]
+  ],
+  "weapon_skill_by_type": {
+    "one_hand": {
+      "WeaponTypeAxe": "WeaponSkillAxes",
+      "WeaponTypeDagger": "WeaponSkillDaggers",
+      "WeaponTypeFist": "WeaponSkillFistWeapons",
+      "WeaponTypeMace": "WeaponSkillMaces",
+      "WeaponTypeSword": "WeaponSkillSwords"
+    },
+    "ranged": {
+      "RangedWeaponTypeBow": "WeaponSkillBows",
+      "RangedWeaponTypeCrossbow": "WeaponSkillCrossbows",
+      "RangedWeaponTypeGun": "WeaponSkillGuns",
+      "RangedWeaponTypeThrown": "WeaponSkillThrown",
+      "RangedWeaponTypeWand": "WeaponSkillWands"
+    },
+    "two_hand": {
+      "WeaponTypeAxe": "WeaponSkillTwoHandedAxes",
+      "WeaponTypeMace": "WeaponSkillTwoHandedMaces",
+      "WeaponTypePolearm": "WeaponSkillPolearms",
+      "WeaponTypeStaff": "WeaponSkillStaves",
+      "WeaponTypeSword": "WeaponSkillTwoHandedSwords"
+    }
+  }
 }

@@ -78,7 +78,17 @@ func TestNeedSimCapabilities(t *testing.T) {
 		}
 	}
 	slices.Sort(dual)
-	data, err := json.MarshalIndent(map[string]any{"classes": classes, "dual_wield_specs": dual}, "", "  ")
+	skills := map[string]map[string]string{"one_hand": {}, "two_hand": {}, "ranged": {}}
+	for weapon, skill := range oneHandWeaponSkills {
+		skills["one_hand"][weapon.String()] = skill.String()
+	}
+	for weapon, skill := range twoHandWeaponSkills {
+		skills["two_hand"][weapon.String()] = skill.String()
+	}
+	for ranged, skill := range rangedWeaponSkills {
+		skills["ranged"][ranged.String()] = skill.String()
+	}
+	data, err := json.MarshalIndent(map[string]any{"classes": classes, "dual_wield_specs": dual, "weapon_skill_by_type": skills}, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}

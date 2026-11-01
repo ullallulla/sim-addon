@@ -49,10 +49,6 @@ var exportTypes = []string{"Head", "Neck", "Shoulder", "Back", "Chest", "Wrist",
 // as unverified.
 var referenceItems = map[int]bool{12620: true, 18404: true, 12625: true, 10148: true, 11604: true, 16735: true, 21998: true, 21994: true, 12619: true, 21995: true, 18821: true, 15855: true, 10659: true, 10779: true, 12774: true, 17016: true, 16996: true}
 
-// oneHandSkills maps the one-handed weapon types the validated dual-wield
-// rotation supports to their skill names.
-var oneHandSkills = map[string]string{"WeaponTypeAxe": "Axes", "WeaponTypeDagger": "Daggers", "WeaponTypeFist": "FistWeapons", "WeaponTypeMace": "Maces", "WeaponTypeSword": "Swords"}
-
 var professions = map[int]string{164: "Blacksmithing", 165: "Leatherworking", 171: "Alchemy", 182: "Herbalism", 186: "Mining", 197: "Tailoring", 202: "Engineering", 333: "Enchanting", 393: "Skinning", 773: "Inscription"}
 var skills = map[int]string{43: "Swords", 44: "Axes", 45: "Bows", 46: "Guns", 54: "Maces", 55: "TwoHandedSwords", 136: "Staves", 160: "TwoHandedMaces", 172: "TwoHandedAxes", 173: "Daggers", 176: "Thrown", 226: "Crossbows", 229: "Polearms", 473: "FistWeapons"}
 
@@ -175,7 +171,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			if (slot == protocol.MainHand && row.HandType == "HandTypeOffHand") || (slot == protocol.OffHand && row.HandType == "HandTypeMainHand") {
 				return nil, exportProblem(path, "Weapon cannot be equipped in that hand.")
 			}
-			if skill := oneHandSkills[row.WeaponType]; skill != "" {
+			if skill := capabilities.WeaponSkill(row.WeaponType, false); skill != "" {
 				requiredSkills[skill] = true
 			} else {
 				return nil, exportProblem(path, "Unsupported Warrior weapon type.")
@@ -185,7 +181,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			if !class.CanUseRanged(row.RangedType) {
 				return nil, exportProblem(path, "The class cannot use this ranged weapon type.")
 			}
-			skill := map[string]string{"RangedWeaponTypeBow": "Bows", "RangedWeaponTypeCrossbow": "Crossbows", "RangedWeaponTypeGun": "Guns", "RangedWeaponTypeThrown": "Thrown"}[row.RangedType]
+			skill := capabilities.RangedSkill(row.RangedType)
 			if skill == "" {
 				return nil, exportProblem(path, "Unsupported Warrior ranged weapon type.")
 			}
