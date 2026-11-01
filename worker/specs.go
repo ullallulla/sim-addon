@@ -3,6 +3,7 @@ package worker
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 
 	"needsim/protocol"
@@ -113,6 +114,23 @@ func resolveSpec(class, rotation string) (specDefinition, *protocol.Error) {
 	candidates := specsOfClass(class)
 	if len(candidates) == 0 {
 		return specDefinition{}, problem("unsupported_character", "The class is not one the engine simulates.")
+	}
+	verified := false
+	chunks := map[string]bool{}
+	for _, spec := range candidates {
+		verified = verified || spec.Verified
+		if spec.Chunk != "" {
+			chunks[spec.Chunk] = true
+		}
+	}
+	if !verified {
+		// A class with no verified spec has no rotation the user could choose.
+		var planned []string
+		for chunk := range chunks {
+			planned = append(planned, chunk)
+		}
+		sort.Strings(planned)
+		return specDefinition{}, problem("unsupported_character", fmt.Sprintf("%s is recognized but not verified yet (planned in chunk %s). Only level-60 Warrior Fury can be simulated today.", titleCase(class), strings.Join(planned, ", ")))
 	}
 	var names []string
 	for _, spec := range candidates {

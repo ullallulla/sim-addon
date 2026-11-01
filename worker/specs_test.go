@@ -30,10 +30,10 @@ func TestResolveSpecNeverChoosesSilently(t *testing.T) {
 	}
 	for _, tt := range []struct{ class, rotation, code, contains string }{
 		{"WARRIOR", "arms", "unsupported_export_settings", "not verified yet (planned in chunk 23)"},
-		{"MAGE", "fire", "unsupported_export_settings", "chunk 24"},
-		{"PRIEST", "holy_discipline", "unsupported_export_settings", "chunk 25"},
+		{"MAGE", "fire", "unsupported_character", "Mage is recognized but not verified yet (planned in chunk 24)"},
+		{"PRIEST", "holy_discipline", "unsupported_character", "chunk 24, 25"},
 		{"WARRIOR", "", "unsupported_export_settings", "arms, fury, protection"},
-		{"MAGE", "fury", "unsupported_export_settings", "arcane, fire, frost"},
+		{"MAGE", "fury", "unsupported_character", "Only level-60 Warrior Fury"},
 		{"DEATHKNIGHT", "unholy", "unsupported_character", "not one the engine"},
 	} {
 		_, err := resolveSpec(tt.class, tt.rotation)

@@ -11,11 +11,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"needsim/protocol"
+	"needsim/worker/classes"
 	"needsim/worker/talents"
 )
 
@@ -146,7 +149,7 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 	}{
 		{"incomplete", func(r *protocol.Request, _ *Runner) { r.Snapshot.Complete = false }, "incomplete_snapshot"},
 		{"level", func(r *protocol.Request, _ *Runner) { r.Character.Level = 59 }, "unsupported_character"},
-		{"class", func(r *protocol.Request, _ *Runner) { r.Character.Class = "MAGE" }, "unsupported_export_settings"},
+		{"class", func(r *protocol.Request, _ *Runner) { r.Character.Class = "MAGE" }, "unsupported_character"},
 		{"client", func(r *protocol.Request, _ *Runner) { r.Client.Interface = 120001 }, "unsupported_client"},
 		{"race", func(r *protocol.Request, _ *Runner) { r.Character.RaceID = 10 }, "unsupported_export"},
 		{"faction", func(r *protocol.Request, _ *Runner) { r.Character.Faction = "alliance" }, "unsupported_export"},
@@ -581,5 +584,110 @@ func TestChestCandidatesFollowTheClassArmorRule(t *testing.T) {
 	runner.catalog.items[12618] = row
 	if _, err := runner.ComparisonFromExport(request, furySettings); err != nil {
 		t.Fatalf("a cloth chest is wearable by a Warrior: %+v", err)
+	}
+}
+
+// The class rules file records the revision and checksum of the engine source it
+// was generated from; a stale or hand-edited file must not pass.
+func TestEmbeddedClassRulesMatchThePinnedSource(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to check the class rules against the pinned source")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	rules, err := classes.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := os.ReadFile(filepath.Join(runner.manifest.SourcePath, filepath.FromSlash(rules.SourcePath)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256(source)
+	if rules.Revision != runner.manifest.Revision || rules.SourceSHA256 != hex.EncodeToString(digest[:]) {
+		t.Fatal("class rules were generated from a different engine source; run go run ./scripts/class-capabilities")
+	}
+}
+
+// The engine reads a talent string positionally: digit i of tree t becomes field
+// number (sizes of earlier trees + i + 1) of the class's Talents proto message,
+// and each field names its talent's spell. This checks every generated mapping
+// against that, independently of the UI tree files the mapping was built from.
+func TestTalentMappingsMatchTheEnginesPositionalProtoFields(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to compare the mappings with the engine's talent protos")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	source := runner.manifest.SourcePath
+	field := regexp.MustCompile(`(?m)^\s*(?:int32|bool)\s+\w+\s*=\s*(\d+)\s*\[\(talent_spell_id\)\s*=\s*(\d+)\]`)
+	for _, class := range talents.Classes {
+		proto, err := os.ReadFile(filepath.Join(source, "proto", class+".proto"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		message := string(proto)
+		start := strings.Index(message, "message "+strings.ToUpper(class[:1])+class[1:]+"Talents {")
+		if start < 0 {
+			t.Fatalf("%s: no Talents message in the proto", class)
+		}
+		end := strings.Index(message[start:], "\n}")
+		spellByNumber := map[int]int{}
+		for _, match := range field.FindAllStringSubmatch(message[start:start+end], -1) {
+			number, _ := strconv.Atoi(match[1])
+			spell, _ := strconv.Atoi(match[2])
+			spellByNumber[number] = spell
+		}
+		mapping, failure := loadTalentMapping(strings.ToUpper(class), runner.manifest.Revision)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		position, positions := 0, 0
+		for _, tree := range mapping.Trees {
+			positions += len(tree)
+		}
+		if len(spellByNumber) != positions {
+			t.Fatalf("%s: the proto has %d talent fields, the mapping %d positions", class, len(spellByNumber), positions)
+		}
+		for treeIndex, tree := range mapping.Trees {
+			for index, node := range tree {
+				position++
+				if spellByNumber[position] != node.SpellID {
+					t.Fatalf("%s tree %d talent %d: the engine reads position %d as spell %d, the mapping says %d",
+						class, treeIndex, index, position, spellByNumber[position], node.SpellID)
+				}
+			}
+		}
+		// The engine's own tree sizes decide where one tree ends and the next begins.
+		// Only the first two sizes are used as offsets; the third bounds nothing
+		// (Priest declares 18 for a tree whose proto and UI both hold 17).
+		sizes := regexp.MustCompile(`TalentTreeSizes\s*=\s*\[3\]int\{(\d+),\s*(\d+),\s*(\d+)\}`)
+		files, _ := filepath.Glob(filepath.Join(source, "sim", class, "*.go"))
+		found := false
+		for _, file := range files {
+			if data, err := os.ReadFile(file); err == nil {
+				if match := sizes.FindSubmatch(data); match != nil {
+					found = true
+					for i := 0; i < 3; i++ {
+						size, _ := strconv.Atoi(string(match[i+1]))
+						if size != len(mapping.Trees[i]) {
+							if i < 2 {
+								t.Fatalf("%s tree %d: the engine's size is %d, the mapping has %d", class, i, size, len(mapping.Trees[i]))
+							}
+							t.Logf("%s: the engine declares %d talents for the last tree, the proto and mapping hold %d (unused as an offset)", class, size, len(mapping.Trees[i]))
+						}
+					}
+				}
+			}
+		}
+		if !found {
+			t.Logf("%s: no TalentTreeSizes declaration found in sim/%s", class, class)
+		}
 	}
 }

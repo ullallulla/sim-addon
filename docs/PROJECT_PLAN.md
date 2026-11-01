@@ -12,7 +12,8 @@ superseded by the copy/paste workflow specified below. Those chunk numbers now
 describe replacement work: chunks 09 (copy window), 10 (paste/validate panel)
 11 (import API) and 12 (dashboard import and progress) are implemented locally, and 13 is
 partly implemented (chest, rings, trinkets and one-handed weapons with effect-support
-labels; two-handed weapons and Arms remain). The QR code was
+labels; two-handed weapons and Arms remain). Chunk 21 (a registry and generated class data for
+every class and spec) is partly done, with only Warrior Fury verified. The QR code was
 removed on 2026-11-01 (last present in commit `f79ae93`).
 Settings and persistent history also remain planned. See the [dashboard guide](../dashboard/README.md),
 [worker contract](../worker/CONTRACT.md), and [engine build guide](../worker/README.md).

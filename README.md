@@ -34,7 +34,9 @@ Linux engine using saved fixtures. Unsupported Legacy effects remain explicit.
 Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
 immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
 The button layout still requires live Forever validation. The former QR screenshot
-chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09–12 are done locally, 13 partly).
+chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09–12 are done locally, 13 partly). Chunk 21 (every class and spec) is partly
+done: a spec registry, generated talent and equip-rule data for all nine classes, with only
+Warrior Fury verified.
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 

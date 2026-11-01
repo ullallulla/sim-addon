@@ -184,9 +184,17 @@ go run ./scripts/class-capabilities  # worker/classes/capabilities.v1.json: armo
 ```
 
 Each file records the engine revision and the checksum of its source. The
-engine-gated tests (`NEEDSIM_ENGINE_CACHE`) regenerate them and require byte
-equality, and the talent generator refuses to emit a table with a missing
+engine-gated tests (`NEEDSIM_ENGINE_CACHE`) regenerate the talent mappings and
+require byte equality, and check that the class rules were generated from the same
+source file checksum. A further test compares every mapping with the engine's own
+talent protos (below). The talent generator refuses to emit a table with a missing
 definition ID, a repeated one, or a tree count other than three. The class-rules
 script writes a throwaway test into the cached source, runs it, and removes it.
 Neither file is part of the engine lock, so changing them never invalidates a
 built engine.
+
+The engine reads a talent string positionally: digit *i* of tree *t* is field number
+(sizes of the earlier trees + *i* + 1) of the class's `<Class>Talents` proto message, and
+each field names its talent's spell. `TestTalentMappingsMatchTheEnginesPositionalProtoFields`
+checks all nine mappings against that, independently of the UI tree files they were
+generated from.
