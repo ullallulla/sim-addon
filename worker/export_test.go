@@ -209,7 +209,7 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 }
 
 func TestItemLinkVariantsAndMetadataCannotBeDiscarded(t *testing.T) {
-	for _, link := range []string{"item:1", "item:1::0:0:0:0:0", "item:1:0:0:0:0:0:-12", "item:1:0:1:0:0:0:0", "item:1:0:0:0:0:0:0:0:59", "item:1:0:0:0:0:0:0:0:60:0:0:2:7:9", "item:2:0:0:0:0:0:0", "item:1:0:0:0:0:0:0junk"} {
+	for _, link := range []string{"item:1", "item:1::0:0:0:0:0", "item:1:0:0:0:0:0:-12", "item:1:0:1:0:0:0:0", "item:1:0:0:0:0:0:0:0:59", "item:1:0:0:0:0:0:0:0:60:0:0:2:7:9", "item:1:0:0:0:0:0:0:0:60:72:1", "item:2:0:0:0:0:0:0", "item:1:0:0:0:0:0:0junk"} {
 		if _, err := convertItem(protocol.Item{ID: 1, Link: link}, "test"); err == nil {
 			t.Fatalf("lossy link accepted: %s", link)
 		}
@@ -218,7 +218,7 @@ func TestItemLinkVariantsAndMetadataCannotBeDiscarded(t *testing.T) {
 	if _, err := convertItem(protocol.Item{ID: 1, Link: "item:1:0:0:0:0:0:0", EnchantID: &value}, "test"); err == nil {
 		t.Fatal("conflicting metadata accepted")
 	}
-	for _, link := range []string{"item:1:0:0:0:0:0:0", "|cffa335ee|Hitem:1:0:0:0:0:0:0:12345:60|h[Localized item]|h|r"} {
+	for _, link := range []string{"item:1:0:0:0:0:0:0", "|cffa335ee|Hitem:1:0:0:0:0:0:0:12345:60|h[Localized item]|h|r", "item:1:0:0:0:0:0:0:0:60:72"} {
 		if _, err := convertItem(protocol.Item{ID: 1, Link: link}, "test"); err != nil {
 			t.Fatal(err)
 		}

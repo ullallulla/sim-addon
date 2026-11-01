@@ -342,7 +342,10 @@ func convertItem(item protocol.Item, path string) (map[string]int, *protocol.Err
 			return nil, exportProblem(path, "Invalid numeric item link field.")
 		}
 		values[i] = int(number)
-		if i != 0 && i != 1 && i != 7 && i != 8 && number != 0 {
+		// Field 9 is the viewer's specialization ID on Mainline-family links; it
+		// does not change item stats. Provisional until a real Forever link is
+		// captured (docs/REVIEW_2026-11-01.md, finding 1).
+		if i != 0 && i != 1 && i != 7 && i != 8 && i != 9 && number != 0 {
 			return nil, exportProblem(path, "Random variants, gems, bonus IDs, and item upgrade/effect variants are unsupported.")
 		}
 	}
