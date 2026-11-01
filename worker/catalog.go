@@ -36,8 +36,11 @@ type catalogItem struct {
 
 type catalogEnchant struct {
 	Types map[string]bool
-	// Supported means the adapter can represent the enchant: usable by a
-	// Warrior, no profession requirement, and a plain or kit kind.
+	// Classes is the enchant's class allowlist; empty means every class.
+	Classes []int
+	// Supported means the adapter can represent the enchant regardless of
+	// class: no profession requirement, and a plain or kit kind. Use
+	// supportedFor for a particular class.
 	Supported bool
 	// HasEffects marks an enchant whose benefit needs an engine handler (a
 	// proc or effect list) rather than plain stats.
@@ -130,6 +133,7 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 	for i := 0; i < enchants.Len(); i++ {
 		enchant := enchants.Get(i).Message()
 		allowed := allowsWarrior(classList(enchant)) && intField(enchant, "required_profession") == 0
+		noProfession := intField(enchant, "required_profession") == 0
 		chest := enumField(enchant, "type") == "ItemTypeChest"
 		extra := enchant.Get(enchant.Descriptor().Fields().ByName("extra_types")).List()
 		types := map[string]bool{enumField(enchant, "type"): true}
@@ -147,8 +151,8 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		}
 		id := int(intField(enchant, "effect_id"))
 		kind := enumField(enchant, "enchant_type")
-		c.enchants[id] = append(c.enchants[id], catalogEnchant{Types: types,
-			Supported: allowed && (kind == "EnchantTypeNormal" || kind == "EnchantTypeKit"),
+		c.enchants[id] = append(c.enchants[id], catalogEnchant{Types: types, Classes: classList(enchant),
+			Supported: noProfession && (kind == "EnchantTypeNormal" || kind == "EnchantTypeKit"),
 			HasEffects: intField(enchant, "proc_kind") != 0 ||
 				enchant.Get(enchant.Descriptor().Fields().ByName("enchant_effects")).List().Len() != 0})
 	}
@@ -181,16 +185,28 @@ func classList(message protoreflect.Message) []int {
 	return classes
 }
 
-func allowsWarrior(classes []int) bool {
-	if len(classes) == 0 {
+// warriorClassID is the engine's Class value for Warrior; the legacy chest
+// comparison (version 1) is Warrior-only.
+const warriorClassID = 1
+
+func allowsWarrior(classes []int) bool { return allowsClass(classes, warriorClassID) }
+
+// allowsClass reports whether an allowlist (empty means everyone) names a class.
+func allowsClass(allowlist []int, class int) bool {
+	if len(allowlist) == 0 {
 		return true
 	}
-	for _, class := range classes {
-		if class == 1 {
+	for _, allowed := range allowlist {
+		if allowed == class {
 			return true
 		}
 	}
 	return false
+}
+
+// supportedFor reports whether the adapter can represent the enchant for a class.
+func (e catalogEnchant) supportedFor(class int) bool {
+	return e.Supported && allowsClass(e.Classes, class)
 }
 
 func (c *itemCatalog) ordinaryChest(id int) (catalogItem, *protocol.Error) {

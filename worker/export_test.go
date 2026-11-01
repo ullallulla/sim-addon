@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"needsim/protocol"
+	"needsim/worker/talents"
 )
 
 func exportRequest(t *testing.T) *protocol.Request {
@@ -145,7 +146,7 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 	}{
 		{"incomplete", func(r *protocol.Request, _ *Runner) { r.Snapshot.Complete = false }, "incomplete_snapshot"},
 		{"level", func(r *protocol.Request, _ *Runner) { r.Character.Level = 59 }, "unsupported_character"},
-		{"class", func(r *protocol.Request, _ *Runner) { r.Character.Class = "MAGE" }, "unsupported_character"},
+		{"class", func(r *protocol.Request, _ *Runner) { r.Character.Class = "MAGE" }, "unsupported_export_settings"},
 		{"client", func(r *protocol.Request, _ *Runner) { r.Client.Interface = 120001 }, "unsupported_client"},
 		{"race", func(r *protocol.Request, _ *Runner) { r.Character.RaceID = 10 }, "unsupported_export"},
 		{"faction", func(r *protocol.Request, _ *Runner) { r.Character.Faction = "alliance" }, "unsupported_export"},
@@ -238,10 +239,11 @@ func TestRealExportParity(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Verify the derived mapping against the exact upstream source, not names.
-	var mapping talentMapping
-	if err := json.Unmarshal(warriorMapping, &mapping); err != nil {
-		t.Fatal(err)
+	mappingPointer, failure := loadTalentMapping("WARRIOR", runner.manifest.Revision)
+	if failure != nil {
+		t.Fatal(failure)
 	}
+	mapping := *mappingPointer
 	source, fileErr := os.ReadFile(filepath.Join(runner.manifest.SourcePath, filepath.FromSlash(mapping.SourcePath)))
 	if fileErr != nil {
 		t.Fatal(fileErr)
@@ -278,7 +280,8 @@ func TestRealExportParity(t *testing.T) {
 		for index, node := range tree.Talents {
 			mapped := mapping.Trees[treeIndex][index]
 			if mapped.DefinitionID != node.DefinitionID || mapped.SpellID != node.SpellID || mapped.MaxRank != node.MaxRank ||
-				mapped.Row != node.Location.Row || mapped.Column != node.Location.Column || !reflect.DeepEqual(mapped.Prerequisite, node.Prerequisite) {
+				mapped.Row != node.Location.Row || mapped.Column != node.Location.Column || (mapped.Prerequisite == nil) != (node.Prerequisite == nil) ||
+				(mapped.Prerequisite != nil && (mapped.Prerequisite.Row != node.Prerequisite.Row || mapped.Prerequisite.Column != node.Prerequisite.Column)) {
 				t.Fatalf("mapped talent %d/%d differs from pinned upstream", treeIndex, index)
 			}
 		}
@@ -440,11 +443,6 @@ func TestComparisonFromExportRejectsUnsupportedInputBeforeQueueing(t *testing.T)
 		{"candidate with random suffix", func(r *protocol.Request, _ *Runner) {
 			r.Candidate.Item.Link = "item:12618:0:0:0:0:0:-12:0:60"
 		}, "unsupported_export"},
-		{"candidate is not plate", func(_ *protocol.Request, w *Runner) {
-			row := w.catalog.items[12618]
-			row.ArmorType = "ArmorTypeCloth"
-			w.catalog.items[12618] = row
-		}, "invalid_candidate"},
 		{"candidate with random suffix row", func(_ *protocol.Request, w *Runner) {
 			row := w.catalog.items[12618]
 			row.HasRandomSuffix = true
@@ -548,5 +546,40 @@ func TestRealWeaponImportRunsBothHands(t *testing.T) {
 	}
 	if result.Variants[0].Result.DPS == result.Variants[1].Result.DPS {
 		t.Fatal("main hand and off hand placements simulated identically; the candidate probably landed in one slot twice")
+	}
+}
+
+// Every embedded class mapping must be exactly what the generator produces from
+// the pinned source, so a hand edit or a stale file cannot pass.
+func TestEmbeddedTalentMappingsMatchTheGenerator(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to regenerate the mappings from the pinned source")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for _, class := range talents.Classes {
+		generated, err := talents.Generate(runner.manifest.SourcePath, runner.manifest.Revision, class)
+		if err != nil {
+			t.Fatal(err)
+		}
+		embedded, err := talentMappings.ReadFile("mapping/" + class + ".v1.json")
+		if err != nil || !bytes.Equal(generated, embedded) {
+			t.Fatalf("%s mapping differs from the generated one; run go run ./scripts/talent-mapping", class)
+		}
+	}
+}
+
+func TestChestCandidatesFollowTheClassArmorRule(t *testing.T) {
+	// A Warrior can wear cloth, so a cloth chest is a legal candidate; the old
+	// plate-only rule was a Warrior-specific policy of the version 1 comparison.
+	runner, request := importRunner(t)
+	row := runner.catalog.items[12618]
+	row.ArmorType = "ArmorTypeCloth"
+	runner.catalog.items[12618] = row
+	if _, err := runner.ComparisonFromExport(request, furySettings); err != nil {
+		t.Fatalf("a cloth chest is wearable by a Warrior: %+v", err)
 	}
 }

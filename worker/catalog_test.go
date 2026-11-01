@@ -57,7 +57,7 @@ func TestCatalogReadsPinnedMetadataAndKeepsFirstDuplicate(t *testing.T) {
 		t.Fatal("incorrect enchant restrictions")
 	}
 	for _, id := range []int{3, 4, 7} {
-		if catalog.enchants[id][0].Supported {
+		if catalog.enchants[id][0].supportedFor(warriorClassID) {
 			t.Fatalf("unsupported enchant %d was accepted for export conversion", id)
 		}
 	}
@@ -140,7 +140,7 @@ func TestEffectEnchantsAreAcceptedAndLabeled(t *testing.T) {
 		t.Fatal(err)
 	}
 	for id, want := range map[int][2]bool{10: {true, false}, 11: {true, true}, 12: {true, true}, 13: {false, true}} {
-		if got := [2]bool{catalog.enchants[id][0].Supported, catalog.enchants[id][0].HasEffects}; got != want {
+		if got := [2]bool{catalog.enchants[id][0].supportedFor(warriorClassID), catalog.enchants[id][0].HasEffects}; got != want {
 			t.Fatalf("enchant %d: supported/effects %v, want %v", id, got, want)
 		}
 	}
@@ -157,5 +157,15 @@ func TestEffectEnchantsAreAcceptedAndLabeled(t *testing.T) {
 	}
 	if catalog.enchantNote(weapon, 12, "displaced") != nil {
 		t.Fatal("a simulated enchant must not be flagged")
+	}
+}
+
+func TestEnchantClassRestrictionsApplyPerClass(t *testing.T) {
+	enchant := catalogEnchant{Supported: true, Classes: []int{9}}
+	if enchant.supportedFor(warriorClassID) || !enchant.supportedFor(9) {
+		t.Fatal("a Warlock-only enchant must be usable by Warlocks and not Warriors")
+	}
+	if !(catalogEnchant{Supported: true}).supportedFor(warriorClassID) || (catalogEnchant{Classes: []int{1}}).supportedFor(1) {
+		t.Fatal("an unrestricted enchant is usable by every class; an unsupported kind by none")
 	}
 }

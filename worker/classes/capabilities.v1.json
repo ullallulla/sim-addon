@@ -1,0 +1,463 @@
+{
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "source_path": "sim/core/character_constants.go",
+  "source_sha256": "c0f90a25bc7035ba3f502ccff7c8e0c66410558a428ce743f841cdd0374689f2",
+  "classes": {
+    "ClassDruid": {
+      "id": 11,
+      "armor_types": [
+        "ArmorTypeLeather",
+        "ArmorTypeCloth"
+      ],
+      "armor_ranks": [
+        2,
+        1
+      ],
+      "weapon_types": [
+        {
+          "type": "WeaponTypeDagger",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeFist",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeMace",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeOffHand",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypePolearm",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeStaff",
+          "two_handed": true
+        }
+      ],
+      "ranged_weapon_types": [
+        "RangedWeaponTypeIdol"
+      ],
+      "weapon_skills": [
+        "WeaponSkillMaces",
+        "WeaponSkillTwoHandedMaces",
+        "WeaponSkillPolearms",
+        "WeaponSkillStaves",
+        "WeaponSkillDaggers",
+        "WeaponSkillFistWeapons"
+      ]
+    },
+    "ClassHunter": {
+      "id": 3,
+      "armor_types": [
+        "ArmorTypeMail",
+        "ArmorTypeLeather",
+        "ArmorTypeCloth"
+      ],
+      "armor_ranks": [
+        3,
+        2,
+        1
+      ],
+      "weapon_types": [
+        {
+          "type": "WeaponTypeAxe",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeDagger",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeFist",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypePolearm",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeStaff",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeSword",
+          "two_handed": true
+        }
+      ],
+      "ranged_weapon_types": [
+        "RangedWeaponTypeBow",
+        "RangedWeaponTypeCrossbow",
+        "RangedWeaponTypeGun"
+      ],
+      "weapon_skills": [
+        "WeaponSkillAxes",
+        "WeaponSkillTwoHandedAxes",
+        "WeaponSkillSwords",
+        "WeaponSkillTwoHandedSwords",
+        "WeaponSkillPolearms",
+        "WeaponSkillStaves",
+        "WeaponSkillDaggers",
+        "WeaponSkillFistWeapons",
+        "WeaponSkillBows",
+        "WeaponSkillCrossbows",
+        "WeaponSkillGuns"
+      ]
+    },
+    "ClassMage": {
+      "id": 8,
+      "armor_types": [
+        "ArmorTypeCloth"
+      ],
+      "armor_ranks": [
+        1
+      ],
+      "weapon_types": [
+        {
+          "type": "WeaponTypeDagger",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeOffHand",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeStaff",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeSword",
+          "two_handed": false
+        }
+      ],
+      "ranged_weapon_types": [
+        "RangedWeaponTypeWand"
+      ],
+      "weapon_skills": [
+        "WeaponSkillSwords",
+        "WeaponSkillStaves",
+        "WeaponSkillDaggers",
+        "WeaponSkillWands"
+      ]
+    },
+    "ClassPaladin": {
+      "id": 2,
+      "armor_types": [
+        "ArmorTypePlate",
+        "ArmorTypeMail",
+        "ArmorTypeLeather",
+        "ArmorTypeCloth"
+      ],
+      "armor_ranks": [
+        4,
+        3,
+        2,
+        1
+      ],
+      "weapon_types": [
+        {
+          "type": "WeaponTypeAxe",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeMace",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeOffHand",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypePolearm",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeShield",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeSword",
+          "two_handed": true
+        }
+      ],
+      "ranged_weapon_types": [
+        "RangedWeaponTypeLibram"
+      ],
+      "weapon_skills": [
+        "WeaponSkillAxes",
+        "WeaponSkillTwoHandedAxes",
+        "WeaponSkillMaces",
+        "WeaponSkillTwoHandedMaces",
+        "WeaponSkillSwords",
+        "WeaponSkillTwoHandedSwords",
+        "WeaponSkillPolearms"
+      ]
+    },
+    "ClassPriest": {
+      "id": 5,
+      "armor_types": [
+        "ArmorTypeCloth"
+      ],
+      "armor_ranks": [
+        1
+      ],
+      "weapon_types": [
+        {
+          "type": "WeaponTypeDagger",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeMace",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeOffHand",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeStaff",
+          "two_handed": true
+        }
+      ],
+      "ranged_weapon_types": [
+        "RangedWeaponTypeWand"
+      ],
+      "weapon_skills": [
+        "WeaponSkillMaces",
+        "WeaponSkillStaves",
+        "WeaponSkillDaggers",
+        "WeaponSkillWands"
+      ]
+    },
+    "ClassRogue": {
+      "id": 4,
+      "armor_types": [
+        "ArmorTypeLeather",
+        "ArmorTypeCloth"
+      ],
+      "armor_ranks": [
+        2,
+        1
+      ],
+      "weapon_types": [
+        {
+          "type": "WeaponTypeAxe",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeDagger",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeFist",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeMace",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeOffHand",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeSword",
+          "two_handed": false
+        }
+      ],
+      "ranged_weapon_types": [
+        "RangedWeaponTypeBow",
+        "RangedWeaponTypeCrossbow",
+        "RangedWeaponTypeGun",
+        "RangedWeaponTypeThrown"
+      ],
+      "weapon_skills": [
+        "WeaponSkillAxes",
+        "WeaponSkillMaces",
+        "WeaponSkillSwords",
+        "WeaponSkillDaggers",
+        "WeaponSkillFistWeapons",
+        "WeaponSkillBows",
+        "WeaponSkillCrossbows",
+        "WeaponSkillGuns",
+        "WeaponSkillThrown"
+      ]
+    },
+    "ClassShaman": {
+      "id": 7,
+      "armor_types": [
+        "ArmorTypeMail",
+        "ArmorTypeLeather",
+        "ArmorTypeCloth"
+      ],
+      "armor_ranks": [
+        3,
+        2,
+        1
+      ],
+      "weapon_types": [
+        {
+          "type": "WeaponTypeAxe",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeDagger",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeFist",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeMace",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeOffHand",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeShield",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeStaff",
+          "two_handed": true
+        }
+      ],
+      "ranged_weapon_types": [
+        "RangedWeaponTypeTotem"
+      ],
+      "weapon_skills": [
+        "WeaponSkillAxes",
+        "WeaponSkillTwoHandedAxes",
+        "WeaponSkillMaces",
+        "WeaponSkillTwoHandedMaces",
+        "WeaponSkillStaves",
+        "WeaponSkillDaggers",
+        "WeaponSkillFistWeapons"
+      ]
+    },
+    "ClassWarlock": {
+      "id": 9,
+      "armor_types": [
+        "ArmorTypeCloth"
+      ],
+      "armor_ranks": [
+        1
+      ],
+      "weapon_types": [
+        {
+          "type": "WeaponTypeDagger",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeOffHand",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeStaff",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeSword",
+          "two_handed": false
+        }
+      ],
+      "ranged_weapon_types": [
+        "RangedWeaponTypeWand"
+      ],
+      "weapon_skills": [
+        "WeaponSkillSwords",
+        "WeaponSkillStaves",
+        "WeaponSkillDaggers",
+        "WeaponSkillWands"
+      ]
+    },
+    "ClassWarrior": {
+      "id": 1,
+      "armor_types": [
+        "ArmorTypePlate",
+        "ArmorTypeMail",
+        "ArmorTypeLeather",
+        "ArmorTypeCloth"
+      ],
+      "armor_ranks": [
+        4,
+        3,
+        2,
+        1
+      ],
+      "weapon_types": [
+        {
+          "type": "WeaponTypeAxe",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeDagger",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeFist",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeMace",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeOffHand",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypePolearm",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeShield",
+          "two_handed": false
+        },
+        {
+          "type": "WeaponTypeStaff",
+          "two_handed": true
+        },
+        {
+          "type": "WeaponTypeSword",
+          "two_handed": true
+        }
+      ],
+      "ranged_weapon_types": [
+        "RangedWeaponTypeBow",
+        "RangedWeaponTypeCrossbow",
+        "RangedWeaponTypeGun",
+        "RangedWeaponTypeThrown"
+      ],
+      "weapon_skills": [
+        "WeaponSkillAxes",
+        "WeaponSkillTwoHandedAxes",
+        "WeaponSkillMaces",
+        "WeaponSkillTwoHandedMaces",
+        "WeaponSkillSwords",
+        "WeaponSkillTwoHandedSwords",
+        "WeaponSkillPolearms",
+        "WeaponSkillStaves",
+        "WeaponSkillDaggers",
+        "WeaponSkillFistWeapons",
+        "WeaponSkillBows",
+        "WeaponSkillCrossbows",
+        "WeaponSkillGuns",
+        "WeaponSkillThrown"
+      ]
+    }
+  },
+  "dual_wield_specs": [
+    "SpecDpsWarrior",
+    "SpecHunter",
+    "SpecProtectionWarrior",
+    "SpecRogue"
+  ]
+}

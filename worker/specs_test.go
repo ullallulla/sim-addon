@@ -1,0 +1,106 @@
+package worker
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestEveryClassHasSpecsAndOnlyFuryIsVerified(t *testing.T) {
+	classes := map[string]int{}
+	verified := 0
+	for _, spec := range specs {
+		classes[spec.Class]++
+		if spec.Verified {
+			verified++
+			if spec.Name != "fury" || spec.Class != "WARRIOR" {
+				t.Fatalf("%s is verified without its own chunk", spec.Key())
+			}
+		} else if spec.Chunk == "" {
+			t.Fatalf("%s is unverified with no chunk planned", spec.Key())
+		}
+	}
+	if len(classes) != 9 || verified != 1 {
+		t.Fatalf("classes %v, verified %d", classes, verified)
+	}
+}
+
+func TestResolveSpecNeverChoosesSilently(t *testing.T) {
+	if spec, err := resolveSpec("WARRIOR", "fury"); err != nil || spec.Key() != "warrior/fury" {
+		t.Fatalf("fury: %+v %v", spec, err)
+	}
+	for _, tt := range []struct{ class, rotation, code, contains string }{
+		{"WARRIOR", "arms", "unsupported_export_settings", "not verified yet (planned in chunk 23)"},
+		{"MAGE", "fire", "unsupported_export_settings", "chunk 24"},
+		{"PRIEST", "holy_discipline", "unsupported_export_settings", "chunk 25"},
+		{"WARRIOR", "", "unsupported_export_settings", "arms, fury, protection"},
+		{"MAGE", "fury", "unsupported_export_settings", "arcane, fire, frost"},
+		{"DEATHKNIGHT", "unholy", "unsupported_character", "not one the engine"},
+	} {
+		_, err := resolveSpec(tt.class, tt.rotation)
+		if err == nil || err.Code != tt.code || !strings.Contains(err.Message, tt.contains) {
+			t.Fatalf("%s/%s: %+v", tt.class, tt.rotation, err)
+		}
+	}
+}
+
+func TestSpecsByTalentsReturnsCandidatesNotAnAnswer(t *testing.T) {
+	names := func(class string, points ...int) string {
+		var found []string
+		for _, spec := range specsByTalents(class, points) {
+			found = append(found, spec.Name)
+		}
+		return strings.Join(found, ",")
+	}
+	for _, tt := range []struct {
+		class  string
+		points []int
+		want   string
+	}{
+		{"WARRIOR", []int{5, 31, 15}, "fury"},
+		{"WARRIOR", []int{31, 5, 15}, "arms"},
+		{"DRUID", []int{0, 31, 20}, "feral_cat,feral_bear"}, // cat and bear share the tree: explicit choice needed
+		{"PRIEST", []int{31, 20, 0}, "holy_discipline"},
+		{"PRIEST", []int{0, 20, 31}, "shadow"},
+		{"HUNTER", []int{10, 10, 31}, "survival"},
+		{"WARRIOR", []int{20, 20, 11}, ""}, // a tie identifies nothing
+		{"WARRIOR", []int{0, 0, 0}, ""},
+	} {
+		if got := names(tt.class, tt.points...); got != tt.want {
+			t.Errorf("%s %v: %q, want %q", tt.class, tt.points, got, tt.want)
+		}
+	}
+}
+
+func TestTalentsOfAnotherSpecAreNamedInTheRefusal(t *testing.T) {
+	runner, request := importRunner(t)
+	// Move the build out of the Fury tree: the Bloodthirst requirement must fail
+	// and the message must say what the talents look like.
+	for i := range request.Character.Talents {
+		if request.Character.Talents[i].SpellID == bloodthirstSpellID {
+			request.Character.Talents = append(request.Character.Talents[:i], request.Character.Talents[i+1:]...)
+			break
+		}
+	}
+	_, err := runner.ConvertExport(request, furySettings)
+	if err == nil || err.Code != "unsupported_export" || !strings.Contains(err.Issues[0].Message, "requires Bloodthirst") {
+		t.Fatalf("a Fury build without Bloodthirst must be refused with a reason: %+v", err)
+	}
+}
+
+func TestNativeJobsOfUnverifiedSpecsAreRefused(t *testing.T) {
+	request := comparisonRequest(t)
+	for _, replace := range [][2]string{
+		{`"ClassWarrior"`, `"ClassMage"`},
+		{`"dpsWarrior"`, `"protectionWarrior"`},
+	} {
+		data := strings.Replace(string(request.Baseline.Input), replace[0], replace[1], 1)
+		if data == string(request.Baseline.Input) {
+			t.Fatalf("fixture lacks %s", replace[0])
+		}
+		job := *request.Baseline
+		job.Input = []byte(data)
+		if _, err := validateJob(&job); err == nil {
+			t.Fatalf("native job with %s accepted", replace[1])
+		}
+	}
+}

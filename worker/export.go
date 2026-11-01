@@ -1,16 +1,19 @@
 package worker
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
 	"needsim/protocol"
+	"needsim/worker/classes"
 	"needsim/worker/fixtures"
+	"needsim/worker/talents"
 )
 
 const AdapterVersion = 1
@@ -24,24 +27,18 @@ type ExportSettings struct {
 	Preset   string `json:"preset"`
 }
 
-//go:embed mapping/warrior.v1.json
-var warriorMapping []byte
+// talentMappings holds one generated mapping per class (scripts/talent-mapping).
+//
+//go:embed mapping/*.v1.json
+var talentMappings embed.FS
 
-type talentMapping struct {
-	Revision     string `json:"engine_revision"`
-	SourcePath   string `json:"source_path"`
-	SourceSHA256 string `json:"source_sha256"`
-	Trees        [][]struct {
-		DefinitionID int `json:"definition_id"`
-		SpellID      int `json:"spell_id"`
-		MaxRank      int `json:"max_rank"`
-		Row          int `json:"row"`
-		Column       int `json:"column"`
-		Prerequisite *struct {
-			Row    int `json:"rowIdx"`
-			Column int `json:"colIdx"`
-		} `json:"prerequisite"`
-	} `json:"trees"`
+func loadTalentMapping(class, revision string) (*talents.Mapping, *protocol.Error) {
+	data, err := talentMappings.ReadFile("mapping/" + strings.ToLower(class) + ".v1.json")
+	var mapping talents.Mapping
+	if err != nil || json.Unmarshal(data, &mapping) != nil || mapping.Revision != revision || len(mapping.Trees) != 3 {
+		return nil, problem("worker_unavailable", titleCase(class)+" talent mapping is missing or does not match the engine revision.")
+	}
+	return &mapping, nil
 }
 
 var exportSlots = []protocol.Slot{protocol.Head, protocol.Neck, protocol.Shoulder, protocol.Back,
@@ -70,12 +67,24 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	if err := request.Validate(); err != nil {
 		return nil, err
 	}
-	if settings.Rotation != "fury" || (settings.Preset != "fury-reference-v1" && settings.Preset != "unbuffed-v1") {
-		return nil, problem("unsupported_export_settings", "Select rotation fury and preset fury-reference-v1 or unbuffed-v1 explicitly. Arms is not validated.")
-	}
 	c := request.Character
-	if c.Class != "WARRIOR" || c.Level != 60 {
-		return nil, problem("unsupported_character", "Export conversion supports level-60 Warrior DPS only.")
+	spec, specFailure := resolveSpec(c.Class, settings.Rotation)
+	if specFailure != nil {
+		return nil, specFailure
+	}
+	if !slices.Contains(spec.Presets, settings.Preset) {
+		return nil, problem("unsupported_export_settings", "Select preset "+strings.Join(spec.Presets, " or ")+" explicitly for "+spec.Key()+".")
+	}
+	if c.Level != 60 {
+		return nil, problem("unsupported_character", "Export conversion supports level-60 characters only.")
+	}
+	capabilities, capabilityErr := classes.Load()
+	class, known := classes.Class{}, false
+	if capabilityErr == nil {
+		class, known = capabilities.ByEngineName(spec.EngineClass)
+	}
+	if !known {
+		return nil, problem("worker_unavailable", "Class equip rules are unavailable.")
 	}
 	if request.Client.Interface != 16001 || !strings.HasPrefix(request.Client.Version, "1.60.") {
 		return nil, problem("unsupported_client", "Only the observed Forever 1.60.x / 16001 family can be converted; live acceptance remains pending.")
@@ -89,7 +98,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	if c.Warrior == nil || c.Warrior.HasBattleShoutRank7 == nil {
 		return nil, exportProblem("character.warrior", "The learned Battle Shout rank must be collected explicitly.")
 	}
-	talents, err := convertTalents(c.Talents, r.manifest.Revision)
+	talentString, err := convertTalents(c.Talents, r.manifest.Revision, spec)
 	if err != nil {
 		return nil, err
 	}
@@ -108,8 +117,11 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		}
 		row, exists := catalog.items[entry.Item.ID]
 		path := "character.equipment." + string(slot)
-		if !exists || row.Type != "ItemType"+exportTypes[index] || !allowsWarrior(row.Classes) || !row.HasScaling {
+		if !exists || row.Type != "ItemType"+exportTypes[index] || !allowsClass(row.Classes, class.ID) || !row.HasScaling {
 			return nil, exportProblem(path, "Unknown item, incorrect slot, class restriction, or missing level-60 scaling.")
+		}
+		if !class.CanWearArmor(row.ArmorType) {
+			return nil, exportProblem(path, "The class cannot wear this armor type.")
 		}
 		// Reference items with suffix tables were exercised by the pinned native fixture.
 		if row.HasRandomSuffix && !referenceItems[row.ID] {
@@ -133,15 +145,15 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			return nil, exportProblem(path, "Duplicate unique item or limit category.")
 		}
 		used[row.ID], limits[row.LimitCategory] = true, true
-		spec, err := convertItem(*entry.Item, path)
+		itemSpec, err := convertItem(*entry.Item, path)
 		if err != nil {
 			return nil, err
 		}
-		if spec["enchant"] != 0 {
+		if itemSpec["enchant"] != 0 {
 			allowed := false
-			for _, enchant := range catalog.enchants[spec["enchant"]] {
+			for _, enchant := range catalog.enchants[itemSpec["enchant"]] {
 				if enchant.Types[row.Type] {
-					if !enchant.Supported {
+					if !enchant.supportedFor(class.ID) {
 						return nil, exportProblem(path, "Enchant requires unsupported slot rules, a class or profession restriction, or an unsupported enchant kind.")
 					}
 					allowed = true
@@ -155,6 +167,12 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			if row.HandType != "HandTypeOneHand" && row.HandType != "HandTypeMainHand" && row.HandType != "HandTypeOffHand" {
 				return nil, exportProblem(path, "Only the validated dual-wield Fury configuration is supported.")
 			}
+			if !class.CanWieldWeapon(row.WeaponType, false) {
+				return nil, exportProblem(path, "The class cannot wield this weapon type.")
+			}
+			if slot == protocol.OffHand && row.HandType != "HandTypeOffHand" && !capabilities.SpecCanDualWield(spec.EngineSpec) {
+				return nil, exportProblem(path, "The specialization cannot dual wield.")
+			}
 			if (slot == protocol.MainHand && row.HandType == "HandTypeOffHand") || (slot == protocol.OffHand && row.HandType == "HandTypeMainHand") {
 				return nil, exportProblem(path, "Weapon cannot be equipped in that hand.")
 			}
@@ -165,13 +183,16 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			}
 		}
 		if slot == protocol.Ranged {
+			if !class.CanUseRanged(row.RangedType) {
+				return nil, exportProblem(path, "The class cannot use this ranged weapon type.")
+			}
 			skill := map[string]string{"RangedWeaponTypeBow": "Bows", "RangedWeaponTypeCrossbow": "Crossbows", "RangedWeaponTypeGun": "Guns", "RangedWeaponTypeThrown": "Thrown"}[row.RangedType]
 			if skill == "" {
 				return nil, exportProblem(path, "Unsupported Warrior ranged weapon type.")
 			}
 			requiredSkills[skill] = true
 		}
-		items[index] = spec
+		items[index] = itemSpec
 	}
 	if c.Equipment[protocol.MainHand].Status != "equipped" || c.Equipment[protocol.OffHand].Status != "equipped" {
 		return nil, exportProblem("character.equipment", "The Fury rotation requires two one-handed weapons.")
@@ -230,7 +251,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			return nil, exportProblem("character.professions", "The reference consumables require Engineering 300; select unbuffed-v1 otherwise.")
 		}
 	}
-	player["name"], player["race"], player["talentsString"] = c.ID, "Race"+race, talents
+	player["name"], player["race"], player["talentsString"] = c.ID, "Race"+race, talentString
 	player["equipment"], player["weaponSkills"] = map[string]any{"items": items}, weaponSkills
 	player["dpsWarrior"] = map[string]any{"options": map[string]any{"classOptions": map[string]any{
 		"defaultStance": "WarriorStanceBerserker", "startingRage": 0, "stanceSnapshot": false, "hasBsT2": false,
@@ -251,23 +272,23 @@ func exportProblem(path, message string) *protocol.Error {
 	return &protocol.Error{Code: "unsupported_export", Message: "The exported character cannot be converted without losing information.", Issues: []protocol.Issue{{Path: path, Message: message}}}
 }
 
-func convertTalents(selections []protocol.Talent, revision string) (string, *protocol.Error) {
-	var mapping talentMapping
-	if json.Unmarshal(warriorMapping, &mapping) != nil || mapping.Revision != revision {
-		return "", problem("worker_unavailable", "Warrior talent mapping does not match the engine revision.")
+func convertTalents(selections []protocol.Talent, revision string, spec specDefinition) (string, *protocol.Error) {
+	mapping, failure := loadTalentMapping(spec.Class, revision)
+	if failure != nil {
+		return "", failure
 	}
-	// Locate Bloodthirst by spell ID in the Fury tree rather than by position, so
+	// Locate the spec's required talent by spell ID rather than by position, so
 	// reordering the mapping cannot silently change which talent is required.
-	bloodthirst := -1
-	if len(mapping.Trees) > 1 {
-		for index, node := range mapping.Trees[1] {
-			if node.SpellID == bloodthirstSpellID {
-				bloodthirst = index
+	required := -1
+	if spec.Requires != nil {
+		for index, node := range mapping.Trees[spec.Requires.Tree] {
+			if node.SpellID == spec.Requires.SpellID {
+				required = index
 			}
 		}
-	}
-	if bloodthirst < 0 {
-		return "", problem("worker_unavailable", "Warrior talent mapping does not contain Bloodthirst in the Fury tree.")
+		if required < 0 {
+			return "", problem("worker_unavailable", titleCase(spec.Class)+" talent mapping does not contain "+spec.Requires.Name+".")
+		}
 	}
 	ranks := make([][]int, len(mapping.Trees))
 	for i, tree := range mapping.Trees {
@@ -328,9 +349,14 @@ func convertTalents(selections []protocol.Talent, revision string) (string, *pro
 		}
 		parts[treeIndex] = strings.TrimRight(parts[treeIndex], "0")
 	}
-	// Fury's APL calls Bloodthirst; unsupported specs must not quietly use it.
-	if ranks[1][bloodthirst] != 1 {
-		return "", exportProblem("character.talents", "The validated Fury rotation requires Bloodthirst; Arms coverage is deferred.")
+	points := make([]int, len(ranks))
+	for tree := range ranks {
+		for _, rank := range ranks[tree] {
+			points[tree] += rank
+		}
+	}
+	if spec.Requires != nil && ranks[spec.Requires.Tree][required] != 1 {
+		return "", exportProblem("character.talents", fmt.Sprintf("The validated %s rotation requires %s; the talents look like %s.", spec.Name, spec.Requires.Name, describeSpecs(spec.Class, points)))
 	}
 	return strings.TrimRight(strings.Join(parts, "-"), "-"), nil
 }

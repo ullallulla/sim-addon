@@ -43,13 +43,6 @@ type nativeRequest struct {
 				} `json:"rotation"`
 				APIVersion int    `json:"apiVersion"`
 				Class      string `json:"class"`
-				DpsWarrior *struct {
-					Options *struct {
-						ClassOptions *struct {
-							DefaultStance string `json:"defaultStance"`
-						} `json:"classOptions"`
-					} `json:"options"`
-				} `json:"dpsWarrior"`
 			} `json:"players"`
 		} `json:"parties"`
 	} `json:"raid"`
@@ -128,8 +121,9 @@ func validateJob(job *Job) (*validatedJob, *protocol.Error) {
 		return nil, problem("invalid_native_input", "A single-player individual simulation is required.")
 	}
 	player := request.Raid.Parties[0].Players[0]
-	if strings.TrimSpace(player.Name) == "" || len(player.Name) > 128 || player.Class != "ClassWarrior" || player.DpsWarrior == nil {
-		return nil, problem("unsupported_character", "A named DPS Warrior with explicit spec options is required.")
+	spec, nativePlayer := nativePlayerSpec(normalized, player.Class)
+	if strings.TrimSpace(player.Name) == "" || len(player.Name) > 128 || nativePlayer == nil {
+		return nil, problem("unsupported_character", "A named player of a verified specialization (currently Warrior Fury) with explicit spec options is required.")
 	}
 	if player.APIVersion != lock.ProtoVersion {
 		return nil, problem("invalid_native_input", "Player apiVersion must match the pinned schema version.")
@@ -137,12 +131,10 @@ func validateJob(job *Job) (*validatedJob, *protocol.Error) {
 	if player.Race == "" || player.Race == "RaceUnknown" || len(player.Equipment) == 0 || player.Rotation == nil || player.Rotation.Type != "TypeAPL" {
 		return nil, problem("invalid_native_input", "Specify a race, equipment, and an explicit APL rotation.")
 	}
-	if player.DpsWarrior.Options == nil || player.DpsWarrior.Options.ClassOptions == nil {
-		return nil, problem("invalid_native_input", "Warrior options.classOptions must be present.")
-	}
-	stance := player.DpsWarrior.Options.ClassOptions.DefaultStance
-	if stance != "WarriorStanceBerserker" && stance != "WarriorStanceBattle" {
-		return nil, problem("invalid_native_input", "Warrior defaultStance must be Battle or Berserker.")
+	if spec.ValidateOptions != nil {
+		if failure := spec.ValidateOptions(nativePlayer); failure != nil {
+			return nil, failure
+		}
 	}
 	encounter := request.Encounter
 	if encounter == nil || encounter.APIVersion != lock.ProtoVersion || len(encounter.Targets) != 1 ||
@@ -174,4 +166,25 @@ func shortMessage(message string) string {
 		return string(runes[:512]) + "…"
 	}
 	return message
+}
+
+// nativePlayerSpec finds the verified specialization of the single player in a
+// normalized native request, together with the player's raw fields.
+func nativePlayerSpec(normalized []byte, class string) (specDefinition, map[string]json.RawMessage) {
+	var raw struct {
+		Raid struct {
+			Parties []struct {
+				Players []map[string]json.RawMessage `json:"players"`
+			} `json:"parties"`
+		} `json:"raid"`
+	}
+	if json.Unmarshal(normalized, &raw) != nil || len(raw.Raid.Parties) != 1 || len(raw.Raid.Parties[0].Players) != 1 {
+		return specDefinition{}, nil
+	}
+	player := raw.Raid.Parties[0].Players[0]
+	spec, ok := specForNativePlayer(class, player)
+	if !ok {
+		return specDefinition{}, nil
+	}
+	return spec, player
 }

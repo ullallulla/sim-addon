@@ -1,0 +1,183 @@
+package worker
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"needsim/protocol"
+)
+
+// specDefinition describes one class specialization the engine knows. Specs are
+// recognized from talents and named explicitly by the export settings, but only
+// those marked Verified can be simulated: each verified spec needs its own
+// rotation, options and reference run (chunks 23–25). The table of recognized
+// specs, their talent trees and engine spec directories follows the official
+// WoWSims exporter addon (github.com/wowsims/exporter, MIT) and the engine's
+// proto.Player spec field list.
+type specDefinition struct {
+	Class       string // addon class token, e.g. "WARRIOR"
+	Name        string // rotation name in the export settings, e.g. "fury"
+	EngineClass string // proto Class, e.g. "ClassWarrior"
+	EngineSpec  string // proto Spec, e.g. "SpecDpsWarrior"
+	PlayerField string // field of the native player holding spec options
+	Trees       []int  // talent trees whose dominance identifies the spec
+	Chunk       string // where support for an unverified spec is planned
+
+	Verified bool
+	// Presets and Requires apply to verified specs only.
+	Presets  []string
+	Requires *requiredTalent
+	// TwoHanded reports whether the validated rotation can use two-handed weapons.
+	TwoHanded bool
+	// ValidateOptions checks the spec's native options block.
+	ValidateOptions func(player map[string]json.RawMessage) *protocol.Error
+}
+
+// requiredTalent is a talent the spec's rotation depends on, found by spell ID
+// rather than position so reordering the mapping cannot change what is required.
+type requiredTalent struct {
+	Tree    int
+	SpellID int
+	Name    string
+}
+
+func (s specDefinition) Key() string { return strings.ToLower(s.Class) + "/" + s.Name }
+
+var specs = []specDefinition{
+	{Class: "DRUID", Name: "balance", EngineClass: "ClassDruid", EngineSpec: "SpecBalanceDruid", PlayerField: "balanceDruid", Trees: []int{0}, Chunk: "24"},
+	{Class: "DRUID", Name: "feral_cat", EngineClass: "ClassDruid", EngineSpec: "SpecFeralCatDruid", PlayerField: "feralCatDruid", Trees: []int{1}, Chunk: "23"},
+	{Class: "DRUID", Name: "feral_bear", EngineClass: "ClassDruid", EngineSpec: "SpecFeralBearDruid", PlayerField: "feralBearDruid", Trees: []int{1}, Chunk: "25"},
+	{Class: "DRUID", Name: "restoration", EngineClass: "ClassDruid", EngineSpec: "SpecRestorationDruid", PlayerField: "restorationDruid", Trees: []int{2}, Chunk: "25"},
+	{Class: "HUNTER", Name: "beast_mastery", EngineClass: "ClassHunter", EngineSpec: "SpecHunter", PlayerField: "hunter", Trees: []int{0}, Chunk: "23"},
+	{Class: "HUNTER", Name: "marksmanship", EngineClass: "ClassHunter", EngineSpec: "SpecHunter", PlayerField: "hunter", Trees: []int{1}, Chunk: "23"},
+	{Class: "HUNTER", Name: "survival", EngineClass: "ClassHunter", EngineSpec: "SpecHunter", PlayerField: "hunter", Trees: []int{2}, Chunk: "23"},
+	{Class: "MAGE", Name: "arcane", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{0}, Chunk: "24"},
+	{Class: "MAGE", Name: "fire", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{1}, Chunk: "24"},
+	{Class: "MAGE", Name: "frost", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{2}, Chunk: "24"},
+	{Class: "PALADIN", Name: "holy", EngineClass: "ClassPaladin", EngineSpec: "SpecHolyPaladin", PlayerField: "holyPaladin", Trees: []int{0}, Chunk: "25"},
+	{Class: "PALADIN", Name: "protection", EngineClass: "ClassPaladin", EngineSpec: "SpecProtectionPaladin", PlayerField: "protectionPaladin", Trees: []int{1}, Chunk: "25"},
+	{Class: "PALADIN", Name: "retribution", EngineClass: "ClassPaladin", EngineSpec: "SpecRetributionPaladin", PlayerField: "retributionPaladin", Trees: []int{2}, Chunk: "23"},
+	{Class: "PRIEST", Name: "shadow", EngineClass: "ClassPriest", EngineSpec: "SpecDpsPriest", PlayerField: "dpsPriest", Trees: []int{2}, Chunk: "24"},
+	{Class: "PRIEST", Name: "holy_discipline", EngineClass: "ClassPriest", EngineSpec: "SpecHealerPriest", PlayerField: "healerPriest", Trees: []int{0, 1}, Chunk: "25"},
+	{Class: "ROGUE", Name: "assassination", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{0}, Chunk: "23"},
+	{Class: "ROGUE", Name: "combat", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{1}, Chunk: "23"},
+	{Class: "ROGUE", Name: "subtlety", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{2}, Chunk: "23"},
+	{Class: "SHAMAN", Name: "elemental", EngineClass: "ClassShaman", EngineSpec: "SpecElementalShaman", PlayerField: "elementalShaman", Trees: []int{0}, Chunk: "24"},
+	{Class: "SHAMAN", Name: "enhancement", EngineClass: "ClassShaman", EngineSpec: "SpecEnhancementShaman", PlayerField: "enhancementShaman", Trees: []int{1}, Chunk: "23"},
+	{Class: "SHAMAN", Name: "restoration", EngineClass: "ClassShaman", EngineSpec: "SpecRestorationShaman", PlayerField: "restorationShaman", Trees: []int{2}, Chunk: "25"},
+	{Class: "WARLOCK", Name: "affliction", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{0}, Chunk: "24"},
+	{Class: "WARLOCK", Name: "demonology", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{1}, Chunk: "24"},
+	{Class: "WARLOCK", Name: "destruction", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{2}, Chunk: "24"},
+	{Class: "WARRIOR", Name: "arms", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{0}, Chunk: "23"},
+	{Class: "WARRIOR", Name: "fury", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{1},
+		Verified: true, Presets: []string{"fury-reference-v1", "unbuffed-v1"},
+		// Fury's APL calls Bloodthirst; a build without it must not quietly use it.
+		Requires:        &requiredTalent{Tree: 1, SpellID: bloodthirstSpellID, Name: "Bloodthirst"},
+		ValidateOptions: validateWarriorOptions},
+	{Class: "WARRIOR", Name: "protection", EngineClass: "ClassWarrior", EngineSpec: "SpecProtectionWarrior", PlayerField: "protectionWarrior", Trees: []int{2}, Chunk: "25"},
+}
+
+func validateWarriorOptions(player map[string]json.RawMessage) *protocol.Error {
+	var options struct {
+		Options *struct {
+			ClassOptions *struct {
+				DefaultStance string `json:"defaultStance"`
+			} `json:"classOptions"`
+		} `json:"options"`
+	}
+	if json.Unmarshal(player["dpsWarrior"], &options) != nil || options.Options == nil || options.Options.ClassOptions == nil {
+		return problem("invalid_native_input", "Warrior options.classOptions must be present.")
+	}
+	stance := options.Options.ClassOptions.DefaultStance
+	if stance != "WarriorStanceBerserker" && stance != "WarriorStanceBattle" {
+		return problem("invalid_native_input", "Warrior defaultStance must be Battle or Berserker.")
+	}
+	return nil
+}
+
+func specsOfClass(class string) []specDefinition {
+	var found []specDefinition
+	for _, spec := range specs {
+		if spec.Class == class {
+			found = append(found, spec)
+		}
+	}
+	return found
+}
+
+// resolveSpec turns an export's class and the explicitly selected rotation into
+// a verified specialization, refusing every other combination with a message
+// that says what is recognized and what is not. Nothing is ever chosen silently.
+func resolveSpec(class, rotation string) (specDefinition, *protocol.Error) {
+	candidates := specsOfClass(class)
+	if len(candidates) == 0 {
+		return specDefinition{}, problem("unsupported_character", "The class is not one the engine simulates.")
+	}
+	var names []string
+	for _, spec := range candidates {
+		names = append(names, spec.Name)
+		if spec.Name != rotation {
+			continue
+		}
+		if !spec.Verified {
+			return specDefinition{}, problem("unsupported_export_settings", fmt.Sprintf("%s %s is recognized but not verified yet (planned in chunk %s). Only verified specs can be simulated.", titleCase(class), spec.Name, spec.Chunk))
+		}
+		return spec, nil
+	}
+	return specDefinition{}, problem("unsupported_export_settings", fmt.Sprintf("Select a rotation explicitly for this class: %s. Only fury is verified so far.", strings.Join(names, ", ")))
+}
+
+func titleCase(class string) string { return class[:1] + strings.ToLower(class[1:]) }
+
+// specsByTalents lists every recognized spec of the class whose talent tree
+// holds the most points. A tie, or an empty build, identifies none: callers must
+// then rely on the explicit selection alone.
+func specsByTalents(class string, treePoints []int) []specDefinition {
+	dominant, best, tied := -1, 0, false
+	for tree, points := range treePoints {
+		switch {
+		case points > best:
+			dominant, best, tied = tree, points, false
+		case points == best && points > 0:
+			tied = true
+		}
+	}
+	if dominant < 0 || tied {
+		return nil
+	}
+	var found []specDefinition
+	for _, spec := range specsOfClass(class) {
+		for _, tree := range spec.Trees {
+			if tree == dominant {
+				found = append(found, spec)
+			}
+		}
+	}
+	return found
+}
+
+// specForNativePlayer finds the verified spec a native player describes.
+func specForNativePlayer(class string, player map[string]json.RawMessage) (specDefinition, bool) {
+	for _, spec := range specs {
+		if spec.Verified && spec.EngineClass == class {
+			if _, present := player[spec.PlayerField]; present {
+				return spec, true
+			}
+		}
+	}
+	return specDefinition{}, false
+}
+
+// describeSpecs names the specs a build's talent points suggest, for messages.
+func describeSpecs(class string, treePoints []int) string {
+	found := specsByTalents(class, treePoints)
+	if len(found) == 0 {
+		return "no single specialization"
+	}
+	names := make([]string, len(found))
+	for i, spec := range found {
+		names[i] = spec.Name
+	}
+	return strings.Join(names, " or ")
+}

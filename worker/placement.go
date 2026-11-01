@@ -77,7 +77,7 @@ var placementIndexes = map[string][]int{
 // candidateIndexes returns the native positions the candidate can occupy and
 // whether those positions are interchangeable (two rings), so that placements
 // producing the same set of items can be merged.
-func candidateIndexes(candidate catalogItem) (indexes []int, symmetric bool, failure *protocol.Error) {
+func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int, symmetric bool, failure *protocol.Error) {
 	if candidate.Type != "ItemTypeWeapon" {
 		indexes, supported := placementIndexes[candidate.Type]
 		if !supported {
@@ -85,14 +85,22 @@ func candidateIndexes(candidate catalogItem) (indexes []int, symmetric bool, fai
 		}
 		return indexes, candidate.Type == "ItemTypeFinger" || candidate.Type == "ItemTypeTrinket", nil
 	}
-	if candidate.HandType == "HandTypeTwoHand" {
-		return nil, false, problem("unsupported_candidate", "Two-handed weapons cannot be compared yet: the only validated rotation is Fury dual wield, and an Arms rotation fixture is required first.")
+	twoHanded := candidate.HandType == "HandTypeTwoHand"
+	if !gear.class.CanWieldWeapon(candidate.WeaponType, twoHanded) {
+		return nil, false, problem("invalid_candidate", "This class cannot wield this weapon type"+map[bool]string{true: " in two hands", false: ""}[twoHanded]+".")
+	}
+	if twoHanded && !gear.spec.TwoHanded {
+		return nil, false, problem("unsupported_candidate", "Two-handed weapons cannot be compared yet: the validated "+gear.spec.Name+" rotation does not use them, and a two-handed rotation fixture (Arms) is required first.")
 	}
 	if oneHandSkills[candidate.WeaponType] == "" {
-		return nil, false, problem("unsupported_candidate", "Only one-handed axes, daggers, fist weapons, maces and swords can be compared with the dual-wield Fury rotation.")
+		return nil, false, problem("unsupported_candidate", "Only one-handed axes, daggers, fist weapons, maces and swords can be compared with the validated dual-wield rotation.")
 	}
+	canDualWield := gear.rules.SpecCanDualWield(gear.spec.EngineSpec)
 	switch candidate.HandType {
 	case "HandTypeOneHand":
+		if !canDualWield {
+			return []int{mainHandIndex}, false, nil
+		}
 		return []int{mainHandIndex, offHandIndex}, false, nil
 	case "HandTypeMainHand", "HandTypeUnknown":
 		return []int{mainHandIndex}, false, nil
@@ -175,15 +183,15 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 	if !exists {
 		return nil, problem("invalid_candidate", fmt.Sprintf("Item %d is not in the pinned engine database.", request.Candidate.ItemID))
 	}
-	indexes, symmetric, failure := candidateIndexes(candidate)
+	indexes, symmetric, failure := candidateIndexes(gear, candidate)
 	if failure != nil {
 		return nil, failure
 	}
-	if !allowsWarrior(candidate.Classes) || !candidate.HasScaling {
-		return nil, problem("invalid_candidate", "The item is not usable by a Warrior or has no level-60 scaling data.")
+	if !allowsClass(candidate.Classes, gear.class.ID) || !candidate.HasScaling {
+		return nil, problem("invalid_candidate", "The item is not usable by this class or has no level-60 scaling data.")
 	}
-	if candidate.Type == "ItemTypeChest" && candidate.ArmorType != "ArmorTypePlate" {
-		return nil, problem("invalid_candidate", "Chest candidates must be plate armor.")
+	if candidate.Type == "ItemTypeChest" && !gear.class.CanWearArmor(candidate.ArmorType) {
+		return nil, problem("invalid_candidate", "This class cannot wear that armor type.")
 	}
 	if candidate.HasRandomSuffix {
 		return nil, problem("unsupported_candidate", "Random-suffix items are not supported: the suffix is not part of the engine item.")

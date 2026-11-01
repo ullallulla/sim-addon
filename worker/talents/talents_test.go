@@ -21,7 +21,9 @@ func writeTrees(t *testing.T, class, body string) string {
 	return root
 }
 
-func tree(talents ...string) string { return `{"name":"T","talents":[` + strings.Join(talents, ",") + `]}` }
+func tree(talents ...string) string {
+	return `{"name":"T","talents":[` + strings.Join(talents, ",") + `]}`
+}
 
 func talent(definition, spell, row, column int, extra string) string {
 	return `{"location":{"rowIdx":` + itoa(row) + `,"colIdx":` + itoa(column) + `},"spellId":` + itoa(spell) +

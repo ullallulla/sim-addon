@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"needsim/protocol"
+	"needsim/worker/classes"
 )
 
 const ComparisonVersion = 1
@@ -111,6 +112,9 @@ type baselineGear struct {
 	input     map[string]any
 	items     []any // the 17 native equipment entries, aliasing input
 	catalog   *itemCatalog
+	spec      specDefinition
+	class     classes.Class
+	rules     *classes.Capabilities
 }
 
 // nativeSlotTypes lists the item type each of the 17 native positions requires.
@@ -136,6 +140,17 @@ func (r *Runner) loadBaselineGear(job *Job, validated *validatedJob, requiredInd
 	if _, exists := player["database"]; exists {
 		return nil, problem("unsupported_armor_candidate", "Custom item databases are not supported in armor comparisons.")
 	}
+	className, _ := player["class"].(string)
+	fields := map[string]json.RawMessage{}
+	for key := range player {
+		fields[key] = nil
+	}
+	spec, verified := specForNativePlayer(className, fields)
+	rules, rulesErr := classes.Load()
+	if !verified || rulesErr != nil {
+		return nil, problem("unsupported_character", "The baseline is not a verified specialization.")
+	}
+	class, _ := rules.ByEngineName(className)
 	if containsSwap(input) {
 		return nil, problem("unsupported_armor_candidate", "Item swaps are not supported in armor comparisons.")
 	}
@@ -158,7 +173,7 @@ func (r *Runner) loadBaselineGear(job *Job, validated *validatedJob, requiredInd
 			return nil, problem("invalid_armor_candidate", fmt.Sprintf("Baseline equipment item at index %d is missing, unknown, or in the wrong native slot.", index))
 		}
 	}
-	return &baselineGear{validated: validated, input: input, items: items, catalog: catalog}, nil
+	return &baselineGear{validated: validated, input: input, items: items, catalog: catalog, spec: spec, class: class, rules: rules}, nil
 }
 
 func (r *Runner) prepareComparison(request *Comparison) (*preparedComparison, *protocol.Error) {

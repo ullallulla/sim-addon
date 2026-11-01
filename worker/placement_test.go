@@ -336,3 +336,11 @@ func TestDisplacedItemsUnsimulatedEnchantIsLabeled(t *testing.T) {
 		t.Fatalf("the untouched enchanted ring must not be flagged on the other placement: %+v", second.notes)
 	}
 }
+
+func TestWeaponTypesTheClassCannotWieldAreInvalidCandidates(t *testing.T) {
+	runner := weaponRunner(t)
+	runner.catalog.items[900040] = catalogItem{ID: 900040, Type: "ItemTypeWeapon", HandType: "HandTypeOneHand", WeaponType: "WeaponTypeWand", HasScaling: true}
+	if _, err := runner.preparePlacements(weaponRequest(t, 900040, "Swords")); err == nil || err.Code != "invalid_candidate" {
+		t.Fatalf("a weapon type outside the class table must be invalid: %v", err)
+	}
+}
