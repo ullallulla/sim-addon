@@ -206,7 +206,7 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 			}
 		})
 	}
-	for _, settings := range []ExportSettings{{}, {Rotation: "fury"}, {Preset: "unbuffed-v1"}, {Rotation: "arms", Preset: "unbuffed-v1"}, {Rotation: "fury", Preset: "unknown"}} {
+	for _, settings := range []ExportSettings{{}, {Rotation: "fury"}, {Preset: "unbuffed-v1"}, {Rotation: "fury", Preset: "unknown"}} {
 		if _, err := exportRunner(t).ConvertExport(exportRequest(t), settings); err == nil || err.Code != "unsupported_export_settings" {
 			t.Fatalf("settings silently defaulted: %+v %v", settings, err)
 		}
@@ -467,7 +467,7 @@ func TestComparisonFromExportRejectsUnsupportedInputBeforeQueueing(t *testing.T)
 			}
 		})
 	}
-	for _, settings := range []ExportSettings{{}, {Rotation: "fury"}, {Preset: "unbuffed-v1"}, {Rotation: "arms", Preset: "unbuffed-v1"}} {
+	for _, settings := range []ExportSettings{{}, {Rotation: "fury"}, {Preset: "unbuffed-v1"}} {
 		runner, request := importRunner(t)
 		if comparison, err := runner.ComparisonFromExport(request, settings); comparison != nil || err == nil || err.Code != "unsupported_export_settings" {
 			t.Fatalf("settings %+v silently defaulted: %+v %+v", settings, comparison, err)

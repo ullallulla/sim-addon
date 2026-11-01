@@ -1,14 +1,17 @@
 package worker
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"needsim/protocol"
 	"needsim/worker/fixtures"
 )
 
@@ -88,6 +91,204 @@ func TestArmsReferenceSourcesMatchThePinnedSource(t *testing.T) {
 		digest := sha256.Sum256(data)
 		if hex.EncodeToString(digest[:]) != want {
 			t.Fatalf("%s changed since the Arms fixture was built", path)
+		}
+	}
+}
+
+func armsExportRequest(t *testing.T) *protocol.Request {
+	t.Helper()
+	data, err := os.ReadFile("../fixtures/warrior-arms-export.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	request, failure := protocol.ReadRequest(bytes.NewReader(data))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	return request
+}
+
+// armsRunner is a runner whose fake catalog describes the Arms export's gear.
+func armsRunner(t *testing.T) (*Runner, *protocol.Request) {
+	t.Helper()
+	runner := helperRunner(t)
+	runner.catalogOnce.Do(func() {})
+	runner.catalog = &itemCatalog{items: map[int]catalogItem{}, enchants: map[int][]catalogEnchant{}}
+	request := armsExportRequest(t)
+	for index, slot := range exportSlots {
+		entry := request.Character.Equipment[slot]
+		if entry.Status != "equipped" {
+			continue
+		}
+		row := catalogItem{ID: entry.Item.ID, Type: "ItemType" + exportTypes[index], HasScaling: true}
+		if slot == protocol.MainHand {
+			row.HandType, row.WeaponType = "HandTypeTwoHand", "WeaponTypeAxe"
+		}
+		if slot == protocol.Ranged {
+			row.RangedType = "RangedWeaponTypeBow"
+		}
+		runner.catalog.items[entry.Item.ID] = row
+	}
+	runner.catalog.items[1194] = catalogItem{ID: 1194, Name: "Bastard Sword", Type: "ItemTypeWeapon", HandType: "HandTypeTwoHand", WeaponType: "WeaponTypeSword", HasScaling: true}
+	return runner, request
+}
+
+var armsSettings = ExportSettings{Rotation: "arms", Preset: "unbuffed-v1"}
+
+func TestArmsExportConvertsToTheUpstreamTalentsAndRotation(t *testing.T) {
+	runner, request := armsRunner(t)
+	job, failure := runner.ConvertExport(request, armsSettings)
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	var native struct {
+		Raid struct {
+			Parties []struct {
+				Players []struct {
+					TalentsString string          `json:"talentsString"`
+					Rotation      json.RawMessage `json:"rotation"`
+				} `json:"players"`
+			} `json:"parties"`
+		} `json:"raid"`
+	}
+	if err := json.Unmarshal(job.Input, &native); err != nil {
+		t.Fatal(err)
+	}
+	player := native.Raid.Parties[0].Players[0]
+	if player.TalentsString != "30325213132515201-0505-2" {
+		t.Fatalf("talents %q differ from upstream's DefaultArmsTalents", player.TalentsString)
+	}
+	var template Job
+	_ = json.Unmarshal([]byte(fixtures.WarriorArms()), &template)
+	// Both sides are compared after the schema normalizes them.
+	validated, failure := validateJob(&template)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	var reference map[string]any
+	_ = json.Unmarshal(validated.native, &reference)
+	want, _ := json.Marshal(nativePlayer(map[string]any{"input": reference})["rotation"])
+	var compact, expected bytes.Buffer
+	_ = json.Compact(&compact, player.Rotation)
+	_ = json.Compact(&expected, want)
+	if compact.String() != expected.String() {
+		t.Fatal("the Arms rotation is not the pinned arms.apl.json")
+	}
+}
+
+func TestArmsLoadoutRules(t *testing.T) {
+	for name, change := range map[string]func(*protocol.Request, *Runner){
+		"off hand equipped": func(r *protocol.Request, w *Runner) {
+			r.Character.Equipment[protocol.OffHand] = r.Character.Equipment[protocol.MainHand]
+		},
+		"one-handed main hand": func(_ *protocol.Request, w *Runner) {
+			row := w.catalog.items[12784]
+			row.HandType = "HandTypeOneHand"
+			w.catalog.items[12784] = row
+		},
+		"two-hand skill not reported": func(r *protocol.Request, _ *Runner) {
+			kept := r.Character.WeaponSkills[:0]
+			for _, skill := range r.Character.WeaponSkills {
+				if skill.ID != 172 {
+					kept = append(kept, skill)
+				}
+			}
+			r.Character.WeaponSkills = kept
+		},
+		"class cannot wield it in two hands": func(_ *protocol.Request, w *Runner) {
+			row := w.catalog.items[12784]
+			row.WeaponType = "WeaponTypeWand"
+			w.catalog.items[12784] = row
+		},
+	} {
+		runner, request := armsRunner(t)
+		change(request, runner)
+		if _, failure := runner.ConvertExport(request, armsSettings); failure == nil {
+			t.Fatalf("%s was accepted", name)
+		}
+	}
+}
+
+func TestArmsComparesTwoHandersInTheMainHandOnly(t *testing.T) {
+	runner, request := armsRunner(t)
+	comparison, failure := runner.ComparisonFromExport(request, armsSettings)
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	prepared, failure := runner.preparePlacements(comparison)
+	if failure != nil || len(prepared.variants) != 1 || prepared.variants[0].placement != "main_hand" ||
+		len(prepared.variants[0].replaces) != 1 || prepared.variants[0].replaces[0].ItemID != 12784 {
+		t.Fatalf("a two-hander replaces the main hand only: %+v %v", prepared, failure)
+	}
+	ids := nativeItemIDs(t, prepared.variants[0].job.native)
+	if ids[mainHandIndex] != 1194 || ids[offHandIndex] != 0 {
+		t.Fatalf("variant weapons %v: the off hand must stay empty", ids[mainHandIndex:offHandIndex+1])
+	}
+	// A one-hander is for dual-wield builds, and a two-hander is for Arms builds.
+	runner.catalog.items[900050] = catalogItem{ID: 900050, Type: "ItemTypeWeapon", HandType: "HandTypeOneHand", WeaponType: "WeaponTypeSword", HasScaling: true}
+	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900050, Link: "item:900050:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_WEAPON"}
+	if _, failure := runner.ComparisonFromExport(request, armsSettings); failure == nil || failure.Code != "unsupported_candidate" {
+		t.Fatalf("a one-hander on an Arms build must be refused: %+v", failure)
+	}
+	furyRunner, furyRequest := importRunner(t)
+	furyRunner.catalog.items[1194] = catalogItem{ID: 1194, Type: "ItemTypeWeapon", HandType: "HandTypeTwoHand", WeaponType: "WeaponTypeSword", HasScaling: true}
+	furyRequest.Candidate = protocol.Candidate{Item: protocol.Item{ID: 1194, Link: "item:1194:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_2HWEAPON"}
+	if _, failure := furyRunner.ComparisonFromExport(furyRequest, furySettings); failure == nil || failure.Code != "unsupported_candidate" || !strings.Contains(failure.Message, "Arms") {
+		t.Fatalf("a two-hander on a Fury build must be refused, pointing at Arms: %+v", failure)
+	}
+}
+
+func TestTheTalentStringDecidesBetweenArmsAndFury(t *testing.T) {
+	for _, tt := range []struct {
+		name, talents string
+		want          string
+	}{
+		{"arms", "30325213132515201-0505-2", "arms"},
+		{"fury", "30305213002-15053105102210501", "fury"},
+		{"neither", "5-5", ""},
+		{"empty", "", ""},
+	} {
+		spec, ok := specForNativePlayer("ClassWarrior", map[string]json.RawMessage{"dpsWarrior": nil}, tt.talents, pinnedRevision(t))
+		if (tt.want == "") == ok || (ok && spec.Name != tt.want) {
+			t.Errorf("%s: %q %v", tt.name, spec.Name, ok)
+		}
+	}
+}
+
+func pinnedRevision(t *testing.T) string {
+	t.Helper()
+	return helperRunner(t).manifest.Revision
+}
+
+// Arms reference exports are locked like Fury's: a changed conversion must be deliberate.
+func TestArmsExportNativeInputIsUnchanged(t *testing.T) {
+	for _, preset := range []string{"unbuffed-v1", "arms-reference-v1"} {
+		runner, request := armsRunner(t)
+		settings := ExportSettings{Rotation: "arms", Preset: preset}
+		job, failure := runner.ConvertExport(request, settings)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		comparison, failure := runner.ComparisonFromExport(request, settings)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		prepared, failure := runner.preparePlacements(comparison)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		for name, native := range map[string][]byte{"baseline": job.Input, "two-hand-candidate": prepared.variants[0].job.native} {
+			path := filepath.Join("fixtures", "golden", "arms-"+preset+"."+name+".json")
+			if os.Getenv("UPDATE_GOLDEN") != "" {
+				if err := os.WriteFile(path, native, 0644); err != nil {
+					t.Fatal(err)
+				}
+				continue
+			}
+			want, err := os.ReadFile(path)
+			if err != nil || !bytes.Equal(want, native) {
+				t.Fatalf("%s changed; rerun with UPDATE_GOLDEN=1 and review the diff (%v)", path, err)
+			}
 		}
 	}
 }

@@ -12,28 +12,33 @@ func TestEveryClassHasSpecsAndOnlyFuryIsVerified(t *testing.T) {
 		classes[spec.Class]++
 		if spec.Verified {
 			verified++
-			if spec.Name != "fury" || spec.Class != "WARRIOR" {
+			if spec.Class != "WARRIOR" || (spec.Name != "fury" && spec.Name != "arms") {
 				t.Fatalf("%s is verified without its own chunk", spec.Key())
+			}
+			if spec.Template == nil || spec.BuildOptions == nil || len(spec.Presets) == 0 || spec.Requires == nil || spec.Loadout == "" {
+				t.Fatalf("%s is verified but incomplete", spec.Key())
 			}
 		} else if spec.Chunk == "" {
 			t.Fatalf("%s is unverified with no chunk planned", spec.Key())
 		}
 	}
-	if len(classes) != 9 || verified != 1 {
+	if len(classes) != 9 || verified != 2 {
 		t.Fatalf("classes %v, verified %d", classes, verified)
 	}
 }
 
 func TestResolveSpecNeverChoosesSilently(t *testing.T) {
-	if spec, err := resolveSpec("WARRIOR", "fury"); err != nil || spec.Key() != "warrior/fury" {
-		t.Fatalf("fury: %+v %v", spec, err)
+	for _, name := range []string{"fury", "arms"} {
+		if spec, err := resolveSpec("WARRIOR", name); err != nil || spec.Key() != "warrior/"+name {
+			t.Fatalf("%s: %+v %v", name, spec, err)
+		}
 	}
 	for _, tt := range []struct{ class, rotation, code, contains string }{
-		{"WARRIOR", "arms", "unsupported_export_settings", "not verified yet (planned in chunk 23)"},
+		{"WARRIOR", "protection", "unsupported_export_settings", "not verified yet (planned in chunk 25)"},
 		{"MAGE", "fire", "unsupported_character", "Mage is recognized but not verified yet (planned in chunk 24)"},
 		{"PRIEST", "holy_discipline", "unsupported_character", "chunk 24, 25"},
 		{"WARRIOR", "", "unsupported_export_settings", "arms, fury, protection"},
-		{"MAGE", "fury", "unsupported_character", "Only level-60 Warrior Fury"},
+		{"MAGE", "fury", "unsupported_character", "Only level-60 Warrior"},
 		{"DEATHKNIGHT", "unholy", "unsupported_character", "not one the engine"},
 	} {
 		_, err := resolveSpec(tt.class, tt.rotation)
@@ -102,5 +107,13 @@ func TestNativeJobsOfUnverifiedSpecsAreRefused(t *testing.T) {
 		if _, err := validateJob(&job); err == nil {
 			t.Fatalf("native job with %s accepted", replace[1])
 		}
+	}
+}
+
+func TestArmsRotationOnAFuryBuildIsRefusedWithAReason(t *testing.T) {
+	runner, request := importRunner(t)
+	_, err := runner.ConvertExport(request, ExportSettings{Rotation: "arms", Preset: "unbuffed-v1"})
+	if err == nil || err.Code != "unsupported_export" || !strings.Contains(err.Issues[0].Message, "requires Mortal Strike") || !strings.Contains(err.Issues[0].Message, "fury") {
+		t.Fatalf("an Arms rotation must not run on a Fury build: %+v", err)
 	}
 }

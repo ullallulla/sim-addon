@@ -89,11 +89,19 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 	if !gear.class.CanWieldWeapon(candidate.WeaponType, twoHanded) {
 		return nil, false, problem("invalid_candidate", "This class cannot wield this weapon type"+map[bool]string{true: " in two hands", false: ""}[twoHanded]+".")
 	}
-	if twoHanded && !gear.spec.TwoHanded {
-		return nil, false, problem("unsupported_candidate", "Two-handed weapons cannot be compared yet: the validated "+gear.spec.Name+" rotation does not use them, and a two-handed rotation fixture (Arms) is required first.")
+	// Each validated rotation uses one weapon arrangement, so only weapons that
+	// fit it can be compared: two-handers on Arms, one-handers on Fury.
+	switch {
+	case twoHanded && gear.spec.Loadout != loadoutTwoHanded:
+		return nil, false, problem("unsupported_candidate", "Two-handed weapons are compared on builds that use one (Arms); this is a "+gear.spec.Name+" build with two one-handed weapons.")
+	case !twoHanded && gear.spec.Loadout == loadoutTwoHanded:
+		return nil, false, problem("unsupported_candidate", "This "+gear.spec.Name+" build uses a two-handed weapon; one-handed weapons are compared on dual-wield (Fury) builds.")
 	}
-	if gear.rules.WeaponSkill(candidate.WeaponType, false) == "" {
-		return nil, false, problem("unsupported_candidate", "Only one-handed axes, daggers, fist weapons, maces and swords can be compared with the validated dual-wield rotation.")
+	if gear.rules.WeaponSkill(candidate.WeaponType, twoHanded) == "" {
+		return nil, false, problem("unsupported_candidate", "This weapon type has no weapon skill the engine models for the validated rotation.")
+	}
+	if twoHanded {
+		return []int{mainHandIndex}, false, nil
 	}
 	canDualWield := gear.rules.SpecCanDualWield(gear.spec.EngineSpec)
 	switch candidate.HandType {

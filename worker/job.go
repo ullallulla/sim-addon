@@ -121,7 +121,7 @@ func validateJob(job *Job) (*validatedJob, *protocol.Error) {
 		return nil, problem("invalid_native_input", "A single-player individual simulation is required.")
 	}
 	player := request.Raid.Parties[0].Players[0]
-	spec, nativePlayer := nativePlayerSpec(normalized, player.Class)
+	spec, nativePlayer := nativePlayerSpec(normalized, player.Class, lock.Revision)
 	if strings.TrimSpace(player.Name) == "" || len(player.Name) > 128 || nativePlayer == nil {
 		return nil, problem("unsupported_character", "A named player of a verified specialization (currently Warrior Fury) with explicit spec options is required.")
 	}
@@ -170,7 +170,7 @@ func shortMessage(message string) string {
 
 // nativePlayerSpec finds the verified specialization of the single player in a
 // normalized native request, together with the player's raw fields.
-func nativePlayerSpec(normalized []byte, class string) (specDefinition, map[string]json.RawMessage) {
+func nativePlayerSpec(normalized []byte, class, revision string) (specDefinition, map[string]json.RawMessage) {
 	var raw struct {
 		Raid struct {
 			Parties []struct {
@@ -182,7 +182,9 @@ func nativePlayerSpec(normalized []byte, class string) (specDefinition, map[stri
 		return specDefinition{}, nil
 	}
 	player := raw.Raid.Parties[0].Players[0]
-	spec, ok := specForNativePlayer(class, player)
+	var talentsString string
+	_ = json.Unmarshal(player["talentsString"], &talentsString)
+	spec, ok := specForNativePlayer(class, player, talentsString, revision)
 	if !ok {
 		return specDefinition{}, nil
 	}

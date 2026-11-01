@@ -159,10 +159,14 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			}
 		}
 		if slot == protocol.MainHand || slot == protocol.OffHand {
-			if row.HandType != "HandTypeOneHand" && row.HandType != "HandTypeMainHand" && row.HandType != "HandTypeOffHand" {
+			twoHanded := spec.Loadout == loadoutTwoHanded
+			switch {
+			case twoHanded && row.HandType != "HandTypeTwoHand":
+				return nil, exportProblem(path, "The "+spec.Name+" rotation needs a two-handed weapon.")
+			case !twoHanded && row.HandType != "HandTypeOneHand" && row.HandType != "HandTypeMainHand" && row.HandType != "HandTypeOffHand":
 				return nil, exportProblem(path, "Only the validated dual-wield Fury configuration is supported.")
 			}
-			if !class.CanWieldWeapon(row.WeaponType, false) {
+			if !class.CanWieldWeapon(row.WeaponType, twoHanded) {
 				return nil, exportProblem(path, "The class cannot wield this weapon type.")
 			}
 			if slot == protocol.OffHand && row.HandType != "HandTypeOffHand" && !capabilities.SpecCanDualWield(spec.EngineSpec) {
@@ -171,7 +175,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			if (slot == protocol.MainHand && row.HandType == "HandTypeOffHand") || (slot == protocol.OffHand && row.HandType == "HandTypeMainHand") {
 				return nil, exportProblem(path, "Weapon cannot be equipped in that hand.")
 			}
-			if skill := capabilities.WeaponSkill(row.WeaponType, false); skill != "" {
+			if skill := capabilities.WeaponSkill(row.WeaponType, twoHanded); skill != "" {
 				requiredSkills[skill] = true
 			} else {
 				return nil, exportProblem(path, "Unsupported Warrior weapon type.")
@@ -189,8 +193,15 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		}
 		items[index] = itemSpec
 	}
-	if c.Equipment[protocol.MainHand].Status != "equipped" || c.Equipment[protocol.OffHand].Status != "equipped" {
-		return nil, exportProblem("character.equipment", "The Fury rotation requires two one-handed weapons.")
+	switch spec.Loadout {
+	case loadoutTwoHanded:
+		if c.Equipment[protocol.MainHand].Status != "equipped" || c.Equipment[protocol.OffHand].Status != "empty" {
+			return nil, exportProblem("character.equipment", "The "+spec.Name+" rotation requires a two-handed weapon and an empty off hand.")
+		}
+	default:
+		if c.Equipment[protocol.MainHand].Status != "equipped" || c.Equipment[protocol.OffHand].Status != "equipped" {
+			return nil, exportProblem("character.equipment", "The "+spec.Name+" rotation requires two one-handed weapons.")
+		}
 	}
 	for _, slot := range []protocol.Slot{protocol.Shirt, protocol.Tabard} {
 		if c.Equipment[slot].Status != "empty" {

@@ -8,6 +8,7 @@ import (
 
 	"needsim/protocol"
 	"needsim/worker/fixtures"
+	"needsim/worker/talents"
 )
 
 // specDefinition describes one class specialization the engine knows. Specs are
@@ -37,8 +38,9 @@ type specDefinition struct {
 	// BuildOptions produces the native options block from the export.
 	BuildOptions func(c protocol.Character) map[string]any
 	Requires     *requiredTalent
-	// TwoHanded reports whether the validated rotation can use two-handed weapons.
-	TwoHanded bool
+	// Loadout is the weapon arrangement the validated rotation uses: dual wield
+	// (two one-handed weapons) or two_handed (one two-hander, empty off hand).
+	Loadout string
 	// ValidateOptions checks the spec's native options block.
 	ValidateOptions func(player map[string]json.RawMessage) *protocol.Error
 }
@@ -75,6 +77,13 @@ type requiredTalent struct {
 	Name    string
 }
 
+const (
+	loadoutDualWield = "dual_wield"
+	loadoutTwoHanded = "two_handed"
+	// mortalStrikeSpellID is the Arms capstone the validated rotation depends on.
+	mortalStrikeSpellID = 12294
+)
+
 func (s specDefinition) Key() string { return strings.ToLower(s.Class) + "/" + s.Name }
 
 var specs = []specDefinition{
@@ -102,9 +111,14 @@ var specs = []specDefinition{
 	{Class: "WARLOCK", Name: "affliction", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{0}, Chunk: "24"},
 	{Class: "WARLOCK", Name: "demonology", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{1}, Chunk: "24"},
 	{Class: "WARLOCK", Name: "destruction", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{2}, Chunk: "24"},
-	{Class: "WARRIOR", Name: "arms", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{0}, Chunk: "23"},
+	{Class: "WARRIOR", Name: "arms", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{0}, Chunk: "23",
+		Verified: true, Template: fixtures.WarriorArms, BuildOptions: warriorOptions, Loadout: loadoutTwoHanded,
+		Presets: []preset{{Name: "arms-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
+		// Arms' APL is built around Mortal Strike.
+		Requires:        &requiredTalent{Tree: 0, SpellID: mortalStrikeSpellID, Name: "Mortal Strike"},
+		ValidateOptions: validateWarriorOptions},
 	{Class: "WARRIOR", Name: "fury", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{1},
-		Verified: true, Template: fixtures.WarriorFury, BuildOptions: warriorOptions,
+		Verified: true, Template: fixtures.WarriorFury, BuildOptions: warriorOptions, Loadout: loadoutDualWield,
 		Presets: []preset{{Name: "fury-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
 		// Fury's APL calls Bloodthirst; a build without it must not quietly use it.
 		Requires:        &requiredTalent{Tree: 1, SpellID: bloodthirstSpellID, Name: "Bloodthirst"},
@@ -170,7 +184,7 @@ func resolveSpec(class, rotation string) (specDefinition, *protocol.Error) {
 			planned = append(planned, chunk)
 		}
 		sort.Strings(planned)
-		return specDefinition{}, problem("unsupported_character", fmt.Sprintf("%s is recognized but not verified yet (planned in chunk %s). Only level-60 Warrior Fury can be simulated today.", titleCase(class), strings.Join(planned, ", ")))
+		return specDefinition{}, problem("unsupported_character", fmt.Sprintf("%s is recognized but not verified yet (planned in chunk %s). Only level-60 Warrior Fury and Arms can be simulated today.", titleCase(class), strings.Join(planned, ", ")))
 	}
 	var names []string
 	for _, spec := range candidates {
@@ -183,7 +197,7 @@ func resolveSpec(class, rotation string) (specDefinition, *protocol.Error) {
 		}
 		return spec, nil
 	}
-	return specDefinition{}, problem("unsupported_export_settings", fmt.Sprintf("Select a rotation explicitly for this class: %s. Only fury is verified so far.", strings.Join(names, ", ")))
+	return specDefinition{}, problem("unsupported_export_settings", fmt.Sprintf("Select a rotation explicitly for this class: %s. Only fury and arms are verified so far.", strings.Join(names, ", ")))
 }
 
 func titleCase(class string) string { return class[:1] + strings.ToLower(class[1:]) }
@@ -215,16 +229,46 @@ func specsByTalents(class string, treePoints []int) []specDefinition {
 	return found
 }
 
-// specForNativePlayer finds the verified spec a native player describes.
-func specForNativePlayer(class string, player map[string]json.RawMessage) (specDefinition, bool) {
-	for _, spec := range specs {
-		if spec.Verified && spec.EngineClass == class {
-			if _, present := player[spec.PlayerField]; present {
-				return spec, true
-			}
+// talentRank reads one talent's rank out of a positional talent string, found
+// by spell ID in the class mapping.
+func talentRank(mapping *talents.Mapping, talentsString string, tree, spellID int) int {
+	parts := strings.Split(talentsString, "-")
+	if tree >= len(parts) || tree >= len(mapping.Trees) {
+		return 0
+	}
+	for position, node := range mapping.Trees[tree] {
+		if node.SpellID == spellID && position < len(parts[tree]) {
+			return int(parts[tree][position] - '0')
 		}
 	}
-	return specDefinition{}, false
+	return 0
+}
+
+// specForNativePlayer finds the verified spec a native player describes. Specs
+// can share a player field (Arms and Fury are both dpsWarrior), so the talent
+// string decides: exactly one verified spec's required talent must be present.
+// No match, or more than one, identifies nothing.
+func specForNativePlayer(class string, player map[string]json.RawMessage, talentsString, revision string) (specDefinition, bool) {
+	var found []specDefinition
+	for _, spec := range specs {
+		if !spec.Verified || spec.EngineClass != class {
+			continue
+		}
+		if _, present := player[spec.PlayerField]; !present {
+			continue
+		}
+		if spec.Requires != nil {
+			mapping, failure := loadTalentMapping(spec.Class, revision)
+			if failure != nil || talentRank(mapping, talentsString, spec.Requires.Tree, spec.Requires.SpellID) == 0 {
+				continue
+			}
+		}
+		found = append(found, spec)
+	}
+	if len(found) != 1 {
+		return specDefinition{}, false
+	}
+	return found[0], true
 }
 
 // describeSpecs names the specs a build's talent points suggest, for messages.
