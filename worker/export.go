@@ -107,7 +107,8 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		if !exists || row.Type != "ItemType"+exportTypes[index] || !allowsWarrior(row.Classes) || !row.HasScaling {
 			return nil, exportProblem(path, "Unknown item, incorrect slot, class restriction, or missing level-60 scaling.")
 		}
-		if row.HasRandomSuffix {
+		// Reference items with suffix tables were exercised by the pinned native fixture.
+		if row.HasRandomSuffix && !referenceItems[row.ID] {
 			return nil, exportProblem(path, "Random-suffix items are not supported: the suffix is not part of the engine item.")
 		}
 		if (row.Faction == 1 && c.Faction != "alliance") || (row.Faction == 2 && c.Faction != "horde") {

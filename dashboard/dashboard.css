@@ -62,3 +62,11 @@ dd { margin: 0; overflow-wrap: anywhere; }
 footer { margin-top: 28px; font-size: 12px; max-width: 720px; }
 [hidden] { display: none !important; }
 @media (max-width: 680px) { main { padding: 20px 16px 36px; } .panel { padding: 20px; } .fixture { align-items: stretch; flex-direction: column; gap: 14px; } .metrics { grid-template-columns: 1fr; gap: 20px; } dl { grid-template-columns: 1fr; gap: 4px; } dd { margin-bottom: 10px; } }
+
+#placement-result { border-top: 1px solid #30394a; padding-top: 24px; margin-top: 24px; }
+#placement-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-variant-numeric: tabular-nums; }
+#placement-table caption { text-align: left; margin-bottom: 8px; font-size: 13px; }
+#placement-table th, #placement-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #30394a; vertical-align: top; }
+#placement-table th { font-size: 12px; color: #a2adc2; text-transform: uppercase; letter-spacing: .04em; }
+#placement-notes { padding-left: 20px; }
+@media (max-width: 720px) { #placement-table, #placement-table tbody, #placement-table tr, #placement-table td { display: block; } #placement-table thead { display: none; } #placement-table tr { padding: 10px 0; border-bottom: 1px solid #30394a; } #placement-table td { border: 0; padding: 3px 0; } }

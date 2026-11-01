@@ -105,8 +105,9 @@ async function realWorkflow() {
   assert.equal(job.import.request_id, reference.request_id);
   assert.equal(job.import.session_id, reference.session_id);
   assert.equal(job.import.candidate_item_id, reference.candidate.item.id);
-  const formatted = await page.evaluate((dps) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(dps), job.result.baseline.dps);
-  assert.equal(await page.locator("#baseline-dps").textContent(), formatted);
+  const formatted = await page.evaluate((dps) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(dps), job.placements.baseline.dps);
+  assert.match(await page.locator("#placement-summary").textContent(), new RegExp(`baseline ${formatted.replace(".", "\\.")} DPS`));
+  assert.equal(await page.locator("#placement-rows tr").count(), 1, "a chest has exactly one placement");
   assert.equal(await page.locator("#results").isVisible(), true);
   await page.locator("details summary").click(); // reproduction details are collapsed by default
   assert.equal(await page.locator("#import-fingerprint").isVisible(), true);
@@ -136,12 +137,12 @@ async function realWorkflow() {
   await page.locator("#preset").selectOption("unbuffed-v1");
 
   // An unsupported candidate is refused as "not supported", with nothing queued.
-  const ring = exportText((e) => { e.request_id = "ring-candidate-1"; e.candidate.equip_location = "INVTYPE_FINGER"; });
+  const ring = exportText((e) => { e.request_id = "ring-candidate-1"; e.candidate.equip_location = "INVTYPE_WEAPON"; });
   await field.fill(ring);
   await enabled(page);
   await submit.click();
   shown = await importOutcome(page);
-  assert.match(shown.error, /Not supported yet: only chest armor/);
+  assert.match(shown.error, /Not supported yet: Only chest armor, rings and trinkets/);
   assert.equal((await latest(page)).id, firstID);
   assert.equal(await field.inputValue(), ring.replaceAll("\r\n", "\n"), "the draft survives a refusal");
 
@@ -195,6 +196,19 @@ async function realWorkflow() {
   assert.equal(await page.locator("#import-session").isVisible(), true);
   assert.equal(await page.locator("#request-id").textContent(), "second-request-1");
 
+  // A ring is compared in both finger slots; the page shows one row per placement.
+  const ringExport = exportText((e) => {
+    e.request_id = "ring-real-1";
+    e.candidate = { item: { id: 1116, link: "item:1116:0:0:0:0:0:0:0:60", enchant_id: 0, random_suffix_id: 0 }, equip_location: "INVTYPE_FINGER" };
+  });
+  await field.fill(ringExport);
+  await field.press("Control+Enter");
+  await page.waitForFunction(() => document.getElementById("state").dataset.state === "complete" && document.getElementById("request-id").textContent === "ring-real-1", null, { timeout: 90_000 });
+  assert.equal(await page.locator("#placement-rows tr").count(), 2);
+  assert.match(await page.locator("#placement-rows").textContent(), /Finger 1[\s\S]*Finger 2/);
+  assert.equal(await page.locator("#placement-result").isVisible(), true);
+  assert.equal(await page.locator("#single-result").isVisible(), false);
+
   // Mobile layout: nothing overflows.
   await page.setViewportSize({ width: 390, height: 844 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -209,7 +223,7 @@ async function realWorkflow() {
 // responses: this checks the page's handling, not the service.
 async function syntheticStates(real) {
   const info = real.import;
-  const base = { ...real, result: undefined, completed_at: new Date().toISOString() };
+  const base = { ...real, result: undefined, placements: undefined, completed_at: new Date().toISOString() };
   const cases = [
     ["canceled", { ...base, state: "failed", error: { code: "simulation_canceled", message: "Service stopped." } }, /Canceled/, /canceled/],
     ["failed", { ...base, state: "failed", error: { code: "engine_process_failed", message: "Engine crashed." } }, /Failed/, /This request keeps this result/],
@@ -254,7 +268,7 @@ async function syntheticStates(real) {
   await page.locator("#import-submit").click();
   assert.match((await importOutcome(page)).status, /Already imported/);
   await page.waitForFunction(() => document.getElementById("state").dataset.state === "complete");
-  assert.equal(await page.locator("#request-id").textContent(), real.result.request_id);
+  assert.equal(await page.locator("#request-id").textContent(), real.placements.request_id);
   assert.deepEqual(problems, []);
   await context.close();
 }
@@ -263,11 +277,11 @@ try {
   const real = await realWorkflow();
   await syntheticStates(real);
   console.log(JSON.stringify({ status: "passed", engine_revision: real.import.engine_revision,
-    baseline_dps: real.result.baseline.dps, candidate_dps: real.result.candidate.dps, outcome: real.result.difference.outcome,
+    baseline_dps: real.placements.baseline.dps, variants: real.placements.variants.map((v) => ({ placement: v.placement, dps: v.result.dps, outcome: v.difference.outcome })),
     checks: ["waiting for export", "paste does not import", "import & simulate runs a real comparison", "queued/running/complete events",
       "posted bytes unchanged + explicit settings", "results match the API", "duplicate links to existing job", "preset conflict keeps draft",
       "unsupported candidate refused", "incomplete export refused", "Ctrl+Enter imports unchecked text", "older import answered from memory",
-      "reload restores import labels", "mobile layout", "canceled state", "failed state", "busy refusal", "worker unavailable refusal",
+      "reload restores import labels", "real ring import shows both finger placements", "mobile layout", "canceled state", "failed state", "busy refusal", "worker unavailable refusal",
       "network loss", "finished duplicate rendered from response", "no page or CSP errors"] }, null, 2));
 } finally {
   await browser.close();

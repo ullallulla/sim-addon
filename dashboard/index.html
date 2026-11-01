@@ -76,19 +76,30 @@
       <p id="progress" role="status" aria-live="polite">Waiting for an export: click Sim in WoW, press Ctrl+C in the export window, then paste it above.</p>
       <p id="error" class="error" role="alert" hidden></p>
       <div id="results" hidden>
-        <div class="metrics">
-          <article><p class="eyebrow">BASELINE DPS</p><strong id="baseline-dps"></strong><p id="baseline-item"></p></article>
-          <article><p class="eyebrow">CANDIDATE DPS</p><strong id="candidate-dps"></strong><p id="candidate-item"></p></article>
-          <article><p class="eyebrow">DPS DIFFERENCE</p><strong id="difference"></strong><p id="outcome"></p></article>
+        <div id="single-result">
+          <div class="metrics">
+            <article><p class="eyebrow">BASELINE DPS</p><strong id="baseline-dps"></strong><p id="baseline-item"></p></article>
+            <article><p class="eyebrow">CANDIDATE DPS</p><strong id="candidate-dps"></strong><p id="candidate-item"></p></article>
+            <article><p class="eyebrow">DPS DIFFERENCE</p><strong id="difference"></strong><p id="outcome"></p></article>
+          </div>
+          <figure aria-label="Baseline and candidate DPS comparison">
+            <figcaption>Average DPS <span class="muted">· equal scale from zero</span></figcaption>
+            <label for="baseline-bar">Baseline <span id="baseline-chart-value"></span></label>
+            <meter id="baseline-bar" min="0" max="1" value="0">Baseline DPS</meter>
+            <label for="candidate-bar">Candidate <span id="candidate-chart-value"></span></label>
+            <meter id="candidate-bar" min="0" max="1" value="0">Candidate DPS</meter>
+          </figure>
+          <p id="uncertainty"></p>
         </div>
-        <figure aria-label="Baseline and candidate DPS comparison">
-          <figcaption>Average DPS <span class="muted">· equal scale from zero</span></figcaption>
-          <label for="baseline-bar">Baseline <span id="baseline-chart-value"></span></label>
-          <meter id="baseline-bar" min="0" max="1" value="0">Baseline DPS</meter>
-          <label for="candidate-bar">Candidate <span id="candidate-chart-value"></span></label>
-          <meter id="candidate-bar" min="0" max="1" value="0">Candidate DPS</meter>
-        </figure>
-        <p id="uncertainty"></p>
+        <div id="placement-result" hidden>
+          <p id="placement-summary"></p>
+          <table id="placement-table">
+            <caption class="muted">One row per legal placement of the candidate. Rows are never ranked: close results stay inconclusive.</caption>
+            <thead><tr><th scope="col">Placement</th><th scope="col">Replaces</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Outcome</th></tr></thead>
+            <tbody id="placement-rows"></tbody>
+          </table>
+          <ul id="placement-notes" class="muted"></ul>
+        </div>
         <p id="result-context" class="muted"></p>
         <p id="completed" class="muted"></p>
         <details>

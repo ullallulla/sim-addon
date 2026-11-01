@@ -44,7 +44,8 @@ function renderJob(job) {
   updateButton();
   // Canceled is a failed job stopped by shutdown or the time limit; show it as its own state.
   const canceled = job.state === "failed" && job.error?.code === "simulation_canceled";
-  const inconclusive = job.state === "complete" && job.result?.difference?.outcome === "inconclusive";
+  const inconclusive = job.state === "complete" && (job.result?.difference?.outcome === "inconclusive" ||
+    (job.placements && job.placements.variants.every((variant) => variant.difference.outcome === "inconclusive")));
   byId("state").textContent = canceled ? "Canceled" : inconclusive ? "Inconclusive" : job.state[0].toUpperCase() + job.state.slice(1);
   byId("state").dataset.state = job.state;
   const stages = ["queued", "running", "complete"];
@@ -58,17 +59,23 @@ function renderJob(job) {
   });
   byId("progress").textContent = {
     queued: imported ? "Export accepted. Waiting to start the local worker…" : "Fixture accepted. Waiting to start the local worker…",
-    running: "Running the baseline and candidate with identical simulation settings…",
-    complete: "Both simulations completed successfully.",
+    running: "Running the baseline and each placement with identical simulation settings…",
+    complete: "All simulations completed successfully.",
     failed: canceled
       ? (imported ? "The comparison was canceled (the service stopped or the time limit passed). Click Sim in WoW again for a new request to retry." : "The comparison was canceled. You can import the fixture again to retry.")
       : (imported ? "The comparison failed. This request keeps this result; click Sim in WoW again for a new request to retry." : "The comparison failed. You can import the fixture again to retry."),
   }[job.state];
   showImportDetails(job.import);
   showError(job.error ? `${job.error.message} (${job.error.code})` : "");
-  byId("results").hidden = job.state !== "complete" || !job.result;
-  if (job.state !== "complete" || !job.result) return;
-  const result = job.result;
+  const result = job.placements || job.result;
+  byId("results").hidden = job.state !== "complete" || !result;
+  if (job.state !== "complete" || !result) return;
+  byId("single-result").hidden = Boolean(job.placements);
+  byId("placement-result").hidden = !job.placements;
+  if (job.placements) {
+    renderPlacements(job);
+    return;
+  }
   byId("baseline-dps").textContent = number(result.baseline.dps);
   byId("candidate-dps").textContent = number(result.candidate.dps);
   byId("baseline-item").textContent = result.baseline_item.name;
@@ -85,6 +92,60 @@ function renderJob(job) {
   const interval = result.difference.uncertainty.confidence_interval;
   byId("uncertainty").textContent = `Conservative approximate 95% interval for the difference: ${signed(interval.lower)} to ${signed(interval.upper)} DPS.`;
   byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per variant · replacement slot: ${result.slot} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only.`;
+  byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
+  byId("revision").textContent = result.engine_revision;
+  byId("request-id").textContent = result.request_id;
+  byId("comparison-id").textContent = result.comparison_id;
+  byId("request-path").textContent = result.artifacts.request;
+  byId("summary-path").textContent = result.artifacts.summary;
+}
+
+const placementNames = { chest: "Chest", finger1: "Finger 1", finger2: "Finger 2", trinket1: "Trinket 1", trinket2: "Trinket 2", main_hand: "Main hand", off_hand: "Off hand" };
+const outcomeNames = {
+  upgrade: "Upgrade", downgrade: "Downgrade", inconclusive: "Inconclusive — interval includes zero",
+  unverified: "Not verified — an item's effect is not simulated",
+};
+
+function effectNoteText(note) {
+  const role = note.role === "candidate" ? "the candidate" : "the replaced item";
+  return {
+    not_simulated: `${note.name} (${role}): the engine has no model for this item's effect, so the result leaves it out.`,
+    unknown: `${note.name} (${role}): this engine build could not report whether the item's effect is simulated.`,
+    set_unverified: `${note.name} (${role}): set bonus support has not been verified.`,
+  }[note.status] || `${note.name} (${role}): ${note.status}`;
+}
+
+function cell(row, text) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  row.append(td);
+}
+
+function renderPlacements(job) {
+  const result = job.placements;
+  byId("placement-summary").textContent = `${result.candidate.name} · baseline ${number(result.baseline.dps)} DPS`;
+  const rows = byId("placement-rows");
+  rows.replaceChildren();
+  const notes = new Set();
+  for (const variant of result.variants) {
+    const row = document.createElement("tr");
+    cell(row, placementNames[variant.placement] || variant.placement);
+    cell(row, variant.replaces.length ? variant.replaces.map((item) => item.name).join(", ") : "Nothing (empty slot)");
+    cell(row, number(variant.result.dps));
+    const difference = variant.difference;
+    cell(row, `${signed(difference.absolute)} (${difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`}) · 95% interval ${signed(difference.uncertainty.confidence_interval.lower)} to ${signed(difference.uncertainty.confidence_interval.upper)}`);
+    cell(row, outcomeNames[difference.outcome] || difference.outcome);
+    rows.append(row);
+    variant.effect_notes.forEach((note) => notes.add(effectNoteText(note)));
+  }
+  const list = byId("placement-notes");
+  list.replaceChildren();
+  for (const text of notes) {
+    const item = document.createElement("li");
+    item.textContent = text;
+    list.append(item);
+  }
+  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per run · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only.`;
   byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
   byId("request-id").textContent = result.request_id;
@@ -294,7 +355,11 @@ function describeServerError(status, error, text) {
     }
     // Refusals from the import API: the export is well formed but cannot be simulated.
     case "unsupported_candidate":
-      return ["Not supported yet: only chest armor can be compared. Nothing was simulated.", withIssues];
+      return [`Not supported yet: ${error.message} Nothing was simulated.`, withIssues];
+    case "invalid_candidate":
+    case "candidate_not_equippable":
+    case "no_legal_placement":
+      return [`${error.message} Nothing was simulated.`, withIssues];
     case "unsupported_export":
       if (byId("preset").value === "fury-reference-v1" && (error.issues || []).some((issue) => issue.path === "character.professions")) {
         return ["The Reference consumables preset needs Engineering 300. Choose Unbuffed, or use a character with it. Nothing was simulated.", withIssues];
