@@ -49,8 +49,9 @@ var exportSlots = []protocol.Slot{protocol.Head, protocol.Neck, protocol.Shoulde
 	protocol.Finger1, protocol.Finger2, protocol.Trinket1, protocol.Trinket2, protocol.MainHand, protocol.OffHand, protocol.Ranged}
 var exportTypes = []string{"Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Finger", "Finger", "Trinket", "Trinket", "Weapon", "Weapon", "Ranged"}
 
-// Effects and sets on this exact upstream reference gear have been exercised by
-// the pinned native fixture. Other effect-bearing items need their own audit.
+// Sets on this exact upstream reference gear have been exercised by the pinned
+// native fixture. Other set pieces are accepted, but their bonuses are reported
+// as unverified.
 var referenceItems = map[int]bool{12620: true, 18404: true, 12625: true, 10148: true, 11604: true, 16735: true, 21998: true, 21994: true, 12619: true, 21995: true, 18821: true, 15855: true, 10659: true, 10779: true, 12774: true, 17016: true, 16996: true}
 
 var professions = map[int]string{164: "Blacksmithing", 165: "Leatherworking", 171: "Alchemy", 182: "Herbalism", 186: "Mining", 197: "Tailoring", 202: "Engineering", 333: "Enchanting", 393: "Skinning", 773: "Inscription"}
@@ -106,8 +107,8 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		if !exists || row.Type != "ItemType"+exportTypes[index] || !allowsWarrior(row.Classes) || !row.HasScaling {
 			return nil, exportProblem(path, "Unknown item, incorrect slot, class restriction, or missing level-60 scaling.")
 		}
-		if row.Restricted && !referenceItems[row.ID] {
-			return nil, exportProblem(path, "This item's effects, set, variants, or equip restrictions have not been verified by the adapter.")
+		if row.HasRandomSuffix {
+			return nil, exportProblem(path, "Random-suffix items are not supported: the suffix is not part of the engine item.")
 		}
 		if (row.Faction == 1 && c.Faction != "alliance") || (row.Faction == 2 && c.Faction != "horde") {
 			return nil, exportProblem(path, "Item faction restriction is not satisfied.")

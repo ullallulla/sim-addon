@@ -112,6 +112,7 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 			return nil, fmt.Errorf("cached engine failed verification: %w; use a fresh -cache-dir", err)
 		}
 		fmt.Fprintln(log, "Using the verified cached engine:", p.binary)
+		recordRegisteredEffects(ctx, options, log)
 		return manifest, nil
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return nil, err
@@ -197,6 +198,7 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 	if err := writeJSON(p.manifest, manifest); err != nil {
 		return nil, err
 	}
+	recordRegisteredEffects(ctx, options, log)
 	return manifest, nil
 }
 
@@ -357,4 +359,12 @@ func sortedPaths(values map[string]string) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// recordRegisteredEffects is deliberately non-fatal: without the list the
+// service reports item-effect support as unknown instead of failing the build.
+func recordRegisteredEffects(ctx context.Context, options BuildOptions, log io.Writer) {
+	if _, err := EnsureRegisteredEffects(ctx, options, log); err != nil {
+		fmt.Fprintln(log, "Warning: item effect support will be reported as unknown:", err)
+	}
 }

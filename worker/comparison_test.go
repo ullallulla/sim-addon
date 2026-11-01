@@ -133,7 +133,7 @@ func TestComparisonRejectsUnsupportedGearBeforeProcess(t *testing.T) {
 		}},
 		{"special restriction", "unsupported_armor_candidate", func(c *Comparison, r *Runner) {
 			v := r.catalog.items[12618]
-			v.Restricted = true
+			v.HasRandomSuffix = true
 			r.catalog.items[12618] = v
 		}},
 		{"missing scaling", "unsupported_armor_candidate", func(c *Comparison, r *Runner) {

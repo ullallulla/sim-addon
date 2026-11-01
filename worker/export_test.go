@@ -173,11 +173,11 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 		{"wrong slot", func(r *protocol.Request, _ *Runner) {
 			r.Character.Equipment[protocol.Head], r.Character.Equipment[protocol.Chest] = r.Character.Equipment[protocol.Chest], r.Character.Equipment[protocol.Head]
 		}, "unsupported_export"},
-		{"unverified effect", func(r *protocol.Request, w *Runner) {
+		{"random suffix item", func(r *protocol.Request, w *Runner) {
 			entry := r.Character.Equipment[protocol.Chest]
 			entry.Item.ID = 900001
 			entry.Item.Link = "item:900001:0:0:0:0:0:0"
-			w.catalog.items[900001] = catalogItem{ID: 900001, Type: "ItemTypeChest", HasScaling: true, Restricted: true}
+			w.catalog.items[900001] = catalogItem{ID: 900001, Type: "ItemTypeChest", HasScaling: true, HasRandomSuffix: true}
 		}, "unsupported_export"},
 		{"cosmetic effects", func(r *protocol.Request, _ *Runner) {
 			r.Character.Equipment[protocol.Shirt] = r.Character.Equipment[protocol.Chest]
@@ -448,7 +448,7 @@ func TestComparisonFromExportRejectsUnsupportedInputBeforeQueueing(t *testing.T)
 		}, "invalid_armor_candidate"},
 		{"candidate with effects", func(_ *protocol.Request, w *Runner) {
 			row := w.catalog.items[12618]
-			row.Restricted = true
+			row.HasRandomSuffix = true
 			w.catalog.items[12618] = row
 		}, "unsupported_armor_candidate"},
 		{"unknown candidate", func(r *protocol.Request, _ *Runner) {

@@ -4,11 +4,13 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"needsim/worker/engine"
 	"needsim/worker/schema"
 )
 
@@ -46,7 +48,7 @@ func TestCatalogReadsPinnedMetadataAndKeepsFirstDuplicate(t *testing.T) {
 	if failure != nil || item.Name != "ordinary" {
 		t.Fatalf("first item metadata not preserved: %+v %v", item, failure)
 	}
-	for _, id := range []int{2, 3, 4, 5} {
+	for _, id := range []int{3, 4, 5} {
 		if _, err := catalog.ordinaryChest(id); err == nil {
 			t.Fatalf("restricted item %d accepted", id)
 		}
@@ -84,5 +86,36 @@ func TestCatalogReadsPinnedMetadataAndKeepsFirstDuplicate(t *testing.T) {
 	cancel()
 	if _, err := runner.Compare(ctx, comparisonRequest(t)); err == nil || err.Code != "simulation_canceled" {
 		t.Fatal("cancellation ignored")
+	}
+}
+
+func TestEffectNotesSeparateModeledUnmodeledAndUnknown(t *testing.T) {
+	effect := catalogItem{ID: 1, Name: "proc", HasEffects: true}
+	plain := catalogItem{ID: 2, Name: "plain"}
+	set := catalogItem{ID: 3, Name: "set", HasSet: true}
+	known := &itemCatalog{modeledItems: map[int]bool{1: true}}
+	if known.effectNote(effect, "candidate") != nil || known.effectNote(plain, "candidate") != nil {
+		t.Fatal("modeled or plain items must not be flagged")
+	}
+	if note := known.effectNote(catalogItem{ID: 9, Name: "x", HasEffects: true}, "candidate"); note == nil || note.Status != EffectNotSimulated {
+		t.Fatalf("unmodeled effect not flagged: %+v", note)
+	}
+	if note := known.effectNote(set, "displaced"); note == nil || note.Status != SetUnverified || note.Role != "displaced" {
+		t.Fatalf("unverified set not flagged: %+v", note)
+	}
+	if note := (&itemCatalog{}).effectNote(effect, "candidate"); note == nil || note.Status != EffectUnknown {
+		t.Fatalf("missing list must report unknown: %+v", note)
+	}
+}
+
+func TestParseRegisteredEffects(t *testing.T) {
+	items, enchants, err := engine.ParseRegisteredEffects(strings.NewReader("# header\n\n# items\n744 Flask\n810 Hammer\n\n# enchants\n1900 Crusader\n"))
+	if err != nil || !items[744] || !items[810] || !enchants[1900] || items[1900] {
+		t.Fatalf("parse failed: %v %v %v", items, enchants, err)
+	}
+	for _, bad := range []string{"", "# items\nabc x\n", "744 before section\n"} {
+		if _, _, err := engine.ParseRegisteredEffects(strings.NewReader(bad)); err == nil {
+			t.Fatalf("accepted %q", bad)
+		}
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"needsim/protocol"
+	"needsim/worker/engine"
 	"needsim/worker/schema"
 )
 
@@ -21,7 +22,9 @@ type catalogItem struct {
 	ArmorType          string
 	Classes            []int
 	HasScaling         bool
-	Restricted         bool
+	HasSet             bool
+	HasEffects         bool
+	HasRandomSuffix    bool
 	WeaponType         string
 	HandType           string
 	RangedType         string
@@ -40,6 +43,9 @@ type itemCatalog struct {
 	items         map[int]catalogItem
 	chestEnchants map[int]bool
 	enchants      map[int][]catalogEnchant
+	// modeledItems lists items the engine registers an effect for. It is nil
+	// when the engine build did not record the list, which means "unknown".
+	modeledItems map[int]bool
 }
 
 func (r *Runner) loadCatalog() (*itemCatalog, *protocol.Error) {
@@ -73,6 +79,13 @@ func (r *Runner) loadCatalog() (*itemCatalog, *protocol.Error) {
 				return
 			}
 		}
+		// Best effort: a missing list reports effect support as unknown.
+		if file, err := os.Open(filepath.Join(filepath.Dir(r.manifest.SourcePath), engine.RegisteredEffectsFile)); err == nil {
+			if items, _, err := engine.ParseRegisteredEffects(file); err == nil {
+				catalog.modeledItems = items
+			}
+			file.Close()
+		}
 		r.catalog = catalog
 	})
 	return r.catalog, r.catalogError
@@ -102,10 +115,10 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 			WeaponType: enumField(item, "weapon_type"), HandType: enumField(item, "hand_type"), RangedType: enumField(item, "ranged_weapon_type"),
 			Unique: item.Get(fields.ByName("unique")).Bool(), LimitCategory: int(intField(item, "limit_category")),
 			RequiredProfession: enumField(item, "required_profession"), Faction: int(intField(item, "faction_restriction")),
-			HasScaling: scaling.Has(protoreflect.ValueOfInt32(0).MapKey()),
-			Restricted: intField(item, "set_id") != 0 || item.Get(fields.ByName("set_name")).String() != "" || intField(item, "limit_category") != 0 || item.Get(fields.ByName("unique")).Bool() ||
-				item.Get(fields.ByName("item_effects")).List().Len() != 0 || item.Get(fields.ByName("random_suffix_options")).List().Len() != 0 ||
-				intField(item, "required_profession") != 0 || intField(item, "faction_restriction") != 0}
+			HasSet:          intField(item, "set_id") != 0 || item.Get(fields.ByName("set_name")).String() != "",
+			HasEffects:      item.Get(fields.ByName("item_effects")).List().Len() != 0,
+			HasRandomSuffix: item.Get(fields.ByName("random_suffix_options")).List().Len() != 0,
+			HasScaling:      scaling.Has(protoreflect.ValueOfInt32(0).MapKey())}
 	}
 	enchants := database.Get(database.Descriptor().Fields().ByName("enchants")).List()
 	for i := 0; i < enchants.Len(); i++ {
@@ -181,8 +194,42 @@ func (c *itemCatalog) ordinaryChest(id int) (catalogItem, *protocol.Error) {
 	if !allowsWarrior(item.Classes) || item.Type != "ItemTypeChest" || item.ArmorType != "ArmorTypePlate" {
 		return catalogItem{}, problem("invalid_armor_candidate", "This comparison requires Warrior-compatible plate chest armor.")
 	}
-	if item.Restricted || !item.HasScaling {
-		return catalogItem{}, problem("unsupported_armor_candidate", "Sets, item effects, random variants, unique limits, profession/faction restrictions, and missing scaling data are outside this comparison's scope.")
+	if item.HasRandomSuffix || item.RequiredProfession != "" && item.RequiredProfession != "ProfessionUnknown" || item.Faction != 0 || !item.HasScaling {
+		return catalogItem{}, problem("unsupported_armor_candidate", "Random variants, profession/faction restrictions, and missing scaling data are outside this comparison's scope.")
 	}
 	return item, nil
+}
+
+// Effect support states reported with a comparison.
+const (
+	EffectNotSimulated = "not_simulated" // the engine has no handler: the result omits the effect
+	EffectUnknown      = "unknown"       // the engine build did not record which effects it models
+	SetUnverified      = "set_unverified"
+)
+
+// EffectNote explains why an item's contribution may be understated.
+type EffectNote struct {
+	ItemID int    `json:"item_id"`
+	Name   string `json:"name"`
+	Role   string `json:"role"`
+	Status string `json:"status"`
+}
+
+// effectNote returns nil when everything the item does is simulated or
+// there is nothing beyond its stats to simulate.
+func (c *itemCatalog) effectNote(item catalogItem, role string) *EffectNote {
+	status := ""
+	switch {
+	case item.HasEffects && c.modeledItems == nil:
+		status = EffectUnknown
+	case item.HasEffects && !c.modeledItems[item.ID]:
+		status = EffectNotSimulated
+	case item.HasSet && !referenceItems[item.ID]:
+		// Set bonuses are not part of the effect list; no source says they are modeled.
+		status = SetUnverified
+	}
+	if status == "" {
+		return nil
+	}
+	return &EffectNote{ItemID: item.ID, Name: item.Name, Role: role, Status: status}
 }
