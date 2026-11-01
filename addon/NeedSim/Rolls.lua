@@ -127,7 +127,7 @@ local function click(view)
             complete = saved.complete, test_only = saved.test_only and true or false, json = saved.json }
     end
     refreshAll()
-    NS.Message(string.format("Sim roll %d: %s (%s). /needsim show sim to copy; transport pending.",
+    NS.Message(string.format("Sim roll %d: %s (%s). /needsim show sim to copy.",
         entry.roll_id, entry.request_id, entry.test_only and "UI test only"
             or (entry.complete and "complete" or "incomplete")))
 end

@@ -280,7 +280,7 @@ test("Forever and Retail manifests share modules with separate client metadata",
     local toc = read("NeedSim.toc")
     equal(toc, read("NeedSim_Camelot.toc"))
     assert(toc:find("## Interface: 16001", 1, true))
-    local modules = "API.lua\nJSON.lua\nTransportCodec.lua\nWarrior.lua\nSnapshot.lua\nCore.lua\nRolls.lua\nLibs/qrencode.lua\nQR.lua\nTransfer.lua\n"
+    local modules = "API.lua\nJSON.lua\nWarrior.lua\nSnapshot.lua\nCore.lua\nRolls.lua\n"
     assert(toc:find(modules, 1, true))
     local retail = read("NeedSim_Mainline.toc")
     assert(retail:find("## Interface: 120105", 1, true))
@@ -352,7 +352,5 @@ end)
 
 assert(loadfile(directory .. "rolls.lua"))(setup, test, equal, contains)
 assert(loadfile(directory .. "retail.lua"))(setup, test, equal, contains)
-assert(loadfile(directory .. "qr.lua"))(setup, test, equal, contains)
-assert(loadfile(directory .. "transfer.lua"))(setup, test, equal, contains)
 
 io.write(string.format("Passed %d addon fixture checks (%s).\n", count, _VERSION))

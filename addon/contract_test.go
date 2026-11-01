@@ -15,7 +15,7 @@ import (
 func TestLuaExportContract(t *testing.T) {
 	// Reads in the Go process make the test cache track the source files that
 	// Lua executes in the child process (which cannot report cache inputs).
-	for _, pattern := range []string{"NeedSim/*.lua", "NeedSim/Libs/*.lua", "NeedSim/*.toc", "tests/*.lua"} {
+	for _, pattern := range []string{"NeedSim/*.lua", "NeedSim/*.toc", "tests/*.lua"} {
 		paths, err := filepath.Glob(pattern)
 		if err != nil || len(paths) == 0 {
 			t.Fatalf("addon sources %s: %v", pattern, err)
