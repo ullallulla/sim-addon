@@ -3,11 +3,11 @@
 `needsim convert` maps a complete [addon export](../protocol/README.md) into a
 native baseline job for the installed, pinned engine. It does not start a sim,
 replace the candidate, or queue a comparison. `Runner.ComparisonFromExport` (used by
-the dashboard service's `POST /api/v1/imports`) builds the baseline plus an ordinary
-plate-chest replacement and runs every check without starting work. The candidate must
-be `INVTYPE_CHEST` or `INVTYPE_ROBE` with a plain full link (no suffix, gems or bonus
-fields) and no enchant, and the equipped chest must be present; everything else is
-refused up front. The dashboard button uses it (chunk 12). Validation alone never claims
+the dashboard service's `POST /api/v1/imports`) builds the baseline plus a
+[version 2 placement comparison](COMPARISON.md#placement-comparisons-v2-chunk-13) and runs
+every check without starting work. The candidate must be a chest, ring, trinket or
+one-handed weapon location with a plain full link (no suffix, gems or bonus fields) and
+no enchant; everything else is refused up front. The dashboard button uses it (chunk 12). Validation alone never claims
 that an export is supported by this adapter.
 
 Build the engine first, then run from the repository root:
@@ -72,13 +72,14 @@ Shirt and tabard must currently be empty so effects in omitted cosmetic slots
 cannot disappear. Equipped items must exist in the checksum-verified database,
 match their native slot/class, and have level-60 scaling data.
 
-Effect/set/restriction-bearing items are limited to the exact 17 upstream
-reference gear IDs exercised by the native fixture. Other items need to pass the
-existing conservative ordinary-item checks. Unique/limit categories, weapon
-hands, faction, and reference profession requirements are checked. Unknown items,
-missing scaling, unverified effects/sets/restrictions, and effect-bearing enchants
-fail. Known compatible stat-only enchants can be mapped. This intentionally does
-not claim support for every item in the engine database.
+Items with effects or sets are accepted: the engine loads them, and a result whose
+compared items include an effect the engine does not simulate is labeled
+(see [COMPARISON.md](COMPARISON.md#item-effects-the-engine-does-not-simulate)).
+Random-suffix items are refused unless they are among the 17 upstream reference gear
+IDs exercised by the native fixture. Unique/limit categories, weapon hands, faction,
+and reference profession requirements are checked. Unknown items, missing scaling and
+effect-bearing enchants fail; this enchant refusal is the remaining gate and has not
+been revisited. Known compatible stat-only enchants can be mapped.
 
 Full links must explicitly contain enchant and suffix fields. Parsed metadata
 must agree with them. Random suffixes, gems, nonzero bonus/upgrade/variant fields,
