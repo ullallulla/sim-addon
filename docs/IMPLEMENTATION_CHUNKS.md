@@ -215,7 +215,14 @@ combat behavior, and actual clipboard transfer in Forever on both platforms.
 
 ### 10. Add the dashboard paste destination
 
-**Status:** planned replacement.
+**Status:** implemented locally; **live Forever copy/paste blocked until the game is
+released**. The [Import from WoW panel](../dashboard/README.md#import-from-wow-paste-and-validate)
+validates pasted exports through the unchanged validation-only API, shows candidate
+and request context or readable errors, keeps the text on failure, and leaves
+**Import & simulate** disabled until chunk 11. Verified in headless Brave with
+[`scripts/import-smoke.mjs`](../scripts/import-smoke.mjs) (clipboard granted, denied
+and absent; oversized/truncated/incomplete/version/Retail inputs; no job started).
+Firefox and Windows browsers, and a real WoW-to-dashboard paste, are unverified.
 
 Add a prominent **Import from WoW** panel with a multiline field and the hint
 **Paste your NeedSim export here**. Support ordinary Ctrl+V and a **Paste from
@@ -348,8 +355,8 @@ Exercise the packaged workflow on Linux and Windows with real Forever rolls, cha
 ## Suggested execution order
 
 Chunks 01–05 provide a real local comparison with a minimal browser view; 06–08
-have local implementations with live acceptance pending, and 09 (copy window) is
-implemented locally. Implement the revised 10–12 to obtain the Sim-button
+have local implementations with live acceptance pending, and 09 (copy window) and
+10 (paste/validate panel) are implemented locally. Implement the revised 11–12 to obtain the Sim-button
 copy/paste workflow.
 Follow with 13–15 for item coverage and reliable job handling, 16–17 for automatic
 engine updates, and 18–20 for complete setup and release validation.

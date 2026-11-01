@@ -1,0 +1,73 @@
+package dashboard
+
+import (
+	"io/fs"
+	"regexp"
+	"strconv"
+	"testing"
+
+	"needsim/protocol"
+)
+
+func read(t *testing.T, name string) string {
+	t.Helper()
+	data, err := fs.ReadFile(Files, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+// A byId("…") naming an id that is missing from the page throws in the browser
+// and no Go test would notice; check them mechanically.
+func TestEveryScriptElementIDExistsInThePage(t *testing.T) {
+	html, script := read(t, "index.html"), read(t, "dashboard.js")
+	ids := map[string]bool{}
+	for _, match := range regexp.MustCompile(`id="([^"]+)"`).FindAllStringSubmatch(html, -1) {
+		if ids[match[1]] {
+			t.Errorf("duplicate id %q in index.html", match[1])
+		}
+		ids[match[1]] = true
+	}
+	for _, match := range regexp.MustCompile("byId\\([\"']([^\"'$`]+)[\"']\\)").FindAllStringSubmatch(script, -1) {
+		if !ids[match[1]] {
+			t.Errorf("dashboard.js uses id %q that index.html does not define", match[1])
+		}
+	}
+	// Ids built from a variant name: baseline/candidate.
+	for _, variant := range []string{"baseline", "candidate"} {
+		for _, suffix := range []string{"-bar", "-chart-value"} {
+			if !ids[variant+suffix] {
+				t.Errorf("missing %s", variant+suffix)
+			}
+		}
+	}
+}
+
+// The content security policy blocks inline styles and handlers, and the smoke
+// scripts fail on CSP console errors.
+func TestPageHasNoInlineStylesOrHandlers(t *testing.T) {
+	html := read(t, "index.html")
+	if regexp.MustCompile(`\sstyle=`).MatchString(html) || regexp.MustCompile(`\son[a-z]+=`).MatchString(html) {
+		t.Fatal("index.html contains an inline style or event-handler attribute")
+	}
+}
+
+func TestPasteLimitMatchesTheExportContract(t *testing.T) {
+	match := regexp.MustCompile(`MAX_EXPORT_BYTES = (\d+) \* (\d+);`).FindStringSubmatch(read(t, "dashboard.js"))
+	if match == nil {
+		t.Fatal("MAX_EXPORT_BYTES not found in dashboard.js")
+	}
+	a, _ := strconv.Atoi(match[1])
+	b, _ := strconv.Atoi(match[2])
+	if a*b != protocol.MaxRequestBytes {
+		t.Fatalf("dashboard limit %d != protocol.MaxRequestBytes %d", a*b, protocol.MaxRequestBytes)
+	}
+}
+
+// Browsers silently truncate pasted text to maxlength.
+func TestPasteFieldHasNoLengthLimit(t *testing.T) {
+	if regexp.MustCompile(`(?i)maxlength`).MatchString(read(t, "index.html")) {
+		t.Fatal("the export field must not set maxlength")
+	}
+}

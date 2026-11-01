@@ -16,6 +16,16 @@ p { margin: 9px 0; }
 .intro > p:last-child { color: #a2adc2; max-width: 630px; }
 .panel { border: 1px solid #30394a; border-radius: 12px; padding: 26px; background: #171d29; margin: 12px 0; }
 .fixture p { font-size: 14px; }
+.import .field-label { display: block; margin: 18px 0 8px; font-weight: 650; }
+.import textarea { display: block; width: 100%; resize: vertical; min-height: 140px; padding: 12px; border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.import textarea:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
+.import .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 6px; }
+button.secondary { background: transparent; color: #d4b879; }
+button.secondary:hover:enabled { background: #232c3d; }
+#import-note { font-size: 13px; }
+#import-status.ok { color: #8ddab7; }
+.issues { margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #ffcfd1; overflow-wrap: anywhere; }
+#import-context { margin-top: 16px; font-size: 14px; }
 button { border: 1px solid #d4b879; background: #d4b879; color: #161719; padding: 12px 18px; border-radius: 7px; font: inherit; font-weight: 650; cursor: pointer; white-space: nowrap; }
 button:hover:enabled { background: #e7cc94; }
 button:disabled { opacity: .5; cursor: default; }

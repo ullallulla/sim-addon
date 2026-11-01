@@ -19,6 +19,31 @@
       <h1>Is the chest an upgrade?</h1>
       <p>Compare a saved Warrior loadout with one armor replacement using WoWSims Forever.</p>
     </section>
+    <section class="panel import" aria-labelledby="export-title">
+      <p class="eyebrow">FROM WOW</p>
+      <h2 id="export-title">Import from WoW</h2>
+      <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here.</p>
+      <label for="export-text" class="field-label">Paste your NeedSim export here</label>
+      <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste your NeedSim export here" aria-describedby="import-status import-error"></textarea>
+      <div class="actions">
+        <button id="paste-clipboard" type="button">Paste from clipboard</button>
+        <button id="export-clear" type="button" class="secondary">Clear</button>
+        <button id="import-submit" type="button" disabled>Import &amp; simulate</button>
+      </div>
+      <p id="import-note" class="muted" role="note"></p>
+      <p id="import-status" role="status" aria-live="polite" hidden></p>
+      <div id="import-error" role="alert" hidden>
+        <p id="import-error-summary" class="error"></p>
+        <ul id="import-issues" class="issues"></ul>
+      </div>
+      <dl id="import-context" hidden>
+        <dt>Candidate</dt><dd id="ctx-candidate"></dd>
+        <dt>Character</dt><dd id="ctx-character"></dd>
+        <dt>Captured</dt><dd id="ctx-captured"></dd>
+        <dt>Request</dt><dd id="ctx-request"></dd>
+        <dt>Session</dt><dd id="ctx-session"></dd>
+      </dl>
+    </section>
     <section class="panel fixture" aria-labelledby="fixture-title">
       <div>
         <p class="eyebrow">DEVELOPMENT IMPORT</p>

@@ -75,6 +75,33 @@ assets and connections to the local service and prevents framing. CLI clients
 without browser Origin/fetch metadata remain supported. The CLI accepts only
 literal loopback listen addresses, including IPv6 loopback.
 
+## Import from WoW (paste and validate)
+
+The **Import from WoW** panel at the top of the page takes the text copied from the
+addon's export window. Paste with Ctrl+V, or use **Paste from clipboard** where the
+browser allows it (loopback HTTP counts as a secure context). If clipboard access is
+unavailable or denied the button says so and the field still works with Ctrl+V.
+
+The pasted text is sent unchanged to the validation-only `POST /api/v1/validate`
+shortly after each edit and on Ctrl+Enter; it is never trimmed, re-serialized or
+length-limited by the field. Surrounding whitespace is accepted. The browser checks
+the 256 KiB limit in bytes first and does not upload an oversized paste. A valid
+export shows the candidate, character, capture time, request and session IDs, and
+the reminder that engine support is checked later. Truncated, malformed,
+multi-document, incomplete (with the missing/unsupported reasons), Retail, and
+unsupported-version exports show readable errors; the pasted text is always kept.
+Validation works with `serve -no-engine`.
+
+**Import & simulate** is disabled and says why: the import service is chunk 11, so
+nothing is simulated yet. Ctrl+Enter only validates. The optional
+[import smoke script](../scripts/import-smoke.mjs) drives the panel in a real
+browser against `serve -no-engine` (same Playwright setup as below):
+
+```sh
+PLAYWRIGHT_MODULE="$PWD/.cache/dashboard-test/node_modules/playwright/index.mjs" \
+  node scripts/import-smoke.mjs http://127.0.0.1:7331
+```
+
 ## Verification for chunk 05
 
 ```sh
