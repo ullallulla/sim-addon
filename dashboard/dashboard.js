@@ -408,6 +408,7 @@ function readOptions() {
   const iterations = Number.parseInt(byId("opt-iterations").value, 10);
   if (Number.isInteger(duration) && duration > 0) options.duration_seconds = duration;
   if (Number.isInteger(iterations) && iterations > 0) options.iterations = iterations;
+  if (byId("opt-ammo").value) options.ammo = byId("opt-ammo").value;
   for (const [group] of OPTION_GROUPS) {
     const names = [...document.querySelectorAll(`#opt-groups input[data-group="${group}"]:checked`)].map((box) => box.value);
     if (names.length) options[group] = names;
@@ -418,6 +419,7 @@ function readOptions() {
 function writeOptions(options) {
   byId("opt-duration").value = options?.duration_seconds || "";
   byId("opt-iterations").value = options?.iterations || "";
+  byId("opt-ammo").value = [...byId("opt-ammo").options].some((option) => option.value === options?.ammo) ? options.ammo : "";
   document.querySelectorAll("#opt-groups input[data-group]").forEach((box) => {
     box.checked = Boolean(options?.[box.dataset.group]?.includes(box.value));
   });
@@ -432,6 +434,7 @@ function summarizeOptions(options) {
   const parts = [];
   if (options.duration_seconds) parts.push(`${options.duration_seconds} s fight`);
   if (options.iterations) parts.push(`${options.iterations} iterations`);
+  if (options.ammo) parts.push(`${words(options.ammo)} ammunition`);
   const buffs = OPTION_GROUPS.reduce((total, [group]) => total + (options[group]?.length || 0), 0);
   if (buffs) parts.push(`${buffs} buffs and debuffs`);
   return parts.join(", ");
@@ -443,6 +446,14 @@ async function loadOptionChoices() {
     if (!response.ok) return;
     optionChoices = await response.json();
   } catch { return; }
+  const ammo = byId("opt-ammo");
+  for (const arrow of optionChoices.arrows || []) {
+    if ([...ammo.options].some((option) => option.value === arrow)) continue;
+    const option = document.createElement("option");
+    option.value = arrow;
+    option.textContent = words(arrow).replace(/^./, (letter) => letter.toUpperCase());
+    ammo.append(option);
+  }
   const container = byId("opt-groups");
   container.replaceChildren();
   for (const [group, title] of OPTION_GROUPS) {
@@ -473,6 +484,7 @@ async function loadOptionChoices() {
 function initializeOptions() {
   byId("opt-duration").addEventListener("input", saveOptions);
   byId("opt-iterations").addEventListener("input", saveOptions);
+  byId("opt-ammo").addEventListener("change", saveOptions);
   byId("opt-clear").addEventListener("click", () => { writeOptions(null); saveOptions(); });
   byId("opt-package").addEventListener("click", () => {
     const preset = optionChoices?.packages?.[0]?.options;

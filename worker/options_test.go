@@ -145,3 +145,38 @@ func TestRealRunOptionsChangeTheSimulation(t *testing.T) {
 	}
 	t.Logf("no options %.1f; engine test-suite buffs %.1f; 180 s, 200 iterations %.1f", base.DPS, buffed.DPS, longer.DPS)
 }
+
+func TestAmmoOptionNamesOnlyTheEnginesArrows(t *testing.T) {
+	revision := pinnedRevision(t)
+	if ok, failure := (&RunOptions{Ammo: "RoughArrow"}).Normalize(revision); failure != nil || ok.Ammo != "RoughArrow" {
+		t.Fatalf("%+v %+v", ok, failure)
+	}
+	for _, ammo := range []string{"LightShot", "AmmoNone", "roughArrow"} {
+		if _, failure := (&RunOptions{Ammo: ammo}).Normalize(revision); failure == nil {
+			t.Errorf("%q is not an engine arrow", ammo)
+		}
+	}
+	runner, request := hunterRunner(t)
+	settings := hunterSettings("default")
+	settings.Options = &RunOptions{Ammo: "SharpArrow"}
+	job, failure := runner.ConvertExport(request, settings)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	if !strings.Contains(string(nativePlayerFields(t, job.Input)["hunter"]), `"ammo":"SharpArrow"`) {
+		t.Fatalf("the chosen arrow did not replace the reported one: %s", nativePlayerFields(t, job.Input)["hunter"])
+	}
+	choices, _ := RunOptionChoices(revision)
+	if len(choices.Arrows) != len(arrowsByItemID) || choices.Arrows[0] != "SwiftfeatherArrow" {
+		t.Fatalf("arrow choices %v", choices.Arrows)
+	}
+	for _, name := range choices.Arrows {
+		found := false
+		for _, known := range arrowsByItemID {
+			found = found || known == name
+		}
+		if !found {
+			t.Errorf("%s is not in the item table", name)
+		}
+	}
+}

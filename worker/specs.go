@@ -43,7 +43,7 @@ type specDefinition struct {
 	CheckCharacter func(c protocol.Character) *protocol.Error
 	// Assumptions words what a run takes for granted about this character (what the
 	// engine cannot model or the export cannot say); they are shown with every result.
-	Assumptions func(c protocol.Character) []string
+	Assumptions func(c protocol.Character, options *RunOptions) []string
 }
 
 // preset is a named simulation preset. Consumables presets copy the template's

@@ -2,6 +2,7 @@ package worker
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 
 	"needsim/protocol"
@@ -19,6 +20,9 @@ type RunOptions struct {
 	PartyBuffs      []string `json:"party_buffs,omitempty"`
 	IndividualBuffs []string `json:"individual_buffs,omitempty"`
 	Debuffs         []string `json:"debuffs,omitempty"`
+	// Ammo overrides a Hunter's ammunition with one of the engine's arrows (a gun's shot has
+	// no table, and the engine gives guns arrow damage). Empty keeps what the game reported.
+	Ammo string `json:"ammo,omitempty"`
 }
 
 // buffGroups ties each list to the native message that defines its names and to the
@@ -36,7 +40,7 @@ func (o *RunOptions) lists() map[string]*[]string {
 
 // IsZero reports whether the options change nothing.
 func (o *RunOptions) IsZero() bool {
-	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
+	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
 }
 
 // Normalize validates the options against the pinned engine schema and returns them
@@ -55,7 +59,10 @@ func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Er
 	if o.Iterations != 0 && (o.Iterations < 3 || o.Iterations > MaxIterations) {
 		return nil, bad(fmt.Sprintf("Iterations must be 3–%d.", MaxIterations))
 	}
-	cleaned := &RunOptions{DurationSeconds: o.DurationSeconds, Iterations: o.Iterations}
+	if o.Ammo != "" && !slices.Contains(arrowNames, o.Ammo) {
+		return nil, bad(fmt.Sprintf("%q is not an arrow the engine has.", o.Ammo))
+	}
+	cleaned := &RunOptions{DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo}
 	targets := cleaned.lists()
 	for _, group := range buffGroups {
 		known, err := schema.BoolFields(engineRevision, group.Message)
@@ -93,6 +100,12 @@ func (o *RunOptions) apply(input map[string]any) {
 		input["simOptions"].(map[string]any)["iterations"] = o.Iterations
 	}
 	raid := input["raid"].(map[string]any)
+	if o.Ammo != "" {
+		// Only a Hunter has ammunition; for anyone else the choice is ignored.
+		if player := raid["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any); player["hunter"] != nil {
+			player["hunter"].(map[string]any)["options"].(map[string]any)["classOptions"].(map[string]any)["ammo"] = o.Ammo
+		}
+	}
 	party := raid["parties"].([]any)[0].(map[string]any)
 	player := party["players"].([]any)[0].(map[string]any)
 	place := map[string]map[string]any{"raid_buffs": nestedObject(raid, "buffs"), "party_buffs": nestedObject(party, "buffs"),
@@ -119,7 +132,9 @@ type OptionChoices struct {
 	MaxDurationSeconds int                 `json:"max_duration_seconds"`
 	MaxIterations      int                 `json:"max_iterations"`
 	Groups             map[string][]string `json:"groups"`
-	Packages           []OptionPackage     `json:"packages"`
+	// Arrows are the engine's arrows, best first, for the Hunter ammunition choice.
+	Arrows   []string        `json:"arrows"`
+	Packages []OptionPackage `json:"packages"`
 }
 
 // OptionPackage is a named set of switches.
@@ -144,7 +159,7 @@ var upstreamFullBuffs = &RunOptions{
 
 // RunOptionChoices describes the available switches for the dashboard.
 func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
-	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, Groups: map[string][]string{}}
+	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, Groups: map[string][]string{}, Arrows: append([]string(nil), arrowNames...)}
 	for _, group := range buffGroups {
 		names, err := schema.BoolFields(engineRevision, group.Message)
 		if err != nil {

@@ -12,12 +12,21 @@ import (
 // The engine's generated ammunition and quiver tables (sim/hunter/ammo_auto_gen.go)
 // are the source of these item IDs; a changed table fails the pinned-source tests.
 
-// arrowsByItemID are the arrows the engine models. Any other ammunition (a gun's shot, for
-// example) is not modeled: it is simulated as no ammunition and the result says so.
+// arrowsByItemID are the arrows the engine models. The engine gives a gun the same
+// ammunition damage as a bow ("a gun is taken to fire them too") and has no table for shot, so
+// any other ammunition (a gun's shot) is simulated as defaultArrow unless the person picks one;
+// the result says so.
 var arrowsByItemID = map[int]string{
 	274387: "SwiftfeatherArrow", 18042: "ThoriumHeadedArrow", 19316: "IceThreadedArrow", 10579: "ExplosiveArrow",
 	11285: "JaggedArrow", 3464: "FeatheredArrow", 3030: "RazorArrow", 2515: "SharpArrow", 2512: "RoughArrow",
 }
+
+// defaultArrow stands in for ammunition the engine does not know: the engine's own usual choice
+// (its tests and presets use it).
+const defaultArrow = "ThoriumHeadedArrow"
+
+// arrowNames lists the arrows best first, for the dashboard.
+var arrowNames = []string{"SwiftfeatherArrow", "ThoriumHeadedArrow", "IceThreadedArrow", "ExplosiveArrow", "JaggedArrow", "FeatheredArrow", "RazorArrow", "SharpArrow", "RoughArrow"}
 
 // quiversByItemID lists the engine's quivers, fastest first. Only one applies, so
 // the fastest one found in the bag slots is used.
@@ -48,6 +57,7 @@ func hunterClassOptions(c protocol.Character) (map[string]any, *protocol.Error) 
 	}
 	options := map[string]any{"ammo": "AmmoNone", "quiverBonus": "QuiverNone", "petType": "PetNone"}
 	if *h.AmmoItemID != 0 {
+		options["ammo"] = defaultArrow
 		if name, ok := arrowsByItemID[*h.AmmoItemID]; ok {
 			options["ammo"] = name
 		}
@@ -72,19 +82,27 @@ quiverFound:
 }
 
 // hunterAssumptions lists what a Hunter's run takes for granted, shown with every result.
-func hunterAssumptions(c protocol.Character) []string {
+// The ammunition the person picked on the dashboard replaces whatever the game reported.
+func hunterAssumptions(c protocol.Character, options *RunOptions) []string {
 	h := c.Hunter
 	if h == nil || h.AmmoItemID == nil || h.PetFamily == nil {
 		return nil
 	}
 	var notes []string
-	if _, modeled := arrowsByItemID[*h.AmmoItemID]; *h.AmmoItemID != 0 && !modeled {
-		notes = append(notes, fmt.Sprintf("The ammunition (item %d) is not modeled: the engine models arrows only (it gives a gun the same ammunition damage as a bow, but has no table for shot), so the run uses no ammunition and every DPS here is lower by the ammunition's damage.", *h.AmmoItemID))
+	if options != nil && options.Ammo != "" {
+		notes = append(notes, fmt.Sprintf("The ammunition was set to %s on the dashboard, whatever the game reported; the engine gives guns the same ammunition damage as bows.", words(options.Ammo)))
+	} else if _, modeled := arrowsByItemID[*h.AmmoItemID]; *h.AmmoItemID != 0 && !modeled {
+		notes = append(notes, fmt.Sprintf("The ammunition (item %d) is not one the engine knows (guns fire shot; its table has arrows only), so it is simulated as %s, the engine's usual choice, which it gives to guns as well. If your shot is a different tier, pick the equivalent arrow under Fight and buffs.", *h.AmmoItemID, words(defaultArrow)))
 	}
 	if strings.TrimSpace(*h.PetFamily) != "" {
 		notes = append(notes, "The pet is assumed to be out for the whole fight and untrained (no Cobra Reflexes, Pet Aggression or attack-speed passives), so its damage may be understated.")
 	}
 	return notes
+}
+
+// words turns "ThoriumHeadedArrow" into "Thorium Headed Arrow".
+func words(identifier string) string {
+	return camelBoundary.ReplaceAllString(identifier, "$1 $2")
 }
 
 func hunterOptions(c protocol.Character) map[string]any {

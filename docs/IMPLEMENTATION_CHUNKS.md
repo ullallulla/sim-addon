@@ -578,7 +578,7 @@ and the converter places no restriction on that. The converted export (hand-buil
 reference job exactly once the export's own gear, talents and hunter options are laid over it. Ammunition, quiver and pet are **read from the client** (user decision 2026-11-02): the addon sends the ammo-slot
 item, the four bag-slot items and the summoned pet's family name; the worker maps arrows and quivers by item ID (the fastest quiver
 applies), maps English pet family names, and **refuses** a localized family name it cannot match. Ammunition the engine does not model (a gun's
-shot, e.g. Light Shot, item 2516) is simulated as no ammunition and **said in the result** (see "Run assumptions" below). A pet is assumed out the whole fight (`petUptime` 1); Cobra Reflexes, Pet Aggression and attack-speed passives
+shot, e.g. Light Shot, item 2516) is simulated as the engine's usual arrow, Thorium Headed, unless the person picks another arrow on the dashboard, and **said in the result** (see "Run assumptions" below). A pet is assumed out the whole fight (`petUptime` 1); Cobra Reflexes, Pet Aggression and attack-speed passives
 are not collected and stay untrained. The slot numbers and calls are unverified until the live checklist. Both presets exist. Not
 covered: the converter does not support `p1`'s random-suffix ring (supported since the suffix change below, so the test export carries it) and its main-hand two-hand enchant 2646 (supported since the enchant-kind change below); a
 Cat pet lowered DPS in our run (450.9 vs 461.7), which is the engine's result and has not been investigated.
@@ -717,7 +717,7 @@ skill's base rank (a missing one is never assumed 300). As with every candidate,
 (librams, idols, totems) are refused: wand skill IDs are unknown until the live client and relics have no weapon skill; both belong to the caster chunk. A Hunter changing
 between an arrow weapon (bow or crossbow; crossbows take arrows in Forever, per the user) and another kind such as a gun gets an `ammo_unverified` note on the result: the engine adds the reported ammunition's damage to any ranged weapon, so it may
 credit arrows a gun could not fire (guns fire shot, per the user); nothing is changed in the run. Evidence (Linux, real engine): a real Heavy Crossbow, Hornwood Recurve Bow and Ornate Blunderbuss
-run against the Hunter export, in the ranged slot, with ability breakdowns; only the crossbow-to-gun style change carries the note. Not covered: shot as ammunition (the engine has arrows only).
+run against the Hunter export, in the ranged slot, with ability breakdowns; only the crossbow-to-gun style change carries the note. Not covered: a real shot table (the engine has arrows only).
 
 ## Run assumptions (2026-11-02)
 
@@ -726,3 +726,12 @@ other notes under the placement table. For a Hunter they are: ammunition the eng
 damage (a gun's shot, e.g. Light Shot, item 2516, because the engine has arrows only: 450.6 against 468.5 DPS for the same Hunter on arrows); and a pet is assumed out for the whole fight and untrained
 (no Cobra Reflexes, Pet Aggression or attack-speed passives). Arrows and no pet say nothing. This replaces the earlier refusal of unmodeled ammunition, in line with passing items to
 the engine and labelling what it leaves out. The mechanism is per specialization (`Assumptions` on the spec), so other specs can state theirs.
+
+## Shot as arrows (2026-11-02)
+
+The engine gives a gun the same ammunition damage as a bow (`sim/hunter/hunter.go`: "A gun is taken to fire them too, so no bullets are kept beside them") and has no table for
+shot. Following the user ("make guns use arrows and quivers, there is always a shot equivalent of an arrow"), ammunition the engine does not know is now simulated as the
+engine's usual arrow, **Thorium Headed**, and not as no ammunition. A new dashboard choice under "Fight and buffs" (`ammo` in the run options, validated against the engine's nine arrows)
+lets the person pick the tier their shot matches; it replaces whatever the game reported and is said in the result. We hold no shot damage values, so the default is not
+matched to the shot's own tier (the pinned data lacks them and Wowhead's pages could not be read), and the result says so. Evidence (Linux, real engine): shot as
+the default arrow gives the same DPS as Thorium Headed Arrows (the run is identical), and choosing Rough Arrow lowers it.

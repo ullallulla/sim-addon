@@ -57,6 +57,8 @@
           <input id="opt-duration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="60">
           <label for="opt-iterations" class="field-label">Iterations (more is slower and steadier)</label>
           <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric" placeholder="100">
+          <label for="opt-ammo" class="field-label">Hunter ammunition (a gun's shot has no table in the engine, which gives guns arrow damage: pick the equivalent arrow)</label>
+          <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
           <div class="actions">
             <button id="opt-package" type="button" class="secondary" disabled>Use the engine test suite's buffs</button>
             <button id="opt-clear" type="button" class="secondary">Clear all</button>
