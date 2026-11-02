@@ -443,6 +443,7 @@ function readOptions() {
   if (Number.isInteger(iterations) && iterations > 0) options.iterations = iterations;
   if (byId("opt-ammo").value) options.ammo = byId("opt-ammo").value;
   if (byId("opt-front").checked) options.in_front_of_target = true;
+  if (byId("opt-bleed").checked) options.assume_bleed_active = true;
   for (const [group] of OPTION_GROUPS) {
     const names = [...document.querySelectorAll(`#opt-groups input[data-group="${group}"]:checked`)].map((box) => box.value);
     if (names.length) options[group] = names;
@@ -454,6 +455,7 @@ function writeOptions(options) {
   byId("opt-duration").value = options?.duration_seconds || "";
   byId("opt-iterations").value = options?.iterations || "";
   byId("opt-front").checked = Boolean(options?.in_front_of_target);
+  byId("opt-bleed").checked = Boolean(options?.assume_bleed_active);
   byId("opt-ammo").value = [...byId("opt-ammo").options].some((option) => option.value === options?.ammo) ? options.ammo : "";
   document.querySelectorAll("#opt-groups input[data-group]").forEach((box) => {
     box.checked = Boolean(options?.[box.dataset.group]?.includes(box.value));
@@ -471,6 +473,7 @@ function summarizeOptions(options) {
   if (options.iterations) parts.push(`${options.iterations} iterations`);
   if (options.ammo) parts.push(`${words(options.ammo)} ammunition`);
   if (options.in_front_of_target) parts.push("in front of the boss");
+  if (options.assume_bleed_active) parts.push("target assumed bleeding");
   const buffs = OPTION_GROUPS.reduce((total, [group]) => total + (options[group]?.length || 0), 0);
   if (buffs) parts.push(`${buffs} buffs and debuffs`);
   return parts.join(", ");
@@ -522,6 +525,7 @@ function initializeOptions() {
   byId("opt-iterations").addEventListener("input", saveOptions);
   byId("opt-ammo").addEventListener("change", saveOptions);
   byId("opt-front").addEventListener("change", saveOptions);
+  byId("opt-bleed").addEventListener("change", saveOptions);
   byId("opt-clear").addEventListener("click", () => { writeOptions(null); saveOptions(); });
   byId("opt-package").addEventListener("click", () => {
     // A tank's set leaves out Salvation, which cuts threat.

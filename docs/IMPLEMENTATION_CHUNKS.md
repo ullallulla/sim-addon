@@ -35,7 +35,7 @@ QR/screenshot transfer that once held chunk numbers 09 to 11 was replaced by cop
 | 22 Addon collectors for every class | Done locally | Lua fixtures for all nine classes | Forever client |
 | 23 Melee and ranged physical DPS | Partly: Warrior Fury and Arms, Rogue (3 trees), Hunter (5 APLs) verified. Left: Retribution Paladin, Enhancement Shaman, Feral Cat Druid | Real engine, upstream recorded results where they exist | Forever client |
 | 24 Caster DPS | Partly: Mage (five upstream APLs), Balance Druid and Warlock (five upstream builds) verified; wands, off-hand holdables and relics accepted. Left: Shadow Priest and Elemental Shaman (rotations live in upstream build files, accepted unchanged by the user) | Real engine, upstream recorded results | Wand skill line ID, the race IDs of Forever's new races |
-| 25 Tanks and healers | Partly: Protection Warrior and Protection Paladin verified, judged on DPS, threat and damage taken (user decision). Left: Feral Bear Druid, and the healers (their metric is still open) | Real engine, upstream recorded dps, tps and dtps | Forever client |
+| 25 Tanks and healers | Partly: Protection Warrior, Protection Paladin and Feral Bear Druid verified, judged on DPS, threat and damage taken (user decision). Left: the healers (their metric is still open) | Real engine, upstream recorded dps, tps and dtps | Forever client |
 
 ### Changes made after the chunks
 
@@ -881,3 +881,16 @@ the cause: upstream's test player has no name, ours has one, and for this spec t
 to the recorded lines; the test that checks them runs the engine directly without the name, and the parity check lays the converted name over the reference. Within one comparison the baseline and every placement share the player's name, so differences are not affected.
 
 Every Protection Paladin result says the boss is upstream's standard target and the tank is not in front unless set; the Warrior's Defensive Stance line does not apply. Not covered: seals, auras and blessings beyond what the APL does, Feral Bear Druid and the healers.
+
+## Feral Bear Druid (2026-11-02)
+
+Feral Bear Druid offers upstream's one APL (`adaptive`) as the rotation `feral_bear`, judged on DPS, TPS and DTPS like the other tanks, pinned in `druid-feralbear.v1.provenance.json` with gear `default`, `DefaultTalents`, the Standard spec options (25 starting rage),
+upstream's `DefaultConsumables`, Night Elf, Engineering and Enchanting, a 0 yard start and `raid.tanks`. Both presets exist; the reference has no explosive, so it needs no Engineering. Evidence (Linux): **all 32 recorded ShortSingleTarget lines reproduce on dps, tps and dtps to five decimals**
+(Night Elf and Tauren, both talent sets, both option sets, with and without upstream's tank full-buffs set; for example Night Elf DefaultTalents Standard 242.19373 and 584.88501 DPS). Unlike the Protection Paladin this spec does not depend on the player's name. The converted hand-built Night Elf export matches the reference
+exactly and a real ring runs through the whole path.
+
+- **Assume the target is bleeding** is a run option (dashboard checkbox, off by default), the engine's `assumeBleedActive`: upstream records it as the suite's "BleedAssumed" option set. When on, Rend and Tear and the rotation's bleed checks count a bleed nothing of the bear's has put on the target, and the result says so; when off, it says the target bleeds only from what the bear puts on it.
+- Every Feral Bear result says the bear starts with 25 rage (upstream's setting) and carries the tank assumptions (standard level-63 boss as the only attacker, not in front unless set).
+- Real gear note: the default main hand is a two-handed mace, so the export must report the Two-Handed Maces skill.
+
+Not covered: Feral Cat, forms and form-shifting behaviour beyond what the APL does, Innervate, and the healers.

@@ -133,3 +133,8 @@ func WarriorProtection() string { return warriorProtection }
 var paladinProtection string
 
 func PaladinProtection() string { return paladinProtection }
+
+//go:embed druid-feralbear.v1.json
+var druidFeralBear string
+
+func DruidFeralBear() string { return druidFeralBear }
