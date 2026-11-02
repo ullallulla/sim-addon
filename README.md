@@ -34,7 +34,9 @@ Linux engine using saved fixtures. Unsupported Legacy effects remain explicit.
 Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
 immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
 The button layout still requires live Forever validation. The former QR screenshot
-chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09–12 are done locally, 13 partly). Chunks 21 and 22 (every class and spec) are partly done: the addon collects talents,
+chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09–12 are done locally, 13 partly). Releases reach friends through signed packages in a private GitHub repository (see
+[docs/RELEASING.md](docs/RELEASING.md) and [docs/FRIENDS.md](docs/FRIENDS.md)); the live-game and Windows checks
+are listed, not run, in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md). Chunks 21 and 22 (every class and spec) are partly done: the addon collects talents,
 professions and weapon skills for all nine classes (live client unverified), and a spec
 registry with generated talent and equip-rule data covers all nine, with Warrior Fury and
 Arms verified (chunk 23).

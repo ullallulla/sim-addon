@@ -245,6 +245,26 @@ func (s *Store) Latest(ctx context.Context) (*Job, error) {
 	return scanJob(s.db.QueryRowContext(ctx, `SELECT `+jobColumns+` FROM jobs ORDER BY queued_at DESC, rowid DESC LIMIT 1`))
 }
 
+// List returns up to limit jobs, newest first.
+func (s *Store) List(ctx context.Context, limit int) ([]Job, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+jobColumns+` FROM jobs ORDER BY queued_at DESC, rowid DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var jobs []Job
+	for rows.Next() {
+		var job Job
+		var queued int64
+		if err := rows.Scan(&job.ID, &job.RequestID, &job.State, &job.ErrorCode, &queued, &job.JSON); err != nil {
+			return nil, err
+		}
+		job.QueuedAt = time.UnixMilli(queued).UTC()
+		jobs = append(jobs, job)
+	}
+	return jobs, rows.Err()
+}
+
 // Unfinished returns jobs recorded as queued or running. After a restart none can
 // really be running, so the caller marks each one failed.
 func (s *Store) Unfinished(ctx context.Context) ([]Job, error) {

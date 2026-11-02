@@ -112,7 +112,7 @@ async function realWorkflow() {
   assert.match(await page.locator("#placement-summary").textContent(), new RegExp(`baseline ${formatted.replace(".", "\\.")} DPS`));
   assert.equal(await page.locator("#placement-rows tr").count(), 1, "a chest has exactly one placement");
   assert.equal(await page.locator("#results").isVisible(), true);
-  await page.locator("details summary").click(); // reproduction details are collapsed by default
+  await page.locator("#results details summary").click(); // reproduction details are collapsed by default
   assert.equal(await page.locator("#import-fingerprint").isVisible(), true);
   assert.equal(await page.locator("#import-fingerprint").textContent(), job.import.fingerprint);
   assert.match(await page.locator("#import-preset").textContent(), /preset unbuffed-v1/);
@@ -209,7 +209,7 @@ async function realWorkflow() {
   // Reload restores the latest import job with its labels.
   await page.reload();
   await page.waitForFunction(() => document.getElementById("state").dataset.state === "complete");
-  await page.locator("details summary").click();
+  await page.locator("#results details summary").click();
   assert.equal(await page.locator("#import-session").isVisible(), true);
   assert.equal(await page.locator("#request-id").textContent(), "second-request-1");
 
@@ -245,6 +245,14 @@ async function realWorkflow() {
   assert.equal(await page.locator("#placement-rows tr").count(), 1);
   assert.match(await page.locator("#placement-rows").textContent(), /Main hand[\s\S]*Arcanite Reaper/);
   assert.equal((await latest(page)).import.rotation, "arms");
+
+  // History keeps earlier comparisons; opening one shows its result again.
+  await page.locator("#history-title").click();
+  await page.waitForFunction(() => document.querySelectorAll("#history-rows tr").length >= 3);
+  assert.match(await page.locator("#history-rows").textContent(), /Arcanite Reaper|Ring of Pure Silver|Item /);
+  await page.locator("#history-rows tr").nth(2).locator("button").click();
+  await page.waitForFunction(() => document.getElementById("state").dataset.state === "complete");
+  assert.equal(await page.locator("#results").isVisible(), true);
 
   // Mobile layout: nothing overflows.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -318,7 +326,7 @@ try {
     checks: ["waiting for export", "paste does not import", "import & simulate runs a real comparison", "queued/running/complete events",
       "posted bytes unchanged + explicit settings", "results match the API", "duplicate links to existing job", "preset conflict keeps draft",
       "unsupported candidate refused", "incomplete export refused", "another class is named and refused with its chunk", "Ctrl+Enter imports unchecked text", "older import answered from memory",
-      "reload restores import labels", "real ring import shows both finger placements", "Arms export refused under Fury with a reason", "real Arms two-hander import compared in the main hand", "reference preset follows the rotation", "mobile layout", "canceled state", "failed state", "busy refusal", "worker unavailable refusal",
+      "reload restores import labels", "real ring import shows both finger placements", "Arms export refused under Fury with a reason", "real Arms two-hander import compared in the main hand", "reference preset follows the rotation", "history lists earlier comparisons and opens one", "mobile layout", "canceled state", "failed state", "busy refusal", "worker unavailable refusal",
       "network loss", "finished duplicate rendered from response", "no page or CSP errors"] }, null, 2));
 } finally {
   await browser.close();

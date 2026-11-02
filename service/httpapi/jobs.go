@@ -83,7 +83,14 @@ type comparisonJobs struct {
 const RetainedJobs = 100
 
 func (jobs *comparisonJobs) register(mux *http.ServeMux) {
-	mux.HandleFunc("/api/v1/comparison-jobs", jobs.submit)
+	mux.HandleFunc("/api/v1/comparison-jobs", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			jobs.history(w, r)
+			return
+		}
+		jobs.submit(w, r)
+	})
+	mux.HandleFunc("/api/v1/comparison-jobs/{id}", jobs.getJob)
 	mux.HandleFunc("/api/v1/comparison-jobs/latest", jobs.getLatest)
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/events", jobs.events)
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/cancel", jobs.cancel)
@@ -519,4 +526,83 @@ func (jobs *comparisonJobs) replayStored(w http.ResponseWriter, r *http.Request)
 		}
 		fmt.Fprintf(w, "id: %d\nevent: job\ndata: %s\n\n", job.Sequence, data)
 	}
+}
+
+// HistoryEntry is one line of the job history: enough to recognise a comparison and
+// its verdicts; the full job is fetched when it is opened.
+type HistoryEntry struct {
+	ID          string           `json:"id"`
+	RequestID   string           `json:"request_id"`
+	State       string           `json:"state"`
+	QueuedAt    time.Time        `json:"queued_at"`
+	CompletedAt *time.Time       `json:"completed_at,omitempty"`
+	Candidate   string           `json:"candidate,omitempty"`
+	CandidateID int              `json:"candidate_item_id,omitempty"`
+	Rotation    string           `json:"rotation,omitempty"`
+	Preset      string           `json:"preset,omitempty"`
+	ErrorCode   string           `json:"error_code,omitempty"`
+	Verdicts    []HistoryVerdict `json:"verdicts,omitempty"`
+}
+
+type HistoryVerdict struct {
+	Placement string  `json:"placement"`
+	Outcome   string  `json:"outcome"`
+	Absolute  float64 `json:"absolute"`
+}
+
+const maxHistory = 50
+
+// history lists the newest jobs, newest first.
+func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
+	limit := 20
+	if value := r.URL.Query().Get("limit"); value != "" {
+		parsed, err := strconv.Atoi(value)
+		if err != nil || parsed < 1 || parsed > maxHistory {
+			writeError(w, http.StatusBadRequest, "invalid_limit", fmt.Sprintf("limit must be between 1 and %d.", maxHistory))
+			return
+		}
+		limit = parsed
+	}
+	rows, err := jobs.store.List(r.Context(), limit)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "store_error", "The history could not be read: "+err.Error())
+		return
+	}
+	entries := make([]HistoryEntry, 0, len(rows))
+	for _, row := range rows {
+		var job ComparisonJob
+		if json.Unmarshal(row.JSON, &job) != nil {
+			continue
+		}
+		entry := HistoryEntry{ID: job.ID, RequestID: job.RequestID, State: job.State, QueuedAt: job.QueuedAt, CompletedAt: job.CompletedAt, ErrorCode: row.ErrorCode}
+		if job.Import != nil {
+			entry.CandidateID, entry.Rotation, entry.Preset = job.Import.CandidateItemID, job.Import.Rotation, job.Import.Preset
+		}
+		if job.Placements != nil {
+			entry.Candidate = job.Placements.Candidate.Name
+			for _, variant := range job.Placements.Variants {
+				entry.Verdicts = append(entry.Verdicts, HistoryVerdict{Placement: variant.Placement, Outcome: variant.Difference.Outcome, Absolute: variant.Difference.Absolute})
+			}
+		}
+		entries = append(entries, entry)
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Jobs []HistoryEntry `json:"jobs"`
+	}{entries})
+}
+
+// getJob returns one stored job.
+func (jobs *comparisonJobs) getJob(w http.ResponseWriter, r *http.Request) {
+	if !jobMethod(w, r, http.MethodGet) {
+		return
+	}
+	row, err := jobs.store.Get(r.Context(), r.PathValue("id"))
+	var job ComparisonJob
+	if err != nil || row == nil || json.Unmarshal(row.JSON, &job) != nil {
+		writeError(w, http.StatusNotFound, "job_not_found", "This job is no longer retained.")
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Job ComparisonJob `json:"job"`
+	}{job})
 }

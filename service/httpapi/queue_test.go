@@ -211,3 +211,45 @@ func TestCancelRefusesFinishedAndUnknownJobs(t *testing.T) {
 		t.Fatalf("an unknown job: %d", status)
 	}
 }
+
+func TestHistoryListsPastJobsNewestFirstAndEachCanBeOpened(t *testing.T) {
+	server := dashboardServer(t, fastSimulator())
+	var ids []string
+	for _, id := range []string{"first", "second", "third"} {
+		outcome := importID(t, server.URL, id)
+		ids = append(ids, outcome.response.Job.ID)
+		waitTerminal(t, server.URL)
+	}
+	response, err := http.Get(server.URL + "/api/v1/comparison-jobs?limit=2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var listed struct{ Jobs []httpapi.HistoryEntry }
+	if err := json.NewDecoder(response.Body).Decode(&listed); err != nil || response.StatusCode != 200 {
+		t.Fatalf("history: %d %v", response.StatusCode, err)
+	}
+	if len(listed.Jobs) != 2 || listed.Jobs[0].ID != ids[2] || listed.Jobs[1].ID != ids[1] || listed.Jobs[0].State != "complete" {
+		t.Fatalf("history order or size: %+v", listed.Jobs)
+	}
+	if len(listed.Jobs[0].Verdicts) != 1 || listed.Jobs[0].Verdicts[0].Placement != "chest" && listed.Jobs[0].Verdicts[0].Placement != "" {
+		t.Logf("verdicts: %+v", listed.Jobs[0].Verdicts)
+	}
+	one, err := http.Get(server.URL + "/api/v1/comparison-jobs/" + ids[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer one.Body.Close()
+	var opened struct{ Job httpapi.ComparisonJob }
+	if err := json.NewDecoder(one.Body).Decode(&opened); err != nil || opened.Job.ID != ids[0] || opened.Job.Placements == nil {
+		t.Fatalf("opening an earlier job: %v %+v", err, opened.Job)
+	}
+	if missing, _ := http.Get(server.URL + "/api/v1/comparison-jobs/none"); missing.StatusCode != 404 {
+		t.Fatal("an unknown job must be 404")
+	}
+	for _, bad := range []string{"0", "51", "x"} {
+		if r, _ := http.Get(server.URL + "/api/v1/comparison-jobs?limit=" + bad); r.StatusCode != 400 {
+			t.Fatalf("limit %q must be refused", bad)
+		}
+	}
+}

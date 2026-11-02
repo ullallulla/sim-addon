@@ -67,6 +67,7 @@ function renderJob(job) {
       : (imported ? "The comparison failed. This request keeps this result; click Sim in WoW again for a new request to retry." : "The comparison failed. You can import the fixture again to retry."),
   }[job.state];
   byId("job-cancel").hidden = !(job.state === "queued" || job.state === "running");
+  if (job.state === "complete" || job.state === "failed") loadHistory();
   showImportDetails(job.import);
   showError(job.error ? `${job.error.message} (${job.error.code})` : "");
   const result = job.placements || job.result;
@@ -172,6 +173,59 @@ async function cancelCurrentJob() {
     showError("The service could not be reached, so the comparison was not canceled.");
   } finally {
     button.disabled = false;
+  }
+}
+
+const stateNames = { complete: "Complete", failed: "Failed", queued: "Waiting", running: "Running" };
+
+async function loadHistory() {
+  let data;
+  try {
+    const response = await fetch("/api/v1/comparison-jobs?limit=20", { cache: "no-store" });
+    if (!response.ok) return;
+    data = await response.json();
+  } catch { return; }
+  const rows = byId("history-rows");
+  rows.replaceChildren();
+  byId("history-empty").hidden = data.jobs.length > 0;
+  byId("history-table").hidden = data.jobs.length === 0;
+  for (const entry of data.jobs) {
+    const row = document.createElement("tr");
+    const verdicts = entry.verdicts?.length
+      ? entry.verdicts.map((verdict) => `${placementNames[verdict.placement] || verdict.placement}: ${signed(verdict.absolute)} (${(outcomeNames[verdict.outcome] || verdict.outcome).split(" —")[0]})`).join("; ")
+      : (stateNames[entry.state] || entry.state) + (entry.error_code ? ` (${entry.error_code})` : "");
+    cell(row, new Date(entry.queued_at).toLocaleString());
+    cell(row, entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : entry.request_id));
+    cell(row, entry.rotation ? `${entry.rotation} · ${entry.preset}` : "Fixture");
+    cell(row, verdicts);
+    const open = document.createElement("td");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    button.textContent = "Open";
+    button.addEventListener("click", () => openHistoryJob(entry.id));
+    open.append(button);
+    row.append(open);
+    rows.append(row);
+  }
+}
+
+async function openHistoryJob(id) {
+  if (busy) {
+    showError("A comparison is running. Open an earlier one when it has finished.");
+    return;
+  }
+  try {
+    const response = await fetch(`/api/v1/comparison-jobs/${encodeURIComponent(id)}`, { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok || !data.job) {
+      showError(data?.error?.message || "That comparison is no longer kept.");
+      return;
+    }
+    renderJob(data.job);
+    byId("results").scrollIntoView?.({ block: "start" });
+  } catch {
+    showError("The service could not be reached.");
   }
 }
 
@@ -613,6 +667,7 @@ function initializeImport() {
     try { localStorage.setItem(PRESET_KEY, byId("preset").value); } catch { /* ignore */ }
   });
   byId("job-cancel").addEventListener("click", cancelCurrentJob);
+  loadHistory();
   clipboardReadable = window.isSecureContext && typeof navigator.clipboard?.readText === "function";
   byId("paste-clipboard").disabled = !clipboardReadable;
   byId("paste-clipboard").addEventListener("click", pasteFromClipboard);

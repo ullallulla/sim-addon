@@ -1,0 +1,57 @@
+# Live checklist (chunk 20): nothing here has been run
+
+These checks need the real WoW Forever client (not released yet) and, for the Windows section,
+a real Windows machine. Everything in the repository's tests uses fixtures, a fake release server
+and, for Linux, the real engine; none of it certifies the items below. Record the date, OS, game
+build/interface and which package version you used next to each result, and keep the exported JSON
+of any failing case.
+
+The addon's own detailed checklist stays in [addon/README.md](../addon/README.md#live-forever-acceptance-checklist--pending)
+and [addon/ROLLS.md](../addon/ROLLS.md#live-forever-acceptance--pending). This page adds the packaged
+workflow and the measurements.
+
+## A. Packaged workflow (Linux and Windows)
+
+| # | Check | Linux | Windows |
+|---|---|---|---|
+| A1 | Unzip a release anywhere; `needsim serve` from a different directory with no flags starts and reports the engine ready | package tested on Linux | **to do** |
+| A2 | Open http://127.0.0.1:7331, paste the reference export from `fixtures/`, Import & simulate: a real result appears | tested on Linux | **to do** |
+| A3 | Copy `addon/NeedSim` into the game's AddOns folder and enable it; no client Lua errors at login | **to do** (needs the game) | **to do** |
+| A4 | Click Sim on a real loot roll, Ctrl+C in the export window, paste: the full payload arrives (no truncation), including from a long item name | **to do** | **to do** |
+| A5 | Clipboard button denied by the browser: the Ctrl+V fallback still works | **to do** | **to do** |
+| A6 | Paste the same export twice, then a changed one with the same request ID: duplicate returns the stored result; conflict is refused | tested with fixtures | **to do** |
+| A7 | Restart the service: the history and a repeated paste survive; a kill during a job shows "interrupted" and re-pasting retries it | tested on Linux | **to do** |
+| A8 | Several exports in a row: they queue, run one at a time, and Cancel works on a running one | tested on Linux | **to do** |
+| A9 | Offline: the service and a comparison work with no internet; `needsim update --check` fails with a clear message | **to do** | **to do** |
+| A10 | UI scaling and combat/loading transitions around the export window (addon) | **to do** | **to do** |
+
+## B. Windows-only checks (for you to run)
+
+1. `needsim.exe version` prints the release version; `needsim.exe serve` starts, and the data folder is
+   created under `%LocalAppData%\needsim` (the database and `update.json`).
+2. Windows Defender / SmartScreen: note whether the unsigned `needsim.exe` or `wowsimcli.exe` is blocked
+   or quarantined, and what you had to do to run it.
+3. Starting `needsim.exe` from a path with spaces, and from a different drive than the working directory.
+4. The engine runs: the A2 import completes, and Task Manager shows `wowsimcli.exe` ending afterwards;
+   Cancel on a running comparison ends the process.
+5. A second `needsim.exe serve` on the same data folder is refused with the "in use" message, and a
+   service killed from Task Manager does not block the next start (the stale lock is taken over).
+6. **Update and launcher:** with a release repository set up ([RELEASING.md](RELEASING.md)),
+   `needsim.exe update --check`, `update`, then start `needsim.exe` again: it must run the new version
+   (`needsim.exe version`), and `update --rollback` must return to the old one. On Windows the starting
+   program runs the active version as a child process, which has only been reasoned about, never run.
+7. Ctrl+C in the terminal stops the service cleanly (the job it was running shows as canceled, not stuck).
+8. The saved update token file is plain text (Windows does not apply the 0600 mode); check where it lives
+   and that your friends have been told.
+
+## C. Measurements to publish
+
+Measure separately, with the numbers in the results below: time from Sim click to the export window being
+ready; time from pressing Import & simulate to the job leaving the queue; and simulation time for a ring
+(three runs) and a weapon. Reference on this development machine (Linux, 2 threads): about 0.5 s per run.
+
+## D. Results
+
+Tested game builds: none yet. Validated configurations: Warrior Fury and Arms against the pinned engine,
+with synthetic exports built from upstream data (not captures from the live client). Remaining
+limitations are listed in the README and in each chunk's status.

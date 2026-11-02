@@ -415,6 +415,14 @@ Run worker capability and known-input checks before activation. Accept legitimat
 
 Add first-run engine setup, Warrior rotation and encounter presets, buffs/consumables, quality/CPU controls, history, import/job diagnostics, and engine update/rollback status. Make every result show its comparison assumptions and uncertainty. Keep automatic updates visible without interrupting routine use.
 
+**Status (2026-11-02): scoped down and partly implemented.** Done: a history of earlier comparisons
+(`GET /api/v1/comparison-jobs` lists the newest 20, `GET /api/v1/comparison-jobs/{id}` opens one; the page
+has a History section whose entries re-open a stored result, which survives restarts), rotation and preset
+selection with each result showing its assumptions and uncertainty, cancel, and an engine/version line
+via `/healthz`. Not built, because this is personal software: a first-run engine setup (the package ships its
+engine), buffs/consumables and encounter editors, quality/CPU controls in the page (they are `serve` flags),
+and an update-status panel (updating is the `needsim update` command).
+
 **Done:** a user can configure the service through the dashboard, inspect old results, identify invalid/incomplete or unsupported pasted exports, and change engine/update settings without editing files.
 
 **Depends on:** 14, 15, 17.
@@ -440,6 +448,10 @@ Not built: installers, optional start at login, Wine/Proton setup notes for the 
 ### 20. Run the live-client release checklist
 
 Exercise the packaged workflow on Linux and Windows with real Forever rolls, character changes, several retained exports, UI scaling, combat/loading transitions, full-payload clipboard transfer, clipboard-button denial, invalid/repeated pastes, a service restart, offline operation, and an engine update. Measure export-window readiness, import-to-queue, and simulation latency separately.
+
+**Status (2026-11-02): prepared, not run.** [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md) lists every check that
+needs the real game or a real Windows machine, with which ones are already covered on Linux, a Windows-only
+section for the maintainer to run, and the measurements to record. Every item is unverified until it is run.
 
 **Done:** publish the tested client builds, validated Warrior configurations, observed performance, and remaining limitations. Any untested platform/client behavior remains marked unverified.
 
