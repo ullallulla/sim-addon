@@ -23,6 +23,12 @@ In game, click **Sim** on a loot roll, press **Ctrl+C** in the export window, sw
 dashboard, paste into the box and press **Import & simulate**. Choose the rotation that matches
 your build (the upstream APL to run: Fury or Arms for a Warrior; Hunter is one of five APLs: default, clean weave, melee, turret, turret with hawk, using the ammunition, quiver and pet the game reports; Rogue is assassination, combat or subtlety with the reference preset, which includes poisons). Your talents and weapons are simulated as they are; the APL is never restricted to a particular build.
 
+## Running it on a server
+
+If NeedSim runs on another machine, forward its port over SSH and use the dashboard locally:
+`ssh -L 7331:127.0.0.1:7331 you@server`, then open http://127.0.0.1:7331. The service does not accept connections from
+other machines directly.
+
 ## Update
 
 ```

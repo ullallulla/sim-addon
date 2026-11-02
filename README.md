@@ -196,6 +196,21 @@ See the [export contract](protocol/README.md) for the schema, required fields,
 equipment states, and error responses. See [fixture notes](fixtures/README.md)
 before treating sample data as a simulation input.
 
+## Use it from another machine (home server)
+
+The service listens on this machine only (loopback), by design: it has no login. To use a NeedSim running on a home
+server from your main computer, forward its port over SSH. On your main computer run:
+
+```sh
+ssh -L 7331:127.0.0.1:7331 you@homeserver
+```
+
+Leave that running and open http://127.0.0.1:7331 in your browser on your main computer. It shows the server's
+NeedSim; paste exports there as usual. Replace `you@homeserver` with your login and the server's name or IP address;
+add `-N` to forward without opening a shell. On Windows 10 and later, `ssh` is built in to PowerShell.
+
+To have the server start NeedSim at boot, run `needsim service unit` there (see [docs/RELEASING.md](docs/RELEASING.md)).
+
 ## Build and test
 
 For addon fixture checks, run `lua5.1 addon/tests/run.lua` or
