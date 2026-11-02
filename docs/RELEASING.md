@@ -68,8 +68,27 @@ zip that contains the service, the prebuilt engine and the addon, and update it 
 
 ## Updating the simulator engine
 
-Treat an engine bump as a new release: pin the new upstream revision, regenerate the derived data
-(`scripts/worker-schema`, `scripts/talent-mapping`, `scripts/class-capabilities`, and the engine build's
-effect list), run the tests (including the gated ones with `NEEDSIM_ENGINE_CACHE`), and review the diff
-of the generated files. Unchanged schema, talent and class data means a routine bump; changed data means
-the adapter needs attention before releasing.
+Treat an engine bump as a new release. The steps, in order:
+
+1. **Pin the new revision** (`worker/engine/engine.lock.json`) and build the engine from it (`needsim engine build`). The source tree lands in
+   `<engine cache>/forever/<revision>/source`.
+2. **See what the new source changes before writing anything:**
+   `go run ./scripts/reference-fixtures` (add `-source DIR -revision SHA` to look at a checkout without pinning it). It rebuilds all 22 reference
+   fixtures and the chest comparison from the upstream gear sets, APLs and build files and prints, per fixture, whether it is *unchanged*, only
+   *reformatted*, or *changed* (and where: the rotation, the gear, a consumable), plus every upstream file whose checksum differs from the one
+   its provenance recorded, with a nonzero exit if anything changed. A rotation or gear edit upstream shows up here and nowhere else.
+3. **Review the constants.** Talents, consumables, spec options, race and professions are transcribed in `worker/refgen/recipes.go` from the upstream
+   test file named in each provenance; when the report lists a test file (for example `sim/mage/mage_test.go`) as changed, open it and update the recipe.
+   The Warlock builds take their setup from the build files and need no transcription.
+4. **Write:** `go run ./scripts/reference-fixtures -write` rewrites the fixtures and the machine part of their provenance (checksums, revision). The
+   descriptive provenance (the recipe, the upstream lines it matched) is kept and must be reviewed by hand.
+5. **Regenerate the other derived data:** `scripts/worker-schema`, `scripts/talent-mapping`, `scripts/class-capabilities` and the engine build's effect list;
+   regenerate the golden files with `UPDATE_GOLDEN=1 go test ./worker`; and check `ui/sim/player/specs/*.ts` statuses (a test compares them with the registry).
+6. **Run the engine-gated tests** (`NEEDSIM_ENGINE_CACHE=... go test ./...`). They are what says a fixture still reproduces the engine: every recorded
+   upstream line (the DPS, and for tanks TPS and DTPS) must match to five decimals, the full-buffs lines check the consumables, and the export parity
+   tests check the converter. A recorded line that no longer matches means the upstream setup changed in a way the recipe does not yet follow.
+7. Review the diff of everything generated, then release.
+
+Not covered by the tool: the hand-built export fixtures in `fixtures/` (test inputs built from upstream gear sets and talent strings; if a gear set they use changed they
+still convert, they just no longer mirror upstream), and the descriptive text of the provenance files. Unchanged schema, talent and class data means a routine bump;
+changed data means the adapter needs attention before releasing.

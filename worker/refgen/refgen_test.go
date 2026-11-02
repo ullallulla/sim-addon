@@ -1,0 +1,157 @@
+package refgen
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"needsim/worker/engine"
+)
+
+// The committed fixtures are exactly what the tool writes from the pinned source: nothing in them was edited by
+// hand, and the upstream files they were built from still have the checksums their provenance records.
+func TestCommittedFixturesAreWhatTheToolGeneratesFromThePinnedSource(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to regenerate the reference fixtures from the pinned source")
+	}
+	lock, err := engine.Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	outcomes, err := Run(Options{Source: filepath.Join(cache, "forever", lock.Revision, "source"), Revision: lock.Revision, Dir: filepath.Join("..", "fixtures")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(outcomes) != len(recipes)+1 {
+		t.Fatalf("%d outcomes for %d recipes and the chest fixture", len(outcomes), len(recipes))
+	}
+	for _, outcome := range outcomes {
+		if outcome.Status != "unchanged" || len(outcome.SourceChanges) > 0 {
+			t.Errorf("%s: %s %v %v", outcome.Name, outcome.Status, outcome.Changes, outcome.SourceChanges)
+		}
+	}
+}
+
+// A synthetic source tree: the tool follows the upstream files and says where a change landed.
+func TestAChangedUpstreamFileIsReportedWhereItLanded(t *testing.T) {
+	source := t.TempDir()
+	write := func(relative, content string) {
+		path := filepath.Join(source, filepath.FromSlash(relative))
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("gear.json", `{"items":[{"id":1},{"id":2,"enchant":7}]}`)
+	write("apl.json", `{"type":"TypeAPL","priorityList":[{"action":{"castSpell":{"spellId":{"spellId":5}}}}]}`)
+	write("build.json", `{"player":{"race":"RaceHuman","talentsString":"0-1","rotation":{"type":"TypeAPL"},"warlock":{"options":{"classOptions":{}}}}}`)
+	write("test.go", "package x")
+	dir := t.TempDir()
+	player := `{"apiVersion":2,"class":"ClassMage","name":"n","reactionTimeMs":100}`
+	apl := Recipe{Name: "apl", RequestID: "r", Gear: "gear.json", Rotation: "apl.json", Player: player, Sources: []string{"test.go"}}
+	build := Recipe{Name: "build", RequestID: "b", Gear: "gear.json", Build: "build.json", Tanks: true, Player: player, Sources: []string{"test.go"}}
+
+	fixture, sources, err := Build(apl, source, "rev1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var job struct {
+		Revision string `json:"engine_revision"`
+		Input    struct {
+			Raid struct {
+				Parties []struct {
+					Players []map[string]any `json:"players"`
+				} `json:"parties"`
+				Tanks []any `json:"tanks"`
+			} `json:"raid"`
+			Encounter struct {
+				Execute35 float64 `json:"executeProportion35"`
+			} `json:"encounter"`
+		} `json:"input"`
+	}
+	if err := json.Unmarshal(fixture, &job); err != nil {
+		t.Fatal(err)
+	}
+	player0 := job.Input.Raid.Parties[0].Players[0]
+	if job.Revision != "rev1" || len(job.Input.Raid.Tanks) != 0 || job.Input.Encounter.Execute35 != 0.35 || player0["rotation"] == nil || player0["equipment"] == nil || len(sources) != 3 {
+		t.Fatalf("fixture %s sources %v", fixture, sources)
+	}
+	// A build file brings the setup it was written for, and a tank recipe names its tank.
+	built, _, err := Build(build, source, "rev1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(built), `"talentsString": "0-1"`) || !strings.Contains(string(built), `"warlock"`) || !strings.Contains(string(built), `"tanks"`) {
+		t.Fatalf("build fixture %s", built)
+	}
+
+	options := Options{Source: source, Revision: "rev1", Dir: dir, Write: true}
+	if outcome, err := settle(options, "apl", fixture, sources, nil); err != nil || outcome.Status != "new" {
+		t.Fatalf("%+v %v", outcome, err)
+	}
+	options.Write = false
+	if outcome, _ := settle(options, "apl", fixture, sources, nil); outcome.Status != "unchanged" || len(outcome.SourceChanges) != 0 {
+		t.Fatalf("a fixture just written is unchanged: %+v", outcome)
+	}
+	// The descriptive provenance is kept when the machine-written part is rewritten.
+	provenance := filepath.Join(dir, "apl.v1.provenance.json")
+	data, _ := os.ReadFile(provenance)
+	var written map[string]any
+	_ = json.Unmarshal(data, &written)
+	written["recipe"] = "kept"
+	data, _ = json.Marshal(written)
+	_ = os.WriteFile(provenance, data, 0644)
+	options.Write = true
+	if _, err := settle(options, "apl", fixture, sources, nil); err != nil {
+		t.Fatal(err)
+	}
+	data, _ = os.ReadFile(provenance)
+	if !strings.Contains(string(data), `"recipe": "kept"`) {
+		t.Fatalf("the descriptive provenance was lost: %s", data)
+	}
+	// A new revision with a changed rotation and a changed constant file is reported at both places.
+	write("apl.json", `{"type":"TypeAPL","priorityList":[{"action":{"castSpell":{"spellId":{"spellId":6}}}}]}`)
+	write("test.go", "package y")
+	changed, sources, err := Build(apl, source, "rev2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	options = Options{Source: source, Revision: "rev2", Dir: dir}
+	outcome, _ := settle(options, "apl", changed, sources, nil)
+	reported := strings.Join(outcome.Changes, " ") + " | " + strings.Join(outcome.SourceChanges, " | ")
+	if outcome.Status != "changed" || !strings.Contains(reported, "input/raid/parties[0]/players[0]/rotation") || !strings.Contains(reported, "changed apl.json") ||
+		!strings.Contains(reported, "changed test.go") || !strings.Contains(reported, "engine revision rev1 -> rev2") || !strings.Contains(reported, "input/raid/parties[0]/players[0]/rotation") {
+		t.Fatalf("status %s: %s", outcome.Status, reported)
+	}
+	if strings.Contains(reported, "equipment") {
+		t.Fatalf("an unchanged gear set must not be reported: %s", reported)
+	}
+	// The unchanged recipe and the missing file cases.
+	if _, _, err := Build(Recipe{Name: "x", Gear: "missing.json", Rotation: "apl.json", Player: player}, source, "r"); err == nil {
+		t.Fatal("a missing upstream file must fail")
+	}
+	if _, _, err := Build(Recipe{Name: "x", Gear: "gear.json", Player: player}, source, "r"); err == nil {
+		t.Fatal("a recipe needs a rotation or a build")
+	}
+}
+
+func TestEveryRecipeIsNamedOnceAndHasItsGearAndRotationOrBuild(t *testing.T) {
+	seen := map[string]bool{}
+	for _, recipe := range recipes {
+		if seen[recipe.Name] || recipe.Name == "" || recipe.RequestID == "" || recipe.Gear == "" || (recipe.Rotation == "") == (recipe.Build == "") {
+			t.Errorf("recipe %+v", recipe.Name)
+		}
+		seen[recipe.Name] = true
+		if !json.Valid([]byte(recipe.Player)) {
+			t.Errorf("%s: the player constants are not JSON", recipe.Name)
+		}
+	}
+	if len(seen) != 22 {
+		t.Errorf("%d recipes", len(seen))
+	}
+}

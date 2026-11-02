@@ -1,14 +1,13 @@
 {
-  "worker_version": 1,
-  "request_id": "warlock-aff-wrack-reference-v1",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "character_level": 60,
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "input": {
     "encounter": {
       "apiVersion": 2,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
       "targets": [
         {
           "canCrush": true,
@@ -49,8 +48,7 @@
           ],
           "swingSpeed": 2
         }
-      ],
-      "executeProportion35": 0.35
+      ]
     },
     "raid": {
       "parties": [
@@ -58,7 +56,16 @@
           "players": [
             {
               "apiVersion": 2,
+              "channelClipDelayMs": 50,
               "class": "ClassWarlock",
+              "consumables": {
+                "conjuredId": 12662,
+                "explosiveId": 18588,
+                "flaskId": 13512,
+                "foodId": 13931,
+                "mhImbueId": 20749,
+                "offensivePotId": 250937
+              },
               "distanceFromTarget": 20,
               "equipment": {
                 "items": [
@@ -119,8 +126,33 @@
               "profession1": "Engineering",
               "profession2": "Tailoring",
               "race": "RaceOrc",
+              "reactionTimeMs": 100,
               "rotation": {
-                "type": "TypeAPL",
+                "groups": [
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 20572
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 250937
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Boosts"
+                  }
+                ],
                 "priorityList": [
                   {
                     "action": {
@@ -136,6 +168,11 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 18288
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -163,16 +200,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 18288
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11713
+                        }
+                      },
                       "condition": {
                         "not": {
                           "val": {
@@ -183,16 +220,16 @@
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11713
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 25311
+                        }
+                      },
                       "condition": {
                         "not": {
                           "val": {
@@ -203,16 +240,16 @@
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 25311
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 18881
+                        }
+                      },
                       "condition": {
                         "not": {
                           "val": {
@@ -223,28 +260,28 @@
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 18881
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castWarlockAssignedCurse": {},
                       "condition": {
                         "not": {
                           "val": {
                             "warlockAssignedCurseIsActive": {}
                           }
                         }
-                      },
-                      "castWarlockAssignedCurse": {}
+                      }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 25309
+                        }
+                      },
                       "condition": {
                         "not": {
                           "val": {
@@ -255,16 +292,16 @@
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 25309
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 20554
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -301,73 +338,68 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 20554
-                        }
                       }
                     }
                   },
                   {
                     "action": {
-                      "condition": {
-                        "not": {
-                          "val": {
-                            "auraIsActive": {
-                              "sourceUnit": {
-                                "type": "CurrentTarget"
-                              },
-                              "auraId": {
-                                "spellId": 17794
-                              }
-                            }
-                          }
-                        }
-                      },
                       "castSpell": {
                         "spellId": {
                           "spellId": 25307
                         }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "auraIsActive": {
+                              "auraId": {
+                                "spellId": 17794
+                              },
+                              "sourceUnit": {
+                                "type": "CurrentTarget"
+                              }
+                            }
+                          }
+                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 25307
+                        }
+                      },
                       "condition": {
                         "auraIsActive": {
                           "auraId": {
                             "spellId": 17941
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 25307
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "channelSpell": {
+                        "spellId": {
+                          "spellId": 1316697
+                        }
+                      },
                       "condition": {
                         "cmp": {
-                          "op": "OpGe",
                           "lhs": {
                             "variableRef": {
                               "name": "Dot floor"
                             }
                           },
+                          "op": "OpGe",
                           "rhs": {
                             "variableRef": {
                               "name": "Wrack minimum"
                             }
                           }
-                        }
-                      },
-                      "channelSpell": {
-                        "spellId": {
-                          "spellId": 1316697
                         }
                       }
                     }
@@ -391,31 +423,7 @@
                     }
                   }
                 ],
-                "groups": [
-                  {
-                    "name": "Boosts",
-                    "actions": [
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 20572
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 250937
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ],
+                "type": "TypeAPL",
                 "valueVariables": [
                   {
                     "name": "Wrack minimum",
@@ -451,25 +459,15 @@
                 ]
               },
               "talentsString": "25300020135201351--0550005003",
-              "reactionTimeMs": 100,
               "warlock": {
                 "options": {
                   "classOptions": {
-                    "summon": "Succubus",
                     "armor": "DemonArmor",
                     "curseOptions": "Elements",
-                    "soulShards": 32
+                    "soulShards": 32,
+                    "summon": "Succubus"
                   }
                 }
-              },
-              "channelClipDelayMs": 50,
-              "consumables": {
-                "flaskId": 13512,
-                "foodId": 13931,
-                "conjuredId": 12662,
-                "mhImbueId": 20749,
-                "offensivePotId": 250937,
-                "explosiveId": 18588
               }
             }
           ]
@@ -482,5 +480,7 @@
       "randomSeed": "101"
     },
     "type": "SimTypeIndividual"
-  }
+  },
+  "request_id": "warlock-aff-wrack-reference-v1",
+  "worker_version": 1
 }

@@ -1,14 +1,13 @@
 {
-  "worker_version": 1,
-  "request_id": "hunter-turret-reference-v1",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "character_level": 60,
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "input": {
     "encounter": {
       "apiVersion": 2,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
       "targets": [
         {
           "canCrush": true,
@@ -49,8 +48,7 @@
           ],
           "swingSpeed": 2
         }
-      ],
-      "executeProportion35": 0.35
+      ]
     },
     "raid": {
       "parties": [
@@ -59,6 +57,21 @@
             {
               "apiVersion": 2,
               "class": "ClassHunter",
+              "consumables": {
+                "conjuredId": 12662,
+                "elixirIds": [
+                  13452,
+                  250341
+                ],
+                "explosiveId": 18588,
+                "extraIds": [
+                  10646,
+                  10309,
+                  10310
+                ],
+                "foodId": 250072,
+                "offensivePotId": 250943
+              },
               "distanceFromTarget": 12,
               "equipment": {
                 "items": [
@@ -66,38 +79,38 @@
                     "id": 16677
                   },
                   {
-                    "id": 19620,
-                    "enchant": 904
+                    "enchant": 904,
+                    "id": 19620
                   },
                   {
                     "id": 16679
                   },
                   {
-                    "id": 18511,
-                    "enchant": 849
+                    "enchant": 849,
+                    "id": 18511
                   },
                   {
-                    "id": 16674,
-                    "enchant": 1891
+                    "enchant": 1891,
+                    "id": 16674
                   },
                   {
-                    "id": 16681,
-                    "enchant": 7656
+                    "enchant": 7656,
+                    "id": 16681
                   },
                   {
-                    "id": 16676,
-                    "enchant": 2564
+                    "enchant": 2564,
+                    "id": 16676
                   },
                   {
                     "id": 16680
                   },
                   {
-                    "id": 16678,
-                    "enchant": 8491
+                    "enchant": 8491,
+                    "id": 16678
                   },
                   {
-                    "id": 16675,
-                    "enchant": 1887
+                    "enchant": 1887,
+                    "id": 16675
                   },
                   {
                     "id": 272408
@@ -113,22 +126,94 @@
                     "id": 19120
                   },
                   {
-                    "id": 250619,
-                    "enchant": 2646
+                    "enchant": 2646,
+                    "id": 250619
                   },
                   {},
                   {
-                    "id": 22347,
-                    "enchant": 2523
+                    "enchant": 2523,
+                    "id": 22347
                   }
                 ]
+              },
+              "hunter": {
+                "options": {
+                  "classOptions": {
+                    "ammo": "ThoriumHeadedArrow",
+                    "petType": "PetNone",
+                    "quiverBonus": "AncientSinewWrappedLamina"
+                  }
+                }
               },
               "name": "NeedSim Hunter reference",
               "profession1": "Engineering",
               "profession2": "Blacksmithing",
               "race": "RaceOrc",
+              "reactionTimeMs": 250,
               "rotation": {
-                "type": "TypeAPL",
+                "groups": [
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "condition": {
+                            "not": {
+                              "val": {
+                                "and": {
+                                  "vals": [
+                                    {
+                                      "spellInRange": {
+                                        "spellId": {
+                                          "spellId": 14287
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "or": {
+                                        "vals": [
+                                          {
+                                            "variableRef": {
+                                              "name": "Auto Shot due"
+                                            }
+                                          },
+                                          {
+                                            "variableRef": {
+                                              "name": "Just shot"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "move": {
+                            "rangeFromTarget": {
+                              "variableRef": {
+                                "name": "Shoot spot"
+                              }
+                            },
+                            "recheckWhileMoving": true
+                          }
+                        },
+                        "notes": "Walk to my spot, looking again every reaction time. Stop while my Auto Shot is due here, and react to each shot before walking on."
+                      },
+                      {
+                        "action": {
+                          "wait": {
+                            "duration": {
+                              "inputDelay": {}
+                            }
+                          }
+                        },
+                        "notes": "Standing for my Auto Shot."
+                      }
+                    ],
+                    "name": "Walk in"
+                  }
+                ],
                 "prepullActions": [
                   {
                     "action": {
@@ -178,20 +263,20 @@
                 "priorityList": [
                   {
                     "action": {
+                      "autocastOtherCooldowns": {},
                       "condition": {
                         "cmp": {
-                          "op": "OpGe",
                           "lhs": {
                             "currentTime": {}
                           },
+                          "op": "OpGe",
                           "rhs": {
                             "const": {
                               "val": "5s"
                             }
                           }
                         }
-                      },
-                      "autocastOtherCooldowns": {}
+                      }
                     }
                   },
                   {
@@ -205,11 +290,11 @@
                         "not": {
                           "val": {
                             "auraIsActive": {
-                              "sourceUnit": {
-                                "type": "CurrentTarget"
-                              },
                               "auraId": {
                                 "spellId": 14325
+                              },
+                              "sourceUnit": {
+                                "type": "CurrentTarget"
                               }
                             }
                           }
@@ -219,14 +304,14 @@
                   },
                   {
                     "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Use Aimed Shot"
-                        }
-                      },
                       "castSpell": {
                         "spellId": {
                           "spellId": 20904
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Aimed Shot"
                         }
                       }
                     }
@@ -253,6 +338,11 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1310786
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -282,11 +372,6 @@
                               }
                             }
                           ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1310786
                         }
                       }
                     }
@@ -344,7 +429,6 @@
                         }
                       },
                       "sequence": {
-                        "name": "HHA",
                         "actions": [
                           {
                             "castSpell": {
@@ -367,12 +451,18 @@
                               }
                             }
                           }
-                        ]
+                        ],
+                        "name": "HHA"
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1293527
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -392,16 +482,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1293527
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14287
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -421,34 +511,27 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 14287
-                        }
                       }
                     }
                   },
                   {
                     "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Use Multi-Shot"
-                        }
-                      },
                       "castSpell": {
                         "spellId": {
                           "spellId": 2643
                         }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Multi-Shot"
+                        }
                       }
                     }
                   },
                   {
-                    "notes": "Start of the fight: get to my spot without losing an Auto Shot.",
                     "action": {
                       "condition": {
                         "cmp": {
-                          "op": "OpNe",
                           "lhs": {
                             "unitDistance": {
                               "sourceUnit": {
@@ -456,6 +539,7 @@
                               }
                             }
                           },
+                          "op": "OpNe",
                           "rhs": {
                             "variableRef": {
                               "name": "Shoot spot"
@@ -466,72 +550,11 @@
                       "groupReference": {
                         "groupName": "Walk in"
                       }
-                    }
+                    },
+                    "notes": "Start of the fight: get to my spot without losing an Auto Shot."
                   }
                 ],
-                "groups": [
-                  {
-                    "name": "Walk in",
-                    "actions": [
-                      {
-                        "notes": "Walk to my spot, looking again every reaction time. Stop while my Auto Shot is due here, and react to each shot before walking on.",
-                        "action": {
-                          "condition": {
-                            "not": {
-                              "val": {
-                                "and": {
-                                  "vals": [
-                                    {
-                                      "spellInRange": {
-                                        "spellId": {
-                                          "spellId": 14287
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "or": {
-                                        "vals": [
-                                          {
-                                            "variableRef": {
-                                              "name": "Auto Shot due"
-                                            }
-                                          },
-                                          {
-                                            "variableRef": {
-                                              "name": "Just shot"
-                                            }
-                                          }
-                                        ]
-                                      }
-                                    }
-                                  ]
-                                }
-                              }
-                            }
-                          },
-                          "move": {
-                            "rangeFromTarget": {
-                              "variableRef": {
-                                "name": "Shoot spot"
-                              }
-                            },
-                            "recheckWhileMoving": true
-                          }
-                        }
-                      },
-                      {
-                        "notes": "Standing for my Auto Shot.",
-                        "action": {
-                          "wait": {
-                            "duration": {
-                              "inputDelay": {}
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ],
+                "type": "TypeAPL",
                 "valueVariables": [
                   {
                     "name": "Use Aimed Shot",
@@ -593,23 +616,22 @@
                     "name": "Auto Shot due",
                     "value": {
                       "cmp": {
-                        "op": "OpGe",
                         "lhs": {
                           "autoTimeSinceLast": {
                             "autoType": "RangedAuto"
                           }
                         },
+                        "op": "OpGe",
                         "rhs": {
                           "math": {
-                            "op": "OpSub",
                             "lhs": {
                               "math": {
-                                "op": "OpSub",
                                 "lhs": {
                                   "autoSwingTime": {
                                     "autoType": "Ranged"
                                   }
                                 },
+                                "op": "OpSub",
                                 "rhs": {
                                   "const": {
                                     "val": "500ms"
@@ -617,6 +639,7 @@
                                 }
                               }
                             },
+                            "op": "OpSub",
                             "rhs": {
                               "inputDelay": {}
                             }
@@ -629,12 +652,12 @@
                     "name": "Just shot",
                     "value": {
                       "cmp": {
-                        "op": "OpLt",
                         "lhs": {
                           "autoTimeSinceLast": {
                             "autoType": "RangedAuto"
                           }
                         },
+                        "op": "OpLt",
                         "rhs": {
                           "inputDelay": {}
                         }
@@ -643,32 +666,7 @@
                   }
                 ]
               },
-              "talentsString": "-3053552511523051-5",
-              "hunter": {
-                "options": {
-                  "classOptions": {
-                    "ammo": "ThoriumHeadedArrow",
-                    "quiverBonus": "AncientSinewWrappedLamina",
-                    "petType": "PetNone"
-                  }
-                }
-              },
-              "reactionTimeMs": 250,
-              "consumables": {
-                "elixirIds": [
-                  13452,
-                  250341
-                ],
-                "foodId": 250072,
-                "offensivePotId": 250943,
-                "conjuredId": 12662,
-                "explosiveId": 18588,
-                "extraIds": [
-                  10646,
-                  10309,
-                  10310
-                ]
-              }
+              "talentsString": "-3053552511523051-5"
             }
           ]
         }
@@ -680,5 +678,7 @@
       "randomSeed": "101"
     },
     "type": "SimTypeIndividual"
-  }
+  },
+  "request_id": "hunter-turret-reference-v1",
+  "worker_version": 1
 }

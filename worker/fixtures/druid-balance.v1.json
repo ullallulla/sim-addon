@@ -1,14 +1,13 @@
 {
-  "worker_version": 1,
-  "request_id": "druid-balance-reference-v1",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "character_level": 60,
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "input": {
     "encounter": {
       "apiVersion": 2,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
       "targets": [
         {
           "canCrush": true,
@@ -49,8 +48,7 @@
           ],
           "swingSpeed": 2
         }
-      ],
-      "executeProportion35": 0.35
+      ]
     },
     "raid": {
       "parties": [
@@ -58,7 +56,28 @@
           "players": [
             {
               "apiVersion": 2,
+              "balanceDruid": {
+                "options": {
+                  "classOptions": {}
+                }
+              },
+              "channelClipDelayMs": 50,
               "class": "ClassDruid",
+              "consumables": {
+                "conjuredId": 12662,
+                "elixirIds": [
+                  13454,
+                  250343,
+                  250337,
+                  250341
+                ],
+                "explosiveId": 260814,
+                "flaskId": 13512,
+                "foodId": 13933,
+                "mhImbueId": 20749,
+                "offensivePotId": 250937,
+                "resourcePotId": 13444
+              },
               "distanceFromTarget": 20,
               "equipment": {
                 "items": [
@@ -119,27 +138,27 @@
               "profession1": "Enchanting",
               "profession2": "Tailoring",
               "race": "RaceNightElf",
+              "reactionTimeMs": 100,
               "rotation": {
-                "type": "TypeAPL",
                 "prepullActions": [
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 9912
+                        }
+                      },
                       "condition": {
                         "cmp": {
-                          "op": "OpLt",
                           "lhs": {
                             "numberTargets": {}
                           },
+                          "op": "OpLt",
                           "rhs": {
                             "const": {
                               "val": "4"
                             }
                           }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 9912
                         }
                       }
                     },
@@ -158,6 +177,11 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 29166
+                        }
+                      },
                       "condition": {
                         "or": {
                           "vals": [
@@ -166,10 +190,10 @@
                                 "vals": [
                                   {
                                     "cmp": {
-                                      "op": "OpGt",
                                       "lhs": {
                                         "remainingTime": {}
                                       },
+                                      "op": "OpGt",
                                       "rhs": {
                                         "const": {
                                           "val": "380s"
@@ -179,10 +203,10 @@
                                   },
                                   {
                                     "cmp": {
-                                      "op": "OpLt",
                                       "lhs": {
                                         "currentManaPercent": {}
                                       },
+                                      "op": "OpLt",
                                       "rhs": {
                                         "const": {
                                           "val": "70%"
@@ -198,10 +222,10 @@
                                 "vals": [
                                   {
                                     "cmp": {
-                                      "op": "OpLt",
                                       "lhs": {
                                         "currentManaPercent": {}
                                       },
+                                      "op": "OpLt",
                                       "rhs": {
                                         "const": {
                                           "val": "40%"
@@ -211,10 +235,10 @@
                                   },
                                   {
                                     "cmp": {
-                                      "op": "OpGt",
                                       "lhs": {
                                         "remainingTime": {}
                                       },
+                                      "op": "OpGt",
                                       "rhs": {
                                         "const": {
                                           "val": "30s"
@@ -227,16 +251,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 29166
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 9835
+                        }
+                      },
                       "condition": {
                         "not": {
                           "val": {
@@ -247,16 +271,16 @@
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 9835
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 24977
+                        }
+                      },
                       "condition": {
                         "not": {
                           "val": {
@@ -267,38 +291,38 @@
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 24977
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 17402
+                        }
+                      },
                       "condition": {
                         "cmp": {
-                          "op": "OpGe",
                           "lhs": {
                             "numberTargets": {}
                           },
+                          "op": "OpGe",
                           "rhs": {
                             "const": {
                               "val": "4"
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 17402
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 9876
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -314,7 +338,6 @@
                                 "vals": [
                                   {
                                     "cmp": {
-                                      "op": "OpGt",
                                       "lhs": {
                                         "auraNumStacks": {
                                           "auraId": {
@@ -322,6 +345,7 @@
                                           }
                                         }
                                       },
+                                      "op": "OpGt",
                                       "rhs": {
                                         "const": {
                                           "val": "1"
@@ -345,11 +369,6 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 9876
-                        }
                       }
                     }
                   },
@@ -362,31 +381,10 @@
                       }
                     }
                   }
-                ]
-              },
-              "talentsString": "5232220115501351--505003",
-              "reactionTimeMs": 100,
-              "balanceDruid": {
-                "options": {
-                  "classOptions": {}
-                }
-              },
-              "channelClipDelayMs": 50,
-              "consumables": {
-                "flaskId": 13512,
-                "elixirIds": [
-                  13454,
-                  250343,
-                  250337,
-                  250341
                 ],
-                "foodId": 13933,
-                "mhImbueId": 20749,
-                "offensivePotId": 250937,
-                "resourcePotId": 13444,
-                "conjuredId": 12662,
-                "explosiveId": 260814
-              }
+                "type": "TypeAPL"
+              },
+              "talentsString": "5232220115501351--505003"
             }
           ]
         }
@@ -398,5 +396,7 @@
       "randomSeed": "101"
     },
     "type": "SimTypeIndividual"
-  }
+  },
+  "request_id": "druid-balance-reference-v1",
+  "worker_version": 1
 }

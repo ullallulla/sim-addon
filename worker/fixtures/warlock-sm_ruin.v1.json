@@ -1,14 +1,13 @@
 {
-  "worker_version": 1,
-  "request_id": "warlock-sm-ruin-reference-v1",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "character_level": 60,
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "input": {
     "encounter": {
       "apiVersion": 2,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
       "targets": [
         {
           "canCrush": true,
@@ -49,8 +48,7 @@
           ],
           "swingSpeed": 2
         }
-      ],
-      "executeProportion35": 0.35
+      ]
     },
     "raid": {
       "parties": [
@@ -58,7 +56,95 @@
           "players": [
             {
               "apiVersion": 2,
+              "channelClipDelayMs": 50,
               "class": "ClassWarlock",
+              "consumables": {
+                "conjuredId": 12662,
+                "conjuredItems": [
+                  1703,
+                  5509,
+                  5510,
+                  5511,
+                  5512,
+                  9421,
+                  11951,
+                  11952,
+                  12662,
+                  15723,
+                  17747
+                ],
+                "elixirIds": [
+                  250341,
+                  250335,
+                  13454,
+                  250337,
+                  250347
+                ],
+                "extraIds": [
+                  18269,
+                  10309
+                ],
+                "flaskId": 13512,
+                "foodId": 13931,
+                "mhImbueId": 20750,
+                "mhWeaponImbueId": 13603,
+                "potions": [
+                  118,
+                  858,
+                  929,
+                  1072,
+                  1710,
+                  2455,
+                  2456,
+                  3087,
+                  3384,
+                  3385,
+                  3827,
+                  3928,
+                  6048,
+                  6049,
+                  6050,
+                  6051,
+                  6052,
+                  6149,
+                  9036,
+                  9144,
+                  13443,
+                  13444,
+                  13446,
+                  13456,
+                  13457,
+                  13458,
+                  13459,
+                  13460,
+                  13461,
+                  14894,
+                  17348,
+                  17349,
+                  17351,
+                  17352,
+                  18253,
+                  18839,
+                  18841,
+                  250932,
+                  250933,
+                  250934,
+                  250935,
+                  250936,
+                  250937,
+                  250951,
+                  250953,
+                  250954,
+                  255663,
+                  268881,
+                  268882,
+                  268883,
+                  274935,
+                  282011,
+                  282013
+                ],
+                "resourcePotId": 13444
+              },
               "distanceFromTarget": 20,
               "equipment": {
                 "items": [
@@ -119,8 +205,8 @@
               "profession1": "Engineering",
               "profession2": "Tailoring",
               "race": "RaceHuman",
+              "reactionTimeMs": 100,
               "rotation": {
-                "type": "TypeAPL",
                 "priorityList": [
                   {
                     "action": {
@@ -129,18 +215,17 @@
                   },
                   {
                     "action": {
+                      "castWarlockAssignedCurse": {},
                       "condition": {
                         "not": {
                           "val": {
                             "warlockAssignedCurseIsActive": {}
                           }
                         }
-                      },
-                      "castWarlockAssignedCurse": {}
+                      }
                     }
                   },
                   {
-                    "hide": true,
                     "action": {
                       "condition": {
                         "or": {
@@ -150,28 +235,28 @@
                                 "vals": [
                                   {
                                     "auraIsActive": {
-                                      "sourceUnit": {
-                                        "type": "CurrentTarget"
-                                      },
                                       "auraId": {
                                         "spellId": 603
                                       },
-                                      "includeReactionTime": true
+                                      "includeReactionTime": true,
+                                      "sourceUnit": {
+                                        "type": "CurrentTarget"
+                                      }
                                     }
                                   },
                                   {
                                     "cmp": {
-                                      "op": "OpLe",
                                       "lhs": {
                                         "auraRemainingTime": {
-                                          "sourceUnit": {
-                                            "type": "CurrentTarget"
-                                          },
                                           "auraId": {
                                             "spellId": 603
+                                          },
+                                          "sourceUnit": {
+                                            "type": "CurrentTarget"
                                           }
                                         }
                                       },
+                                      "op": "OpLe",
                                       "rhs": {
                                         "const": {
                                           "val": "2s"
@@ -187,13 +272,13 @@
                                 "vals": [
                                   {
                                     "auraIsInactive": {
-                                      "sourceUnit": {
-                                        "type": "CurrentTarget"
-                                      },
                                       "auraId": {
                                         "spellId": 603
                                       },
-                                      "includeReactionTime": true
+                                      "includeReactionTime": true,
+                                      "sourceUnit": {
+                                        "type": "CurrentTarget"
+                                      }
                                     }
                                   },
                                   {
@@ -209,13 +294,12 @@
                                   },
                                   {
                                     "cmp": {
-                                      "op": "OpGt",
                                       "lhs": {
                                         "remainingTime": {}
                                       },
+                                      "op": "OpGt",
                                       "rhs": {
                                         "math": {
-                                          "op": "OpAdd",
                                           "lhs": {
                                             "spellTimeToReady": {
                                               "spellId": {
@@ -223,13 +307,14 @@
                                               }
                                             }
                                           },
+                                          "op": "OpAdd",
                                           "rhs": {
                                             "auraDuration": {
-                                              "sourceUnit": {
-                                                "type": "CurrentTarget"
-                                              },
                                               "auraId": {
                                                 "spellId": 603
+                                              },
+                                              "sourceUnit": {
+                                                "type": "CurrentTarget"
                                               }
                                             }
                                           }
@@ -242,10 +327,10 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpLe",
                                 "lhs": {
                                   "remainingTime": {}
                                 },
+                                "op": "OpLe",
                                 "rhs": {
                                   "variableRef": {
                                     "name": "Doom tick"
@@ -259,48 +344,54 @@
                       "groupReference": {
                         "groupName": "Cooldowns"
                       }
-                    }
+                    },
+                    "hide": true
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 603
+                        }
+                      },
                       "condition": {
                         "cmp": {
-                          "op": "OpGe",
                           "lhs": {
                             "remainingTime": {}
                           },
+                          "op": "OpGe",
                           "rhs": {
                             "variableRef": {
                               "name": "Doom tick"
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 603
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 25307
+                        }
+                      },
                       "condition": {
                         "auraIsActive": {
                           "auraId": {
                             "spellId": 17941
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 25307
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 18288
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -322,11 +413,6 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 18288
-                        }
                       }
                     }
                   },
@@ -338,9 +424,6 @@
                         }
                       },
                       "strictMultidot": {
-                        "spellId": {
-                          "spellId": 11713
-                        },
                         "maxDots": 10,
                         "maxOverlap": {
                           "spellCastTime": {
@@ -348,6 +431,9 @@
                               "spellId": 11713
                             }
                           }
+                        },
+                        "spellId": {
+                          "spellId": 11713
                         }
                       }
                     }
@@ -356,7 +442,6 @@
                     "action": {
                       "condition": {
                         "cmp": {
-                          "op": "OpGt",
                           "lhs": {
                             "spellExpectedDpet": {
                               "spellId": {
@@ -364,6 +449,7 @@
                               }
                             }
                           },
+                          "op": "OpGt",
                           "rhs": {
                             "variableRef": {
                               "name": "DPET Non DoT"
@@ -372,9 +458,6 @@
                         }
                       },
                       "strictMultidot": {
-                        "spellId": {
-                          "spellId": 25311
-                        },
                         "maxDots": 10,
                         "maxOverlap": {
                           "spellCastTime": {
@@ -382,6 +465,9 @@
                               "spellId": 25311
                             }
                           }
+                        },
+                        "spellId": {
+                          "spellId": 25311
                         }
                       }
                     }
@@ -390,7 +476,6 @@
                     "action": {
                       "condition": {
                         "cmp": {
-                          "op": "OpGt",
                           "lhs": {
                             "spellExpectedDpet": {
                               "spellId": {
@@ -398,6 +483,7 @@
                               }
                             }
                           },
+                          "op": "OpGt",
                           "rhs": {
                             "variableRef": {
                               "name": "DPET Non DoT"
@@ -406,9 +492,6 @@
                         }
                       },
                       "strictMultidot": {
-                        "spellId": {
-                          "spellId": 18881
-                        },
                         "maxDots": 10,
                         "maxOverlap": {
                           "spellCastTime": {
@@ -416,6 +499,9 @@
                               "spellId": 18881
                             }
                           }
+                        },
+                        "spellId": {
+                          "spellId": 18881
                         }
                       }
                     }
@@ -424,7 +510,6 @@
                     "action": {
                       "condition": {
                         "cmp": {
-                          "op": "OpGt",
                           "lhs": {
                             "spellExpectedDpet": {
                               "spellId": {
@@ -432,6 +517,7 @@
                               }
                             }
                           },
+                          "op": "OpGt",
                           "rhs": {
                             "variableRef": {
                               "name": "DPET Non DoT"
@@ -440,9 +526,6 @@
                         }
                       },
                       "strictMultidot": {
-                        "spellId": {
-                          "spellId": 25309
-                        },
                         "maxDots": 10,
                         "maxOverlap": {
                           "spellCastTime": {
@@ -450,21 +533,29 @@
                               "spellId": 25309
                             }
                           }
+                        },
+                        "spellId": {
+                          "spellId": 25309
                         }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11689
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
                             {
                               "cmp": {
-                                "op": "OpLt",
                                 "lhs": {
                                   "currentManaPercent": {}
                                 },
+                                "op": "OpLt",
                                 "rhs": {
                                   "const": {
                                     "val": "30%"
@@ -474,10 +565,10 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpGt",
                                 "lhs": {
                                   "remainingTime": {}
                                 },
+                                "op": "OpGt",
                                 "rhs": {
                                   "const": {
                                     "val": "60s"
@@ -486,11 +577,6 @@
                               }
                             }
                           ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11689
                         }
                       }
                     }
@@ -514,6 +600,7 @@
                     }
                   }
                 ],
+                "type": "TypeAPL",
                 "valueVariables": [
                   {
                     "name": "Doom tick",
@@ -555,10 +642,10 @@
                               "vals": [
                                 {
                                   "cmp": {
-                                    "op": "OpLt",
                                     "lhs": {
                                       "remainingTime": {}
                                     },
+                                    "op": "OpLt",
                                     "rhs": {
                                       "variableRef": {
                                         "name": "Doom tick"
@@ -582,7 +669,6 @@
                           },
                           {
                             "cmp": {
-                              "op": "OpGt",
                               "lhs": {
                                 "spellExpectedDpet": {
                                   "spellId": {
@@ -590,6 +676,7 @@
                                   }
                                 }
                               },
+                              "op": "OpGt",
                               "rhs": {
                                 "variableRef": {
                                   "name": "DPET Non DoT"
@@ -634,103 +721,14 @@
                 ]
               },
               "talentsString": "2550002013520105--0550205003",
-              "reactionTimeMs": 100,
               "warlock": {
                 "options": {
                   "classOptions": {
-                    "summon": "Succubus",
                     "armor": "DemonArmor",
-                    "soulShards": 32
+                    "soulShards": 32,
+                    "summon": "Succubus"
                   }
                 }
-              },
-              "channelClipDelayMs": 50,
-              "consumables": {
-                "flaskId": 13512,
-                "foodId": 13931,
-                "conjuredId": 12662,
-                "mhImbueId": 20750,
-                "potions": [
-                  118,
-                  858,
-                  929,
-                  1072,
-                  1710,
-                  2455,
-                  2456,
-                  3087,
-                  3384,
-                  3385,
-                  3827,
-                  3928,
-                  6048,
-                  6049,
-                  6050,
-                  6051,
-                  6052,
-                  6149,
-                  9036,
-                  9144,
-                  13443,
-                  13444,
-                  13446,
-                  13456,
-                  13457,
-                  13458,
-                  13459,
-                  13460,
-                  13461,
-                  14894,
-                  17348,
-                  17349,
-                  17351,
-                  17352,
-                  18253,
-                  18839,
-                  18841,
-                  250932,
-                  250933,
-                  250934,
-                  250935,
-                  250936,
-                  250937,
-                  250951,
-                  250953,
-                  250954,
-                  255663,
-                  268881,
-                  268882,
-                  268883,
-                  274935,
-                  282011,
-                  282013
-                ],
-                "conjuredItems": [
-                  1703,
-                  5509,
-                  5510,
-                  5511,
-                  5512,
-                  9421,
-                  11951,
-                  11952,
-                  12662,
-                  15723,
-                  17747
-                ],
-                "extraIds": [
-                  18269,
-                  10309
-                ],
-                "elixirIds": [
-                  250341,
-                  250335,
-                  13454,
-                  250337,
-                  250347
-                ],
-                "mhWeaponImbueId": 13603,
-                "resourcePotId": 13444
               }
             }
           ]
@@ -743,5 +741,7 @@
       "randomSeed": "101"
     },
     "type": "SimTypeIndividual"
-  }
+  },
+  "request_id": "warlock-sm-ruin-reference-v1",
+  "worker_version": 1
 }

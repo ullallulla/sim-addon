@@ -1,14 +1,13 @@
 {
-  "worker_version": 1,
-  "request_id": "rogue-reference-v1",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "character_level": 60,
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "input": {
     "encounter": {
       "apiVersion": 2,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
       "targets": [
         {
           "canCrush": true,
@@ -49,8 +48,7 @@
           ],
           "swingSpeed": 2
         }
-      ],
-      "executeProportion35": 0.35
+      ]
     },
     "raid": {
       "parties": [
@@ -60,19 +58,19 @@
               "apiVersion": 2,
               "class": "ClassRogue",
               "consumables": {
+                "conjuredId": 7676,
                 "flaskId": 274274,
                 "foodId": 250072,
-                "offensivePotId": 250943,
-                "conjuredId": 7676,
                 "mhWeaponImbueId": 8928,
+                "offensivePotId": 250943,
                 "ohWeaponImbueId": 8985
               },
               "distanceFromTarget": 0,
               "equipment": {
                 "items": [
                   {
-                    "id": 22005,
-                    "enchant": 1508
+                    "enchant": 1508,
+                    "id": 22005
                   },
                   {
                     "id": 22150
@@ -81,31 +79,31 @@
                     "id": 272105
                   },
                   {
-                    "id": 21187,
-                    "enchant": 7667
+                    "enchant": 7667,
+                    "id": 21187
                   },
                   {
-                    "id": 22009,
-                    "enchant": 7645
+                    "enchant": 7645,
+                    "id": 22009
                   },
                   {
-                    "id": 22004,
-                    "enchant": 7656
+                    "enchant": 7656,
+                    "id": 22004
                   },
                   {
-                    "id": 21278,
-                    "enchant": 8206
+                    "enchant": 8206,
+                    "id": 21278
                   },
                   {
                     "id": 272395
                   },
                   {
-                    "id": 22007,
-                    "enchant": 1508
+                    "enchant": 1508,
+                    "id": 22007
                   },
                   {
-                    "id": 18506,
-                    "enchant": 911
+                    "enchant": 911,
+                    "id": 18506
                   },
                   {
                     "id": 19325
@@ -120,12 +118,12 @@
                     "id": 19120
                   },
                   {
-                    "id": 19324,
-                    "enchant": 1900
+                    "enchant": 1900,
+                    "id": 19324
                   },
                   {
-                    "id": 19166,
-                    "enchant": 2564
+                    "enchant": 2564,
+                    "id": 19166
                   },
                   {
                     "id": 22347
@@ -135,8 +133,69 @@
               "name": "NeedSim Rogue reference",
               "profession1": "Engineering",
               "race": "RaceOrc",
+              "reactionTimeMs": 100,
+              "rogue": {
+                "options": {
+                  "classOptions": {}
+                }
+              },
               "rotation": {
-                "type": "TypeAPL",
+                "groups": [
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 11198
+                            }
+                          },
+                          "condition": {
+                            "variableRef": {
+                              "name": "Expose - Should Cast Check"
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Maintain Expose"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "condition": {
+                            "variableRef": {
+                              "name": "Gnome Eureka - Should Cast"
+                            }
+                          },
+                          "strictSequence": {
+                            "actions": [
+                              {
+                                "waitUntil": {
+                                  "condition": {
+                                    "cmp": {
+                                      "lhs": {
+                                        "currentEnergy": {}
+                                      },
+                                      "op": "OpGe",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "90"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Energy Pooling Checks"
+                  }
+                ],
                 "prepullActions": [
                   {
                     "action": {
@@ -170,8 +229,8 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 1787,
-                          "rank": 4
+                          "rank": 4,
+                          "spellId": 1787
                         }
                       }
                     },
@@ -197,6 +256,11 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11269
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -237,16 +301,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11269
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11290
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -282,16 +346,17 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11290
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 2,
+                          "spellId": 1857
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -308,10 +373,10 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpGe",
                                 "lhs": {
                                   "currentEnergy": {}
                                 },
+                                "op": "OpGe",
                                 "rhs": {
                                   "spellCurrentCost": {
                                     "spellId": {
@@ -351,26 +416,26 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1857,
-                          "rank": 2
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 2,
+                          "spellId": 1857
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
                             {
                               "cmp": {
-                                "op": "OpGe",
                                 "lhs": {
                                   "currentEnergy": {}
                                 },
+                                "op": "OpGe",
                                 "rhs": {
                                   "spellCurrentCost": {
                                     "spellId": {
@@ -406,17 +471,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1857,
-                          "rank": 2
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14185
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -425,19 +489,14 @@
                                 "val": {
                                   "spellIsReady": {
                                     "spellId": {
-                                      "spellId": 1857,
-                                      "rank": 2
+                                      "rank": 2,
+                                      "spellId": 1857
                                     }
                                   }
                                 }
                               }
                             }
                           ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 14185
                         }
                       }
                     }
@@ -456,15 +515,20 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 13750
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
                             {
                               "cmp": {
-                                "op": "OpLe",
                                 "lhs": {
                                   "currentEnergy": {}
                                 },
+                                "op": "OpLe",
                                 "rhs": {
                                   "const": {
                                     "val": "50"
@@ -503,11 +567,6 @@
                               }
                             }
                           ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 13750
                         }
                       }
                     }
@@ -647,35 +706,13 @@
                   },
                   {
                     "action": {
-                      "condition": {
-                        "cmp": {
-                          "op": "OpGe",
-                          "lhs": {
-                            "spellTimeToReady": {
-                              "spellId": {
-                                "spellId": 13750
-                              }
-                            }
-                          },
-                          "rhs": {
-                            "const": {
-                              "val": "1.9m"
-                            }
-                          }
-                        }
-                      },
                       "castSpell": {
                         "spellId": {
                           "spellId": 20572
                         }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
+                      },
                       "condition": {
                         "cmp": {
-                          "op": "OpGe",
                           "lhs": {
                             "spellTimeToReady": {
                               "spellId": {
@@ -683,36 +720,63 @@
                               }
                             }
                           },
+                          "op": "OpGe",
                           "rhs": {
                             "const": {
                               "val": "1.9m"
                             }
                           }
                         }
-                      },
+                      }
+                    }
+                  },
+                  {
+                    "action": {
                       "castSpell": {
                         "spellId": {
                           "spellId": 1259799
                         }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "spellTimeToReady": {
+                              "spellId": {
+                                "spellId": 13750
+                              }
+                            }
+                          },
+                          "op": "OpGe",
+                          "rhs": {
+                            "const": {
+                              "val": "1.9m"
+                            }
+                          }
+                        }
                       }
                     }
                   },
                   {
                     "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Gnome Eureka - Should Cast"
-                        }
-                      },
                       "castSpell": {
                         "spellId": {
                           "spellId": 1259812
                         }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Gnome Eureka - Should Cast"
+                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "otherId": "OtherActionOffensivePotion"
+                        }
+                      },
                       "condition": {
                         "or": {
                           "vals": [
@@ -737,16 +801,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "otherId": "OtherActionOffensivePotion"
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "itemId": 7676
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -755,10 +819,10 @@
                                 "vals": [
                                   {
                                     "cmp": {
-                                      "op": "OpLe",
                                       "lhs": {
                                         "currentEnergy": {}
                                       },
+                                      "op": "OpLe",
                                       "rhs": {
                                         "const": {
                                           "val": "15"
@@ -778,10 +842,10 @@
                                         },
                                         {
                                           "cmp": {
-                                            "op": "OpLe",
                                             "lhs": {
                                               "currentEnergy": {}
                                             },
+                                            "op": "OpLe",
                                             "rhs": {
                                               "const": {
                                                 "val": "25"
@@ -808,10 +872,10 @@
                                 "vals": [
                                   {
                                     "cmp": {
-                                      "op": "OpLt",
                                       "lhs": {
                                         "currentComboPoints": {}
                                       },
+                                      "op": "OpLt",
                                       "rhs": {
                                         "const": {
                                           "val": "3"
@@ -837,16 +901,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "itemId": 7676
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 13877
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -861,38 +925,39 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 13877
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14183
+                        }
+                      },
                       "condition": {
                         "cmp": {
-                          "op": "OpLe",
                           "lhs": {
                             "currentComboPoints": {}
                           },
+                          "op": "OpLe",
                           "rhs": {
                             "const": {
                               "val": "3"
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 14183
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 2,
+                          "spellId": 6774
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -926,17 +991,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 6774,
-                          "rank": 2
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1310703
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -950,10 +1014,10 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpGe",
                                 "lhs": {
                                   "currentComboPoints": {}
                                 },
+                                "op": "OpGe",
                                 "rhs": {
                                   "const": {
                                     "val": "3"
@@ -972,25 +1036,25 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1310703
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11275
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
                             {
                               "cmp": {
-                                "op": "OpGe",
                                 "lhs": {
                                   "currentComboPoints": {}
                                 },
+                                "op": "OpGe",
                                 "rhs": {
                                   "const": {
                                     "val": "3"
@@ -1021,13 +1085,13 @@
                                   },
                                   {
                                     "auraIsActive": {
-                                      "sourceUnit": {
-                                        "type": "CurrentTarget"
-                                      },
                                       "auraId": {
                                         "spellId": 16511
                                       },
-                                      "includeReactionTime": true
+                                      "includeReactionTime": true,
+                                      "sourceUnit": {
+                                        "type": "CurrentTarget"
+                                      }
                                     }
                                   }
                                 ]
@@ -1053,25 +1117,25 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11275
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14177
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
                             {
                               "cmp": {
-                                "op": "OpEq",
                                 "lhs": {
                                   "currentComboPoints": {}
                                 },
+                                "op": "OpEq",
                                 "rhs": {
                                   "const": {
                                     "val": "5"
@@ -1090,10 +1154,10 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpGe",
                                 "lhs": {
                                   "currentEnergy": {}
                                 },
+                                "op": "OpGe",
                                 "rhs": {
                                   "spellCurrentCost": {
                                     "spellId": {
@@ -1126,16 +1190,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 14177
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11300
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -1144,10 +1208,10 @@
                                 "vals": [
                                   {
                                     "cmp": {
-                                      "op": "OpGe",
                                       "lhs": {
                                         "currentComboPoints": {}
                                       },
+                                      "op": "OpGe",
                                       "rhs": {
                                         "const": {
                                           "val": "5"
@@ -1160,10 +1224,10 @@
                                       "vals": [
                                         {
                                           "cmp": {
-                                            "op": "OpEq",
                                             "lhs": {
                                               "currentComboPoints": {}
                                             },
+                                            "op": "OpEq",
                                             "rhs": {
                                               "const": {
                                                 "val": "4"
@@ -1174,8 +1238,8 @@
                                         {
                                           "spellIsKnown": {
                                             "spellId": {
-                                              "spellId": 1241584,
-                                              "rank": 4
+                                              "rank": 4,
+                                              "spellId": 1241584
                                             }
                                           }
                                         }
@@ -1187,10 +1251,10 @@
                                       "vals": [
                                         {
                                           "cmp": {
-                                            "op": "OpGe",
                                             "lhs": {
                                               "currentComboPoints": {}
                                             },
+                                            "op": "OpGe",
                                             "rhs": {
                                               "const": {
                                                 "val": "4"
@@ -1200,7 +1264,6 @@
                                         },
                                         {
                                           "cmp": {
-                                            "op": "OpLe",
                                             "lhs": {
                                               "auraRemainingTime": {
                                                 "auraId": {
@@ -1208,6 +1271,7 @@
                                                 }
                                               }
                                             },
+                                            "op": "OpLe",
                                             "rhs": {
                                               "const": {
                                                 "val": "6s"
@@ -1232,10 +1296,10 @@
                                       "vals": [
                                         {
                                           "cmp": {
-                                            "op": "OpGe",
                                             "lhs": {
                                               "currentComboPoints": {}
                                             },
+                                            "op": "OpGe",
                                             "rhs": {
                                               "const": {
                                                 "val": "3"
@@ -1262,8 +1326,8 @@
                                       "val": {
                                         "talentIsKnown": {
                                           "talentId": {
-                                            "spellId": 1310721,
-                                            "rank": 1
+                                            "rank": 1,
+                                            "spellId": 1310721
                                           }
                                         }
                                       }
@@ -1271,7 +1335,6 @@
                                   },
                                   {
                                     "cmp": {
-                                      "op": "OpGe",
                                       "lhs": {
                                         "dotRemainingTime": {
                                           "spellId": {
@@ -1279,6 +1342,7 @@
                                           }
                                         }
                                       },
+                                      "op": "OpGe",
                                       "rhs": {
                                         "const": {
                                           "val": "4"
@@ -1310,30 +1374,30 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11300
-                        }
                       }
                     }
                   },
                   {
                     "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Current Points less than 5"
-                        }
-                      },
                       "castSpell": {
                         "spellId": {
                           "spellId": 14278
                         }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Current Points less than 5"
+                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 16511
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -1346,13 +1410,13 @@
                               "not": {
                                 "val": {
                                   "auraIsActive": {
-                                    "sourceUnit": {
-                                      "type": "CurrentTarget"
-                                    },
                                     "auraId": {
                                       "spellId": 16511
                                     },
-                                    "includeReactionTime": true
+                                    "includeReactionTime": true,
+                                    "sourceUnit": {
+                                      "type": "CurrentTarget"
+                                    }
                                   }
                                 }
                               }
@@ -1364,16 +1428,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 16511
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11281
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -1416,13 +1480,12 @@
                                       "vals": [
                                         {
                                           "cmp": {
-                                            "op": "OpGt",
                                             "lhs": {
                                               "currentEnergy": {}
                                             },
+                                            "op": "OpGt",
                                             "rhs": {
                                               "math": {
-                                                "op": "OpAdd",
                                                 "lhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
@@ -1430,6 +1493,7 @@
                                                     }
                                                   }
                                                 },
+                                                "op": "OpAdd",
                                                 "rhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
@@ -1482,16 +1546,17 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11281
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 1241584
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -1517,13 +1582,12 @@
                                       "vals": [
                                         {
                                           "cmp": {
-                                            "op": "OpGt",
                                             "lhs": {
                                               "currentEnergy": {}
                                             },
+                                            "op": "OpGt",
                                             "rhs": {
                                               "math": {
-                                                "op": "OpAdd",
                                                 "lhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
@@ -1531,6 +1595,7 @@
                                                     }
                                                   }
                                                 },
+                                                "op": "OpAdd",
                                                 "rhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
@@ -1583,17 +1648,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1241584,
-                          "rank": 4
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 16511
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -1628,13 +1692,12 @@
                                       "vals": [
                                         {
                                           "cmp": {
-                                            "op": "OpGt",
                                             "lhs": {
                                               "currentEnergy": {}
                                             },
+                                            "op": "OpGt",
                                             "rhs": {
                                               "math": {
-                                                "op": "OpAdd",
                                                 "lhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
@@ -1642,6 +1705,7 @@
                                                     }
                                                   }
                                                 },
+                                                "op": "OpAdd",
                                                 "rhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
@@ -1694,16 +1758,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 16511
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11294
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -1712,8 +1776,8 @@
                                 "val": {
                                   "spellIsKnown": {
                                     "spellId": {
-                                      "spellId": 1241584,
-                                      "rank": 4
+                                      "rank": 4,
+                                      "spellId": 1241584
                                     }
                                   }
                                 }
@@ -1761,13 +1825,12 @@
                                       "vals": [
                                         {
                                           "cmp": {
-                                            "op": "OpGt",
                                             "lhs": {
                                               "currentEnergy": {}
                                             },
+                                            "op": "OpGt",
                                             "rhs": {
                                               "math": {
-                                                "op": "OpAdd",
                                                 "lhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
@@ -1775,6 +1838,7 @@
                                                     }
                                                   }
                                                 },
+                                                "op": "OpAdd",
                                                 "rhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
@@ -1827,71 +1891,11 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11294
-                        }
                       }
                     }
                   }
                 ],
-                "groups": [
-                  {
-                    "name": "Maintain Expose",
-                    "actions": [
-                      {
-                        "action": {
-                          "condition": {
-                            "variableRef": {
-                              "name": "Expose - Should Cast Check"
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 11198
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "name": "Energy Pooling Checks",
-                    "actions": [
-                      {
-                        "action": {
-                          "condition": {
-                            "variableRef": {
-                              "name": "Gnome Eureka - Should Cast"
-                            }
-                          },
-                          "strictSequence": {
-                            "actions": [
-                              {
-                                "waitUntil": {
-                                  "condition": {
-                                    "cmp": {
-                                      "op": "OpGe",
-                                      "lhs": {
-                                        "currentEnergy": {}
-                                      },
-                                      "rhs": {
-                                        "const": {
-                                          "val": "90"
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ],
+                "type": "TypeAPL",
                 "valueVariables": [
                   {
                     "name": "Use Backstab",
@@ -1929,10 +1933,10 @@
                     "name": "Current Points less than 5",
                     "value": {
                       "cmp": {
-                        "op": "OpLt",
                         "lhs": {
                           "currentComboPoints": {}
                         },
+                        "op": "OpLt",
                         "rhs": {
                           "const": {
                             "val": "5"
@@ -1945,7 +1949,6 @@
                     "name": "SnD Fall Imminent",
                     "value": {
                       "cmp": {
-                        "op": "OpLe",
                         "lhs": {
                           "auraRemainingTime": {
                             "auraId": {
@@ -1953,6 +1956,7 @@
                             }
                           }
                         },
+                        "op": "OpLe",
                         "rhs": {
                           "const": {
                             "val": "2s"
@@ -1965,10 +1969,10 @@
                     "name": "Current Points is 0",
                     "value": {
                       "cmp": {
-                        "op": "OpEq",
                         "lhs": {
                           "currentComboPoints": {}
                         },
+                        "op": "OpEq",
                         "rhs": {
                           "const": {
                             "val": "0"
@@ -1981,10 +1985,10 @@
                     "name": "Above SnD Point Threshold",
                     "value": {
                       "cmp": {
-                        "op": "OpGe",
                         "lhs": {
                           "currentComboPoints": {}
                         },
+                        "op": "OpGe",
                         "rhs": {
                           "const": {
                             "val": "1"
@@ -1997,7 +2001,6 @@
                     "name": "At or Below SnD Clipping Threshold",
                     "value": {
                       "cmp": {
-                        "op": "OpLe",
                         "lhs": {
                           "auraRemainingTime": {
                             "auraId": {
@@ -2005,6 +2008,7 @@
                             }
                           }
                         },
+                        "op": "OpLe",
                         "rhs": {
                           "const": {
                             "val": "0s"
@@ -2017,10 +2021,10 @@
                     "name": "In Danger of Energy Capping",
                     "value": {
                       "cmp": {
-                        "op": "OpGe",
                         "lhs": {
                           "currentEnergy": {}
                         },
+                        "op": "OpGe",
                         "rhs": {
                           "const": {
                             "val": "75"
@@ -2033,10 +2037,10 @@
                     "name": "Fight About to End",
                     "value": {
                       "cmp": {
-                        "op": "OpLe",
                         "lhs": {
                           "remainingTime": {}
                         },
+                        "op": "OpLe",
                         "rhs": {
                           "const": {
                             "val": "6s"
@@ -2062,11 +2066,11 @@
                                   "not": {
                                     "val": {
                                       "auraIsActive": {
-                                        "sourceUnit": {
-                                          "type": "CurrentTarget"
-                                        },
                                         "auraId": {
                                           "spellId": 11198
+                                        },
+                                        "sourceUnit": {
+                                          "type": "CurrentTarget"
                                         }
                                       }
                                     }
@@ -2074,17 +2078,17 @@
                                 },
                                 {
                                   "cmp": {
-                                    "op": "OpLe",
                                     "lhs": {
                                       "auraRemainingTime": {
-                                        "sourceUnit": {
-                                          "type": "CurrentTarget"
-                                        },
                                         "auraId": {
                                           "spellId": 11198
+                                        },
+                                        "sourceUnit": {
+                                          "type": "CurrentTarget"
                                         }
                                       }
                                     },
+                                    "op": "OpLe",
                                     "rhs": {
                                       "const": {
                                         "val": "16s"
@@ -2106,10 +2110,10 @@
                         "vals": [
                           {
                             "cmp": {
-                              "op": "OpEq",
                               "lhs": {
                                 "currentComboPoints": {}
                               },
+                              "op": "OpEq",
                               "rhs": {
                                 "const": {
                                   "val": "5"
@@ -2192,7 +2196,6 @@
                                 },
                                 {
                                   "cmp": {
-                                    "op": "OpLe",
                                     "lhs": {
                                       "spellTimeToReady": {
                                         "spellId": {
@@ -2200,6 +2203,7 @@
                                         }
                                       }
                                     },
+                                    "op": "OpLe",
                                     "rhs": {
                                       "spellFullCooldown": {
                                         "spellId": {
@@ -2259,7 +2263,6 @@
                                 },
                                 {
                                   "cmp": {
-                                    "op": "OpGt",
                                     "lhs": {
                                       "spellTimeToReady": {
                                         "spellId": {
@@ -2267,6 +2270,7 @@
                                         }
                                       }
                                     },
+                                    "op": "OpGt",
                                     "rhs": {
                                       "spellFullCooldown": {
                                         "spellId": {
@@ -2278,10 +2282,10 @@
                                 },
                                 {
                                   "cmp": {
-                                    "op": "OpLt",
                                     "lhs": {
                                       "remainingTime": {}
                                     },
+                                    "op": "OpLt",
                                     "rhs": {
                                       "spellTimeToReady": {
                                         "spellId": {
@@ -2300,13 +2304,7 @@
                   }
                 ]
               },
-              "talentsString": "005323101012-32030320201515231",
-              "rogue": {
-                "options": {
-                  "classOptions": {}
-                }
-              },
-              "reactionTimeMs": 100
+              "talentsString": "005323101012-32030320201515231"
             }
           ]
         }
@@ -2318,5 +2316,7 @@
       "randomSeed": "101"
     },
     "type": "SimTypeIndividual"
-  }
+  },
+  "request_id": "rogue-reference-v1",
+  "worker_version": 1
 }

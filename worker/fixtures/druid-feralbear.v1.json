@@ -1,14 +1,13 @@
 {
-  "worker_version": 1,
-  "request_id": "druid-feralbear-reference-v1",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "character_level": 60,
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "input": {
     "encounter": {
       "apiVersion": 2,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
       "targets": [
         {
           "canCrush": true,
@@ -49,8 +48,7 @@
           ],
           "swingSpeed": 2
         }
-      ],
-      "executeProportion35": 0.35
+      ]
     },
     "raid": {
       "parties": [
@@ -58,7 +56,23 @@
           "players": [
             {
               "apiVersion": 2,
+              "channelClipDelayMs": 50,
               "class": "ClassDruid",
+              "consumables": {
+                "conjuredId": 9421,
+                "defensivePotId": 13455,
+                "elixirIds": [
+                  13452,
+                  9088
+                ],
+                "extraIds": [
+                  10646,
+                  10309,
+                  10310,
+                  10305
+                ],
+                "foodId": 21023
+              },
               "distanceFromTarget": 0,
               "equipment": {
                 "items": [
@@ -111,12 +125,18 @@
                   {}
                 ]
               },
+              "feralBearDruid": {
+                "options": {
+                  "classOptions": {},
+                  "startingRage": 25
+                }
+              },
               "name": "NeedSim Feral Bear reference",
               "profession1": "Engineering",
               "profession2": "Enchanting",
               "race": "RaceNightElf",
+              "reactionTimeMs": 100,
               "rotation": {
-                "type": "TypeAPL",
                 "prepullActions": [
                   {
                     "action": {
@@ -137,10 +157,10 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpLt",
                                 "lhs": {
                                   "currentRage": {}
                                 },
+                                "op": "OpLt",
                                 "rhs": {
                                   "const": {
                                     "val": "10"
@@ -193,16 +213,16 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "itemId": 9449
+                        }
+                      },
                       "condition": {
                         "spellIsKnown": {
                           "spellId": {
                             "itemId": 9449
                           }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "itemId": 9449
                         }
                       }
                     },
@@ -234,6 +254,474 @@
                     }
                   }
                 ],
+                "priorityList": [
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 16979
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "unitDistance": {}
+                          },
+                          "op": "OpGt",
+                          "rhs": {
+                            "const": {
+                              "val": "5"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Charge into melee when available"
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "unitDistance": {}
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "5"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "spellIsReady": {
+                                "spellId": {
+                                  "spellId": 16979
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "move": {
+                        "rangeFromTarget": {
+                          "const": {
+                            "val": "5"
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Run into melee when Charge cannot close the gap"
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "unitDistance": {}
+                          },
+                          "op": "OpGt",
+                          "rhs": {
+                            "const": {
+                              "val": "5"
+                            }
+                          }
+                        }
+                      },
+                      "waitUntil": {
+                        "condition": {
+                          "not": {
+                            "val": {
+                              "cmp": {
+                                "lhs": {
+                                  "unitDistance": {}
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "5"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Finish closing to melee before damage abilities"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 22812
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "currentHealthPercent": {}
+                          },
+                          "op": "OpLe",
+                          "rhs": {
+                            "variableRef": {
+                              "name": "Barkskin health threshold"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Use Barkskin when health falls to the chosen threshold"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1259799
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Ready to use Elune's Light"
+                        }
+                      }
+                    },
+                    "notes": "Use Elune's Light with Berserk when available"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "itemId": 10646
+                        }
+                      },
+                      "condition": {
+                        "spellIsKnown": {
+                          "spellId": {
+                            "itemId": 10646
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Use Sapper without leaving Bear Form"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "otherId": "OtherActionDefensivePotion"
+                        }
+                      },
+                      "condition": {
+                        "spellIsKnown": {
+                          "spellId": {
+                            "otherId": "OtherActionDefensivePotion"
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Use the selected defensive potion on cooldown"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "otherId": "OtherActionOffensivePotion"
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Offensive potion is useful without a defensive potion"
+                        }
+                      }
+                    },
+                    "notes": "Otherwise use the selected offensive potion when rage is low"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "itemId": 9421
+                        },
+                        "target": {
+                          "type": "Self"
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "selectedConjured": {
+                                "conjuredId": {
+                                  "itemId": 9421
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentHealthPercent": {}
+                                },
+                                "op": "OpLe",
+                                "rhs": {
+                                  "variableRef": {
+                                    "name": "Healthstone health threshold"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "notes": "Use the selected Major Healthstone at 30% health or lower"
+                  },
+                  {
+                    "action": {
+                      "autocastOtherCooldowns": {}
+                    },
+                    "notes": "Use grenades and other available cooldowns"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 22842
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "currentHealthPercent": {}
+                          },
+                          "op": "OpLt",
+                          "rhs": {
+                            "variableRef": {
+                              "name": "Frenzied Regeneration health threshold"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Use Frenzied Regeneration at the low-health threshold"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 5229
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Enrage can rescue the next attack"
+                        }
+                      }
+                    },
+                    "notes": "Use Enrage when rage is blocking Primal Bite or Lacerate"
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "activeItemSwapSet": {
+                                "swapSet": "Swap1"
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentTime": {}
+                                },
+                                "op": "OpGe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "30s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "autoTimeSinceLast": {
+                                    "autoType": "MainHandAuto"
+                                  }
+                                },
+                                "op": "OpLe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "0.1s"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "itemSwap": {
+                        "swapSet": "Main"
+                      }
+                    },
+                    "notes": "After the MCP opener, return to the main weapon just after a Bear swing"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 9907
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Faerie Fire needs refreshing"
+                        }
+                      }
+                    },
+                    "notes": "Apply Faerie Fire when missing; maintain it unless the raid supplies it"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1235827
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Refresh five-stack Lacerate now"
+                        }
+                      }
+                    },
+                    "notes": "Refresh five-stack Lacerate before it expires"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 9898
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "variableRef": {
+                              "name": "Attack-power reduction is covered"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Maintain the attack-power debuff when the raid does not cover it"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1235827
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Berserk needs an opening bleed"
+                        }
+                      }
+                    },
+                    "notes": "Apply a missing bleed before Primal Bite and Berserk"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1238073
+                        }
+                      },
+                      "condition": {
+                        "spellIsKnown": {
+                          "spellId": {
+                            "spellId": 1238073
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Use Primal Bite before spending rage on filler"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1235827
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Build five Lacerate stacks before Berserk"
+                        }
+                      }
+                    },
+                    "notes": "Build five Lacerate stacks before Berserk when there is time"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 417141
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Ready for Berserk after Lacerate preparation"
+                        }
+                      }
+                    },
+                    "notes": "Use Berserk after building Lacerate, unless waiting risks the next use"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1235827
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "variableRef": {
+                              "name": "Ready for Berserk after Lacerate preparation"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Build or refresh Lacerate when no higher-priority attack needs the global"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 9881
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Enough rage to queue Maul"
+                        }
+                      }
+                    },
+                    "notes": "Queue Maul with enough rage left for a nearby Primal Bite"
+                  }
+                ],
+                "simple": {
+                  "cooldowns": {
+                    "hpPercentForDefensives": 0.4
+                  }
+                },
+                "type": "TypeAPL",
                 "valueVariables": [
                   {
                     "name": "Healthstone health threshold",
@@ -297,17 +785,17 @@
                           },
                           {
                             "cmp": {
-                              "op": "OpGe",
                               "lhs": {
                                 "auraNumStacks": {
-                                  "sourceUnit": {
-                                    "type": "CurrentTarget"
-                                  },
                                   "auraId": {
                                     "spellId": 1235827
+                                  },
+                                  "sourceUnit": {
+                                    "type": "CurrentTarget"
                                   }
                                 }
                               },
+                              "op": "OpGe",
                               "rhs": {
                                 "const": {
                                   "val": "5"
@@ -345,23 +833,23 @@
                               "vals": [
                                 {
                                   "auraIsKnown": {
-                                    "sourceUnit": {
-                                      "type": "CurrentTarget"
-                                    },
                                     "auraId": {
                                       "spellId": 440667,
                                       "tag": -1
+                                    },
+                                    "sourceUnit": {
+                                      "type": "CurrentTarget"
                                     }
                                   }
                                 },
                                 {
                                   "auraIsActive": {
-                                    "sourceUnit": {
-                                      "type": "CurrentTarget"
-                                    },
                                     "auraId": {
                                       "spellId": 440667,
                                       "tag": -1
+                                    },
+                                    "sourceUnit": {
+                                      "type": "CurrentTarget"
                                     }
                                   }
                                 }
@@ -424,7 +912,6 @@
                           },
                           {
                             "cmp": {
-                              "op": "OpLe",
                               "lhs": {
                                 "dotRemainingTime": {
                                   "spellId": {
@@ -432,6 +919,7 @@
                                   }
                                 }
                               },
+                              "op": "OpLe",
                               "rhs": {
                                 "variableRef": {
                                   "name": "Lacerate refresh window"
@@ -461,7 +949,6 @@
                           },
                           {
                             "cmp": {
-                              "op": "OpGt",
                               "lhs": {
                                 "spellTimeToReady": {
                                   "spellId": {
@@ -469,6 +956,7 @@
                                   }
                                 }
                               },
+                              "op": "OpGt",
                               "rhs": {
                                 "const": {
                                   "val": "1.5s"
@@ -478,13 +966,12 @@
                           },
                           {
                             "cmp": {
-                              "op": "OpGe",
                               "lhs": {
                                 "math": {
-                                  "op": "OpSub",
                                   "lhs": {
                                     "currentRage": {}
                                   },
+                                  "op": "OpSub",
                                   "rhs": {
                                     "spellCurrentCost": {
                                       "spellId": {
@@ -495,6 +982,7 @@
                                   }
                                 }
                               },
+                              "op": "OpGe",
                               "rhs": {
                                 "spellCurrentCost": {
                                   "spellId": {
@@ -591,10 +1079,10 @@
                                       },
                                       {
                                         "cmp": {
-                                          "op": "OpLt",
                                           "lhs": {
                                             "currentRage": {}
                                           },
+                                          "op": "OpLt",
                                           "rhs": {
                                             "spellCurrentCost": {
                                               "spellId": {
@@ -636,10 +1124,10 @@
                                       },
                                       {
                                         "cmp": {
-                                          "op": "OpLt",
                                           "lhs": {
                                             "currentRage": {}
                                           },
+                                          "op": "OpLt",
                                           "rhs": {
                                             "spellCurrentCost": {
                                               "spellId": {
@@ -750,10 +1238,10 @@
                         "vals": [
                           {
                             "cmp": {
-                              "op": "OpGe",
                               "lhs": {
                                 "currentRage": {}
                               },
+                              "op": "OpGe",
                               "rhs": {
                                 "variableRef": {
                                   "name": "Maul minimum rage"
@@ -795,10 +1283,10 @@
                           },
                           {
                             "cmp": {
-                              "op": "OpLt",
                               "lhs": {
                                 "currentRage": {}
                               },
+                              "op": "OpLt",
                               "rhs": {
                                 "variableRef": {
                                   "name": "Mighty Rage potion rage threshold"
@@ -843,10 +1331,10 @@
                               "vals": [
                                 {
                                   "cmp": {
-                                    "op": "OpLt",
                                     "lhs": {
                                       "remainingTime": {}
                                     },
+                                    "op": "OpLt",
                                     "rhs": {
                                       "const": {
                                         "val": "180s"
@@ -856,10 +1344,10 @@
                                 },
                                 {
                                   "cmp": {
-                                    "op": "OpGe",
                                     "lhs": {
                                       "remainingTime": {}
                                     },
+                                    "op": "OpGe",
                                     "rhs": {
                                       "const": {
                                         "val": "205s"
@@ -874,507 +1362,17 @@
                       }
                     }
                   }
-                ],
-                "priorityList": [
-                  {
-                    "notes": "Charge into melee when available",
-                    "action": {
-                      "condition": {
-                        "cmp": {
-                          "op": "OpGt",
-                          "lhs": {
-                            "unitDistance": {}
-                          },
-                          "rhs": {
-                            "const": {
-                              "val": "5"
-                            }
-                          }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 16979
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Run into melee when Charge cannot close the gap",
-                    "action": {
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "cmp": {
-                                "op": "OpGt",
-                                "lhs": {
-                                  "unitDistance": {}
-                                },
-                                "rhs": {
-                                  "const": {
-                                    "val": "5"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "spellIsReady": {
-                                "spellId": {
-                                  "spellId": 16979
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      "move": {
-                        "rangeFromTarget": {
-                          "const": {
-                            "val": "5"
-                          }
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Finish closing to melee before damage abilities",
-                    "action": {
-                      "condition": {
-                        "cmp": {
-                          "op": "OpGt",
-                          "lhs": {
-                            "unitDistance": {}
-                          },
-                          "rhs": {
-                            "const": {
-                              "val": "5"
-                            }
-                          }
-                        }
-                      },
-                      "waitUntil": {
-                        "condition": {
-                          "not": {
-                            "val": {
-                              "cmp": {
-                                "op": "OpGt",
-                                "lhs": {
-                                  "unitDistance": {}
-                                },
-                                "rhs": {
-                                  "const": {
-                                    "val": "5"
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Use Barkskin when health falls to the chosen threshold",
-                    "action": {
-                      "condition": {
-                        "cmp": {
-                          "op": "OpLe",
-                          "lhs": {
-                            "currentHealthPercent": {}
-                          },
-                          "rhs": {
-                            "variableRef": {
-                              "name": "Barkskin health threshold"
-                            }
-                          }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 22812
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Use Elune's Light with Berserk when available",
-                    "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Ready to use Elune's Light"
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1259799
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Use Sapper without leaving Bear Form",
-                    "action": {
-                      "condition": {
-                        "spellIsKnown": {
-                          "spellId": {
-                            "itemId": 10646
-                          }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "itemId": 10646
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Use the selected defensive potion on cooldown",
-                    "action": {
-                      "condition": {
-                        "spellIsKnown": {
-                          "spellId": {
-                            "otherId": "OtherActionDefensivePotion"
-                          }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "otherId": "OtherActionDefensivePotion"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Otherwise use the selected offensive potion when rage is low",
-                    "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Offensive potion is useful without a defensive potion"
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "otherId": "OtherActionOffensivePotion"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Use the selected Major Healthstone at 30% health or lower",
-                    "action": {
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "selectedConjured": {
-                                "conjuredId": {
-                                  "itemId": 9421
-                                }
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "op": "OpLe",
-                                "lhs": {
-                                  "currentHealthPercent": {}
-                                },
-                                "rhs": {
-                                  "variableRef": {
-                                    "name": "Healthstone health threshold"
-                                  }
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "itemId": 9421
-                        },
-                        "target": {
-                          "type": "Self"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Use grenades and other available cooldowns",
-                    "action": {
-                      "autocastOtherCooldowns": {}
-                    }
-                  },
-                  {
-                    "notes": "Use Frenzied Regeneration at the low-health threshold",
-                    "action": {
-                      "condition": {
-                        "cmp": {
-                          "op": "OpLt",
-                          "lhs": {
-                            "currentHealthPercent": {}
-                          },
-                          "rhs": {
-                            "variableRef": {
-                              "name": "Frenzied Regeneration health threshold"
-                            }
-                          }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 22842
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Use Enrage when rage is blocking Primal Bite or Lacerate",
-                    "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Enrage can rescue the next attack"
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 5229
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "After the MCP opener, return to the main weapon just after a Bear swing",
-                    "action": {
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "activeItemSwapSet": {
-                                "swapSet": "Swap1"
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "op": "OpGe",
-                                "lhs": {
-                                  "currentTime": {}
-                                },
-                                "rhs": {
-                                  "const": {
-                                    "val": "30s"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "op": "OpLe",
-                                "lhs": {
-                                  "autoTimeSinceLast": {
-                                    "autoType": "MainHandAuto"
-                                  }
-                                },
-                                "rhs": {
-                                  "const": {
-                                    "val": "0.1s"
-                                  }
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      "itemSwap": {
-                        "swapSet": "Main"
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Apply Faerie Fire when missing; maintain it unless the raid supplies it",
-                    "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Faerie Fire needs refreshing"
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 9907
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Refresh five-stack Lacerate before it expires",
-                    "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Refresh five-stack Lacerate now"
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1235827
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Maintain the attack-power debuff when the raid does not cover it",
-                    "action": {
-                      "condition": {
-                        "not": {
-                          "val": {
-                            "variableRef": {
-                              "name": "Attack-power reduction is covered"
-                            }
-                          }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 9898
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Apply a missing bleed before Primal Bite and Berserk",
-                    "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Berserk needs an opening bleed"
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1235827
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Use Primal Bite before spending rage on filler",
-                    "action": {
-                      "condition": {
-                        "spellIsKnown": {
-                          "spellId": {
-                            "spellId": 1238073
-                          }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1238073
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Build five Lacerate stacks before Berserk when there is time",
-                    "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Build five Lacerate stacks before Berserk"
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1235827
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Use Berserk after building Lacerate, unless waiting risks the next use",
-                    "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Ready for Berserk after Lacerate preparation"
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 417141
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Build or refresh Lacerate when no higher-priority attack needs the global",
-                    "action": {
-                      "condition": {
-                        "not": {
-                          "val": {
-                            "variableRef": {
-                              "name": "Ready for Berserk after Lacerate preparation"
-                            }
-                          }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1235827
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "notes": "Queue Maul with enough rage left for a nearby Primal Bite",
-                    "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Enough rage to queue Maul"
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 9881
-                        }
-                      }
-                    }
-                  }
-                ],
-                "simple": {
-                  "cooldowns": {
-                    "hpPercentForDefensives": 0.4
-                  }
-                }
-              },
-              "talentsString": "050022-25200302120132012051-055",
-              "reactionTimeMs": 100,
-              "feralBearDruid": {
-                "options": {
-                  "classOptions": {},
-                  "startingRage": 25
-                }
-              },
-              "channelClipDelayMs": 50,
-              "consumables": {
-                "defensivePotId": 13455,
-                "elixirIds": [
-                  13452,
-                  9088
-                ],
-                "foodId": 21023,
-                "conjuredId": 9421,
-                "extraIds": [
-                  10646,
-                  10309,
-                  10310,
-                  10305
                 ]
-              }
+              },
+              "talentsString": "050022-25200302120132012051-055"
             }
           ]
         }
       ],
       "tanks": [
         {
-          "type": "Player",
-          "index": 0
+          "index": 0,
+          "type": "Player"
         }
       ]
     },
@@ -1384,5 +1382,7 @@
       "randomSeed": "101"
     },
     "type": "SimTypeIndividual"
-  }
+  },
+  "request_id": "druid-feralbear-reference-v1",
+  "worker_version": 1
 }

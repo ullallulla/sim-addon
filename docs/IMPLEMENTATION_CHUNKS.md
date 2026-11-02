@@ -907,3 +907,13 @@ Checked after the user noted the WoWSims site says healer sims are not planned. 
 - The four healer specs are therefore refused with that reason (`unsupported_export_settings`, "has only a gear planner in WoWSims Forever") instead of "planned in chunk 25", and chunk 25 no longer lists them.
 - **Feral Bear Druid is a work in progress upstream.** It is verified here against upstream's recorded numbers, but upstream itself says not to rely on it, and every Feral Bear result now says so.
 - **Every verified result now carries upstream's status line** ("WoWSims Forever marks this spec's sim ALPHA: bugs are expected." or the work-in-progress wording), so the page does not look more certain than the engine's authors are. A Go test keeps the registry's statuses equal to the pinned source.
+
+## Reference fixtures are generated (2026-11-02)
+
+The 22 reference fixtures (Warrior Fury, Arms and Protection, Rogue, five Hunter, five Mage, Balance Druid, Feral Bear, Protection Paladin and five Warlock jobs) and the legacy chest comparison are now written by a committed tool,
+`go run ./scripts/reference-fixtures` (library in `worker/refgen`), instead of by throwaway scripts. Each recipe holds the constants of the setup upstream's test uses (transcribed
+once from the fixtures themselves, so none was retyped) and names the upstream gear set and APL or build file; the tool reads those from the source tree at a revision, builds the job, compares it with the file on disk
+and with the checksums the provenance recorded, and with `-write` rewrites the fixture and the machine part of its provenance. All 22 came out with content identical to the committed ones, so adopting the tool changed
+no number; the files are now in the tool's canonical layout (sorted keys), which is why their checksums changed. `sim/core/test_utils.go`, where upstream's default target lives, is now among every provenance's checked sources. A Go
+test regenerates everything from the pinned source and fails if any committed fixture differs, and a synthetic-source test shows where a changed rotation, gear set or test file is reported. The bump procedure is in `docs/RELEASING.md`.
+Not generated: the export fixtures in `fixtures/` (hand-built test inputs) and the descriptive provenance text; the recorded-line tests remain what says a fixture still matches upstream.

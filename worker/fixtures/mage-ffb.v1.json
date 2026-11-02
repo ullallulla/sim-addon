@@ -1,14 +1,13 @@
 {
-  "worker_version": 1,
-  "request_id": "mage-ffb-reference-v1",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "character_level": 60,
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "input": {
     "encounter": {
       "apiVersion": 2,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
       "targets": [
         {
           "canCrush": true,
@@ -49,8 +48,7 @@
           ],
           "swingSpeed": 2
         }
-      ],
-      "executeProportion35": 0.35
+      ]
     },
     "raid": {
       "parties": [
@@ -58,7 +56,21 @@
           "players": [
             {
               "apiVersion": 2,
+              "channelClipDelayMs": 50,
               "class": "ClassMage",
+              "consumables": {
+                "elixirIds": [
+                  13454,
+                  13447,
+                  250348,
+                  250341
+                ],
+                "flaskId": 13512,
+                "foodId": 13931,
+                "mhImbueId": 20749,
+                "mhWeaponImbueId": 277502,
+                "resourcePotId": 13444
+              },
               "distanceFromTarget": 0,
               "equipment": {
                 "items": [
@@ -115,268 +127,21 @@
                   }
                 ]
               },
+              "mage": {
+                "options": {
+                  "classOptions": {
+                    "defaultMageArmor": "MageArmorMageArmor"
+                  }
+                }
+              },
               "name": "NeedSim Mage reference",
               "profession1": "Engineering",
               "profession2": "Tailoring",
               "race": "RaceGnome",
+              "reactionTimeMs": 100,
               "rotation": {
-                "type": "TypeAPL",
-                "prepullActions": [
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 18809
-                        }
-                      }
-                    },
-                    "doAtValue": {
-                      "math": {
-                        "op": "OpMul",
-                        "lhs": {
-                          "spellCastTime": {
-                            "spellId": {
-                              "spellId": 18809
-                            }
-                          }
-                        },
-                        "rhs": {
-                          "const": {
-                            "val": "-1"
-                          }
-                        }
-                      }
-                    }
-                  }
-                ],
-                "priorityList": [
-                  {
-                    "action": {
-                      "condition": {
-                        "cmp": {
-                          "op": "OpLe",
-                          "lhs": {
-                            "currentManaPercent": {}
-                          },
-                          "rhs": {
-                            "const": {
-                              "val": "10%"
-                            }
-                          }
-                        }
-                      },
-                      "groupReference": {
-                        "groupName": "Evocation"
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "or": {
-                                "vals": [
-                                  {
-                                    "cmp": {
-                                      "op": "OpLt",
-                                      "lhs": {
-                                        "auraNumStacks": {
-                                          "sourceUnit": {
-                                            "type": "Target"
-                                          },
-                                          "auraId": {
-                                            "spellId": 22959
-                                          }
-                                        }
-                                      },
-                                      "rhs": {
-                                        "const": {
-                                          "val": "5"
-                                        }
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "cmp": {
-                                      "op": "OpLt",
-                                      "lhs": {
-                                        "auraRemainingTime": {
-                                          "sourceUnit": {
-                                            "type": "Target"
-                                          },
-                                          "auraId": {
-                                            "spellId": 22959
-                                          }
-                                        }
-                                      },
-                                      "rhs": {
-                                        "const": {
-                                          "val": "5"
-                                        }
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            },
-                            {
-                              "or": {
-                                "vals": [
-                                  {
-                                    "cmp": {
-                                      "op": "OpLt",
-                                      "lhs": {
-                                        "auraNumStacks": {
-                                          "sourceUnit": {
-                                            "type": "Target"
-                                          },
-                                          "auraId": {
-                                            "spellId": 22959
-                                          }
-                                        }
-                                      },
-                                      "rhs": {
-                                        "const": {
-                                          "val": "4"
-                                        }
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "not": {
-                                      "val": {
-                                        "spellIsCasting": {
-                                          "spellId": {
-                                            "spellId": 10207
-                                          }
-                                        }
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 10207
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "condition": {
-                        "cmp": {
-                          "op": "OpEq",
-                          "lhs": {
-                            "auraNumStacks": {
-                              "sourceUnit": {
-                                "type": "Target"
-                              },
-                              "auraId": {
-                                "spellId": 22959
-                              },
-                              "includeReactionTime": true
-                            }
-                          },
-                          "rhs": {
-                            "const": {
-                              "val": "5"
-                            }
-                          }
-                        }
-                      },
-                      "autocastOtherCooldowns": {}
-                    }
-                  },
-                  {
-                    "action": {
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "cmp": {
-                                "op": "OpEq",
-                                "lhs": {
-                                  "auraNumStacks": {
-                                    "auraId": {
-                                      "spellId": 400625
-                                    }
-                                  }
-                                },
-                                "rhs": {
-                                  "const": {
-                                    "val": "3"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "not": {
-                                "val": {
-                                  "spellIsCasting": {
-                                    "spellId": {
-                                      "spellId": 18809
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 18809
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "condition": {
-                        "cmp": {
-                          "op": "OpLt",
-                          "lhs": {
-                            "auraNumStacks": {
-                              "auraId": {
-                                "spellId": 400669
-                              },
-                              "includeReactionTime": true
-                            }
-                          },
-                          "rhs": {
-                            "const": {
-                              "val": "2"
-                            }
-                          }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 10199
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1237313
-                        }
-                      }
-                    }
-                  }
-                ],
                 "groups": [
                   {
-                    "name": "Evocation",
                     "actions": [
                       {
                         "action": {
@@ -415,21 +180,21 @@
                               },
                               {
                                 "channelSpell": {
-                                  "spellId": {
-                                    "spellId": 12051
-                                  },
                                   "interruptIf": {
                                     "cmp": {
-                                      "op": "OpGe",
                                       "lhs": {
                                         "currentManaPercent": {}
                                       },
+                                      "op": "OpGe",
                                       "rhs": {
                                         "const": {
                                           "val": "99%"
                                         }
                                       }
                                     }
+                                  },
+                                  "spellId": {
+                                    "spellId": 12051
                                   }
                                 }
                               }
@@ -439,6 +204,24 @@
                       },
                       {
                         "action": {
+                          "channelSpell": {
+                            "interruptIf": {
+                              "cmp": {
+                                "lhs": {
+                                  "currentManaPercent": {}
+                                },
+                                "op": "OpGe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "99%"
+                                  }
+                                }
+                              }
+                            },
+                            "spellId": {
+                              "spellId": 12051
+                            }
+                          },
                           "condition": {
                             "or": {
                               "vals": [
@@ -473,54 +256,269 @@
                                 }
                               ]
                             }
-                          },
-                          "channelSpell": {
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Evocation"
+                  }
+                ],
+                "prepullActions": [
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 18809
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "math": {
+                        "lhs": {
+                          "spellCastTime": {
                             "spellId": {
-                              "spellId": 12051
-                            },
-                            "interruptIf": {
-                              "cmp": {
-                                "op": "OpGe",
-                                "lhs": {
-                                  "currentManaPercent": {}
-                                },
-                                "rhs": {
-                                  "const": {
-                                    "val": "99%"
+                              "spellId": 18809
+                            }
+                          }
+                        },
+                        "op": "OpMul",
+                        "rhs": {
+                          "const": {
+                            "val": "-1"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "priorityList": [
+                  {
+                    "action": {
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "currentManaPercent": {}
+                          },
+                          "op": "OpLe",
+                          "rhs": {
+                            "const": {
+                              "val": "10%"
+                            }
+                          }
+                        }
+                      },
+                      "groupReference": {
+                        "groupName": "Evocation"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 10207
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "auraNumStacks": {
+                                          "auraId": {
+                                            "spellId": 22959
+                                          },
+                                          "sourceUnit": {
+                                            "type": "Target"
+                                          }
+                                        }
+                                      },
+                                      "op": "OpLt",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "5"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "auraRemainingTime": {
+                                          "auraId": {
+                                            "spellId": 22959
+                                          },
+                                          "sourceUnit": {
+                                            "type": "Target"
+                                          }
+                                        }
+                                      },
+                                      "op": "OpLt",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "5"
+                                        }
+                                      }
+                                    }
                                   }
-                                }
+                                ]
                               }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "auraNumStacks": {
+                                          "auraId": {
+                                            "spellId": 22959
+                                          },
+                                          "sourceUnit": {
+                                            "type": "Target"
+                                          }
+                                        }
+                                      },
+                                      "op": "OpLt",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "4"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "spellIsCasting": {
+                                          "spellId": {
+                                            "spellId": 10207
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "autocastOtherCooldowns": {},
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "auraNumStacks": {
+                              "auraId": {
+                                "spellId": 22959
+                              },
+                              "includeReactionTime": true,
+                              "sourceUnit": {
+                                "type": "Target"
+                              }
+                            }
+                          },
+                          "op": "OpEq",
+                          "rhs": {
+                            "const": {
+                              "val": "5"
                             }
                           }
                         }
                       }
-                    ]
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 18809
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "auraNumStacks": {
+                                    "auraId": {
+                                      "spellId": 400625
+                                    }
+                                  }
+                                },
+                                "op": "OpEq",
+                                "rhs": {
+                                  "const": {
+                                    "val": "3"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "spellIsCasting": {
+                                    "spellId": {
+                                      "spellId": 18809
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 10199
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "auraNumStacks": {
+                              "auraId": {
+                                "spellId": 400669
+                              },
+                              "includeReactionTime": true
+                            }
+                          },
+                          "op": "OpLt",
+                          "rhs": {
+                            "const": {
+                              "val": "2"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1237313
+                        }
+                      }
+                    }
                   }
-                ]
-              },
-              "talentsString": "-5550000123011303-2035010311013002",
-              "reactionTimeMs": 100,
-              "mage": {
-                "options": {
-                  "classOptions": {
-                    "defaultMageArmor": "MageArmorMageArmor"
-                  }
-                }
-              },
-              "channelClipDelayMs": 50,
-              "consumables": {
-                "flaskId": 13512,
-                "foodId": 13931,
-                "elixirIds": [
-                  13454,
-                  13447,
-                  250348,
-                  250341
                 ],
-                "mhImbueId": 20749,
-                "mhWeaponImbueId": 277502,
-                "resourcePotId": 13444
-              }
+                "type": "TypeAPL"
+              },
+              "talentsString": "-5550000123011303-2035010311013002"
             }
           ]
         }
@@ -532,5 +530,7 @@
       "randomSeed": "101"
     },
     "type": "SimTypeIndividual"
-  }
+  },
+  "request_id": "mage-ffb-reference-v1",
+  "worker_version": 1
 }

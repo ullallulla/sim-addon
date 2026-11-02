@@ -1,15 +1,16 @@
 {
-  "fixture_sha256": "1ca7f145df3f81ec00f01bae7ad4cbd7ac68659a4539a72cf0f8c6aad791acb6",
+  "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "fixture_sha256": "2e40daee4c2f23544bf4fe1dbd9e19f742a469dd6aff4ea0cb9b302f16793acd",
+  "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's primary), gear p1, DefaultTalents, the default APL, empty DruidOptions, upstream's DefaultConsumables, Enchanting and Tailoring, a 20 yard start, a 100 ms reaction time and a 50 ms channel clip delay (as upstream's settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "ui/specs/druid/balance/gear_sets/p1.gear.json": "c11c31eab1f499861b6fa4fc20a4459596146131d1e3e1105d6b39e5f6d78e48",
+    "sim/core/test_utils.go": "0feb20ad4897865e1e43da94cea0a0978cf7915fa000bd5b98303e9471c98511",
+    "sim/druid/balance/balance_test.go": "ad7ecdb82a4e58f364921a45d964f26417f9596336b8ffb6473694683c9ca0b3",
     "ui/specs/druid/balance/apls/default.apl.json": "ab3b127f433322b498fd0b477351f34ab094411f5f27f6529d6c60217b90ae7c",
-    "sim/druid/balance/balance_test.go": "ad7ecdb82a4e58f364921a45d964f26417f9596336b8ffb6473694683c9ca0b3"
+    "ui/specs/druid/balance/gear_sets/p1.gear.json": "c11c31eab1f499861b6fa4fc20a4459596146131d1e3e1105d6b39e5f6d78e48"
   },
   "talents_source": "sim/druid/balance/balance_test.go (DefaultTalents, the Moonkin preset)",
   "target_source": "sim/core/test_utils.go",
-  "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's primary), gear p1, DefaultTalents, the default APL, empty DruidOptions, upstream's DefaultConsumables, Enchanting and Tailoring, a 20 yard start, a 100 ms reaction time and a 50 ms channel clip delay (as upstream's settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
-  "upstream_check": "At 20 iterations, 60 s, 20 yards, the native job gave 527.64163 with no consumables or buffs and 846.75194 with upstream's full buffs plus the suite's consumables (Night Elf, p1), and 515.73719 / 832.33258 as a Tauren, and 421.60377 / 698.01346 on the prebis gear: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/druid/balance/TestBalance.results.",
-  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
-  "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it)."
+  "upstream_check": "At 20 iterations, 60 s, 20 yards, the native job gave 527.64163 with no consumables or buffs and 846.75194 with upstream's full buffs plus the suite's consumables (Night Elf, p1), and 515.73719 / 832.33258 as a Tauren, and 421.60377 / 698.01346 on the prebis gear: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/druid/balance/TestBalance.results."
 }
