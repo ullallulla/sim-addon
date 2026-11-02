@@ -6,7 +6,7 @@ replace the candidate, or queue a comparison. `Runner.ComparisonFromExport` (use
 the dashboard service's `POST /api/v1/imports`) builds the baseline plus a
 [version 2 placement comparison](COMPARISON.md#placement-comparisons-v2-chunk-13) and runs
 every check without starting work. The candidate must be a chest, ring, trinket or
-one-handed weapon location with a plain full link (no suffix, gems or bonus fields) and
+one-handed weapon location with a full link (a random suffix is allowed; gems and bonus fields are not) and
 no enchant; everything else is refused up front. The dashboard button uses it (chunk 12). Validation alone never claims
 that an export is supported by this adapter.
 
@@ -78,14 +78,16 @@ match their native slot/class, and have level-60 scaling data.
 Items with effects or sets are accepted: the engine loads them, and a result whose
 compared items include an effect the engine does not simulate is labeled
 (see [COMPARISON.md](COMPARISON.md#item-effects-the-engine-does-not-simulate)).
-Random-suffix items are refused unless they are among the 17 upstream reference gear
-IDs exercised by the native fixture. Unique/limit categories, weapon hands, faction,
+A random suffix must be one the engine database lists for the item (its number is read as
+the engine's own suffix ID and labeled unverified); a suffixed item whose link carries none is
+refused. Unique/limit categories, weapon hands, faction,
 and reference profession requirements are checked. Unknown items and missing scaling
 fail. Enchants with a proc or effect list are accepted and labeled like item effects;
-unknown, wrong-slot, class- or profession-restricted and non-normal/kit enchants fail.
+unknown, wrong-slot, class- or profession-restricted enchants, and enchants that do not fit the
+item by the engine's own rule (two-hand enchants on a one-hander, and so on) fail.
 
 Full links must explicitly contain enchant and suffix fields. Parsed metadata
-must agree with them. Random suffixes, gems, nonzero bonus/upgrade/variant fields,
+must agree with them. Gems, nonzero bonus/upgrade/variant fields, a negative suffix,
 and conflicting tooltip scaling levels fail instead of losing their effects.
 Link field 9 (the viewer's specialization ID on Mainline-family links) is
 accepted and ignored because it does not change item stats; this is provisional
