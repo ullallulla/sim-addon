@@ -58,9 +58,12 @@ zip that contains the service, the prebuilt engine and the addon, and update it 
   special files), the token never being sent to the host GitHub redirects downloads to or appearing in
   errors, side-by-side install, hand-over, rollback and refusing to update while the service runs; and
   a real end-to-end run on Linux with real binaries against a local stand-in for the GitHub API.
-- **Not checked:** real GitHub; anything on Windows (the Windows package is cross-compiled and its
-  contents were inspected, but `needsim.exe` and `wowsimcli.exe` have not been run on Windows, including
-  the hand-over launcher, which behaves differently there); macOS is not supported.
+- Checked under **Wine on Linux** (not Windows): the Windows package's `needsim.exe` starts, finds its
+  engine next to it from another directory with no flags, and imports the reference export to the same
+  result as the Linux package (214.0 DPS at the same seed).
+- **Not checked:** real GitHub; real Windows (including the hand-over launcher, which runs the active
+  version as a child process there, and the update command, which has only been run on Linux); macOS is
+  not supported.
 - A release built without `-key` is unsigned and every install will refuse it.
 
 ## Updating the simulator engine

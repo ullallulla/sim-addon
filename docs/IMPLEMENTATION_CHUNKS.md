@@ -388,6 +388,15 @@ queue positions belong to chunk 18), and the baseline cache does not survive a r
 
 Add version pinning, check-now, and upstream checks on service startup and every six hours. Fetch a changed official commit into a separate staging directory and build a candidate worker using the recipe from chunk 02. Record logs, revision, matching data/schema, and checksum. Keep failed checks/builds visible without replacing the active engine.
 
+**Status (2026-11-02): replaced by a lighter design, because NeedSim is personal software shared with a few
+friends.** There is no background updater, staging build or runtime engine switching. An engine bump is a new
+release: the maintainer pins the revision, regenerates the derived data, runs the tests (the Fury and Arms
+provenance and parity tests are the compatibility alarm) and publishes. Friends install it with
+`needsim update`, which checks the release against an ed25519 signature, installs it side by side and
+switches only after the new version has started once; `needsim update --rollback` returns to the previous
+one. See [RELEASING.md](RELEASING.md). Not built: periodic or automatic update checks, an update status
+panel (chunk 18), and tooling that automates the pin bump (the procedure is documented).
+
 **Done:** a test revision is discovered and built separately while the installed engine remains usable. Offline/network/build failures back off and preserve the active version. A version pin prevents automatic activation.
 
 **Depends on:** 02, 03, 15.
@@ -413,6 +422,16 @@ Add first-run engine setup, Warrior rotation and encounter presets, buffs/consum
 ### 19. Package Linux, Windows, and the addon
 
 Produce the Forever addon ZIP and native service packages. Include or document the exact engine build prerequisites, application-data locations, manual startup, and optional user-session startup. Cover the copy/paste workflow and common Wine/Proton installations. Preserve dependency licenses and WoWSims attribution.
+
+**Status (2026-11-02): implemented for Linux and Windows 64-bit, distributed through signed releases in a
+private GitHub repository** ([RELEASING.md](RELEASING.md), [the friends' guide](FRIENDS.md)).
+`go run ./scripts/release` builds one zip per platform with the service, the prebuilt engine and its locked
+data, the addon, the guide, and a NOTICE with the license of every linked Go module and the WoWSims license.
+Checked: unpacking the Linux zip and starting it from another directory with no flags gives a real
+comparison; a real update, hand-over, rollback and refusal-while-running cycle with real binaries against a
+local stand-in for the GitHub API; the Windows package's contents; and the Windows package under **Wine**
+(starts, finds its engine, same result). **Not checked:** real GitHub, real Windows, macOS (unsupported).
+Not built: installers, optional start at login, Wine/Proton setup notes for the game itself.
 
 **Done:** clean-install instructions work on both operating systems, packages contain the expected files, and version/build information is accessible. Document which Windows checks were actually run rather than treating cross-compilation as runtime certification.
 
