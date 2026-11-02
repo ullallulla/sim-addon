@@ -40,12 +40,12 @@ Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID
 
 ## Decisions I am waiting on
 
-- Chunk 25: which metric healers compare (tanks are decided: DPS, TPS and DTPS) (my suggestion: threat + effective health for tanks,
-  healing output + mana for healers, with the page saying what each number measures).
-- Which spec comes next (Rogue and Hunter are done): other specs need decisions on Hunter quiver, Shaman imbues, etc.
-  (classified in `addon/README.md`).
+- Chunk 25: which metric healers compare (tanks are decided: DPS, TPS and DTPS). My suggestion: healing output and mana, with the page
+  saying what each number measures.
+- Which spec comes next: Shadow Priest and Elemental Shaman (rotations in upstream build files), Protection Paladin and Feral Bear, Retribution
+  Paladin, Feral Cat Druid; Enhancement Shaman has no upstream APL and needs a decision on imbues.
 
 ## Not built (say if you want any of these)
 
-Automatic update checks and a status panel; installers and start at login; first-run wizard and buffs/encounter editors;
+Automatic update checks and a status panel; installers and start at login; a first-run wizard and a target or encounter editor beyond fight length and buffs;
 tooling that automates an engine version bump (the manual steps are in `docs/RELEASING.md`).
