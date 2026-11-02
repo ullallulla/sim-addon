@@ -22,6 +22,11 @@ zip that contains the service, the prebuilt engine and the addon, and update it 
   like `update --check` does, only reads, and a failure (offline, bad token) is shown without the token and never stops the
   service. `serve -no-update-check` turns it off. Installing stays manual, because the service must be stopped. Not yet
   tried against real GitHub, like the rest of the update flow.
+- **Start at boot is opt-in and only for a server.** NeedSim never registers itself to start at login or boot. On a home
+  server (Linux with systemd), `needsim service unit` prints a unit file (`-system -user NAME` for a system unit that
+  starts at boot; without them a user unit, which with `loginctl enable-linger` also starts at boot). It installs and
+  enables nothing; the printed instructions say where to save it. The service stays on loopback, so use an SSH tunnel to
+  reach the dashboard from another machine. Not tried on a real systemd machine; Windows and macOS have no equivalent.
 - The data folder (history, results, the saved token) is separate and survives updates.
 
 ## One-time setup

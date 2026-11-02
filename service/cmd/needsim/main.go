@@ -37,6 +37,7 @@ Usage:
   needsim compare [-timeout 30s] <comparison.json|->
   needsim convert -rotation fury -preset fury-reference-v1|unbuffed-v1 [-engine-cache <directory>] <export.json|->
   needsim update [--check] [--rollback] [--repo OWNER/REPO --token TOKEN]
+  needsim service unit [-system -user NAME] [-listen 127.0.0.1:7331]
   needsim version
 
 serve exposes the dashboard, health, validation, simulations and comparisons on loopback.
@@ -102,6 +103,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runSimulate(args[1:], stdin, stdout, stderr)
 	case "compare":
 		return runWorkerOperation("compare", args[1:], stdin, stdout, stderr)
+	case "service":
+		return runService(args[1:], stdout, stderr)
 	case "convert":
 		return runConvert(args[1:], stdin, stdout, stderr)
 	default:

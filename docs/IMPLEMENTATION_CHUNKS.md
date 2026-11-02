@@ -973,3 +973,5 @@ Evidence (Linux): **all 16 recorded lines reproduce to five decimals** (Orc and 
 
 A running service looks for a newer signed release ten seconds after starting and then daily, only when an update source is saved. The result feeds `GET /api/v1/status` (version, engine state, update state) and the dashboard's status line and Check for updates button (`POST /api/v1/update/check`, same-origin only). It never installs; `serve -no-update-check` disables it.
 Tested with the fake release server: a newer release is reported, the current one is not, a release signed by another key is an error and not an update, offline is a recorded error without the token, nothing is requested without a saved source, and a cross-origin check is refused. Real GitHub and the dashboard in a browser were not tried.
+
+`needsim service unit` (2026-11-02) prints a systemd unit for starting at boot on a home server; nothing starts at login or boot unless the person saves and enables it. Output is tested; a real systemd machine was not.
