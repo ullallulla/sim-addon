@@ -1,0 +1,51 @@
+# Things to do later (saved 2026-11-02)
+
+Nothing here has been done. Order matters for the first four.
+
+## Before friends can get releases
+
+1. **Make the release signing key.** Run `go run ./service/cmd/needsim release keygen`.
+   - It writes the private key outside the repo (your user config folder) and prints a public key line.
+   - Put that one line in `service/update/release.pub` and commit it.
+   - **Back up the private key** somewhere safe. Never commit it. Without the public key committed, every build
+     refuses updates; without the private key you cannot publish updates.
+2. **Create a private GitHub repo for releases only** (for example `needsim-releases`). Keep it separate from the
+   source repo (`ullallulla/sim-addon`) so the shared token cannot read your source.
+3. **Create the read-only token.** GitHub → Settings → Developer settings → Fine-grained personal access tokens.
+   - Resource owner: you. Repository access: only the releases repo. Permission: Contents → Read-only.
+   - Pick an expiry (max one year) and put the date in your calendar.
+   - One token is shared with all friends. They do not need GitHub accounts. Details: `docs/RELEASING.md`.
+4. **Test the real GitHub flow yourself first.** Real GitHub has never been tried (only a local fake):
+   - Build both engines and packages (`docs/RELEASING.md`, "Each release"), upload the zips, `release.json` and
+     `release.json.sig` to a release tagged `v0.2.0` in the releases repo.
+   - From an older install run `needsim update --repo YOU/needsim-releases --token TOKEN`, then `--check`, then update.
+   - Confirm the read-only token can download the release files from the private repo. If it cannot, tell me and I'll fix it.
+5. Send friends `docs/FRIENDS.md` (it is also inside the zip) plus the repo name and token.
+
+## Windows checks (I was told not to run these; you will)
+
+Run section B of `docs/LIVE_CHECKLIST.md` on a real Windows machine. The riskiest items:
+- the launcher hand-over after `needsim.exe update` (never run on Windows),
+- whether SmartScreen or Defender blocks the unsigned `needsim.exe` / `wowsimcli.exe`,
+- the data folder (`%LocalAppData%\needsim`), the stale-lock takeover and Ctrl+C handling.
+
+Note: one Wine run (not Windows) was done before you said to stop; its result is written in `docs/RELEASING.md`
+and `docs/IMPLEMENTATION_CHUNKS.md` labeled "Wine". Delete those lines if you would rather not keep them.
+
+## When the Forever game is released
+
+Run the rest of `docs/LIVE_CHECKLIST.md` and the addon's own checklist in `addon/README.md` and `addon/ROLLS.md`:
+the addon in the real client, real loot rolls, the full-payload copy/paste, and the measurements in section C.
+Also find the client SkillLine ID for Wands (priest, mage and warlock wand skill is not collected until then).
+
+## Decisions I am waiting on
+
+- Chunk 25: which metric tanks and healers compare (my suggestion: threat + effective health for tanks,
+  healing output + mana for healers, with the page saying what each number measures).
+- Which spec comes next: Rogue needs no new game data; other specs need decisions on Hunter quiver, Shaman imbues, etc.
+  (classified in `addon/README.md`).
+
+## Not built (say if you want any of these)
+
+Automatic update checks and a status panel; installers and start at login; first-run wizard and buffs/encounter editors;
+tooling that automates an engine version bump (the manual steps are in `docs/RELEASING.md`).
