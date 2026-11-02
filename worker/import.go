@@ -46,6 +46,11 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 			catalog, _ := r.loadCatalog()
 			comparison.Assumptions = spec.Assumptions(request.Character, settings.Options, catalog)
 		}
+		if settings.Options != nil {
+			if note := settings.Options.Encounter.note(); note != "" {
+				comparison.Assumptions = append(comparison.Assumptions, note)
+			}
+		}
 		if note := upstreamStatusNote(spec); note != "" {
 			comparison.Assumptions = append(comparison.Assumptions, note)
 		}

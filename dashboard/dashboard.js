@@ -484,6 +484,8 @@ function readOptions() {
   if (byId("opt-bleed").checked) options.assume_bleed_active = true;
   if (byId("opt-clearcasting").checked) options.prepull_clearcasting = true;
   if (byId("opt-noshred").checked) options.cannot_shred_target = true;
+  const encounter = readEncounter();
+  if (encounter) options.encounter = encounter;
   for (const [group] of OPTION_GROUPS) {
     const names = [...document.querySelectorAll(`#opt-groups input[data-group="${group}"]:checked`)].map((box) => box.value);
     if (names.length) options[group] = names;
@@ -503,6 +505,7 @@ function writeOptions(options) {
   document.querySelectorAll("#opt-groups input[data-group]").forEach((box) => {
     box.checked = Boolean(options?.[box.dataset.group]?.includes(box.value));
   });
+  if (optionChoices?.encounters) writeEncounter(options?.encounter);
 }
 
 function saveOptions() {
@@ -520,9 +523,220 @@ function summarizeOptions(options) {
   if (options.assume_bleed_active) parts.push("target assumed bleeding");
   if (options.prepull_clearcasting) parts.push("Clearcasting at the pull");
   if (options.cannot_shred_target) parts.push("cannot Shred");
+  if (options.encounter) parts.push(summarizeEncounter(options.encounter));
   const buffs = OPTION_GROUPS.reduce((total, [group]) => total + (options[group]?.length || 0), 0);
   if (buffs) parts.push(`${buffs} buffs and debuffs`);
   return parts.join(", ");
+}
+
+
+// ---- Encounter editor: the engine's own targets, edited as given ----------------
+// The targets are native Target messages (copied from the engine's saved encounters). They are sent only when they
+// differ from the default Raid Target, so an untouched editor changes nothing.
+const STAT_ARMOR = 27;
+const STAT_HEALTH = 29;
+const STAT_COUNT = 39;
+const INPUT_TYPES = ["Bool", "Number", "Enum"];
+let encTargets = null; // null = the default target
+let encPreset = "";
+
+const enumName = (list, value) => (typeof value === "number" ? list?.[value] : value);
+
+// The engine's saved encounters list enum values as numbers; the editor works with the names.
+function fromPreset(target) {
+  const copy = JSON.parse(JSON.stringify(target));
+  if ("mobType" in copy) copy.mobType = enumName(optionChoices.mob_types, copy.mobType);
+  if ("spellSchool" in copy) copy.spellSchool = enumName(optionChoices.spell_schools, copy.spellSchool);
+  for (const input of copy.targetInputs || []) input.inputType = typeof input.inputType === "number" ? INPUT_TYPES[input.inputType] : (input.inputType || "Bool");
+  return copy;
+}
+
+const defaultTargets = () => (optionChoices?.encounters?.[0]?.targets || []).map(fromPreset);
+const currentTargets = () => encTargets || defaultTargets();
+
+function readEncounter() {
+  if (!optionChoices) return undefined;
+  const encounter = {};
+  if (encTargets && JSON.stringify(encTargets) !== JSON.stringify(defaultTargets())) {
+    encounter.targets = encTargets;
+    encounter.preset = encPreset || "Custom";
+  }
+  const number = (id) => { const value = Number.parseFloat(byId(id).value); return Number.isFinite(value) ? value : undefined; };
+  const variation = number("enc-variation"), exec20 = number("enc-exec20"), exec35 = number("enc-exec35");
+  if (variation) encounter.duration_variation_seconds = variation;
+  if (exec20 !== undefined) encounter.execute_20_percent = exec20;
+  if (exec35 !== undefined) encounter.execute_35_percent = exec35;
+  if (byId("enc-health").checked) encounter.use_health = true;
+  const areas = [...document.querySelectorAll("#enc-areas input:checked")].map((box) => box.value);
+  if (areas.length) encounter.area_types = areas;
+  return Object.keys(encounter).length ? encounter : undefined;
+}
+
+function writeEncounter(encounter) {
+  encTargets = encounter?.targets ? JSON.parse(JSON.stringify(encounter.targets)) : null;
+  encPreset = encounter?.preset || "";
+  byId("enc-variation").value = encounter?.duration_variation_seconds ?? "";
+  byId("enc-exec20").value = encounter?.execute_20_percent ?? "";
+  byId("enc-exec35").value = encounter?.execute_35_percent ?? "";
+  byId("enc-health").checked = Boolean(encounter?.use_health);
+  document.querySelectorAll("#enc-areas input").forEach((box) => { box.checked = Boolean(encounter?.area_types?.includes(box.value)); });
+  byId("enc-preset").value = encPreset && [...byId("enc-preset").options].some((option) => option.value === encPreset) ? encPreset : (encTargets ? "Custom" : optionChoices?.encounters?.[0]?.path || "");
+  renderTargets();
+}
+
+function summarizeEncounter(encounter) {
+  const parts = [];
+  if (encounter.targets) parts.push(`${encounter.targets.length} target${encounter.targets.length === 1 ? "" : "s"} (${encounter.preset || "custom"})`);
+  if (encounter.duration_variation_seconds) parts.push(`length varies by ${encounter.duration_variation_seconds} s`);
+  if (encounter.execute_20_percent !== undefined) parts.push(`${encounter.execute_20_percent}% below 20% health`);
+  if (encounter.execute_35_percent !== undefined) parts.push(`${encounter.execute_35_percent}% below 35% health`);
+  if (encounter.use_health) parts.push("fight ends on health");
+  if (encounter.area_types) parts.push(`area ${encounter.area_types.map((name) => words(name.replace("AreaType", ""))).join(", ")}`);
+  return parts.join(", ");
+}
+
+function edit(mutate) {
+  encTargets = currentTargets();
+  mutate(encTargets);
+  byId("enc-preset").value = "Custom";
+  encPreset = "Custom";
+  saveOptions();
+}
+
+function numberField(label, value, onInput, tooltip) {
+  const wrap = document.createElement("label");
+  wrap.className = "field-label enc-field";
+  if (tooltip) wrap.title = tooltip;
+  const input = document.createElement("input");
+  input.type = "number"; input.step = "any"; input.min = "0"; input.value = value ?? "";
+  input.addEventListener("input", () => { const parsed = Number.parseFloat(input.value); onInput(Number.isFinite(parsed) ? parsed : 0); });
+  wrap.append(`${label} `, input);
+  return wrap;
+}
+
+function checkField(label, value, onChange, tooltip) {
+  const wrap = document.createElement("label");
+  wrap.className = "field-label enc-field";
+  if (tooltip) wrap.title = tooltip;
+  const box = document.createElement("input");
+  box.type = "checkbox"; box.checked = Boolean(value);
+  box.addEventListener("change", () => onChange(box.checked));
+  wrap.append(box, ` ${label}`);
+  return wrap;
+}
+
+function selectField(label, names, value, onChange) {
+  const wrap = document.createElement("label");
+  wrap.className = "field-label enc-field";
+  const select = document.createElement("select");
+  for (const name of names) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = words(name.replace(/^(MobType|SpellSchool)/, ""));
+    select.append(option);
+  }
+  select.value = value ?? names[0];
+  select.addEventListener("change", () => onChange(select.value));
+  wrap.append(`${label} `, select);
+  return wrap;
+}
+
+function statArray(target) {
+  target.stats = Array.from({ length: STAT_COUNT }, (_, index) => target.stats?.[index] ?? 0);
+  return target.stats;
+}
+
+function renderTargets() {
+  const container = byId("enc-targets");
+  container.replaceChildren();
+  if (!optionChoices) return;
+  const targets = currentTargets();
+  targets.forEach((target, index) => {
+    const box = document.createElement("fieldset");
+    box.className = "enc-target";
+    const legend = document.createElement("legend");
+    legend.textContent = `Target ${index + 1}${target.name ? `: ${target.name}` : ""}`;
+    box.append(legend);
+    const set = (key) => (value) => edit((all) => { all[index][key] = value; });
+    const text = document.createElement("label");
+    text.className = "field-label enc-field";
+    const name = document.createElement("input");
+    name.type = "text"; name.value = target.name || ""; name.maxLength = 64;
+    name.addEventListener("input", () => set("name")(name.value));
+    text.append("Name ", name);
+    box.append(text,
+      numberField("Level (1–73)", target.level, set("level")),
+      selectField("Creature type", optionChoices.mob_types.filter((entry) => entry !== "MobTypeUnknown"), target.mobType || "MobTypeMechanical", set("mobType")),
+      numberField("Armor", target.stats?.[STAT_ARMOR], (value) => edit((all) => { statArray(all[index])[STAT_ARMOR] = value; })),
+      numberField("Health (used when the fight ends on health)", target.stats?.[STAT_HEALTH], (value) => edit((all) => { statArray(all[index])[STAT_HEALTH] = value; })),
+      numberField("Melee hit damage", target.minBaseDamage, set("minBaseDamage")),
+      numberField("Damage spread (0–1)", target.damageSpread, set("damageSpread")),
+      numberField("Swing time (seconds)", target.swingSpeed, set("swingSpeed")),
+      selectField("Spell school of its attacks", optionChoices.spell_schools, target.spellSchool || optionChoices.spell_schools[0], set("spellSchool")),
+      numberField("Tanked by raid slot (-1 for nobody)", target.tankIndex ?? 0, (value) => edit((all) => { all[index].tankIndex = Math.trunc(value); }), "Index into the raid's tanks; the simulated raid has none."),
+      checkField("Can land crushing blows", target.canCrush, set("canCrush")),
+      checkField("Hastes its swing when it parries", target.parryHaste, set("parryHaste")),
+      checkField("Dual wields", target.dualWield, set("dualWield")),
+      checkField("Dual wield penalty", target.dualWieldPenalty, set("dualWieldPenalty")),
+      checkField("Cannot be dodged (Sunwell Radiance)", target.suppressDodge, set("suppressDodge")));
+    (target.targetInputs || []).forEach((input, inputIndex) => {
+      const change = (field) => (value) => edit((all) => { all[index].targetInputs[inputIndex][field] = value; });
+      const tooltip = input.tooltip || "";
+      if (input.inputType === "Number") box.append(numberField(input.label, input.numberValue, change("numberValue"), tooltip));
+      else if (input.inputType === "Enum") {
+        const wrap = document.createElement("label");
+        wrap.className = "field-label enc-field";
+        wrap.title = tooltip;
+        const select = document.createElement("select");
+        (input.enumOptions || []).forEach((entry, position) => select.append(new Option(entry, String(position))));
+        select.value = String(input.enumValue || 0);
+        select.addEventListener("change", () => change("enumValue")(Number.parseInt(select.value, 10)));
+        wrap.append(`${input.label} `, select);
+        box.append(wrap);
+      } else box.append(checkField(input.label, input.boolValue, change("boolValue"), tooltip));
+    });
+    if (targets.length > 1) {
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.className = "secondary"; remove.textContent = "Remove this target";
+      remove.addEventListener("click", () => { edit((all) => { all.splice(index, 1); }); renderTargets(); });
+      box.append(remove);
+    }
+    container.append(box);
+  });
+  byId("enc-add").disabled = targets.length >= (optionChoices.max_targets || 10);
+}
+
+function initializeEncounter() {
+  const select = byId("enc-preset");
+  select.replaceChildren();
+  for (const preset of optionChoices.encounters || []) select.append(new Option(preset.path.replace("Default/", ""), preset.path));
+  select.append(new Option("Custom (edited below)", "Custom"));
+  const areas = byId("enc-areas");
+  for (const name of optionChoices.area_types || []) {
+    if (name === "AreaTypeUnknown") continue;
+    const label = document.createElement("label");
+    label.className = "buff";
+    const box = document.createElement("input");
+    box.type = "checkbox"; box.value = name;
+    box.addEventListener("change", saveOptions);
+    label.append(box, ` ${words(name.replace("AreaType", ""))}`);
+    areas.append(label);
+  }
+  select.addEventListener("change", () => {
+    const preset = optionChoices.encounters.find((entry) => entry.path === select.value);
+    if (!preset) return;
+    encTargets = preset.targets.map(fromPreset);
+    encPreset = preset.path;
+    renderTargets();
+    saveOptions();
+  });
+  for (const id of ["enc-variation", "enc-exec20", "enc-exec35"]) byId(id).addEventListener("input", saveOptions);
+  byId("enc-health").addEventListener("change", saveOptions);
+  byId("enc-add").addEventListener("click", () => {
+    edit((all) => { all.push(JSON.parse(JSON.stringify(all[all.length - 1] || defaultTargets()[0]))); });
+    renderTargets();
+  });
+  byId("enc-reset").addEventListener("click", () => { writeEncounter(undefined); saveOptions(); });
 }
 
 // The engine's weapon imbues for an Enhancement Shaman (the worker validates the same names).
@@ -567,6 +781,7 @@ async function loadOptionChoices() {
     }
     container.append(fieldset);
   }
+  initializeEncounter();
   const preset = optionChoices.packages?.[0];
   const button = byId("opt-package");
   button.disabled = !preset;
@@ -590,7 +805,7 @@ function initializeOptions() {
     const preset = optionChoices?.packages?.[tank ? 1 : 0]?.options;
     if (!preset) return;
     const current = readOptions() || {};
-    writeOptions({ ...preset, duration_seconds: current.duration_seconds, iterations: current.iterations });
+    writeOptions({ ...preset, duration_seconds: current.duration_seconds, iterations: current.iterations, encounter: current.encounter });
     saveOptions();
   });
   loadOptionChoices();

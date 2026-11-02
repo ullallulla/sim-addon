@@ -139,10 +139,15 @@ func validateJob(job *Job) (*validatedJob, *protocol.Error) {
 		}
 	}
 	encounter := request.Encounter
-	if encounter == nil || encounter.APIVersion != lock.ProtoVersion || len(encounter.Targets) != 1 ||
-		!finite(encounter.Duration) || encounter.Duration < 1 || encounter.Duration > MaxEncounterSeconds || encounter.DurationVariation != 0 ||
-		encounter.Targets[0].Level < 60 || encounter.Targets[0].Level > 63 {
-		return nil, problem("invalid_native_input", "Use one level-60–63 target, the pinned encounter apiVersion, and a fixed duration of 1–600 seconds.")
+	if encounter == nil || encounter.APIVersion != lock.ProtoVersion || len(encounter.Targets) < 1 || len(encounter.Targets) > maxTargets ||
+		!finite(encounter.Duration) || encounter.Duration < 1 || encounter.Duration > MaxEncounterSeconds ||
+		!finite(encounter.DurationVariation) || encounter.DurationVariation < 0 || encounter.DurationVariation > MaxEncounterSeconds {
+		return nil, problem("invalid_native_input", fmt.Sprintf("Use 1–%d targets, the pinned encounter apiVersion, a duration of 1–%d seconds and a length variation of 0–%d seconds.", maxTargets, MaxEncounterSeconds, MaxEncounterSeconds))
+	}
+	for _, target := range encounter.Targets {
+		if target.Level < 1 || target.Level > 73 {
+			return nil, problem("invalid_native_input", "Every target needs a level between 1 and 73.")
+		}
 	}
 	options := request.SimOptions
 	if options == nil || options.Iterations < 3 || options.Iterations > MaxIterations || !options.IsTest ||

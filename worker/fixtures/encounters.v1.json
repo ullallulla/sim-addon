@@ -1,0 +1,402 @@
+[
+ {
+  "path": "Default/Raid Target",
+  "targets": [
+   {
+    "canCrush": true,
+    "damageSpread": 0.5,
+    "id": 31146,
+    "level": 63,
+    "minBaseDamage": 2601,
+    "mobType": 7,
+    "name": "Raid Target",
+    "parryHaste": true,
+    "stats": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     320,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3731,
+     0,
+     1428900,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "swingSpeed": 2
+   }
+  ]
+ },
+ {
+  "path": "Default/Movement",
+  "targets": [
+   {
+    "canCrush": true,
+    "damageSpread": 0.5,
+    "id": 31147,
+    "level": 63,
+    "minBaseDamage": 2601,
+    "mobType": 7,
+    "name": "Movement",
+    "parryHaste": true,
+    "stats": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     320,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3731,
+     0,
+     1428900,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "swingSpeed": 2,
+    "targetInputs": [
+     {
+      "inputType": 1,
+      "label": "Movement Interval",
+      "numberValue": 10,
+      "tooltip": "How often the player will move in seconds"
+     },
+     {
+      "inputType": 1,
+      "label": "Reaction Time",
+      "numberValue": 1.5,
+      "tooltip": "How long the player can wait for casts to finish before moving in seconds"
+     },
+     {
+      "inputType": 1,
+      "label": "Yards",
+      "numberValue": 5,
+      "tooltip": "How many yards the player moves"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "path": "Default/Dynamic Adds",
+  "targets": [
+   {
+    "canCrush": true,
+    "damageSpread": 0.5,
+    "id": 99999,
+    "level": 63,
+    "minBaseDamage": 2601,
+    "mobType": 7,
+    "name": "Dynamic Boss",
+    "parryHaste": true,
+    "stats": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     320,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3731,
+     0,
+     1428900,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "swingSpeed": 2,
+    "targetInputs": [
+     {
+      "inputType": 1,
+      "label": "Add(s) respawn Time",
+      "numberValue": 10,
+      "tooltip": "Time for add(s) to respawn after previous died (in seconds)"
+     },
+     {
+      "inputType": 1,
+      "label": "Add(s) lifetime",
+      "numberValue": 20,
+      "tooltip": "How long the add(s) stay alive (in seconds)"
+     },
+     {
+      "inputType": 1,
+      "label": "Add(s) spawn delay",
+      "numberValue": 10,
+      "tooltip": "Initial delay before the add(s) spawn (in seconds)"
+     }
+    ]
+   },
+   {
+    "damageSpread": 0.4,
+    "id": 99998,
+    "level": 63,
+    "minBaseDamage": 5240,
+    "mobType": 7,
+    "name": "Dynamic Add",
+    "stats": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     320,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     6193,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "swingSpeed": 1.5,
+    "tankIndex": 1
+   }
+  ]
+ },
+ {
+  "path": "Default/Custom Boss",
+  "targets": [
+   {
+    "canCrush": true,
+    "damageSpread": 0.413,
+    "id": 100000,
+    "level": 63,
+    "minBaseDamage": 2601,
+    "mobType": 7,
+    "name": "Boss",
+    "parryHaste": true,
+    "stats": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     320,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3731,
+     0,
+     1428900,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "swingSpeed": 2,
+    "targetInputs": [
+     {
+      "label": "Has Extra Attacks",
+      "tooltip": "Boss has extra attacks (thrash)"
+     },
+     {
+      "inputType": 1,
+      "label": "Extra attack count",
+      "numberValue": 1,
+      "tooltip": "Number of extra attacks (thrash) the boss casts per proc"
+     },
+     {
+      "inputType": 1,
+      "label": "Extra attack proc chance %",
+      "numberValue": 25,
+      "tooltip": "Chance, in percent, for the boss to cast extra attacks (thrash). (ie. 25 = 25% chance to proc on each melee swing)"
+     },
+     {
+      "inputType": 1,
+      "label": "Extra attack cooldown",
+      "numberValue": 5,
+      "tooltip": "Internal cooldown of thrash, in seconds"
+     },
+     {
+      "label": "Has Cleave",
+      "tooltip": "Boss has cleave attack"
+     },
+     {
+      "inputType": 1,
+      "label": "Cleave cooldown",
+      "numberValue": 10,
+      "tooltip": "Internal cooldown, in seconds, for the boss to cast cleave attack"
+     },
+     {
+      "inputType": 1,
+      "label": "Cleave damage multiplier",
+      "numberValue": 50,
+      "tooltip": "Multiplier for the damage of cleave attacks. (ie. 50 = 50% of min base damage)"
+     },
+     {
+      "label": "Has Magic spell",
+      "tooltip": "Boss can cast a magic spell"
+     },
+     {
+      "inputType": 1,
+      "label": "Magic spell cast time",
+      "numberValue": 2,
+      "tooltip": "Cast time, in seconds, for the boss to cast the magic spell"
+     },
+     {
+      "inputType": 1,
+      "label": "Magic spell cooldown",
+      "numberValue": 25,
+      "tooltip": "Internal cooldown of the Magic spell, in seconds"
+     },
+     {
+      "inputType": 1,
+      "label": "Magic spell min damage",
+      "numberValue": 3000,
+      "tooltip": "Minimum damage of the magic spell cast by the boss"
+     },
+     {
+      "inputType": 1,
+      "label": "Magic spell max damage",
+      "numberValue": 5000,
+      "tooltip": "Maximum damage of the magic spell cast by the boss"
+     },
+     {
+      "enumOptions": [
+       "Arcane",
+       "Fire",
+       "Frost",
+       "Holy",
+       "Nature",
+       "Shadow"
+      ],
+      "inputType": 2,
+      "label": "Magic Spell School",
+      "tooltip": "Spell school of the magic spell cast by the boss"
+     }
+    ]
+   }
+  ]
+ }
+]

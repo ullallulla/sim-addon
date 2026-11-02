@@ -33,6 +33,8 @@ type RunOptions struct {
 	// (a target it cannot get behind). Both are the cat's engine options of the same names.
 	PrepullClearcasting bool `json:"prepull_clearcasting,omitempty"`
 	CannotShredTarget   bool `json:"cannot_shred_target,omitempty"`
+	// Encounter changes the fight beyond its length: targets, execute windows, length variation, area types.
+	Encounter *EncounterOptions `json:"encounter,omitempty"`
 }
 
 // buffGroups ties each list to the native message that defines its names and to the
@@ -50,7 +52,7 @@ func (o *RunOptions) lists() map[string]*[]string {
 
 // IsZero reports whether the options change nothing.
 func (o *RunOptions) IsZero() bool {
-	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && o.Imbue == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && !o.PrepullClearcasting && !o.CannotShredTarget && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
+	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && o.Imbue == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && !o.PrepullClearcasting && !o.CannotShredTarget && o.Encounter.isZero() && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
 }
 
 // Normalize validates the options against the pinned engine schema and returns them
@@ -75,7 +77,11 @@ func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Er
 	if o.Imbue != "" && !slices.Contains(shamanImbues, o.Imbue) {
 		return nil, bad(fmt.Sprintf("%q is not a weapon imbue the engine has.", o.Imbue))
 	}
-	cleaned := &RunOptions{Imbue: o.Imbue, DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
+	encounter, failure := o.Encounter.normalize(engineRevision)
+	if failure != nil {
+		return nil, failure
+	}
+	cleaned := &RunOptions{Encounter: encounter, Imbue: o.Imbue, DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
 	targets := cleaned.lists()
 	for _, group := range buffGroups {
 		known, err := schema.BoolFields(engineRevision, group.Message)
@@ -109,6 +115,7 @@ func (o *RunOptions) apply(input map[string]any) {
 	if o.DurationSeconds != 0 {
 		input["encounter"].(map[string]any)["duration"] = o.DurationSeconds
 	}
+	o.Encounter.apply(input["encounter"].(map[string]any))
 	if o.Iterations != 0 {
 		input["simOptions"].(map[string]any)["iterations"] = o.Iterations
 	}
@@ -173,6 +180,13 @@ type OptionChoices struct {
 	// Arrows are the engine's arrows, best first, for the Hunter ammunition choice.
 	Arrows   []string        `json:"arrows"`
 	Packages []OptionPackage `json:"packages"`
+	// Encounters are the engine's saved encounters, for the encounter editor; MobTypes, SpellSchools and AreaTypes
+	// are its enums.
+	Encounters   []EncounterPreset `json:"encounters"`
+	MobTypes     []string          `json:"mob_types"`
+	SpellSchools []string          `json:"spell_schools"`
+	AreaTypes    []string          `json:"area_types"`
+	MaxTargets   int               `json:"max_targets"`
 }
 
 // OptionPackage is a named set of switches.
@@ -213,6 +227,14 @@ func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
 			return nil, problem("worker_unavailable", "The engine schema is unavailable: "+err.Error())
 		}
 		choices.Groups[group.Group] = names
+	}
+	choices.Encounters, choices.MaxTargets = encounterPresets(), maxTargets
+	for enum, into := range map[string]*[]string{"MobType": &choices.MobTypes, "SpellSchool": &choices.SpellSchools, "AreaType": &choices.AreaTypes} {
+		names, err := schema.EnumNames(engineRevision, enum)
+		if err != nil {
+			return nil, problem("worker_unavailable", "The engine schema is unavailable: "+err.Error())
+		}
+		*into = names
 	}
 	full, failure := upstreamFullBuffs.Normalize(engineRevision)
 	if failure != nil {

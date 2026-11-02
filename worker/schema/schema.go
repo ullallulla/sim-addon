@@ -151,3 +151,54 @@ func BoolFields(engineRevision, message string) ([]string, error) {
 	}
 	return names, nil
 }
+
+// NormalizeMessage checks one native message, such as "Target", against the pinned schema and returns it as
+// deterministic JSON. Unknown fields and wrong types are errors.
+func NormalizeMessage(input []byte, engineRevision, message string) ([]byte, error) {
+	if err := Verify(engineRevision); err != nil {
+		return nil, err
+	}
+	found, err := registry.FindDescriptorByName(protoreflect.FullName("proto." + message))
+	if err != nil {
+		return nil, err
+	}
+	descriptor, ok := found.(protoreflect.MessageDescriptor)
+	if !ok {
+		return nil, fmt.Errorf("%s is not a message", message)
+	}
+	value := dynamicpb.NewMessage(descriptor)
+	if err := (protojson.UnmarshalOptions{DiscardUnknown: false, RecursionLimit: 16}).Unmarshal(input, value); err != nil {
+		return nil, err
+	}
+	data, err := protojson.Marshal(value)
+	if err != nil {
+		return nil, err
+	}
+	var decoded any
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	if err := decoder.Decode(&decoded); err != nil {
+		return nil, err
+	}
+	return json.Marshal(decoded)
+}
+
+// EnumNames lists the value names of a native enum in declaration order.
+func EnumNames(engineRevision, enum string) ([]string, error) {
+	if err := Verify(engineRevision); err != nil {
+		return nil, err
+	}
+	found, err := registry.FindDescriptorByName(protoreflect.FullName("proto." + enum))
+	if err != nil {
+		return nil, err
+	}
+	descriptor, ok := found.(protoreflect.EnumDescriptor)
+	if !ok {
+		return nil, fmt.Errorf("%s is not an enum", enum)
+	}
+	var names []string
+	for i := 0; i < descriptor.Values().Len(); i++ {
+		names = append(names, string(descriptor.Values().Get(i).Name()))
+	}
+	return names, nil
+}

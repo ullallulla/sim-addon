@@ -102,6 +102,24 @@
           <select id="opt-imbue"><option value="">Windfury Weapon (assumed)</option></select>
           <label class="field-label"><input id="opt-clearcasting" type="checkbox"> Feral Cat: Clearcasting is up at the pull</label>
           <label class="field-label"><input id="opt-noshred" type="checkbox"> Feral Cat: cannot Shred the target</label>
+          <details id="encounter-editor" class="encounter-editor">
+            <summary>Encounter: targets, execute windows, fight shape (optional)</summary>
+            <p class="muted">The default is upstream's single level 63 Raid Target, which every verified result uses. Anything changed here is run by the engine as given, but is not checked against upstream's recorded results, and each result says so.</p>
+            <label for="enc-preset" class="field-label">Load an engine encounter</label>
+            <select id="enc-preset"></select>
+            <div class="enc-numbers">
+              <label class="field-label">Length variation (seconds) <input id="enc-variation" type="number" min="0" max="600" step="any" placeholder="0"></label>
+              <label class="field-label">Time at or below 20% health (%) <input id="enc-exec20" type="number" min="0" max="100" step="any" placeholder="20"></label>
+              <label class="field-label">Time at or below 35% health (%) <input id="enc-exec35" type="number" min="0" max="100" step="any" placeholder="35"></label>
+            </div>
+            <label class="field-label"><input id="enc-health" type="checkbox"> End the fight when the targets' health runs out (instead of at the length above)</label>
+            <fieldset id="enc-areas"><legend>Area types (some effects depend on the zone)</legend></fieldset>
+            <div id="enc-targets"></div>
+            <div class="actions">
+              <button id="enc-add" type="button" class="secondary">Add a target</button>
+              <button id="enc-reset" type="button" class="secondary">Back to the default encounter</button>
+            </div>
+          </details>
           <div class="actions">
             <button id="opt-package" type="button" class="secondary" disabled>Use the engine test suite's buffs</button>
             <button id="opt-clear" type="button" class="secondary">Clear all</button>
