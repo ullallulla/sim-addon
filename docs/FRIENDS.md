@@ -21,7 +21,7 @@ are labeled when an item's effect is not simulated — read those labels.
 
 In game, click **Sim** on a loot roll, press **Ctrl+C** in the export window, switch to the
 dashboard, paste into the box and press **Import & simulate**. Choose the rotation that matches
-your build (Fury: two one-handed weapons; Arms: one two-handed weapon; Rogue: assassination, combat or subtlety, with two one-handed weapons and the reference preset, which includes poisons).
+your build (the upstream APL to run: Fury or Arms for a Warrior; Rogue is assassination, combat or subtlety with the reference preset, which includes poisons). Your talents and weapons are simulated as they are; the APL is never restricted to a particular build.
 
 ## Update
 

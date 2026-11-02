@@ -146,8 +146,7 @@ func (r *Runner) loadBaselineGear(job *Job, validated *validatedJob, requiredInd
 	for key := range player {
 		fields[key] = nil
 	}
-	talentsString, _ := player["talentsString"].(string)
-	spec, verified := specForNativePlayer(className, fields, talentsString, r.manifest.Revision)
+	spec, verified := specForNativePlayer(className, fields)
 	rules, rulesErr := classes.Load()
 	if !verified || rulesErr != nil {
 		return nil, problem("unsupported_character", "The baseline is not a verified specialization.")

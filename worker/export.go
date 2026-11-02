@@ -177,12 +177,11 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			}
 		}
 		if slot == protocol.MainHand || slot == protocol.OffHand {
-			twoHanded := spec.Loadout == loadoutTwoHanded
-			switch {
-			case twoHanded && row.HandType != "HandTypeTwoHand":
-				return nil, exportProblem(path, "The "+spec.Name+" rotation needs a two-handed weapon.")
-			case !twoHanded && row.HandType != "HandTypeOneHand" && row.HandType != "HandTypeMainHand" && row.HandType != "HandTypeOffHand":
-				return nil, exportProblem(path, "The "+spec.Name+" rotation needs one-handed weapons (dual wield).")
+			// What the weapons are is the game's rule, not the rotation's: the
+			// APL runs with whatever the character wields.
+			twoHanded := row.HandType == "HandTypeTwoHand"
+			if slot == protocol.OffHand && twoHanded {
+				return nil, exportProblem(path, "A two-handed weapon cannot be held in the off hand.")
 			}
 			if !class.CanWieldWeapon(row.WeaponType, twoHanded) {
 				return nil, exportProblem(path, "The class cannot wield this weapon type.")
@@ -211,14 +210,9 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		}
 		items[index] = itemSpec
 	}
-	switch spec.Loadout {
-	case loadoutTwoHanded:
-		if c.Equipment[protocol.MainHand].Status != "equipped" || c.Equipment[protocol.OffHand].Status != "empty" {
-			return nil, exportProblem("character.equipment", "The "+spec.Name+" rotation requires a two-handed weapon and an empty off hand.")
-		}
-	default:
-		if c.Equipment[protocol.MainHand].Status != "equipped" || c.Equipment[protocol.OffHand].Status != "equipped" {
-			return nil, exportProblem("character.equipment", "The "+spec.Name+" rotation requires two one-handed weapons.")
+	if main := c.Equipment[protocol.MainHand]; main.Status == "equipped" && c.Equipment[protocol.OffHand].Status == "equipped" {
+		if mainRow := catalog.items[main.Item.ID]; mainRow.HandType == "HandTypeTwoHand" {
+			return nil, exportProblem("character.equipment.off_hand", "A two-handed weapon leaves the off hand empty.")
 		}
 	}
 	for _, slot := range []protocol.Slot{protocol.Shirt, protocol.Tabard} {
@@ -312,19 +306,6 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 	if failure != nil {
 		return "", failure
 	}
-	// Locate the spec's required talent by spell ID rather than by position, so
-	// reordering the mapping cannot silently change which talent is required.
-	required := -1
-	if spec.Requires != nil {
-		for index, node := range mapping.Trees[spec.Requires.Tree] {
-			if node.SpellID == spec.Requires.SpellID {
-				required = index
-			}
-		}
-		if required < 0 {
-			return "", problem("worker_unavailable", titleCase(spec.Class)+" talent mapping does not contain "+spec.Requires.Name+".")
-		}
-	}
 	ranks := make([][]int, len(mapping.Trees))
 	for i, tree := range mapping.Trees {
 		ranks[i] = make([]int, len(tree))
@@ -383,20 +364,6 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 			parts[treeIndex] += strconv.Itoa(rank)
 		}
 		parts[treeIndex] = strings.TrimRight(parts[treeIndex], "0")
-	}
-	points := make([]int, len(ranks))
-	for tree := range ranks {
-		for _, rank := range ranks[tree] {
-			points[tree] += rank
-		}
-	}
-	if spec.Requires != nil && ranks[spec.Requires.Tree][required] != 1 {
-		// A build that plainly belongs to another verified spec of the class is a
-		// rotation mix-up, not an unsupported character: say which one to select.
-		if looks := specsByTalents(spec.Class, points); len(looks) == 1 && looks[0].Verified && looks[0].Name != spec.Name {
-			return "", problem("unsupported_export_settings", fmt.Sprintf("These talents look like %s, not %s; select the %s rotation.", titleCase(looks[0].Name), titleCase(spec.Name), titleCase(looks[0].Name)))
-		}
-		return "", exportProblem("character.talents", fmt.Sprintf("The validated %s rotation requires %s; the talents look like %s.", spec.Name, spec.Requires.Name, describeSpecs(spec.Class, points)))
 	}
 	return strings.TrimRight(strings.Join(parts, "-"), "-"), nil
 }

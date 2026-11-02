@@ -19,7 +19,7 @@ func TestEveryClassHasSpecsAndOnlyChunk23SpecsAreVerified(t *testing.T) {
 			if verifiedKeys[spec.Key()] == false {
 				t.Fatalf("%s is verified without its own chunk", spec.Key())
 			}
-			if spec.Template == nil || spec.BuildOptions == nil || len(spec.Presets) == 0 || (spec.Requires == nil && spec.Class != "ROGUE") || spec.Loadout == "" {
+			if spec.Template == nil || spec.BuildOptions == nil || len(spec.Presets) == 0 {
 				t.Fatalf("%s is verified but incomplete", spec.Key())
 			}
 		} else if spec.Chunk == "" {
@@ -82,22 +82,6 @@ func TestSpecsByTalentsReturnsCandidatesNotAnAnswer(t *testing.T) {
 	}
 }
 
-func TestTalentsOfAnotherSpecAreNamedInTheRefusal(t *testing.T) {
-	runner, request := importRunner(t)
-	// Move the build out of the Fury tree: the Bloodthirst requirement must fail
-	// and the message must say what the talents look like.
-	for i := range request.Character.Talents {
-		if request.Character.Talents[i].SpellID == bloodthirstSpellID {
-			request.Character.Talents = append(request.Character.Talents[:i], request.Character.Talents[i+1:]...)
-			break
-		}
-	}
-	_, err := runner.ConvertExport(request, furySettings)
-	if err == nil || err.Code != "unsupported_export" || !strings.Contains(err.Issues[0].Message, "requires Bloodthirst") {
-		t.Fatalf("a Fury build without Bloodthirst must be refused with a reason: %+v", err)
-	}
-}
-
 func TestNativeJobsOfUnverifiedSpecsAreRefused(t *testing.T) {
 	request := comparisonRequest(t)
 	for _, replace := range [][2]string{
@@ -113,21 +97,6 @@ func TestNativeJobsOfUnverifiedSpecsAreRefused(t *testing.T) {
 		if _, err := validateJob(&job); err == nil {
 			t.Fatalf("native job with %s accepted", replace[1])
 		}
-	}
-}
-
-func TestARotationMixUpSaysWhichRotationToSelect(t *testing.T) {
-	// A Fury build under the Arms rotation, and an Arms build under Fury: both are
-	// settings mistakes with a plain remedy, not unsupported characters.
-	runner, request := importRunner(t)
-	_, err := runner.ConvertExport(request, ExportSettings{Rotation: "arms", Preset: "unbuffed-v1"})
-	if err == nil || err.Code != "unsupported_export_settings" || !strings.Contains(err.Message, "look like Fury, not Arms; select the Fury rotation") {
-		t.Fatalf("a Fury build under Arms must say to select Fury: %+v", err)
-	}
-	armsRunner, armsRequest := armsRunner(t)
-	_, err = armsRunner.ConvertExport(armsRequest, ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"})
-	if err == nil || err.Code != "unsupported_export_settings" || !strings.Contains(err.Message, "look like Arms, not Fury; select the Arms rotation") {
-		t.Fatalf("an Arms build under Fury must say to select Arms: %+v", err)
 	}
 }
 

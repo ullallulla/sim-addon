@@ -33,10 +33,7 @@ their validation/native-job contracts.
 
 ## Explicit choices
 
-Every class's export is accepted and validated, but only five rotations are validated, each using its pinned upstream APL (the three Rogue rotations share upstream's single `rogue/dps/apls/default.apl.json`, which handles all three trees; the rotation name only records the build you intend, and the preset is `<rotation>-reference-v1` because the poisons are consumables, so Rogue has no unbuffed preset). The Warrior pair is: `fury` (the character
-must have Bloodthirst and dual wield two one-handed weapons) and `arms` (the character must
-have Mortal Strike, a two-handed weapon in the main hand and an empty off hand, with the
-two-handed weapon skill reported). `assassination`, `combat` and `subtlety` (Rogue) dual wield two one-handed weapons. Warrior protection, shields, and every other class are
+Every class's export is accepted and validated, but only five rotations are validated, each using its pinned upstream APL (the three Rogue rotations share upstream's single `rogue/dps/apls/default.apl.json`, which handles all three trees; the rotation name only records the build you intend, and the preset is `<rotation>-reference-v1` because the poisons are consumables, so Rogue has no unbuffed preset). The Warrior pair is: `fury` and `arms` (Warrior), plus `assassination`, `combat` and `subtlety` (Rogue). The rotation is only the choice of upstream APL: the converter does not require a particular talent or weapon arrangement. Whatever the character holds is simulated (a two-hander with an empty off hand, or two one-handed weapons, under either Warrior APL), limited only by the game's own rules (what the class can wield or wear, no off hand beside a two-hander). The APL itself skips spells the build cannot cast. Warrior protection, shields, and every other class are
 rejected, each with the chunk that plans it. The character must be level 60. Other legal talent allocations are encoded from their
 actual selections; they are not certified as optimal rotations.
 

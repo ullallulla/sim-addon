@@ -8,7 +8,6 @@ import (
 
 	"needsim/protocol"
 	"needsim/worker/fixtures"
-	"needsim/worker/talents"
 )
 
 // specDefinition describes one class specialization the engine knows. Specs are
@@ -37,10 +36,6 @@ type specDefinition struct {
 	Presets []preset
 	// BuildOptions produces the native options block from the export.
 	BuildOptions func(c protocol.Character) map[string]any
-	Requires     *requiredTalent
-	// Loadout is the weapon arrangement the validated rotation uses: dual wield
-	// (two one-handed weapons) or two_handed (one two-hander, empty off hand).
-	Loadout string
 	// ValidateOptions checks the spec's native options block.
 	ValidateOptions func(player map[string]json.RawMessage) *protocol.Error
 	// CheckCharacter refuses an export that lacks a learned choice this class's
@@ -72,21 +67,6 @@ func (s specDefinition) presetNames() []string {
 	return names
 }
 
-// requiredTalent is a talent the spec's rotation depends on, found by spell ID
-// rather than position so reordering the mapping cannot change what is required.
-type requiredTalent struct {
-	Tree    int
-	SpellID int
-	Name    string
-}
-
-const (
-	loadoutDualWield = "dual_wield"
-	loadoutTwoHanded = "two_handed"
-	// mortalStrikeSpellID is the Arms capstone the validated rotation depends on.
-	mortalStrikeSpellID = 12294
-)
-
 func (s specDefinition) Key() string { return strings.ToLower(s.Class) + "/" + s.Name }
 
 var specs = []specDefinition{
@@ -106,17 +86,17 @@ var specs = []specDefinition{
 	{Class: "PRIEST", Name: "shadow", EngineClass: "ClassPriest", EngineSpec: "SpecDpsPriest", PlayerField: "dpsPriest", Trees: []int{2}, Chunk: "24"},
 	{Class: "PRIEST", Name: "holy_discipline", EngineClass: "ClassPriest", EngineSpec: "SpecHealerPriest", PlayerField: "healerPriest", Trees: []int{0, 1}, Chunk: "25"},
 	{Class: "ROGUE", Name: "assassination", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{0}, Chunk: "23",
-		Verified: true, Template: fixtures.Rogue, BuildOptions: rogueOptions, Loadout: loadoutDualWield,
+		Verified: true, Template: fixtures.Rogue, BuildOptions: rogueOptions,
 		// No unbuffed preset: the poisons are consumables and would be dropped silently.
 		Presets:         []preset{{Name: "assassination-reference-v1", Consumables: true}},
 		ValidateOptions: validateRogueOptions},
 	{Class: "ROGUE", Name: "combat", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{1}, Chunk: "23",
-		Verified: true, Template: fixtures.Rogue, BuildOptions: rogueOptions, Loadout: loadoutDualWield,
+		Verified: true, Template: fixtures.Rogue, BuildOptions: rogueOptions,
 		// No unbuffed preset: the poisons are consumables and would be dropped silently.
 		Presets:         []preset{{Name: "combat-reference-v1", Consumables: true}},
 		ValidateOptions: validateRogueOptions},
 	{Class: "ROGUE", Name: "subtlety", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{2}, Chunk: "23",
-		Verified: true, Template: fixtures.Rogue, BuildOptions: rogueOptions, Loadout: loadoutDualWield,
+		Verified: true, Template: fixtures.Rogue, BuildOptions: rogueOptions,
 		// No unbuffed preset: the poisons are consumables and would be dropped silently.
 		Presets:         []preset{{Name: "subtlety-reference-v1", Consumables: true}},
 		ValidateOptions: validateRogueOptions},
@@ -127,16 +107,12 @@ var specs = []specDefinition{
 	{Class: "WARLOCK", Name: "demonology", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{1}, Chunk: "24"},
 	{Class: "WARLOCK", Name: "destruction", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{2}, Chunk: "24"},
 	{Class: "WARRIOR", Name: "arms", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{0}, Chunk: "23",
-		Verified: true, Template: fixtures.WarriorArms, BuildOptions: warriorOptions, Loadout: loadoutTwoHanded,
-		Presets: []preset{{Name: "arms-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
-		// Arms' APL is built around Mortal Strike.
-		Requires:        &requiredTalent{Tree: 0, SpellID: mortalStrikeSpellID, Name: "Mortal Strike"},
+		Verified: true, Template: fixtures.WarriorArms, BuildOptions: warriorOptions,
+		Presets:         []preset{{Name: "arms-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
 		ValidateOptions: validateWarriorOptions, CheckCharacter: checkWarriorCharacter},
 	{Class: "WARRIOR", Name: "fury", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{1},
-		Verified: true, Template: fixtures.WarriorFury, BuildOptions: warriorOptions, Loadout: loadoutDualWield,
-		Presets: []preset{{Name: "fury-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
-		// Fury's APL calls Bloodthirst; a build without it must not quietly use it.
-		Requires:        &requiredTalent{Tree: 1, SpellID: bloodthirstSpellID, Name: "Bloodthirst"},
+		Verified: true, Template: fixtures.WarriorFury, BuildOptions: warriorOptions,
+		Presets:         []preset{{Name: "fury-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
 		ValidateOptions: validateWarriorOptions, CheckCharacter: checkWarriorCharacter},
 	{Class: "WARRIOR", Name: "protection", EngineClass: "ClassWarrior", EngineSpec: "SpecProtectionWarrior", PlayerField: "protectionWarrior", Trees: []int{2}, Chunk: "25"},
 }
@@ -308,51 +284,26 @@ func specsByTalents(class string, treePoints []int) []specDefinition {
 	return found
 }
 
-// talentRank reads one talent's rank out of a positional talent string, found
-// by spell ID in the class mapping.
-func talentRank(mapping *talents.Mapping, talentsString string, tree, spellID int) int {
-	parts := strings.Split(talentsString, "-")
-	if tree >= len(parts) || tree >= len(mapping.Trees) {
-		return 0
-	}
-	for position, node := range mapping.Trees[tree] {
-		if node.SpellID == spellID && position < len(parts[tree]) {
-			return int(parts[tree][position] - '0')
-		}
-	}
-	return 0
-}
-
-// specForNativePlayer finds the verified spec a native player describes. Specs
-// can share a player field (Arms and Fury are both dpsWarrior), so the talent
-// string decides: exactly one verified spec's required talent must be present.
-// No match, or more than one, identifies nothing.
-func specForNativePlayer(class string, player map[string]json.RawMessage, talentsString, revision string) (specDefinition, bool) {
+// specForNativePlayer finds the verified spec a native player describes. The
+// native player records no rotation name, and specs that share a player field
+// and engine spec (Arms and Fury; the three Rogue trees) are converted
+// identically, so any of them describes the player. Mixed engine specs
+// identify nothing.
+func specForNativePlayer(class string, player map[string]json.RawMessage) (specDefinition, bool) {
 	var found []specDefinition
 	for _, spec := range specs {
 		if !spec.Verified || spec.EngineClass != class {
 			continue
 		}
-		if _, present := player[spec.PlayerField]; !present {
-			continue
+		if _, present := player[spec.PlayerField]; present {
+			found = append(found, spec)
 		}
-		if spec.Requires != nil {
-			mapping, failure := loadTalentMapping(spec.Class, revision)
-			if failure != nil || talentRank(mapping, talentsString, spec.Requires.Tree, spec.Requires.SpellID) == 0 {
-				continue
-			}
-		}
-		found = append(found, spec)
 	}
 	if len(found) == 0 {
 		return specDefinition{}, false
 	}
-	// Specs that share a player field and have no distinguishing talent (the
-	// three Rogue trees, which share one upstream APL) behave identically once
-	// converted, so any of them describes the native player. A mix with a
-	// spec that does require a talent is still ambiguous.
 	for _, other := range found[1:] {
-		if len(found) > 1 && (other.Requires != nil || found[0].Requires != nil || other.EngineSpec != found[0].EngineSpec || other.PlayerField != found[0].PlayerField || other.Loadout != found[0].Loadout) {
+		if other.EngineSpec != found[0].EngineSpec || other.PlayerField != found[0].PlayerField {
 			return specDefinition{}, false
 		}
 	}

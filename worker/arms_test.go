@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -183,11 +182,6 @@ func TestArmsLoadoutRules(t *testing.T) {
 		"off hand equipped": func(r *protocol.Request, w *Runner) {
 			r.Character.Equipment[protocol.OffHand] = r.Character.Equipment[protocol.MainHand]
 		},
-		"one-handed main hand": func(_ *protocol.Request, w *Runner) {
-			row := w.catalog.items[12784]
-			row.HandType = "HandTypeOneHand"
-			w.catalog.items[12784] = row
-		},
 		"two-hand skill not reported": func(r *protocol.Request, _ *Runner) {
 			kept := r.Character.WeaponSkills[:0]
 			for _, skill := range r.Character.WeaponSkills {
@@ -226,34 +220,36 @@ func TestArmsComparesTwoHandersInTheMainHandOnly(t *testing.T) {
 	if ids[mainHandIndex] != 1194 || ids[offHandIndex] != 0 {
 		t.Fatalf("variant weapons %v: the off hand must stay empty", ids[mainHandIndex:offHandIndex+1])
 	}
-	// A one-hander is for dual-wield builds, and a two-hander is for Arms builds.
+	// The rotation runs with whatever is held: a one-hander on a two-hander build
+	// takes the main hand and the off hand stays empty.
 	runner.catalog.items[900050] = catalogItem{ID: 900050, Type: "ItemTypeWeapon", HandType: "HandTypeOneHand", WeaponType: "WeaponTypeSword", HasScaling: true}
 	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900050, Link: "item:900050:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_WEAPON"}
-	if _, failure := runner.ComparisonFromExport(request, armsSettings); failure == nil || failure.Code != "unsupported_candidate" {
-		t.Fatalf("a one-hander on an Arms build must be refused: %+v", failure)
+	comparison, failure = runner.ComparisonFromExport(request, armsSettings)
+	if failure != nil {
+		t.Fatalf("a one-hander on a two-hander build is compared in the main hand: %+v", failure)
 	}
+	prepared, failure = runner.preparePlacements(comparison)
+	if failure != nil || len(prepared.variants) != 1 || prepared.variants[0].placement != "main_hand" {
+		t.Fatalf("a one-hander on a two-hander build takes the main hand only: %+v %v", prepared, failure)
+	}
+	if ids := nativeItemIDs(t, prepared.variants[0].job.native); ids[mainHandIndex] != 900050 || ids[offHandIndex] != 0 {
+		t.Fatalf("variant weapons %v: the off hand must stay empty", ids[mainHandIndex:offHandIndex+1])
+	}
+	// A two-hander on a dual-wield build takes the main hand and empties the off hand,
+	// reporting both displaced weapons.
 	furyRunner, furyRequest := importRunner(t)
 	furyRunner.catalog.items[1194] = catalogItem{ID: 1194, Type: "ItemTypeWeapon", HandType: "HandTypeTwoHand", WeaponType: "WeaponTypeSword", HasScaling: true}
 	furyRequest.Candidate = protocol.Candidate{Item: protocol.Item{ID: 1194, Link: "item:1194:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_2HWEAPON"}
-	if _, failure := furyRunner.ComparisonFromExport(furyRequest, furySettings); failure == nil || failure.Code != "unsupported_candidate" || !strings.Contains(failure.Message, "Arms") {
-		t.Fatalf("a two-hander on a Fury build must be refused, pointing at Arms: %+v", failure)
+	furyComparison, failure := furyRunner.ComparisonFromExport(furyRequest, furySettings)
+	if failure != nil {
+		t.Fatalf("a two-hander on a dual-wield build is compared: %+v", failure)
 	}
-}
-
-func TestTheTalentStringDecidesBetweenArmsAndFury(t *testing.T) {
-	for _, tt := range []struct {
-		name, talents string
-		want          string
-	}{
-		{"arms", "30325213132515201-0505-2", "arms"},
-		{"fury", "30305213002-15053105102210501", "fury"},
-		{"neither", "5-5", ""},
-		{"empty", "", ""},
-	} {
-		spec, ok := specForNativePlayer("ClassWarrior", map[string]json.RawMessage{"dpsWarrior": nil}, tt.talents, pinnedRevision(t))
-		if (tt.want == "") == ok || (ok && spec.Name != tt.want) {
-			t.Errorf("%s: %q %v", tt.name, spec.Name, ok)
-		}
+	furyPrepared, failure := furyRunner.preparePlacements(furyComparison)
+	if failure != nil || len(furyPrepared.variants) != 1 || furyPrepared.variants[0].placement != "main_hand" || len(furyPrepared.variants[0].replaces) != 2 {
+		t.Fatalf("a two-hander replaces both hands: %+v %v", furyPrepared, failure)
+	}
+	if ids := nativeItemIDs(t, furyPrepared.variants[0].job.native); ids[mainHandIndex] != 1194 || ids[offHandIndex] != 0 {
+		t.Fatalf("variant weapons %v: the off hand must be emptied", ids[mainHandIndex:offHandIndex+1])
 	}
 }
 
@@ -385,4 +381,51 @@ func TestRealArmsTwoHandedImportRuns(t *testing.T) {
 		t.Fatalf("a different weapon must change the result: baseline %.1f, candidate %.1f", result.Baseline.DPS, variant.Result.DPS)
 	}
 	t.Logf("%s replaces %s: %.1f vs baseline %.1f (%s)", result.Candidate.Name, variant.Replaces[0].Name, variant.Result.DPS, result.Baseline.DPS, variant.Difference.Outcome)
+}
+
+// The rotation runs with whatever is held: a real two-hander compared on the
+// dual-wield Fury export runs in the main hand with the off hand emptied, and a
+// real one-hander compared on the Arms export runs in the main hand.
+func TestRealWeaponsRunUnderEitherRotationRegardlessOfLoadout(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to run weapons under the other rotation")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	data, err := os.ReadFile("../fixtures/warrior-export.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fury, failure := protocol.ReadRequest(bytes.NewReader(data))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	fury.Candidate = protocol.Candidate{Item: protocol.Item{ID: 1194, Link: "item:1194:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_2HWEAPON"}
+	arms := armsExportRequest(t)
+	arms.Candidate = protocol.Candidate{Item: protocol.Item{ID: 12774, Link: "item:12774:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_WEAPON"}
+	for name, run := range map[string]struct {
+		request  *protocol.Request
+		settings ExportSettings
+		replaces int
+	}{
+		"two-hander on Fury": {fury, furySettings, 2},
+		"one-hander on Arms": {arms, ExportSettings{Rotation: "arms", Preset: "arms-reference-v1"}, 1},
+	} {
+		comparison, failure := runner.ComparisonFromExport(run.request, run.settings)
+		if failure != nil {
+			t.Fatalf("%s: %v %+v", name, failure, failure.Issues)
+		}
+		result, failure := runner.ComparePlacements(context.Background(), comparison)
+		if failure != nil {
+			t.Fatalf("%s: %+v", name, failure)
+		}
+		variant := result.Variants[0]
+		if variant.Placement != "main_hand" || len(variant.Replaces) != run.replaces || variant.Result.DPS <= 0 {
+			t.Fatalf("%s: %+v", name, variant)
+		}
+		t.Logf("%s: %.1f vs baseline %.1f (%s)", name, variant.Result.DPS, result.Baseline.DPS, variant.Difference.Outcome)
+	}
 }

@@ -154,15 +154,6 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 		{"race", func(r *protocol.Request, _ *Runner) { r.Character.RaceID = 10 }, "unsupported_export"},
 		{"faction", func(r *protocol.Request, _ *Runner) { r.Character.Faction = "alliance" }, "unsupported_export"},
 		{"Warrior options", func(r *protocol.Request, _ *Runner) { r.Character.Warrior = nil }, "unsupported_export"},
-		{"no talents", func(r *protocol.Request, _ *Runner) { r.Character.Talents = []protocol.Talent{} }, "unsupported_export"},
-		{"unknown definition", func(r *protocol.Request, _ *Runner) { value := 1; r.Character.Talents[0].DefinitionID = &value }, "unsupported_export"},
-		{"wrong spell", func(r *protocol.Request, _ *Runner) { r.Character.Talents[0].SpellID = 1 }, "unsupported_export"},
-		{"Legacy", func(r *protocol.Request, _ *Runner) { r.Character.Talents[0].Kind = "legacy" }, "unsupported_export"},
-		{"ambiguous source", func(r *protocol.Request, _ *Runner) { r.Character.Talents[0].Kind = "" }, "unsupported_export"},
-		{"rank", func(r *protocol.Request, _ *Runner) { r.Character.Talents[0].Rank = 9 }, "unsupported_export"},
-		{"tier", func(r *protocol.Request, _ *Runner) {
-			r.Character.Talents = r.Character.Talents[len(r.Character.Talents)-1:]
-		}, "unsupported_export"},
 		{"duplicate definition", func(r *protocol.Request, _ *Runner) {
 			v := r.Character.Talents[0]
 			v.NodeID++
@@ -187,13 +178,10 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 		{"cosmetic effects", func(r *protocol.Request, _ *Runner) {
 			r.Character.Equipment[protocol.Shirt] = r.Character.Equipment[protocol.Chest]
 		}, "unsupported_export"},
-		{"two handed", func(_ *protocol.Request, w *Runner) {
+		{"two handed main hand with an off hand", func(_ *protocol.Request, w *Runner) {
 			row := w.catalog.items[12774]
 			row.HandType = "HandTypeTwoHand"
 			w.catalog.items[12774] = row
-		}, "unsupported_export"},
-		{"no off hand", func(r *protocol.Request, _ *Runner) {
-			r.Character.Equipment[protocol.OffHand] = protocol.EquipmentEntry{Status: "empty"}
 		}, "unsupported_export"},
 	}
 	for _, tc := range cases {

@@ -92,21 +92,18 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 	if !gear.class.CanWieldWeapon(candidate.WeaponType, twoHanded) {
 		return nil, false, problem("invalid_candidate", "This class cannot wield this weapon type"+map[bool]string{true: " in two hands", false: ""}[twoHanded]+".")
 	}
-	// Each validated rotation uses one weapon arrangement, so only weapons that
-	// fit it can be compared: two-handers on Arms, one-handers on Fury.
-	switch {
-	case twoHanded && gear.spec.Loadout != loadoutTwoHanded:
-		return nil, false, problem("unsupported_candidate", "Two-handed weapons are compared on builds that use one (Arms); this is a "+gear.spec.Name+" build with two one-handed weapons.")
-	case !twoHanded && gear.spec.Loadout == loadoutTwoHanded:
-		return nil, false, problem("unsupported_candidate", "This "+gear.spec.Name+" build uses a two-handed weapon; one-handed weapons are compared on dual-wield builds.")
-	}
 	if gear.rules.WeaponSkill(candidate.WeaponType, twoHanded) == "" {
 		return nil, false, problem("unsupported_candidate", "This weapon type has no weapon skill the engine models for the validated rotation.")
 	}
+	// The rotation runs with whatever is held, so the candidate is placed by what
+	// it is and what the character holds now. A two-hander takes the main hand and
+	// empties the off hand; with a two-hander equipped, a one-hander takes the
+	// main hand and the off hand stays empty.
 	if twoHanded {
 		return []int{mainHandIndex}, false, nil
 	}
-	canDualWield := gear.rules.SpecCanDualWield(gear.spec.EngineSpec)
+	holdsTwoHander := gear.catalog.items[jsonInt(gear.items[mainHandIndex].(map[string]any), "id")].HandType == "HandTypeTwoHand"
+	canDualWield := gear.rules.SpecCanDualWield(gear.spec.EngineSpec) && !holdsTwoHander
 	switch candidate.HandType {
 	case "HandTypeOneHand":
 		if !canDualWield {
@@ -116,6 +113,9 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 	case "HandTypeMainHand", "HandTypeUnknown":
 		return []int{mainHandIndex}, false, nil
 	case "HandTypeOffHand":
+		if holdsTwoHander {
+			return nil, false, problem("no_legal_placement", "The character holds a two-handed weapon, which leaves no off hand to replace.")
+		}
 		return []int{offHandIndex}, false, nil
 	}
 	return nil, false, problem("unsupported_candidate", "This weapon's hand type is not supported.")
@@ -248,6 +248,13 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 		}
 		replaced := cloneEquipment(gear.items)
 		replaced[index] = map[string]any{"id": candidate.ID}
+		var emptied map[string]any
+		if candidate.Type == "ItemTypeWeapon" && candidate.HandType == "HandTypeTwoHand" {
+			if held := gear.items[offHandIndex].(map[string]any); jsonInt(held, "id") != 0 {
+				emptied = held
+			}
+			replaced[offHandIndex] = map[string]any{}
+		}
 		input := cloneInput(gear.input, replaced)
 		job := baseline.job
 		job.RequestID = request.RequestID
@@ -266,6 +273,16 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 			// The candidate is dropped bare, so the displaced item's enchant effect
 			// disappears from the candidate run but not from the baseline.
 			if note := catalog.enchantNote(row, jsonInt(old, "enchant"), "displaced"); note != nil {
+				variant.notes = append(variant.notes, *note)
+			}
+		}
+		if emptied != nil {
+			row := catalog.items[jsonInt(emptied, "id")]
+			variant.replaces = append(variant.replaces, ComparedItem{ItemID: row.ID, Name: row.Name, Enchant: jsonInt(emptied, "enchant")})
+			if note := catalog.effectNote(row, "displaced"); note != nil {
+				variant.notes = append(variant.notes, *note)
+			}
+			if note := catalog.enchantNote(row, jsonInt(emptied, "enchant"), "displaced"); note != nil {
 				variant.notes = append(variant.notes, *note)
 			}
 		}

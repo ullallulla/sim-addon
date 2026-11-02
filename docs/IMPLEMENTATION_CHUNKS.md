@@ -631,3 +631,13 @@ engine updates, and 18–20 for complete setup and release validation. Chunks 21
 (every class and spec) build on 13 and can run alongside 14–20; 21 is the gate for the rest.
 
 The backend, request mapping, and transport can be developed with fixtures here. Live Forever API behavior and full Windows runtime behavior require their respective environments; those checks are explicit deliverables, not assumptions.
+
+## Rotations are never restricted (2026-11-02)
+
+Decision: a rotation is only the choice of upstream APL. The converter no longer requires Bloodthirst for Fury or
+Mortal Strike for Arms, and no longer demands dual wield for Fury or a two-hander for Arms (there is no Titan's Grip
+or two-handed Fury APL upstream; at the pinned revision Warrior has only `arms` and `fury`). Only the game's own rules remain,
+read from engine data: what the class can wear or wield, whether the spec can dual wield, and no off hand beside a two-hander.
+Candidate weapons are placed by what they are and what is held: a two-hander takes the main hand and empties the off hand
+(both displaced weapons are reported); with a two-hander held, a one-hander takes the main hand and the off hand stays empty.
+Not modeled: re-pairing a one-hander with a new off hand when a two-hander is displaced.

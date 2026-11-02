@@ -289,7 +289,7 @@ func TestWeaponCandidatesAreRefusedUnlessTheRotationAndSkillsAreValidated(t *tes
 		skills []string
 		code   string
 	}{
-		{"two-handed", 900033, []string{"Swords"}, "unsupported_candidate"},
+		{"two-handed, skill not reported", 900033, []string{"Swords"}, "candidate_not_equippable"},
 		{"shield", 900034, []string{"Swords"}, "unsupported_candidate"},
 		{"skill not reported", 900035, []string{"Swords"}, "candidate_not_equippable"},
 		{"no skills at all", 900030, nil, "candidate_not_equippable"},

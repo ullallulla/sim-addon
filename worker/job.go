@@ -123,7 +123,7 @@ func validateJob(job *Job) (*validatedJob, *protocol.Error) {
 	player := request.Raid.Parties[0].Players[0]
 	spec, nativePlayer := nativePlayerSpec(normalized, player.Class, lock.Revision)
 	if strings.TrimSpace(player.Name) == "" || len(player.Name) > 128 || nativePlayer == nil {
-		return nil, problem("unsupported_character", "A named player of a verified specialization ("+verifiedSummary()+") with explicit spec options is required; where specializations share a spec field and differ in rotation, the talent string must contain exactly one spec's required talent (Bloodthirst or Mortal Strike).")
+		return nil, problem("unsupported_character", "A named player of a verified specialization ("+verifiedSummary()+") with explicit spec options is required.")
 	}
 	if player.APIVersion != lock.ProtoVersion {
 		return nil, problem("invalid_native_input", "Player apiVersion must match the pinned schema version.")
@@ -184,7 +184,7 @@ func nativePlayerSpec(normalized []byte, class, revision string) (specDefinition
 	player := raw.Raid.Parties[0].Players[0]
 	var talentsString string
 	_ = json.Unmarshal(player["talentsString"], &talentsString)
-	spec, ok := specForNativePlayer(class, player, talentsString, revision)
+	spec, ok := specForNativePlayer(class, player)
 	if !ok {
 		return specDefinition{}, nil
 	}

@@ -45,7 +45,7 @@ func TestRogueReferenceFixtureProvenanceAndShape(t *testing.T) {
 	if failure != nil {
 		t.Fatalf("the Rogue reference job is not a valid native job: %+v", failure)
 	}
-	spec, ok := specForNativePlayer("ClassRogue", nativePlayerFields(t, validated.native), "005323101012-32030320201515231", pinnedRevision(t))
+	spec, ok := specForNativePlayer("ClassRogue", nativePlayerFields(t, validated.native))
 	if !ok || spec.Class != "ROGUE" {
 		t.Fatalf("the Rogue reference job was not recognized as a verified Rogue: %+v", spec)
 	}
@@ -221,14 +221,11 @@ func TestRogueLoadoutRules(t *testing.T) {
 		change         func(*protocol.Request, *Runner)
 		path, contains string
 	}{
-		"no off hand": {func(r *protocol.Request, _ *Runner) {
-			r.Character.Equipment[protocol.OffHand] = protocol.EquipmentEntry{Status: "empty"}
-		}, "character.equipment", "requires two one-handed weapons"},
-		"two-handed main hand": {func(r *protocol.Request, w *Runner) {
+		"a two-hander for a class that cannot wield one": {func(r *protocol.Request, w *Runner) {
 			row := w.catalog.items[r.Character.Equipment[protocol.MainHand].Item.ID]
 			row.HandType = "HandTypeTwoHand"
 			w.catalog.items[row.ID] = row
-		}, "character.equipment.main_hand", "needs one-handed weapons"},
+		}, "character.equipment.main_hand", "cannot wield"},
 		"a weapon type rogues cannot wield": {func(r *protocol.Request, w *Runner) {
 			row := w.catalog.items[r.Character.Equipment[protocol.MainHand].Item.ID]
 			row.WeaponType = "WeaponTypeStaff"
