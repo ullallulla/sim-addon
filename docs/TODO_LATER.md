@@ -45,5 +45,5 @@ Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID
 
 ## Not built (say if you want any of these)
 
-Automatic update checks and a status panel; installers and start at login; a first-run wizard and a target or encounter editor beyond fight length and buffs;
+Installers and start at login; a first-run wizard and a target or encounter editor beyond fight length and buffs;
 tooling for the rest of an engine bump beyond the reference fixtures (the steps are in `docs/RELEASING.md`; the fixtures are rebuilt by `scripts/reference-fixtures`).

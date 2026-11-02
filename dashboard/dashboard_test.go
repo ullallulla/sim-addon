@@ -73,6 +73,20 @@ func TestPasteFieldHasNoLengthLimit(t *testing.T) {
 	}
 }
 
+func TestStatusPanelUsesTheStatusAPI(t *testing.T) {
+	script, html := read(t, "dashboard.js"), read(t, "index.html")
+	for _, want := range []string{"/api/v1/status", "/api/v1/update/check"} {
+		if !strings.Contains(script, want) {
+			t.Errorf("dashboard.js must use %s", want)
+		}
+	}
+	for _, id := range []string{`id="update-status"`, `id="update-check"`} {
+		if !strings.Contains(html, id) {
+			t.Errorf("index.html lacks %s", id)
+		}
+	}
+}
+
 // The page must post to the import API with explicit settings, and offer only
 // presets the adapter knows.
 func TestImportSubmissionUsesTheImportAPIWithKnownPresets(t *testing.T) {

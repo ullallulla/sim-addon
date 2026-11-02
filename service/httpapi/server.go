@@ -29,7 +29,40 @@ type Simulator interface {
 	ComparePlacements(context.Context, *worker.PlacementComparison) (*worker.PlacementResult, *protocol.Error)
 }
 
+// UpdateStatus is what the service knows about newer releases. Nothing is ever installed by the service: the person
+// runs `needsim update` with the service stopped.
+type UpdateStatus struct {
+	Configured bool       `json:"configured"`
+	Checking   bool       `json:"checking"`
+	Current    string     `json:"current"`
+	Available  string     `json:"available,omitempty"`
+	CheckedAt  *time.Time `json:"checked_at,omitempty"`
+	Error      string     `json:"error,omitempty"`
+}
+
+// UpdateChecker reports on, and can refresh, the update status.
+type UpdateChecker interface {
+	Status() UpdateStatus
+	// CheckNow checks once and returns the new status.
+	CheckNow(context.Context) UpdateStatus
+}
+
+// Status is the dashboard's status panel.
+type Status struct {
+	Version string        `json:"version"`
+	Engine  *EngineState  `json:"engine"`
+	Update  *UpdateStatus `json:"update,omitempty"`
+}
+
+type EngineState struct {
+	Ready    bool            `json:"ready"`
+	Revision string          `json:"revision,omitempty"`
+	Error    *protocol.Error `json:"error,omitempty"`
+}
+
 type Options struct {
+	// Update, if set, adds the update state to the status panel.
+	Update      UpdateChecker
 	Worker      Simulator
 	WorkerError *protocol.Error
 	// Context owns asynchronous jobs; cancel it when the service stops.
@@ -124,6 +157,36 @@ func NewHandler(version string, options Options) http.Handler {
 			health.Worker = &info
 		}
 		writeJSON(w, http.StatusOK, health)
+	})
+	mux.HandleFunc("/api/v1/status", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use GET for the status.")
+			return
+		}
+		status := Status{Version: version, Engine: &EngineState{Error: options.WorkerError}}
+		if options.Worker != nil {
+			status.Engine.Ready, status.Engine.Revision = true, options.Worker.Info().EngineRevision
+		}
+		if options.Update != nil {
+			update := options.Update.Status()
+			status.Update = &update
+		}
+		writeJSON(w, http.StatusOK, status)
+	})
+	mux.HandleFunc("/api/v1/update/check", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", "POST")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use POST to check for updates.")
+			return
+		}
+		if options.Update == nil {
+			writeError(w, http.StatusNotFound, "updates_unavailable", "Update checks are turned off for this service.")
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		writeJSON(w, http.StatusOK, options.Update.CheckNow(ctx))
 	})
 	mux.HandleFunc("/api/v1/worker", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {

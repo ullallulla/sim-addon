@@ -15,6 +15,13 @@ zip that contains the service, the prebuilt engine and the addon, and update it 
   `needsim update --rollback` returns to the previous version. Old versions are pruned to the last three.
 - Updates install side by side (`versions/<v>/`) and the `needsim` the friend starts hands over to the
   current one, so it works on Windows, where a running program cannot replace itself.
+- A running service checks for a newer release ten seconds after it starts and then once a day, but only when an update
+  source is saved (`needsim update --repo ... --token ...`); with none it never touches the network. The dashboard shows
+  the version and, when one exists, "version X is available. Stop NeedSim and run: needsim update", with a Check for
+  updates button (`POST /api/v1/update/check`; status at `GET /api/v1/status`). The check verifies the release signature
+  like `update --check` does, only reads, and a failure (offline, bad token) is shown without the token and never stops the
+  service. `serve -no-update-check` turns it off. Installing stays manual, because the service must be stopped. Not yet
+  tried against real GitHub, like the rest of the update flow.
 - The data folder (history, results, the saved token) is separate and survives updates.
 
 ## One-time setup

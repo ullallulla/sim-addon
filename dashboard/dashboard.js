@@ -383,6 +383,43 @@ async function refreshWorker() {
   updateButton();
 }
 
+// The status panel: this version and, when an update source is saved, whether a newer release exists. Installing
+// stays `needsim update` with the service stopped; the page only says so.
+function describeUpdate(status) {
+  const update = status.update;
+  if (!update || !update.configured) return "";
+  if (update.checking) return `Version ${status.version} · checking for updates…`;
+  if (update.error) return `Version ${status.version} · could not check for updates (${update.error})`;
+  if (update.available) return `Version ${status.version} · version ${update.available} is available. Stop NeedSim and run: needsim update`;
+  if (update.checked_at) return `Version ${status.version} · up to date (checked ${new Date(update.checked_at).toLocaleString()})`;
+  return `Version ${status.version} · not checked yet`;
+}
+
+function showStatus(status) {
+  const text = describeUpdate(status);
+  const line = byId("update-status");
+  line.hidden = byId("update-check").hidden = !text;
+  line.textContent = text;
+}
+
+async function refreshStatus() {
+  try {
+    showStatus(await jsonRequest("/api/v1/status"));
+  } catch { /* the worker line already says the service cannot be reached */ }
+}
+
+byId("update-check").addEventListener("click", async () => {
+  const button = byId("update-check");
+  button.disabled = true;
+  try {
+    const update = await jsonRequest("/api/v1/update/check", { method: "POST" });
+    showStatus({ ...(await jsonRequest("/api/v1/status")), update });
+  } catch (error) {
+    byId("update-status").textContent = `Could not check for updates. ${error.message}`;
+  }
+  button.disabled = false;
+});
+
 byId("import").addEventListener("click", async () => {
   importing = true;
   updateButton();
@@ -939,3 +976,5 @@ function initializeImport() {
 window.addEventListener("pagehide", () => stream?.close());
 initializeImport();
 initialize();
+refreshStatus();
+setInterval(refreshStatus, 60000);

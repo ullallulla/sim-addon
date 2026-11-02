@@ -968,3 +968,8 @@ Evidence (Linux): **all 16 recorded lines reproduce to five decimals** (Orc and 
 
 - **The weapon imbue is assumed to be Windfury Weapon** (upstream's primary option set). An export does not carry it and it matters: Orc, no buffs, Windfury 343, Frostbrand 375, Rockbiter 389, Flametongue 420. Every Enhancement result says so. Making it a dashboard choice (as the Cat's switches are) is not built.
 - **Update (2026-11-02):** the imbue is now a dashboard choice (run option `imbue`: Windfury, Flametongue, Frostbrand or Rockbiter Weapon, validated against the engine's names, ignored for other specs and said in the result). Windfury stays the default.
+
+## Update checks and status panel (2026-11-02)
+
+A running service looks for a newer signed release ten seconds after starting and then daily, only when an update source is saved. The result feeds `GET /api/v1/status` (version, engine state, update state) and the dashboard's status line and Check for updates button (`POST /api/v1/update/check`, same-origin only). It never installs; `serve -no-update-check` disables it.
+Tested with the fake release server: a newer release is reported, the current one is not, a release signed by another key is an error and not an update, offline is a recorded error without the token, nothing is requested without a saved source, and a cross-origin check is refused. Real GitHub and the dashboard in a browser were not tried.

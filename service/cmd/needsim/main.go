@@ -19,6 +19,7 @@ import (
 	"needsim/protocol"
 	"needsim/service/httpapi"
 	"needsim/service/store"
+	"needsim/service/update"
 	"needsim/worker"
 	"needsim/worker/engine"
 )
@@ -119,6 +120,7 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	threads := flags.Int("threads", worker.DefaultThreads, fmt.Sprintf("CPU threads one simulation may use (1–%d)", worker.MaxThreads))
 	queueSize := flags.Int("queue-size", httpapi.DefaultQueueSize, "comparisons that may wait behind the running one before new ones are refused")
 	dataDir := flags.String("data-dir", store.DefaultDir(), "directory for the database of imports and results; one service owns it at a time")
+	noUpdateCheck := flags.Bool("no-update-check", false, "never look for newer releases (a daily check runs only when an update source is saved)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -158,6 +160,15 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	defer history.Close()
 	defer waitFor(&running, 10*time.Second)
 	options := httpapi.Options{Context: ctx, Store: history, Running: &running, QueueSize: *queueSize}
+	if !*noUpdateCheck {
+		running := version
+		if environment, err := realUpdateEnvironment(); err == nil {
+			running = installedVersion(update.FindInstall(environment.executable))
+		}
+		checker := newUpdateChecker(*dataDir, running, "")
+		options.Update = checker
+		go checker.Run(ctx, 10*time.Second)
+	}
 	if !*noEngine {
 		runner, err := worker.New(ctx, worker.Config{CacheDir: *cache, Timeout: *simulationTimeout, Threads: *threads})
 		if err != nil {

@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -107,5 +108,43 @@ func TestLocalHostVariants(t *testing.T) {
 				t.Fatalf("local host rejected: %d", response.Code)
 			}
 		})
+	}
+}
+
+type fakeUpdates struct{ checked int }
+
+func (f *fakeUpdates) Status() httpapi.UpdateStatus {
+	return httpapi.UpdateStatus{Configured: true, Current: "1.0.0", Available: "1.1.0"}
+}
+func (f *fakeUpdates) CheckNow(context.Context) httpapi.UpdateStatus {
+	f.checked++
+	return f.Status()
+}
+
+func TestStatusReportsVersionEngineAndUpdates(t *testing.T) {
+	updates := &fakeUpdates{}
+	handler := httpapi.NewHandler("1.0.0", httpapi.Options{Update: updates, WorkerError: &protocol.Error{Code: "worker_unavailable", Message: "no engine"}})
+	get := httptest.NewRecorder()
+	handler.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:7331/api/v1/status", nil))
+	var status httpapi.Status
+	if err := json.Unmarshal(get.Body.Bytes(), &status); err != nil || status.Version != "1.0.0" || status.Engine.Ready || status.Update == nil || status.Update.Available != "1.1.0" {
+		t.Fatalf("%d %s", get.Code, get.Body.String())
+	}
+	post := httptest.NewRecorder()
+	handler.ServeHTTP(post, httptest.NewRequest(http.MethodPost, "http://127.0.0.1:7331/api/v1/update/check", nil))
+	if post.Code != http.StatusOK || updates.checked != 1 {
+		t.Fatalf("%d %s", post.Code, post.Body.String())
+	}
+	cross := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:7331/api/v1/update/check", nil)
+	cross.Header.Set("Origin", "http://evil.example")
+	blocked := httptest.NewRecorder()
+	handler.ServeHTTP(blocked, cross)
+	if blocked.Code != http.StatusForbidden || updates.checked != 1 {
+		t.Fatalf("a cross-origin check must be refused: %d", blocked.Code)
+	}
+	none := httptest.NewRecorder()
+	httpapi.NewHandler("1.0.0", httpapi.Options{}).ServeHTTP(none, httptest.NewRequest(http.MethodPost, "http://127.0.0.1:7331/api/v1/update/check", nil))
+	if none.Code != http.StatusNotFound {
+		t.Fatalf("with checks off: %d", none.Code)
 	}
 }
