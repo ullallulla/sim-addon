@@ -39,7 +39,6 @@ func TestResolveSpecNeverChoosesSilently(t *testing.T) {
 		}
 	}
 	for _, tt := range []struct{ class, rotation, code, contains string }{
-		{"SHAMAN", "enhancement", "unsupported_export_settings", "is recognized but not verified yet (planned in chunk 23)"},
 		{"PRIEST", "holy_discipline", "unsupported_export_settings", "only a gear planner in WoWSims Forever"},
 		{"PALADIN", "holy", "unsupported_export_settings", "no simulation is planned"},
 		{"DRUID", "restoration", "unsupported_export_settings", "only a gear planner"},
