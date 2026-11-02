@@ -19,9 +19,9 @@ workflow and the measurements.
 | A3 | Copy `addon/NeedSim` into the game's AddOns folder and enable it; no client Lua errors at login | **to do** (needs the game) | **to do** |
 | A4 | Click Sim on a real loot roll, Ctrl+C in the export window, paste: the full payload arrives (no truncation), including from a long item name | **to do** | **to do** |
 | A5 | Clipboard button denied by the browser: the Ctrl+V fallback still works | **to do** | **to do** |
-| A6 | Paste the same export twice, then a changed one with the same request ID: duplicate returns the stored result; conflict is refused | tested with fixtures | **to do** |
-| A7 | Restart the service: the history and a repeated paste survive; a kill during a job shows "interrupted" and re-pasting retries it | tested on Linux | **to do** |
-| A8 | Several exports in a row: they queue, run one at a time, and Cancel works on a running one | tested on Linux | **to do** |
+| A6 | Paste the same export twice, then a changed one with the same request ID: duplicate returns the stored result; conflict is refused | tested with fixtures | tested 2026-11-02 via API (duplicate returns the stored result; changed export with the same ID is refused with 409) |
+| A7 | Restart the service: the history and a repeated paste survive; a kill during a job shows "interrupted" and re-pasting retries it | tested on Linux | tested 2026-11-02 (history and repeated paste survive a restart; jobs cut off by a kill show "interrupted"; re-pasting retries and completes) |
+| A8 | Several exports in a row: they queue, run one at a time, and Cancel works on a running one | tested on Linux | tested 2026-11-02 via API (queued one at a time; Cancel on a running job ends `wowsimcli.exe` and the job is recorded as failed with code `simulation_canceled`) |
 | A9 | Offline: the service and a comparison work with no internet; `needsim update --check` fails with a clear message | **to do** | **to do** |
 | A10 | UI scaling and combat/loading transitions around the export window (addon) | **to do** | **to do** |
 
@@ -36,6 +36,7 @@ workflow and the measurements.
    *Done 2026-11-02: path with spaces and working directory on another drive both start.*
 4. The engine runs: the A2 import completes, and Task Manager shows `wowsimcli.exe` ending afterwards;
    Cancel on a running comparison ends the process.
+   *Done 2026-11-02 via API: the import completes and `wowsimcli.exe` is gone afterwards; Cancel ends it too.*
 5. A second `needsim.exe serve` on the same data folder is refused with the "in use" message, and a
    service killed from Task Manager does not block the next start (the stale lock is taken over).
    *Done 2026-11-02: refusal works. The stale lock was NOT taken over (every PID counted as alive); fixed in `service/store/lock_windows.go` and rechecked.*
