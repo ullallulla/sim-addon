@@ -148,3 +148,63 @@ func TestStatusReportsVersionEngineAndUpdates(t *testing.T) {
 		t.Fatalf("with checks off: %d", none.Code)
 	}
 }
+
+func TestNetworkAccessNeedsTheTokenAndAnAllowedHost(t *testing.T) {
+	handler := httpapi.NewHandler("1.0.0", httpapi.Options{AccessToken: "secret-token-of-enough-length-12345", AllowedHosts: []string{"homeserver"}})
+	do := func(method, target string, mutate func(*http.Request)) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(method, target, nil)
+		if mutate != nil {
+			mutate(request)
+		}
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response
+	}
+	if r := do(http.MethodGet, "http://192.168.1.10:7331/healthz", nil); r.Code != http.StatusUnauthorized {
+		t.Fatalf("without the token: %d", r.Code)
+	}
+	if r := do(http.MethodGet, "http://192.168.1.10:7331/healthz", func(q *http.Request) { q.Header.Set("Authorization", "Bearer wrong") }); r.Code != http.StatusUnauthorized {
+		t.Fatalf("a wrong token: %d", r.Code)
+	}
+	if r := do(http.MethodGet, "http://192.168.1.10:7331/healthz", func(q *http.Request) { q.Header.Set("Authorization", "Bearer secret-token-of-enough-length-12345") }); r.Code != http.StatusOK {
+		t.Fatalf("a bearer token: %d", r.Code)
+	}
+	// The link sets a cookie and moves to a clean URL; the cookie then works.
+	link := do(http.MethodGet, "http://192.168.1.10:7331/?token=secret-token-of-enough-length-12345", nil)
+	cookies := link.Result().Cookies()
+	if link.Code != http.StatusSeeOther || link.Header().Get("Location") != "/" || len(cookies) != 1 || !cookies[0].HttpOnly || cookies[0].SameSite != http.SameSiteStrictMode {
+		t.Fatalf("the link: %d %v", link.Code, cookies)
+	}
+	if r := do(http.MethodGet, "http://192.168.1.10:7331/healthz", func(q *http.Request) { q.AddCookie(cookies[0]) }); r.Code != http.StatusOK {
+		t.Fatalf("the cookie: %d", r.Code)
+	}
+	if r := do(http.MethodGet, "http://192.168.1.10:7331/?token=wrong", nil); r.Code != http.StatusUnauthorized {
+		t.Fatalf("a wrong link: %d", r.Code)
+	}
+	// A page request without the token gets an explanation, not JSON.
+	if r := do(http.MethodGet, "http://192.168.1.10:7331/", func(q *http.Request) { q.Header.Set("Accept", "text/html") }); r.Code != http.StatusUnauthorized || !strings.Contains(r.Body.String(), "access link") {
+		t.Fatalf("the page: %d %s", r.Code, r.Body.String())
+	}
+	// Hosts: private IPs and allowed names pass the host check; public IPs and other names do not, token or not.
+	bearer := func(q *http.Request) { q.Header.Set("Authorization", "Bearer secret-token-of-enough-length-12345") }
+	for host, want := range map[string]int{"homeserver:7331": 200, "HOMESERVER:7331": 200, "10.1.2.3:7331": 200, "evil.example:7331": 403, "8.8.8.8:7331": 403, "localhost:7331": 200} {
+		if r := do(http.MethodGet, "http://"+host+"/healthz", bearer); r.Code != want {
+			t.Errorf("host %s: %d, want %d", host, r.Code, want)
+		}
+	}
+	// A page on another origin cannot use the cookie.
+	if r := do(http.MethodPost, "http://192.168.1.10:7331/api/v1/update/check", func(q *http.Request) { bearer(q); q.Header.Set("Origin", "http://evil.example") }); r.Code != http.StatusForbidden {
+		t.Fatalf("cross origin: %d", r.Code)
+	}
+}
+
+func TestNoTokenAndLoopbackKeepTheOldBehavior(t *testing.T) {
+	handler := httpapi.NewHandler("1.0.0", httpapi.Options{})
+	for host, want := range map[string]int{"127.0.0.1:7331": 200, "192.168.1.10:7331": 200, "evil.example:7331": 403} {
+		r := httptest.NewRecorder()
+		handler.ServeHTTP(r, httptest.NewRequest(http.MethodGet, "http://"+host+"/healthz", nil))
+		if r.Code != want {
+			t.Errorf("%s: %d, want %d", host, r.Code, want)
+		}
+	}
+}
