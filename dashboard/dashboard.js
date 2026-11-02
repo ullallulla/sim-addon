@@ -32,7 +32,7 @@ function showImportDetails(info) {
   byId("import-session").textContent = info.session_id;
   byId("import-character").textContent = info.character_id;
   byId("import-captured").textContent = info.captured_at;
-  byId("import-preset").textContent = `rotation ${info.rotation} · preset ${info.preset} · adapter v${info.adapter_version}`;
+  byId("import-preset").textContent = `rotation ${info.rotation} · preset ${info.preset} · ${summarizeOptions(info.options)} · adapter v${info.adapter_version}`;
   byId("import-fingerprint").textContent = info.fingerprint;
   byId("import-engine-sha").textContent = info.engine_sha256;
 }
@@ -153,7 +153,7 @@ function renderPlacements(job) {
     item.textContent = text;
     list.append(item);
   }
-  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per run${result.baseline_cached ? " (baseline reused from an identical earlier run)" : ""} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only.`;
+  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per run${result.baseline_cached ? " (baseline reused from an identical earlier run)" : ""} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only. Assumptions: ${summarizeOptions(job.import?.options)}.`;
   byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
   byId("request-id").textContent = result.request_id;
@@ -322,6 +322,98 @@ async function initialize() {
 const MAX_EXPORT_BYTES = 256 * 1024;
 const VALIDATE_DELAY_MS = 300;
 const MAX_LISTED = 8;
+const OPTIONS_KEY = "needsim.options";
+const OPTION_GROUPS = [["raid_buffs", "Raid buffs"], ["party_buffs", "Party buffs"], ["individual_buffs", "Blessings and self buffs"], ["debuffs", "Target debuffs"]];
+let optionChoices = null;
+
+function words(name) {
+  const spaced = name.replace(/([A-Z])/g, " $1").toLowerCase();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+// The options the person set, or null when everything is left to the preset.
+function readOptions() {
+  const options = {};
+  const duration = Number.parseInt(byId("opt-duration").value, 10);
+  const iterations = Number.parseInt(byId("opt-iterations").value, 10);
+  if (Number.isInteger(duration) && duration > 0) options.duration_seconds = duration;
+  if (Number.isInteger(iterations) && iterations > 0) options.iterations = iterations;
+  for (const [group] of OPTION_GROUPS) {
+    const names = [...document.querySelectorAll(`#opt-groups input[data-group="${group}"]:checked`)].map((box) => box.value);
+    if (names.length) options[group] = names;
+  }
+  return Object.keys(options).length ? options : null;
+}
+
+function writeOptions(options) {
+  byId("opt-duration").value = options?.duration_seconds || "";
+  byId("opt-iterations").value = options?.iterations || "";
+  document.querySelectorAll("#opt-groups input[data-group]").forEach((box) => {
+    box.checked = Boolean(options?.[box.dataset.group]?.includes(box.value));
+  });
+}
+
+function saveOptions() {
+  try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(readOptions())); } catch { /* storage may be unavailable */ }
+}
+
+function summarizeOptions(options) {
+  if (!options) return "preset fight and no buffs";
+  const parts = [];
+  if (options.duration_seconds) parts.push(`${options.duration_seconds} s fight`);
+  if (options.iterations) parts.push(`${options.iterations} iterations`);
+  const buffs = OPTION_GROUPS.reduce((total, [group]) => total + (options[group]?.length || 0), 0);
+  if (buffs) parts.push(`${buffs} buffs and debuffs`);
+  return parts.join(", ");
+}
+
+async function loadOptionChoices() {
+  try {
+    const response = await fetch("/api/v1/run-options", { cache: "no-store" });
+    if (!response.ok) return;
+    optionChoices = await response.json();
+  } catch { return; }
+  const container = byId("opt-groups");
+  container.replaceChildren();
+  for (const [group, title] of OPTION_GROUPS) {
+    const names = optionChoices.groups?.[group] || [];
+    if (!names.length) continue;
+    const fieldset = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = title;
+    fieldset.append(legend);
+    for (const name of names) {
+      const label = document.createElement("label");
+      label.className = "buff";
+      const box = document.createElement("input");
+      box.type = "checkbox"; box.value = name; box.dataset.group = group;
+      box.addEventListener("change", saveOptions);
+      label.append(box, ` ${words(name)}`);
+      fieldset.append(label);
+    }
+    container.append(fieldset);
+  }
+  const preset = optionChoices.packages?.[0];
+  const button = byId("opt-package");
+  button.disabled = !preset;
+  if (preset) button.title = preset.description;
+  try { writeOptions(JSON.parse(localStorage.getItem(OPTIONS_KEY) || "null")); } catch { /* ignore */ }
+}
+
+function initializeOptions() {
+  byId("opt-duration").addEventListener("input", saveOptions);
+  byId("opt-iterations").addEventListener("input", saveOptions);
+  byId("opt-clear").addEventListener("click", () => { writeOptions(null); saveOptions(); });
+  byId("opt-package").addEventListener("click", () => {
+    const preset = optionChoices?.packages?.[0]?.options;
+    if (!preset) return;
+    const current = readOptions() || {};
+    writeOptions({ ...preset, duration_seconds: current.duration_seconds, iterations: current.iterations });
+    saveOptions();
+  });
+  loadOptionChoices();
+}
+
 const PRESET_KEY = "needsim.preset";
 const ROTATION_KEY = "needsim.rotation";
 let validateTimer;
@@ -606,7 +698,9 @@ async function submitImport() {
   updateButton();
   showImportStatus("Importing…", false);
   try {
-    const response = await fetch(`/api/v1/imports?rotation=${encodeURIComponent(rotation)}&preset=${encodeURIComponent(preset)}`, {
+    const options = readOptions();
+    const optionsQuery = options ? `&options=${encodeURIComponent(JSON.stringify(options))}` : "";
+    const response = await fetch(`/api/v1/imports?rotation=${encodeURIComponent(rotation)}&preset=${encodeURIComponent(preset)}${optionsQuery}`, {
       method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: text,
     });
     const data = await response.json().catch(() => null);
@@ -683,6 +777,7 @@ function initializeImport() {
   byId("preset").addEventListener("change", () => {
     try { localStorage.setItem(PRESET_KEY, byId("preset").value); } catch { /* ignore */ }
   });
+  initializeOptions();
   byId("job-cancel").addEventListener("click", cancelCurrentJob);
   loadHistory();
   clipboardReadable = window.isSecureContext && typeof navigator.clipboard?.readText === "function";

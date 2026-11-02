@@ -22,6 +22,12 @@ p { margin: 9px 0; }
 .import .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 6px; }
 .import .settings { margin-top: 6px; }
 .import .settings .field-label { margin-top: 6px; }
+.fight-options { margin-top: 10px; }
+.fight-options summary { cursor: pointer; font-weight: 600; }
+.fight-options input[type="number"] { max-width: 10rem; display: block; }
+.fight-options fieldset { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--border, #8884); border-radius: 6px; }
+.fight-options legend { font-weight: 600; padding: 0 4px; }
+.fight-options .buff { display: inline-block; margin: 2px 14px 2px 0; white-space: nowrap; }
 .import select { display: block; width: 100%; max-width: 420px; padding: 10px 12px; border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: inherit; }
 #import-link { font-size: 14px; }
 #import-link a { color: #d4b879; }

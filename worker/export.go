@@ -24,6 +24,8 @@ const bloodthirstSpellID = 23881
 type ExportSettings struct {
 	Rotation string `json:"rotation"`
 	Preset   string `json:"preset"`
+	// Options are the optional fight and buff assumptions; nil keeps the preset's.
+	Options *RunOptions `json:"options,omitempty"`
 }
 
 // talentMappings holds one generated mapping per class (scripts/talent-mapping).
@@ -82,6 +84,10 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	spec, specFailure := resolveSpec(c.Class, settings.Rotation)
 	if specFailure != nil {
 		return nil, specFailure
+	}
+	options, optionsFailure := settings.Options.Normalize(r.manifest.Revision)
+	if optionsFailure != nil {
+		return nil, optionsFailure
 	}
 	selected, presetKnown := spec.preset(settings.Preset)
 	if !presetKnown {
@@ -290,6 +296,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	player["name"], player["race"], player["talentsString"] = c.ID, "Race"+race, talentString
 	player["equipment"], player["weaponSkills"] = map[string]any{"items": items}, weaponSkills
 	player[spec.PlayerField] = spec.BuildOptions(c)
+	options.apply(input)
 	data, marshalErr := json.Marshal(input)
 	if marshalErr != nil {
 		return nil, problem("invalid_native_input", marshalErr.Error())

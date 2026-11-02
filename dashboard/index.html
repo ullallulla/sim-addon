@@ -50,6 +50,19 @@
           <option value="unbuffed-v1">Unbuffed: works for any character</option>
           <option value="fury-reference-v1">Reference consumables: needs Engineering 300</option>
         </select>
+        <details id="fight-options" class="fight-options">
+          <summary>Fight and buffs (optional)</summary>
+          <p class="muted">Left empty, a run uses the preset's 60-second fight with no raid buffs or debuffs. What you choose here becomes part of the comparison and is shown with its result.</p>
+          <label for="opt-duration" class="field-label">Fight length in seconds (1–600)</label>
+          <input id="opt-duration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="60">
+          <label for="opt-iterations" class="field-label">Iterations (more is slower and steadier)</label>
+          <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric" placeholder="100">
+          <div class="actions">
+            <button id="opt-package" type="button" class="secondary" disabled>Use the engine test suite's buffs</button>
+            <button id="opt-clear" type="button" class="secondary">Clear all</button>
+          </div>
+          <div id="opt-groups"></div>
+        </details>
       </div>
       <div class="actions">
         <button id="paste-clipboard" type="button">Paste from clipboard</button>

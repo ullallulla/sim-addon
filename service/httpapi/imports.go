@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"mime"
 	"net/http"
+	"strings"
 
 	"needsim/protocol"
 	"needsim/service/store"
@@ -22,10 +23,12 @@ type ImportInfo struct {
 	CandidateItemID int    `json:"candidate_item_id"`
 	Rotation        string `json:"rotation"`
 	Preset          string `json:"preset"`
-	Fingerprint     string `json:"fingerprint"`
-	AdapterVersion  int    `json:"adapter_version"`
-	EngineRevision  string `json:"engine_revision"`
-	EngineSHA256    string `json:"engine_sha256"`
+	// Options are the fight and buff assumptions chosen for this run, if any.
+	Options        *worker.RunOptions `json:"options,omitempty"`
+	Fingerprint    string             `json:"fingerprint"`
+	AdapterVersion int                `json:"adapter_version"`
+	EngineRevision string             `json:"engine_revision"`
+	EngineSHA256   string             `json:"engine_sha256"`
 }
 
 // ImportResponse is returned for new (202) and duplicate (200) submissions. A
@@ -49,6 +52,15 @@ func fingerprint(request *protocol.Request, settings worker.ExportSettings) (str
 	digest.Write([]byte(settings.Rotation))
 	digest.Write([]byte{0})
 	digest.Write([]byte(settings.Preset))
+	if !settings.Options.IsZero() {
+		// The options are normalized (sorted, deduplicated) before this, so equal choices hash equally.
+		encoded, err := json.Marshal(settings.Options)
+		if err != nil {
+			return "", err
+		}
+		digest.Write([]byte{0})
+		digest.Write(encoded)
+	}
 	return hex.EncodeToString(digest.Sum(nil)), nil
 }
 
@@ -63,6 +75,17 @@ func importSettings(r *http.Request) (worker.ExportSettings, bool) {
 			settings.Rotation = values[0]
 		case "preset":
 			settings.Preset = values[0]
+		case "options":
+			if len(values[0]) > 8*1024 {
+				return settings, false
+			}
+			decoder := json.NewDecoder(strings.NewReader(values[0]))
+			decoder.DisallowUnknownFields()
+			var options worker.RunOptions
+			if decoder.Decode(&options) != nil || decoder.More() {
+				return settings, false
+			}
+			settings.Options = &options
 		default:
 			return settings, false
 		}
@@ -89,8 +112,17 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 	}
 	settings, ok := importSettings(r)
 	if !ok {
-		writeError(w, http.StatusBadRequest, "invalid_query", "Use one rotation and one preset query parameter, and nothing else.")
+		writeError(w, http.StatusBadRequest, "invalid_query", "Use one rotation and one preset query parameter, optionally one options parameter holding the fight and buff options as JSON, and nothing else.")
 		return
+	}
+	if settings.Options != nil {
+		// Sorted and deduplicated, so the same choices always make the same identity.
+		normalized, failure := settings.Options.Normalize(jobs.options.Worker.Info().EngineRevision)
+		if failure != nil {
+			writeWorkerError(w, failure)
+			return
+		}
+		settings.Options = normalized
 	}
 	defer r.Body.Close()
 	request, readError := protocol.ReadRequest(r.Body)
@@ -115,7 +147,7 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 	}
 	engine := jobs.options.Worker.Info()
 	info := &ImportInfo{SessionID: request.SessionID, RequestID: request.RequestID, CharacterID: request.Character.ID,
-		CapturedAt: request.CapturedAt, CandidateItemID: request.Candidate.Item.ID, Rotation: settings.Rotation, Preset: settings.Preset,
+		CapturedAt: request.CapturedAt, CandidateItemID: request.Candidate.Item.ID, Rotation: settings.Rotation, Preset: settings.Preset, Options: settings.Options,
 		Fingerprint: fp, AdapterVersion: worker.AdapterVersion, EngineRevision: engine.EngineRevision, EngineSHA256: engine.EngineSHA256}
 
 	exportJSON, _ := json.Marshal(request)

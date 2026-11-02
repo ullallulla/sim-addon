@@ -680,3 +680,18 @@ on the displaced item, is labelled `suffix_unverified`: **no real Forever link h
 is the official exporter's assumption too. Evidence: a Hunter export carrying the real p1 ring (Selenium Loop of Agility, 12728) converts and matches
 the reference; two different suffixes on the same ring simulate to different DPS (467.5 vs 468.5). Live check: compare a real in-game link's suffix to the
 engine's table (`docs/TODO_LATER.md`).
+
+## Fight and buff options (2026-11-02)
+
+A comparison can now carry the person's own assumptions instead of the preset's fixed ones: fight length (1-600 s), iterations (3-100000) and
+which raid buffs, party buffs, blessings/self buffs and target debuffs are up. They travel as one `options` JSON query parameter on
+`/api/v1/imports` (and as `ExportSettings.Options` in the worker), and are written into the native request: `encounter.duration`,
+`simOptions.iterations`, `raid.buffs`, `raid.parties[0].buffs`, the player's `buffs` and `raid.debuffs`. The offered switches are not a list we wrote: they
+are the boolean fields of the engine's own `RaidBuffs`, `PartyBuffs`, `IndividualBuffs` and `Debuffs` messages, read from the pinned schema
+(`GET /api/v1/run-options`, also returning the "engine test suite buffs" package, upstream's `FullBuffs` without its valued entries). Valued
+fields (Battle Shout rank, totem ranks, spell-power amounts) are not offered yet. Names are validated against that schema, sorted and de-duplicated
+before the identity fingerprint, so the same choices are the same submission and other choices for the same request are a conflict. The options are retained
+on the job (`import.options`), shown with the result ("Assumptions: ..."), and part of the baseline cache key through the native input.
+Evidence (Linux, real engine): the Hunter reference goes from 468.5 to 778.6 DPS with the test-suite buffs; a 180 s fight with 200 iterations applies and
+changes the result; a full service run (HTTP import with options, real catalog, real engine) completes. The dashboard controls are untested in a real browser.
+Not covered: target level, armor and other target settings; consumables beyond the two presets; valued buffs; per-spec buff defaults.

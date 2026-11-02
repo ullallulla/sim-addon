@@ -1,0 +1,161 @@
+package worker
+
+import (
+	"fmt"
+	"sort"
+
+	"needsim/protocol"
+	"needsim/worker/schema"
+)
+
+// RunOptions are the simulation assumptions a person chooses for a comparison, on top
+// of the saved reference setup: how long the fight is, how many iterations, and which
+// raid buffs and debuffs are up. Everything else (target, seed, consumables) stays as the
+// preset fixes it. An unset option leaves the preset's value alone.
+type RunOptions struct {
+	DurationSeconds int      `json:"duration_seconds,omitempty"`
+	Iterations      int      `json:"iterations,omitempty"`
+	RaidBuffs       []string `json:"raid_buffs,omitempty"`
+	PartyBuffs      []string `json:"party_buffs,omitempty"`
+	IndividualBuffs []string `json:"individual_buffs,omitempty"`
+	Debuffs         []string `json:"debuffs,omitempty"`
+}
+
+// buffGroups ties each list to the native message that defines its names and to the
+// place in the native request it fills.
+var buffGroups = []struct {
+	Group   string // the key the options use
+	Message string // the native message that lists the names
+}{
+	{"raid_buffs", "RaidBuffs"}, {"party_buffs", "PartyBuffs"}, {"individual_buffs", "IndividualBuffs"}, {"debuffs", "Debuffs"},
+}
+
+func (o *RunOptions) lists() map[string]*[]string {
+	return map[string]*[]string{"raid_buffs": &o.RaidBuffs, "party_buffs": &o.PartyBuffs, "individual_buffs": &o.IndividualBuffs, "debuffs": &o.Debuffs}
+}
+
+// IsZero reports whether the options change nothing.
+func (o *RunOptions) IsZero() bool {
+	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
+}
+
+// Normalize validates the options against the pinned engine schema and returns them
+// with each list sorted and free of duplicates, so equal choices fingerprint equally.
+// Every name must be a switch the engine defines; nothing unknown is passed through.
+func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Error) {
+	if o.IsZero() {
+		return nil, nil
+	}
+	bad := func(message string) *protocol.Error {
+		return &protocol.Error{Code: "unsupported_export_settings", Message: message}
+	}
+	if o.DurationSeconds != 0 && (o.DurationSeconds < 1 || o.DurationSeconds > MaxEncounterSeconds) {
+		return nil, bad(fmt.Sprintf("The fight length must be 1–%d seconds.", MaxEncounterSeconds))
+	}
+	if o.Iterations != 0 && (o.Iterations < 3 || o.Iterations > MaxIterations) {
+		return nil, bad(fmt.Sprintf("Iterations must be 3–%d.", MaxIterations))
+	}
+	cleaned := &RunOptions{DurationSeconds: o.DurationSeconds, Iterations: o.Iterations}
+	targets := cleaned.lists()
+	for _, group := range buffGroups {
+		known, err := schema.BoolFields(engineRevision, group.Message)
+		if err != nil {
+			return nil, problem("worker_unavailable", "The engine schema is unavailable: "+err.Error())
+		}
+		allowed := map[string]bool{}
+		for _, name := range known {
+			allowed[name] = true
+		}
+		seen := map[string]bool{}
+		for _, name := range *o.lists()[group.Group] {
+			if !allowed[name] {
+				return nil, bad(fmt.Sprintf("%q is not a %s switch the engine has.", name, group.Group))
+			}
+			if !seen[name] {
+				seen[name] = true
+				*targets[group.Group] = append(*targets[group.Group], name)
+			}
+		}
+		sort.Strings(*targets[group.Group])
+	}
+	return cleaned, nil
+}
+
+// apply writes the options into a native request. Only what was chosen is set.
+func (o *RunOptions) apply(input map[string]any) {
+	if o == nil {
+		return
+	}
+	if o.DurationSeconds != 0 {
+		input["encounter"].(map[string]any)["duration"] = o.DurationSeconds
+	}
+	if o.Iterations != 0 {
+		input["simOptions"].(map[string]any)["iterations"] = o.Iterations
+	}
+	raid := input["raid"].(map[string]any)
+	party := raid["parties"].([]any)[0].(map[string]any)
+	player := party["players"].([]any)[0].(map[string]any)
+	place := map[string]map[string]any{"raid_buffs": nestedObject(raid, "buffs"), "party_buffs": nestedObject(party, "buffs"),
+		"individual_buffs": nestedObject(player, "buffs"), "debuffs": nestedObject(raid, "debuffs")}
+	for group, names := range o.lists() {
+		for _, name := range *names {
+			place[group][name] = true
+		}
+	}
+}
+
+func nestedObject(parent map[string]any, key string) map[string]any {
+	if existing, ok := parent[key].(map[string]any); ok {
+		return existing
+	}
+	created := map[string]any{}
+	parent[key] = created
+	return created
+}
+
+// OptionChoices lists what the dashboard can offer: the switches of the pinned engine,
+// and one-click packages of them.
+type OptionChoices struct {
+	MaxDurationSeconds int                 `json:"max_duration_seconds"`
+	MaxIterations      int                 `json:"max_iterations"`
+	Groups             map[string][]string `json:"groups"`
+	Packages           []OptionPackage     `json:"packages"`
+}
+
+// OptionPackage is a named set of switches.
+type OptionPackage struct {
+	Name        string      `json:"name"`
+	Description string      `json:"description"`
+	Options     *RunOptions `json:"options"`
+}
+
+// upstreamFullBuffs is the buff set the engine's own test suite calls "FullBuffs"
+// (sim/core/test_utils.go), without its valued entries (Battle Shout rank, totem ranks).
+var upstreamFullBuffs = &RunOptions{
+	RaidBuffs: []string{"arcaneBrilliance", "prayerOfFortitude", "prayerOfSpirit", "giftOfTheWild", "prayerOfShadowProtection",
+		"graceOfAirTotem", "strengthOfEarthTotem", "windfuryTotem", "trueshotAura", "leaderOfThePack", "moonkinAura"},
+	PartyBuffs: []string{"bloodPact", "devotionAura", "retributionAura", "concentrationAura"},
+	IndividualBuffs: []string{"greaterBlessingOfKings", "greaterBlessingOfSalvation", "greaterBlessingOfWisdom",
+		"greaterBlessingOfMight", "greaterBlessingOfLight", "thorns"},
+	Debuffs: []string{"judgementOfWisdom", "judgementOfLight", "judgementOfTheCrusader", "curseOfElements", "giftOfArthas",
+		"exposeArmor", "faerieFire", "sunderArmor", "curseOfRecklessness", "huntersMark", "demoralizingRoar", "thunderClap",
+		"insectSwarm", "scorpidSting"},
+}
+
+// RunOptionChoices describes the available switches for the dashboard.
+func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
+	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, Groups: map[string][]string{}}
+	for _, group := range buffGroups {
+		names, err := schema.BoolFields(engineRevision, group.Message)
+		if err != nil {
+			return nil, problem("worker_unavailable", "The engine schema is unavailable: "+err.Error())
+		}
+		choices.Groups[group.Group] = names
+	}
+	full, failure := upstreamFullBuffs.Normalize(engineRevision)
+	if failure != nil {
+		return nil, failure
+	}
+	choices.Packages = []OptionPackage{{Name: "Engine test suite buffs", Description: "The buffs and debuffs the WoWSims test suite calls FullBuffs (valued ones such as Battle Shout rank are left out).", Options: full}}
+	return choices, nil
+}

@@ -1,0 +1,147 @@
+package worker
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestRunOptionsAreCheckedAgainstTheEnginesOwnSwitches(t *testing.T) {
+	revision := pinnedRevision(t)
+	normalized, failure := (&RunOptions{RaidBuffs: []string{"windfuryTotem", "arcaneBrilliance", "windfuryTotem"}, Debuffs: []string{"sunderArmor"}}).Normalize(revision)
+	if failure != nil || strings.Join(normalized.RaidBuffs, ",") != "arcaneBrilliance,windfuryTotem" {
+		t.Fatalf("sorted and deduplicated: %+v %+v", normalized, failure)
+	}
+	if empty, failure := (&RunOptions{}).Normalize(revision); empty != nil || failure != nil {
+		t.Fatalf("no options change nothing: %+v %+v", empty, failure)
+	}
+	for name, options := range map[string]RunOptions{
+		"an unknown buff":          {RaidBuffs: []string{"notABuff"}},
+		"a valued field":           {PartyBuffs: []string{"manaSpringTotem"}},
+		"a buff in the wrong list": {RaidBuffs: []string{"sunderArmor"}},
+		"a negative length":        {DurationSeconds: -1},
+		"too long a fight":         {DurationSeconds: MaxEncounterSeconds + 1},
+		"too few iterations":       {Iterations: 2},
+		"too many iterations":      {Iterations: MaxIterations + 1},
+	} {
+		options := options
+		if _, failure := options.Normalize(revision); failure == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+}
+
+func TestRunOptionChoicesAreTheEnginesBoolSwitches(t *testing.T) {
+	choices, failure := RunOptionChoices(pinnedRevision(t))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for _, group := range []string{"raid_buffs", "party_buffs", "individual_buffs", "debuffs"} {
+		if len(choices.Groups[group]) == 0 {
+			t.Fatalf("%s has no switches", group)
+		}
+	}
+	for _, valued := range []string{"manaSpringTotem", "stoneskinTotem", "thornsSpellPower", "retributionAuraSpellPower", "battleShout"} {
+		for group, names := range choices.Groups {
+			for _, name := range names {
+				if name == valued {
+					t.Errorf("%s in %s is a valued field, not a switch", valued, group)
+				}
+			}
+		}
+	}
+	if len(choices.Packages) == 0 || choices.Packages[0].Options.IsZero() {
+		t.Fatal("the buff package is missing")
+	}
+}
+
+// Options land in the native request, and a conversion without them is unchanged.
+func TestRunOptionsAreAppliedToTheNativeJob(t *testing.T) {
+	runner, request := hunterRunner(t)
+	plain, failure := runner.ConvertExport(request, hunterSettings("default"))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	settings := hunterSettings("default")
+	settings.Options = &RunOptions{DurationSeconds: 180, Iterations: 250, RaidBuffs: []string{"windfuryTotem"}, PartyBuffs: []string{"bloodPact"},
+		IndividualBuffs: []string{"greaterBlessingOfKings"}, Debuffs: []string{"sunderArmor"}}
+	job, failure := runner.ConvertExport(request, settings)
+	if failure != nil {
+		t.Fatalf("%v %+v", failure, failure.Issues)
+	}
+	var native struct {
+		Raid struct {
+			Buffs   map[string]bool `json:"buffs"`
+			Debuffs map[string]bool `json:"debuffs"`
+			Parties []struct {
+				Buffs   map[string]bool `json:"buffs"`
+				Players []struct {
+					Buffs map[string]bool `json:"buffs"`
+				} `json:"players"`
+			} `json:"parties"`
+		} `json:"raid"`
+		Encounter  struct{ Duration float64 } `json:"encounter"`
+		SimOptions struct{ Iterations int }   `json:"simOptions"`
+	}
+	if err := json.Unmarshal(job.Input, &native); err != nil {
+		t.Fatal(err)
+	}
+	party := native.Raid.Parties[0]
+	if native.Encounter.Duration != 180 || native.SimOptions.Iterations != 250 || !native.Raid.Buffs["windfuryTotem"] ||
+		!party.Buffs["bloodPact"] || !party.Players[0].Buffs["greaterBlessingOfKings"] || !native.Raid.Debuffs["sunderArmor"] {
+		t.Fatalf("options did not reach the native request: %s", job.Input)
+	}
+	if string(plain.Input) == string(job.Input) {
+		t.Fatal("options changed nothing")
+	}
+	again, _ := runner.ConvertExport(request, hunterSettings("default"))
+	if string(again.Input) != string(plain.Input) {
+		t.Fatal("converting without options must stay the same")
+	}
+	bad := hunterSettings("default")
+	bad.Options = &RunOptions{Debuffs: []string{"nope"}}
+	if _, failure := runner.ConvertExport(request, bad); failure == nil || failure.Code != "unsupported_export_settings" {
+		t.Fatalf("an unknown switch must be refused: %+v", failure)
+	}
+}
+
+// The engine honours them: buffs raise DPS, and the fight length and iterations change the run.
+func TestRealRunOptionsChangeTheSimulation(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to run the options through the engine")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	run := func(options *RunOptions) *Result {
+		settings := hunterSettings("default")
+		settings.Options = options
+		job, failure := runner.ConvertExport(hunterExportRequest(t), settings)
+		if failure != nil {
+			t.Fatalf("%v %+v", failure, failure.Issues)
+		}
+		result, failure := runner.Run(ctx, job)
+		if failure != nil {
+			t.Fatalf("%+v", failure)
+		}
+		return result
+	}
+	base := run(nil)
+	full, _ := upstreamFullBuffs.Normalize(runner.manifest.Revision)
+	buffed := run(full)
+	if buffed.DPS <= base.DPS {
+		t.Fatalf("buffs did not raise DPS: %.1f without, %.1f with", base.DPS, buffed.DPS)
+	}
+	longer := run(&RunOptions{DurationSeconds: 180, Iterations: 200})
+	if longer.Iterations != 200 || longer.DPS == base.DPS {
+		t.Fatalf("fight length and iterations did not apply: %+v", longer)
+	}
+	t.Logf("no options %.1f; engine test-suite buffs %.1f; 180 s, 200 iterations %.1f", base.DPS, buffed.DPS, longer.DPS)
+}

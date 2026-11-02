@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 	"needsim/protocol"
 	"needsim/service/httpapi"
 	"needsim/worker"
+	"needsim/worker/engine"
 )
 
 const importQuery = "?rotation=fury&preset=fury-reference-v1"
@@ -420,5 +422,94 @@ func TestRogueImportIsAcceptedWithItsOwnRotationAndPreset(t *testing.T) {
 	info := outcome.response.Job.Import
 	if outcome.status != 202 || info == nil || info.Rotation != "combat" || info.Preset != "combat-reference-v1" || info.CandidateItemID != 22384 {
 		t.Fatalf("Rogue import not accepted as sent: %+v", outcome)
+	}
+}
+
+func pinnedSimulator(t *testing.T) *dashboardSimulator {
+	t.Helper()
+	lock, err := engine.Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	simulator := fastSimulator()
+	simulator.revision = lock.Revision
+	return simulator
+}
+
+func TestImportOptionsReachTheWorkerAreRetainedAndPartOfTheIdentity(t *testing.T) {
+	simulator := pinnedSimulator(t)
+	server := dashboardServer(t, simulator)
+	first := `{"duration_seconds":120,"raid_buffs":["windfuryTotem","arcaneBrilliance","windfuryTotem"],"debuffs":["sunderArmor"]}`
+	reordered := `{"debuffs":["sunderArmor"],"raid_buffs":["arcaneBrilliance","windfuryTotem"],"duration_seconds":120}`
+	outcome := postImport(t, server.URL, importQuery+"&options="+url.QueryEscape(first), exportBody(t, nil))
+	if outcome.status != 202 {
+		t.Fatalf("options import refused: %+v %+v", outcome.status, outcome.failure)
+	}
+	got := simulator.settings.Load()
+	if got == nil || got.Options == nil || got.Options.DurationSeconds != 120 ||
+		strings.Join(got.Options.RaidBuffs, ",") != "arcaneBrilliance,windfuryTotem" || strings.Join(got.Options.Debuffs, ",") != "sunderArmor" {
+		t.Fatalf("the worker did not receive the normalized options: %+v", got)
+	}
+	retained := outcome.response.Job.Import.Options
+	if retained == nil || retained.DurationSeconds != 120 || len(retained.RaidBuffs) != 2 {
+		t.Fatalf("the job does not retain its options: %+v", retained)
+	}
+	// The same choices in another order are the same submission.
+	again := postImport(t, server.URL, importQuery+"&options="+url.QueryEscape(reordered), exportBody(t, nil))
+	if again.status != 200 || !again.response.Duplicate {
+		t.Fatalf("equal options must be a duplicate: %+v", again.status)
+	}
+	// The same export with other options is a conflict, not a silent rerun.
+	changed := postImport(t, server.URL, importQuery+"&options="+url.QueryEscape(`{"duration_seconds":30}`), exportBody(t, nil))
+	if changed.status == 202 || changed.status == 200 || changed.failure == nil || changed.failure.Code != "import_conflict" {
+		t.Fatalf("other options for the same request must conflict: %+v", changed)
+	}
+}
+
+func TestBadImportOptionsAreRefusedBeforeAnythingIsQueued(t *testing.T) {
+	simulator := pinnedSimulator(t)
+	server := dashboardServer(t, simulator)
+	for name, options := range map[string]string{
+		"an unknown buff":          `{"raid_buffs":["notABuff"]}`,
+		"a valued field":           `{"party_buffs":["manaSpringTotem"]}`,
+		"a buff in the wrong list": `{"raid_buffs":["sunderArmor"]}`,
+		"a negative length":        `{"duration_seconds":-5}`,
+		"too long a fight":         `{"duration_seconds":100000}`,
+		"too few iterations":       `{"iterations":1}`,
+		"an unknown field":         `{"seed":7}`,
+		"not json":                 `duration=120`,
+	} {
+		outcome := postImport(t, server.URL, importQuery+"&options="+url.QueryEscape(options), exportBody(t, nil))
+		if outcome.status < 400 || latestJob(t, server.URL) != nil {
+			t.Fatalf("%s was not refused: %+v", name, outcome.status)
+		}
+	}
+	if simulator.prepared.Load() != 0 {
+		t.Fatal("a refused option reached the worker")
+	}
+}
+
+func TestRunOptionsEndpointListsTheEnginesSwitches(t *testing.T) {
+	server := dashboardServer(t, pinnedSimulator(t))
+	response, err := http.Get(server.URL + "/api/v1/run-options")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var choices worker.OptionChoices
+	if err := json.NewDecoder(response.Body).Decode(&choices); err != nil || response.StatusCode != 200 {
+		t.Fatalf("%d %v", response.StatusCode, err)
+	}
+	if len(choices.Groups["raid_buffs"]) == 0 || len(choices.Groups["debuffs"]) == 0 || len(choices.Packages) == 0 || choices.MaxDurationSeconds != worker.MaxEncounterSeconds {
+		t.Fatalf("incomplete choices: %+v", choices)
+	}
+	for _, name := range choices.Packages[0].Options.RaidBuffs {
+		found := false
+		for _, known := range choices.Groups["raid_buffs"] {
+			found = found || known == name
+		}
+		if !found {
+			t.Fatalf("package buff %q is not an engine switch", name)
+		}
 	}
 }

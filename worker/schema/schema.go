@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/dynamicpb"
 )
@@ -25,6 +26,7 @@ var descriptorBytes []byte
 var manifestBytes []byte
 
 var loadOnce sync.Once
+var registry *protoregistry.Files
 var descriptor protoreflect.MessageDescriptor
 var databaseDescriptor protoreflect.MessageDescriptor
 var revision string
@@ -52,6 +54,7 @@ func load() {
 		loadError = err
 		return
 	}
+	registry = files
 	message, err := files.FindDescriptorByName("proto.RaidSimRequest")
 	if err != nil {
 		loadError = err
@@ -122,4 +125,29 @@ func Verify(engineRevision string) error {
 		return fmt.Errorf("native schema does not match the engine revision")
 	}
 	return nil
+}
+
+// BoolFields lists the boolean fields of a native message, by their JSON names, in
+// declaration order: the buffs and debuffs a request can switch on. Fields that carry
+// a value (a tristate, a spell power) are not included.
+func BoolFields(engineRevision, message string) ([]string, error) {
+	if err := Verify(engineRevision); err != nil {
+		return nil, err
+	}
+	found, err := registry.FindDescriptorByName(protoreflect.FullName("proto." + message))
+	if err != nil {
+		return nil, err
+	}
+	descriptor, ok := found.(protoreflect.MessageDescriptor)
+	if !ok {
+		return nil, fmt.Errorf("%s is not a message", message)
+	}
+	var names []string
+	fields := descriptor.Fields()
+	for i := 0; i < fields.Len(); i++ {
+		if field := fields.Get(i); field.Kind() == protoreflect.BoolKind && !field.IsList() {
+			names = append(names, field.JSONName())
+		}
+	}
+	return names, nil
 }

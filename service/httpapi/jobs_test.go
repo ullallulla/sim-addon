@@ -32,6 +32,9 @@ type dashboardSimulator struct {
 	// prepareFailure makes ComparisonFromExport refuse input; prepared counts calls.
 	prepareFailure *protocol.Error
 	prepared       atomic.Int32
+	// revision overrides the reported engine revision; settings records the last import settings.
+	revision string
+	settings atomic.Pointer[worker.ExportSettings]
 	// active and maxActive observe how many comparisons ran at once; order records
 	// the request IDs in the order they started; failFor fails one request by ID.
 	active, maxActive atomic.Int32
@@ -67,10 +70,14 @@ func newDashboardSimulator() *dashboardSimulator {
 }
 
 func (s *dashboardSimulator) Info() worker.Info {
+	if s.revision != "" {
+		return worker.Info{EngineRevision: s.revision, EngineSHA256: "test-sha"}
+	}
 	return worker.Info{EngineRevision: "test", EngineSHA256: "test-sha"}
 }
-func (s *dashboardSimulator) ComparisonFromExport(request *protocol.Request, _ worker.ExportSettings) (*worker.PlacementComparison, *protocol.Error) {
+func (s *dashboardSimulator) ComparisonFromExport(request *protocol.Request, settings worker.ExportSettings) (*worker.PlacementComparison, *protocol.Error) {
 	s.prepared.Add(1)
+	s.settings.Store(&settings)
 	if s.prepareFailure != nil {
 		return nil, s.prepareFailure
 	}
