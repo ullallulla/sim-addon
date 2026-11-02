@@ -46,7 +46,6 @@ Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID
 ## Not built (say if you want any of these)
 
 Installers; start at login (deliberately not built: only a printed systemd unit for servers exists); a first-run wizard;
-tooling for the rest of an engine bump beyond the reference fixtures (the steps are in `docs/RELEASING.md`; the fixtures are rebuilt by `scripts/reference-fixtures`).
 
 ## Click through the encounter editor
 
@@ -55,3 +54,7 @@ The encounter editor under "Fight and buffs" (targets, saved encounters, execute
 - editing a field switches the preset to "Custom", Add and Remove target work, and "Back to the default encounter" clears it;
 - the choices survive a page reload (they are kept in the browser) and are shown in the result's options line;
 - an import with a changed encounter runs, and its result carries the note that the encounter is not checked against upstream's results.
+
+## First real engine bump
+
+When upstream moves, run `go run ./scripts/engine-bump -revision <commit>` (docs/RELEASING.md). It has only been run against the revision we are already on, so expect to fix small things the first time a real change goes through it.

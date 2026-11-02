@@ -1,6 +1,9 @@
 {
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "fixture_sha256": "6e90aece8ca47c14d52e8cfbb7304dd190aeb05d7a0679071d25b3062656054a",
+  "note": "Two-handed weapon build. The imbue is a real choice that moves DPS a lot (Orc, no buffs: Windfury 343, Frostbrand 375, Rockbiter 389, Flametongue 420); the reference uses Windfury and says so.",
+  "recipe": "The Fury reference fixture with the Shaman class, Orc race (the suite's primary), Engineering and Leatherworking, the Windfury Weapon main-hand imbue (the suite's primary option set), the testing build's talents, gear and APL, the suite's DefaultConsumables, a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold. Shipped at 100 iterations.",
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "0feb20ad4897865e1e43da94cea0a0978cf7915fa000bd5b98303e9471c98511",
     "sim/shaman/enhancement/enhancement_test.go": "249b9131254aa88dfe43da5bc1080266e545520c939b910dc25690e80d7f80b3",
@@ -8,8 +11,5 @@
   },
   "talents_source": "ui/specs/shaman/enhancement/builds/testing.build.json (talents, rotation and gear taken unchanged)",
   "target_source": "sim/core/test_utils.go",
-  "recipe": "The Fury reference fixture with the Shaman class, Orc race (the suite's primary), Engineering and Leatherworking, the Windfury Weapon main-hand imbue (the suite's primary option set), the testing build's talents, gear and APL, the suite's DefaultConsumables, a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold. Shipped at 100 iterations.",
-  "upstream_check": "All 16 ShortSingleTarget lines of sim/shaman/enhancement/TestEnhancement.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards: Orc and Troll, the Windfury, Flametongue, Frostbrand and Rockbiter imbues, with no consumables or buffs and with the suite's consumables plus upstream's full buffs; for example Orc Windfury 343.39133 and 728.20577. The build's item-swap set is not used by upstream's suite either, so the APL's swap actions do nothing there as here.",
-  "note": "Two-handed weapon build. The imbue is a real choice that moves DPS a lot (Orc, no buffs: Windfury 343, Frostbrand 375, Rockbiter 389, Flametongue 420); the reference uses Windfury and says so.",
-  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs"
+  "upstream_check": "All 16 ShortSingleTarget lines of sim/shaman/enhancement/TestEnhancement.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards: Orc and Troll, the Windfury, Flametongue, Frostbrand and Rockbiter imbues, with no consumables or buffs and with the suite's consumables plus upstream's full buffs; for example Orc Windfury 343.39133 and 728.20577. The build's item-swap set is not used by upstream's suite either, so the APL's swap actions do nothing there as here."
 }

@@ -80,7 +80,17 @@ zip that contains the service, the prebuilt engine and the addon, and update it 
 
 ## Updating the simulator engine
 
-Treat an engine bump as a new release. The steps, in order:
+Treat an engine bump as a new release. **`go run ./scripts/engine-bump -revision <40-hex commit>` does steps 1 to 6 below for you**
+(`-plan` lists them without running anything). It needs a clean git tree, works on a new branch `engine-bump-<revision>`, and never
+discards anything: it fetches the new source, pins the revision and the input checksums in the lock (editing the file in place), builds
+the engine, previews the fixture changes, regenerates the schema, talent mapping, class rules, fixtures and golden files, runs every
+test, and lists upstream rotations that no fixture uses. It writes a report (`<engine cache>/bump-<revision>.md`) and prints it, with a
+verdict: **routine** (exit 0: no fixture changed, every test passed, schema/talent/class data unchanged apart from the revision, no
+unused upstream rotation), **needs attention** (exit 3: it names the changed fixtures, the upstream test files to read, the recorded
+upstream lines that stopped matching, and the new rotations), or **stopped** (exit 1: a step failed, with its output). Nothing is
+committed. It cannot update the recipe constants in `worker/refgen/recipes.go` or the descriptive provenance text, nor decide whether
+a new upstream rotation should become a rotation here; those stay with you (steps 3 and 7). Trying it on the current revision in a
+clean clone takes about a minute and gives "routine". The manual steps follow for reference and for when a step fails:
 
 1. **Pin the new revision** (`worker/engine/engine.lock.json`) and build the engine from it (`needsim engine build`). The source tree lands in
    `<engine cache>/forever/<revision>/source`.
