@@ -56,14 +56,18 @@ type Info struct {
 }
 
 type Runner struct {
-	manifest     *engine.Manifest
-	timeout      time.Duration
-	threads      int
-	baselines    baselineCache
-	active       chan struct{}
-	catalogOnce  sync.Once
-	catalog      *itemCatalog
-	catalogError *protocol.Error
+	manifest        *engine.Manifest
+	timeout         time.Duration
+	threads         int
+	baselines       baselineCache
+	active          chan struct{}
+	catalogOnce     sync.Once
+	spellOnce       sync.Once
+	consumableOnce  sync.Once
+	consumableNames map[int]string
+	spellNames      map[int]string
+	catalog         *itemCatalog
+	catalogError    *protocol.Error
 }
 
 // New connects only an already built native artifact. Startup never downloads
@@ -189,6 +193,7 @@ func (r *Runner) execute(ctx context.Context, validated *validatedJob) (*Result,
 	if err != nil {
 		return nil, problem("engine_result_invalid", shortMessage(err.Error())+" See "+artifacts.Log)
 	}
+	result.Abilities = abilitiesFrom(data, validated.iterations, r.abilityName)
 	digest := sha256.Sum256(validated.native)
 	result.RunID, result.EngineSHA256 = filepath.Base(directory), r.manifest.BinarySHA256
 	result.InputSHA256, result.ElapsedMS, result.Artifacts = hex.EncodeToString(digest[:]), time.Since(started).Milliseconds(), artifacts

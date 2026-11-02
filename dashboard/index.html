@@ -131,6 +131,16 @@
             <tbody id="placement-rows"></tbody>
           </table>
           <ul id="placement-notes" class="muted"></ul>
+          <section id="ability-breakdown" hidden>
+            <h3>Where the difference comes from</h3>
+            <label for="breakdown-variant" class="field-label">Placement</label>
+            <select id="breakdown-variant"></select>
+            <table id="breakdown-table">
+              <caption class="muted">Damage to the target per second, by source, largest change first. Casts are per fight. Each column adds up to that run's DPS. A single ability's change can be sampling noise: the verdict is the Difference column above.</caption>
+              <thead><tr><th scope="col">Source</th><th scope="col">Current gear</th><th scope="col">With the item</th><th scope="col">Change</th><th scope="col">Casts</th></tr></thead>
+              <tbody id="breakdown-rows"></tbody>
+            </table>
+          </section>
         </div>
         <p id="result-context" class="muted"></p>
         <p id="completed" class="muted"></p>

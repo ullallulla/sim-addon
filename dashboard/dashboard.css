@@ -22,6 +22,8 @@ p { margin: 9px 0; }
 .import .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 6px; }
 .import .settings { margin-top: 6px; }
 .import .settings .field-label { margin-top: 6px; }
+#breakdown-table tr.total td { font-weight: 600; border-top: 1px solid var(--border, #8884); }
+#breakdown-table td:not(:first-child), #breakdown-table th:not(:first-child) { text-align: right; }
 .fight-options { margin-top: 10px; }
 .fight-options summary { cursor: pointer; font-weight: 600; }
 .fight-options input[type="number"] { max-width: 10rem; display: block; }

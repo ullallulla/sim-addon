@@ -39,8 +39,10 @@ type Result struct {
 	DPS            float64     `json:"dps"`
 	DPSStdev       float64     `json:"dps_stdev"`
 	Uncertainty    Uncertainty `json:"uncertainty"`
-	ElapsedMS      int64       `json:"elapsed_ms"`
-	Artifacts      Artifacts   `json:"artifacts"`
+	// Abilities break the DPS down by source, largest first.
+	Abilities []Ability `json:"abilities,omitempty"`
+	ElapsedMS int64     `json:"elapsed_ms"`
+	Artifacts Artifacts `json:"artifacts"`
 }
 
 func readResult(data []byte, expected *validatedJob) (*Result, error) {

@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 
 	"needsim/protocol"
@@ -88,5 +89,19 @@ func TestImportSubmissionUsesTheImportAPIWithKnownPresets(t *testing.T) {
 		if !known[option[1]] {
 			t.Errorf("unknown preset option %q", option[1])
 		}
+	}
+}
+
+// The ability breakdown needs its table and selector, and must stay hidden for results
+// saved before the engine's per-ability data was kept.
+func TestAbilityBreakdownHasItsMarkupAndHidesWithoutData(t *testing.T) {
+	html, script := read(t, "index.html"), read(t, "dashboard.js")
+	for _, id := range []string{"ability-breakdown", "breakdown-variant", "breakdown-rows"} {
+		if !strings.Contains(html, `id="`+id+`"`) {
+			t.Errorf("index.html lacks #%s", id)
+		}
+	}
+	if !strings.Contains(script, "renderBreakdown(result)") || !strings.Contains(script, "section.hidden = !(result.baseline.abilities?.length") {
+		t.Fatal("the breakdown must be drawn from the result and hidden when it has no abilities")
 	}
 }

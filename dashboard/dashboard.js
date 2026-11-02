@@ -129,6 +129,72 @@ function cell(row, text) {
   row.append(td);
 }
 
+// Where a run's DPS comes from: the engine's per-ability damage for the current gear and
+// for one placement of the item, side by side. Rows are matched by source, kind, ID and name.
+function abilityKey(ability) {
+  return [ability.source || "", ability.kind, ability.id || 0, ability.tag || 0, ability.name].join("|");
+}
+
+function abilityLabel(ability) {
+  return ability.source ? `${ability.source}: ${ability.name}` : ability.name;
+}
+
+function renderBreakdown(result) {
+  const section = byId("ability-breakdown");
+  const withAbilities = result.variants.filter((variant) => variant.result.abilities?.length);
+  section.hidden = !(result.baseline.abilities?.length && withAbilities.length);
+  if (section.hidden) return;
+  const select = byId("breakdown-variant");
+  const previous = select.value;
+  select.replaceChildren();
+  for (const variant of withAbilities) {
+    const option = document.createElement("option");
+    option.value = variant.placement;
+    option.textContent = `${placementNames[variant.placement] || variant.placement}: ${number(variant.result.dps)} DPS`;
+    select.append(option);
+  }
+  if ([...select.options].some((option) => option.value === previous)) select.value = previous;
+  const draw = () => {
+    const variant = withAbilities.find((candidate) => candidate.placement === select.value) || withAbilities[0];
+    const rows = new Map();
+    const take = (list, side) => {
+      for (const ability of list) {
+        const key = abilityKey(ability);
+        const row = rows.get(key) || { label: abilityLabel(ability), before: 0, after: 0, castsBefore: 0, castsAfter: 0 };
+        row[side] += ability.dps;
+        row[side === "before" ? "castsBefore" : "castsAfter"] += ability.casts;
+        rows.set(key, row);
+      }
+    };
+    take(result.baseline.abilities, "before");
+    take(variant.result.abilities, "after");
+    const body = byId("breakdown-rows");
+    body.replaceChildren();
+    const sorted = [...rows.values()].sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before) || b.before - a.before);
+    for (const entry of sorted) {
+      const row = document.createElement("tr");
+      cell(row, entry.label);
+      cell(row, number(entry.before));
+      cell(row, number(entry.after));
+      cell(row, signed(entry.after - entry.before));
+      cell(row, entry.castsBefore === 0 && entry.castsAfter === 0 ? "n/a" : `${number(entry.castsBefore)} → ${number(entry.castsAfter)}`);
+      body.append(row);
+    }
+    const total = document.createElement("tr");
+    total.className = "total";
+    const before = sorted.reduce((sum, entry) => sum + entry.before, 0);
+    const after = sorted.reduce((sum, entry) => sum + entry.after, 0);
+    cell(total, "Total shown");
+    cell(total, number(before));
+    cell(total, number(after));
+    cell(total, signed(after - before));
+    cell(total, "");
+    body.append(total);
+  };
+  select.onchange = draw;
+  draw();
+}
+
 function renderPlacements(job) {
   const result = job.placements;
   byId("placement-summary").textContent = `${result.candidate.name} · baseline ${number(result.baseline.dps)} DPS`;
@@ -146,6 +212,7 @@ function renderPlacements(job) {
     rows.append(row);
     variant.effect_notes.forEach((note) => notes.add(effectNoteText(note)));
   }
+  renderBreakdown(result);
   const list = byId("placement-notes");
   list.replaceChildren();
   for (const text of notes) {

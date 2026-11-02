@@ -695,3 +695,16 @@ on the job (`import.options`), shown with the result ("Assumptions: ..."), and p
 Evidence (Linux, real engine): the Hunter reference goes from 468.5 to 778.6 DPS with the test-suite buffs; a 180 s fight with 200 iterations applies and
 changes the result; a full service run (HTTP import with options, real catalog, real engine) completes. The dashboard controls are untested in a real browser.
 Not covered: target level, armor and other target settings; consumables beyond the two presets; valued buffs; per-spec buff defaults.
+
+## Ability breakdown (2026-11-02)
+
+Every result now carries `abilities`: the engine's per-source damage for the run, largest first (at most 60 rows). Each row has a name, kind
+(spell, item, other), the pet it belongs to if any, per-fight averages of casts, hits, crits and misses, and the DPS it adds. The dashboard shows, under the placement
+table, a "Where the difference comes from" table that sets the current gear against one placement of the item, source by source, with a totals row.
+Only damage dealt to the encounter's targets counts, because the player's actions also land on other units (a self-damaging explosive), which the reported DPS
+leaves out; with that rule the rows add up to the reported DPS (429.4 = 429.4 for the Hunter melee reference, and the same for the Rogue and Fury references).
+Names come from the pinned spell store (`Names`, checksum-checked), the item database and, for consumables, the identifiers of the engine's
+consumables table (display only, not checksum-pinned). Auto attacks are worded from their hand tag (14 main hand, 15 off hand). Results saved before this
+change have no breakdown and the section stays hidden. Not covered: threat, healing and damage taken (the same result holds them; tanks and healers need
+them in chunk 25), buff and aura uptimes, resource use, per-ability crit rates (the engine's `hits` may exclude crits; raw counts are shown instead), a browser test of the
+table (its logic was exercised with a stub DOM), and the noise in single-ability differences at 100 iterations.
