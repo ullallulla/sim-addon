@@ -442,6 +442,7 @@ function readOptions() {
   if (Number.isInteger(duration) && duration > 0) options.duration_seconds = duration;
   if (Number.isInteger(iterations) && iterations > 0) options.iterations = iterations;
   if (byId("opt-ammo").value) options.ammo = byId("opt-ammo").value;
+  if (byId("opt-imbue").value) options.imbue = byId("opt-imbue").value;
   if (byId("opt-front").checked) options.in_front_of_target = true;
   if (byId("opt-bleed").checked) options.assume_bleed_active = true;
   if (byId("opt-clearcasting").checked) options.prepull_clearcasting = true;
@@ -460,6 +461,7 @@ function writeOptions(options) {
   byId("opt-bleed").checked = Boolean(options?.assume_bleed_active);
   byId("opt-clearcasting").checked = Boolean(options?.prepull_clearcasting);
   byId("opt-noshred").checked = Boolean(options?.cannot_shred_target);
+  byId("opt-imbue").value = [...byId("opt-imbue").options].some((option) => option.value === options?.imbue) ? options.imbue : "";
   byId("opt-ammo").value = [...byId("opt-ammo").options].some((option) => option.value === options?.ammo) ? options.ammo : "";
   document.querySelectorAll("#opt-groups input[data-group]").forEach((box) => {
     box.checked = Boolean(options?.[box.dataset.group]?.includes(box.value));
@@ -475,6 +477,7 @@ function summarizeOptions(options) {
   const parts = [];
   if (options.duration_seconds) parts.push(`${options.duration_seconds} s fight`);
   if (options.iterations) parts.push(`${options.iterations} iterations`);
+  if (options.imbue) parts.push(`${words(options.imbue)}`);
   if (options.ammo) parts.push(`${words(options.ammo)} ammunition`);
   if (options.in_front_of_target) parts.push("in front of the boss");
   if (options.assume_bleed_active) parts.push("target assumed bleeding");
@@ -483,6 +486,14 @@ function summarizeOptions(options) {
   const buffs = OPTION_GROUPS.reduce((total, [group]) => total + (options[group]?.length || 0), 0);
   if (buffs) parts.push(`${buffs} buffs and debuffs`);
   return parts.join(", ");
+}
+
+// The engine's weapon imbues for an Enhancement Shaman (the worker validates the same names).
+for (const imbue of ["WindfuryWeapon", "FlametongueWeapon", "FrostbrandWeapon", "RockbiterWeapon"]) {
+  const option = document.createElement("option");
+  option.value = imbue;
+  option.textContent = imbue.replace("Weapon", " Weapon");
+  document.getElementById("opt-imbue").append(option);
 }
 
 async function loadOptionChoices() {
@@ -530,6 +541,7 @@ function initializeOptions() {
   byId("opt-duration").addEventListener("input", saveOptions);
   byId("opt-iterations").addEventListener("input", saveOptions);
   byId("opt-ammo").addEventListener("change", saveOptions);
+  byId("opt-imbue").addEventListener("change", saveOptions);
   byId("opt-front").addEventListener("change", saveOptions);
   byId("opt-bleed").addEventListener("change", saveOptions);
   byId("opt-clearcasting").addEventListener("change", saveOptions);

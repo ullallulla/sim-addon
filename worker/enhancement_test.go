@@ -283,3 +283,20 @@ func TestRealEnhancementShamanExportAndComparison(t *testing.T) {
 	}
 	t.Logf("%s in the ranged slot: %.1f vs baseline %.1f (%s)", result.Candidate.Name, result.Variants[0].Result.DPS, result.Baseline.DPS, result.Variants[0].Difference.Outcome)
 }
+
+func TestEnhancementImbueIsARunOption(t *testing.T) {
+	runner, request := enhancementRunner(t)
+	settings := enhancementSettings
+	settings.Options = &RunOptions{Imbue: "FlametongueWeapon"}
+	job, failure := runner.ConvertExport(request, settings)
+	if failure != nil {
+		t.Fatalf("%v %+v", failure, failure.Issues)
+	}
+	if block := string(nativePlayerFields(t, job.Input)["enhancementShaman"]); !strings.Contains(block, `"imbueMh":"FlametongueWeapon"`) {
+		t.Fatalf("imbue missing: %s", block)
+	}
+	settings.Options = &RunOptions{Imbue: "Poison"}
+	if _, failure := runner.ConvertExport(request, settings); failure == nil {
+		t.Fatal("an unknown imbue must be refused")
+	}
+}

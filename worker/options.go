@@ -23,6 +23,8 @@ type RunOptions struct {
 	// Ammo overrides a Hunter's ammunition with one of the engine's arrows (a gun's shot has
 	// no table, and the engine gives guns arrow damage). Empty keeps what the game reported.
 	Ammo string `json:"ammo,omitempty"`
+	// Imbue sets an Enhancement Shaman's main-hand weapon imbue (an engine ShamanImbue name); empty keeps Windfury Weapon.
+	Imbue string `json:"imbue,omitempty"`
 	// InFrontOfTarget puts the player in front of the boss, which changes what it can parry and block.
 	InFrontOfTarget bool `json:"in_front_of_target,omitempty"`
 	// AssumeBleedActive treats the target as bleeding whatever bleeds are on it, for the Feral druids.
@@ -48,7 +50,7 @@ func (o *RunOptions) lists() map[string]*[]string {
 
 // IsZero reports whether the options change nothing.
 func (o *RunOptions) IsZero() bool {
-	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && !o.PrepullClearcasting && !o.CannotShredTarget && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
+	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && o.Imbue == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && !o.PrepullClearcasting && !o.CannotShredTarget && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
 }
 
 // Normalize validates the options against the pinned engine schema and returns them
@@ -70,7 +72,10 @@ func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Er
 	if o.Ammo != "" && !slices.Contains(arrowNames, o.Ammo) {
 		return nil, bad(fmt.Sprintf("%q is not an arrow the engine has.", o.Ammo))
 	}
-	cleaned := &RunOptions{DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
+	if o.Imbue != "" && !slices.Contains(shamanImbues, o.Imbue) {
+		return nil, bad(fmt.Sprintf("%q is not a weapon imbue the engine has.", o.Imbue))
+	}
+	cleaned := &RunOptions{Imbue: o.Imbue, DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
 	targets := cleaned.lists()
 	for _, group := range buffGroups {
 		known, err := schema.BoolFields(engineRevision, group.Message)
@@ -126,6 +131,12 @@ func (o *RunOptions) apply(input map[string]any) {
 	}
 	if o.InFrontOfTarget {
 		raid["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)["inFrontOfTarget"] = true
+	}
+	if o.Imbue != "" {
+		// Only an Enhancement Shaman has the choice; for anyone else it is ignored.
+		if player := raid["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any); player["enhancementShaman"] != nil {
+			player["enhancementShaman"].(map[string]any)["options"].(map[string]any)["classOptions"].(map[string]any)["imbueMh"] = o.Imbue
+		}
 	}
 	if o.Ammo != "" {
 		// Only a Hunter has ammunition; for anyone else the choice is ignored.

@@ -49,6 +49,12 @@ func validateEnhancementShamanOptions(player map[string]json.RawMessage) *protoc
 	return nil
 }
 
-func enhancementShamanAssumptions(protocol.Character, *RunOptions, *itemCatalog) []string {
+// shamanImbues are the engine's weapon imbues a run can choose.
+var shamanImbues = []string{"WindfuryWeapon", "FlametongueWeapon", "FrostbrandWeapon", "RockbiterWeapon"}
+
+func enhancementShamanAssumptions(_ protocol.Character, options *RunOptions, _ *itemCatalog) []string {
+	if options != nil && options.Imbue != "" {
+		return []string{"The main-hand weapon imbue was set to " + words(options.Imbue) + " on the dashboard; it is not read from the game."}
+	}
 	return []string{"The main-hand weapon imbue is assumed to be Windfury Weapon, upstream's primary option set; your actual imbue is not read from the game and Flametongue, Frostbrand or Rockbiter score very differently in upstream's own runs."}
 }
