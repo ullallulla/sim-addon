@@ -5,10 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
-	"syscall"
 )
 
 // lockDirectory makes one service own a data directory. The lock file holds the
@@ -34,17 +32,6 @@ func lockDirectory(dir string) (func(), error) {
 		os.Remove(path) // stale: the owner is gone
 	}
 	return nil, fmt.Errorf("could not lock data directory %s", dir)
-}
-
-func processAlive(pid int) bool {
-	process, err := os.FindProcess(pid)
-	if err != nil {
-		return false
-	}
-	if runtime.GOOS == "windows" {
-		return true // FindProcess opens the process on Windows, so success means it exists
-	}
-	return process.Signal(syscall.Signal(0)) == nil
 }
 
 // InUse reports whether another live service owns dir, and which process.

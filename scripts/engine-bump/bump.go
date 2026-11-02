@@ -323,12 +323,22 @@ func pinLock(path string, lock engine.Lock, revision, source string) ([]string, 
 		updated = strings.Replace(updated, quoted, `"`+replacement+`"`, 1)
 		return nil
 	}
-	var changed []string
-	for file, old := range lock.Files {
+	files := make([]string, 0, len(lock.Files))
+	for file := range lock.Files {
+		files = append(files, file)
+	}
+	sort.Strings(files) // missing inputs are reported before any edit, in a stable order
+	contents := make(map[string][]byte, len(files))
+	for _, file := range files {
 		data, err := os.ReadFile(filepath.Join(source, filepath.FromSlash(file)))
 		if err != nil {
 			return nil, fmt.Errorf("the new source has no %s (upstream moved or renamed it; the lock's file list needs a decision): %w", file, err)
 		}
+		contents[file] = data
+	}
+	var changed []string
+	for _, file := range files {
+		old, data := lock.Files[file], contents[file]
 		digest := sha256.Sum256(data)
 		current := hex.EncodeToString(digest[:])
 		if current != old {

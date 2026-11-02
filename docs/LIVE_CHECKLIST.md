@@ -15,7 +15,7 @@ workflow and the measurements.
 | # | Check | Linux | Windows |
 |---|---|---|---|
 | A1 | Unzip a release anywhere; `needsim serve` from a different directory with no flags starts and reports the engine ready | package tested on Linux | **to do** |
-| A2 | Open http://127.0.0.1:7331, paste the reference export from `fixtures/`, Import & simulate: a real result appears | tested on Linux | **to do** |
+| A2 | Open http://127.0.0.1:7331, paste the reference export from `fixtures/`, Import & simulate: a real result appears | tested on Linux | tested 2026-11-02 via API (Windows 11, engine built natively, real result); browser paste not run |
 | A3 | Copy `addon/NeedSim` into the game's AddOns folder and enable it; no client Lua errors at login | **to do** (needs the game) | **to do** |
 | A4 | Click Sim on a real loot roll, Ctrl+C in the export window, paste: the full payload arrives (no truncation), including from a long item name | **to do** | **to do** |
 | A5 | Clipboard button denied by the browser: the Ctrl+V fallback still works | **to do** | **to do** |
@@ -29,13 +29,16 @@ workflow and the measurements.
 
 1. `needsim.exe version` prints the release version; `needsim.exe serve` starts, and the data folder is
    created under `%LocalAppData%\needsim` (the database and `update.json`).
+   *Done 2026-11-02: version prints `dev`; the database and lock are created (`update.json` not checked).*
 2. Windows Defender / SmartScreen: note whether the unsigned `needsim.exe` or `wowsimcli.exe` is blocked
    or quarantined, and what you had to do to run it.
 3. Starting `needsim.exe` from a path with spaces, and from a different drive than the working directory.
+   *Done 2026-11-02: path with spaces and working directory on another drive both start.*
 4. The engine runs: the A2 import completes, and Task Manager shows `wowsimcli.exe` ending afterwards;
    Cancel on a running comparison ends the process.
 5. A second `needsim.exe serve` on the same data folder is refused with the "in use" message, and a
    service killed from Task Manager does not block the next start (the stale lock is taken over).
+   *Done 2026-11-02: refusal works. The stale lock was NOT taken over (every PID counted as alive); fixed in `service/store/lock_windows.go` and rechecked.*
 6. **Update and launcher:** with a release repository set up ([RELEASING.md](RELEASING.md)),
    `needsim.exe update --check`, `update`, then start `needsim.exe` again: it must run the new version
    (`needsim.exe version`), and `update --rollback` must return to the old one. On Windows the starting

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -41,7 +42,7 @@ func runService(args []string, stdout, stderr io.Writer) int {
 		}
 		*exe = path
 	}
-	if !filepath.IsAbs(*exe) || strings.ContainsAny(*exe, " \t\n%$\"'\\") || strings.ContainsAny(*user, " \t\n%$\"'\\") {
+	if !path.IsAbs(*exe) || strings.ContainsAny(*exe, " \t\n%$\"'\\") || strings.ContainsAny(*user, " \t\n%$\"'\\") {
 		fmt.Fprintln(stderr, "The executable path must be absolute and free of spaces and special characters; pass -exe with such a path.")
 		return 2
 	}

@@ -210,6 +210,10 @@ func prepareSource(ctx context.Context, source string, lock Lock, env []string, 
 		if err := run(ctx, source, env, log, "git", "init"); err != nil {
 			return err
 		}
+		// The pinned checksums are of the committed bytes; a global autocrlf (the Windows default) would rewrite them.
+		if err := run(ctx, source, env, log, "git", "config", "core.autocrlf", "false"); err != nil {
+			return err
+		}
 		if err := run(ctx, source, env, log, "git", "remote", "add", "origin", lock.Repository); err != nil {
 			return err
 		}
