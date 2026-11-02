@@ -125,13 +125,42 @@ Those retries apply to manual exports. Sim reads the character once at the
 click: pending data and combat/access restrictions stay explicitly incomplete.
 It never resamples a queued Sim with later equipment, talents, or capture time.
 
-Warrior collection reads the active `C_ClassTalents` config and Generic
+Talent collection (for every class: `Character.lua`) reads the active `C_ClassTalents` config and Generic
 `C_Traits` configs for Legacy. It records purchased ranks, numeric tree/node/
 definition/spell IDs, and `kind: class|legacy`. Inactive Combat loadouts are
 excluded. Pending/staged configs, absent trees/nodes, granted ranks that cannot
 be represented as purchased ranks, failed reads and unknown API shapes make
 the snapshot incomplete. The adapter currently rejects all purchased Legacy
 selections because the pinned engine has no separate Legacy schema.
+
+### Classes
+
+All nine classes use one collector for talents, professions and weapon skills; the
+class token is just recorded. A class-specific **options** entry exists only where a
+specialization's native options need learned character state: today only the Warrior's
+Battle Shout rank (`NS.ClassOptions.WARRIOR`). A class with no entry emits no options
+block and is not marked incomplete, so a Mage export is complete and reaches the worker,
+which says "Mage is recognized but not verified yet (planned in chunk 24)". Entries are
+added next to the specialization that needs them (chunks 23–25).
+
+Where each engine option belongs, so later chunks do not reopen it (classified from the
+pinned protos; whether a given item is learnable or detectable in the client is for the
+live checklist):
+
+| Option | Class | Belongs to |
+|---|---|---|
+| Battle Shout rank 7 known | Warrior | character state, collected |
+| Hunter quiver bonus | Hunter | character state (equipped quiver), decide in chunk 23 |
+| Shaman weapon imbues | Shaman | character state (temporary weapon enchants), decide in chunk 23/24 |
+| Paladin aura | Paladin | simulation assumption, dashboard setting |
+| Feral Druid toggles (`cannot_shred_target`, `assume_bleed_active`, `prepull_clearcasting`) | Druid | simulation assumptions, dashboard settings |
+| Druid Innervate target | Druid | simulation assumption, dashboard setting |
+| Rogue options | Rogue | none (empty message) |
+
+The weapon-skill ID list is shared with the worker's adapter (a Go contract test keeps
+them equal). **Wands are not collected**: no pinned source gives the client SkillLine ID,
+so priest, mage and warlock wand skill is absent and wand candidates stay unsupported
+until the checklist below confirms it.
 
 The two primary professions use numeric skill-line IDs and actual ranks from
 `GetProfessions`/`GetProfessionInfo`; secondary professions are excluded.
@@ -273,6 +302,10 @@ Retain a sanitized JSON export and API diagnostics with the results.
 - For a supported level-60 Fury character without Legacy selections, compare
   the converted baseline to the same manually configured upstream input and
   simulation preset. Verify unsupported Legacy effects/gear are rejected.
+- Run the exporter on a character of **each class** (nine): confirm class token, talents
+  (every tree), professions including Jewelcrafting (SkillLine 755, accepted by the
+  adapter but not passed to the engine) and weapon skills. Find the Wands SkillLine ID.
+  Confirm a character with no weapon skill for a line omits it, not a zero rank.
 - Confirm session/request IDs change across exports and `/reload`, while the
   same character GUID remains stable. Observe saved-variable writes/restoration
   separately; do not rely on persistence for identity or exporting.

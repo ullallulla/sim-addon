@@ -477,9 +477,24 @@ rotations and verification.
 
 ### 22. Addon collectors for every class
 
-Collect each class's talents, class-specific options and weapon skills in the addon
-behind one collector interface. The Forever client is not released, so every client API
-assumption stays provisional (see the live-client checklist in chunk 20).
+**Status:** **implemented locally; live client unverified** (2026-11-02). One generic collector
+([`addon/NeedSim/Character.lua`](../addon/NeedSim/Character.lua)) reads talents, professions and
+weapon skills for all nine classes, with a per-class options table (`NS.ClassOptions`) holding only
+the Warrior's Battle Shout probe. The addon no longer marks non-Warriors `warrior_only` unsupported,
+which used to stop every other class before the worker could say what it plans: a Mage export is
+now a complete snapshot that the worker answers with "recognized but not verified yet (planned in
+chunk 24)". Warrior output is byte-identical (golden files compare the Lua `--reference`,
+`--reference-roll` and `--export` output), the Go contract test runs all nine classes through the
+Lua export, the decoder and `ConvertExport`, and a second test keeps the addon's weapon SkillLine
+list equal to the worker's. Jewelcrafting (SkillLine 755, from the official exporter's table) is
+accepted and left out of the native professions, because the engine has no such profession.
+
+The protocol is unchanged (v1, the `warrior` block only): a spec chunk adds a typed block next to
+it when it needs one, rather than a free-form map. The addon README classifies each engine option
+as character state or a simulation assumption for chunks 23–25. **Wands are not collected**: no
+pinned source gives their client SkillLine ID. The Forever client is not released, so every client
+API assumption stays provisional; the new checks (all nine classes, Jewelcrafting, Wands) are on
+the addon's live checklist.
 
 **Depends on:** 21.
 
