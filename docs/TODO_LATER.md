@@ -47,3 +47,11 @@ Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID
 
 Installers; start at login (deliberately not built: only a printed systemd unit for servers exists); a first-run wizard;
 tooling for the rest of an engine bump beyond the reference fixtures (the steps are in `docs/RELEASING.md`; the fixtures are rebuilt by `scripts/reference-fixtures`).
+
+## Click through the encounter editor
+
+The encounter editor under "Fight and buffs" (targets, saved encounters, execute windows, area types) was only syntax-checked; no browser was available. Open the dashboard and check:
+- loading each saved encounter (Movement, Dynamic Adds, Custom Boss) fills the target boxes, including their special inputs;
+- editing a field switches the preset to "Custom", Add and Remove target work, and "Back to the default encounter" clears it;
+- the choices survive a page reload (they are kept in the browser) and are shown in the result's options line;
+- an import with a changed encounter runs, and its result carries the note that the encounter is not checked against upstream's results.
