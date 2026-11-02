@@ -12,6 +12,11 @@ var warriorFury string
 //go:embed warrior-arms.v1.json
 var warriorArms string
 
+//go:embed rogue.v1.json
+var rogue string
+
+func Rogue() string { return rogue }
+
 func WarriorFury() string { return warriorFury }
 
 func WarriorArms() string { return warriorArms }

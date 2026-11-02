@@ -444,7 +444,7 @@ function describeServerError(status, error, text) {
     case "unsupported_export_settings":
       return ["Choose a rotation and simulation preset.", detail];
     case "unsupported_character":
-      return ["Not supported yet: this class or specialization cannot be simulated yet (only level-60 Warrior Fury and Arms so far).", detail];
+      return ["Not supported yet: this class or specialization cannot be simulated yet (only level-60 Warrior Fury and Arms, and Rogue, so far).", detail];
     case "unsupported_client":
       return ["Not supported yet: this game client build is not recognised.", detail];
     case "invalid_armor_candidate":
@@ -556,9 +556,23 @@ function showImported(text, data) {
 // Each rotation has its own reference-consumables preset, named after it.
 function referencePreset() { return `${byId("rotation").value}-reference-v1`; }
 
+// Rogue poisons are consumables, so a Rogue has no unbuffed preset.
+const ROTATIONS_WITHOUT_UNBUFFED = ["assassination", "combat", "subtlety"];
+
 function syncPresetToRotation() {
-  const option = [...byId("preset").options].find((candidate) => candidate.value.endsWith("-reference-v1"));
-  if (option) option.value = referencePreset();
+  const select = byId("preset");
+  const rotation = byId("rotation").value;
+  const option = [...select.options].find((candidate) => candidate.value.endsWith("-reference-v1"));
+  const unbuffed = [...select.options].find((candidate) => candidate.value === "unbuffed-v1");
+  const rogue = ROTATIONS_WITHOUT_UNBUFFED.includes(rotation);
+  if (option) {
+    option.value = referencePreset();
+    option.textContent = rogue ? "Reference consumables and poisons" : "Reference consumables: needs Engineering 300";
+  }
+  if (unbuffed) {
+    unbuffed.hidden = unbuffed.disabled = rogue;
+    if (rogue && select.value === "unbuffed-v1" && option) select.value = option.value;
+  }
 }
 
 async function submitImport() {
@@ -655,7 +669,7 @@ function initializeImport() {
   try {
     const saved = localStorage.getItem(PRESET_KEY);
     const wanted = saved?.endsWith("-reference-v1") ? referencePreset() : saved;
-    if ([...byId("preset").options].some((option) => option.value === wanted)) byId("preset").value = wanted;
+    if ([...byId("preset").options].some((option) => option.value === wanted && !option.disabled)) byId("preset").value = wanted;
   } catch { /* storage may be unavailable */ }
   byId("rotation").addEventListener("change", () => {
     const wasReference = byId("preset").value.endsWith("-reference-v1");

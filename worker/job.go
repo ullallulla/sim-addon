@@ -101,7 +101,7 @@ func validateJob(job *Job) (*validatedJob, *protocol.Error) {
 		return nil, problem("engine_revision_mismatch", "Job engine_revision must match the pinned worker revision.")
 	}
 	if job.CharacterLevel != lock.CharacterLevel {
-		return nil, problem("unsupported_character", "The installed engine supports level-60 Warrior DPS jobs.")
+		return nil, problem("unsupported_character", "The installed engine supports level-60 jobs only.")
 	}
 	if len(job.Input) == 0 {
 		return nil, problem("invalid_native_input", "input must contain a native RaidSimRequest.")
@@ -123,7 +123,7 @@ func validateJob(job *Job) (*validatedJob, *protocol.Error) {
 	player := request.Raid.Parties[0].Players[0]
 	spec, nativePlayer := nativePlayerSpec(normalized, player.Class, lock.Revision)
 	if strings.TrimSpace(player.Name) == "" || len(player.Name) > 128 || nativePlayer == nil {
-		return nil, problem("unsupported_character", "A named player of a verified specialization (currently Warrior Fury or Arms) with explicit spec options is required; the talent string decides between specializations that share a spec field, so it must contain exactly one spec's required talent (Bloodthirst or Mortal Strike).")
+		return nil, problem("unsupported_character", "A named player of a verified specialization ("+verifiedSummary()+") with explicit spec options is required; where specializations share a spec field and differ in rotation, the talent string must contain exactly one spec's required talent (Bloodthirst or Mortal Strike).")
 	}
 	if player.APIVersion != lock.ProtoVersion {
 		return nil, problem("invalid_native_input", "Player apiVersion must match the pinned schema version.")

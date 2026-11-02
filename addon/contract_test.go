@@ -204,7 +204,7 @@ func TestEveryClassExportsAndTheWorkerNamesWhatIsNotVerifiedYet(t *testing.T) {
 	lua := luaPath(t)
 	runner := &worker.Runner{}
 	for class, want := range map[string]string{
-		"WARRIOR": "", "PALADIN": "chunk 23, 25", "HUNTER": "chunk 23", "ROGUE": "chunk 23",
+		"WARRIOR": "", "PALADIN": "chunk 23, 25", "HUNTER": "chunk 23", "ROGUE": "",
 		"PRIEST": "chunk 24, 25", "SHAMAN": "chunk 23, 24, 25", "MAGE": "chunk 24", "WARLOCK": "chunk 24", "DRUID": "chunk 23, 24, 25",
 	} {
 		data, err := exec.Command(lua, "tests/run.lua", "--export-class", class).Output()
@@ -219,6 +219,14 @@ func TestEveryClassExportsAndTheWorkerNamesWhatIsNotVerifiedYet(t *testing.T) {
 			t.Fatalf("%s: unexpected snapshot %+v", class, request.Snapshot)
 		}
 		if class == "WARRIOR" {
+			continue
+		}
+		if class == "ROGUE" {
+			// Verified: an unknown rotation is refused with the rotations to pick from.
+			_, failure = runner.ConvertExport(request, worker.ExportSettings{Rotation: "fire", Preset: "unbuffed-v1"})
+			if failure == nil || failure.Code != "unsupported_export_settings" || !strings.Contains(failure.Message, "assassination, combat, subtlety") {
+				t.Fatalf("ROGUE: the worker must list the rotations to choose from: %+v", failure)
+			}
 			continue
 		}
 		_, failure = runner.ConvertExport(request, worker.ExportSettings{Rotation: "fire", Preset: "unbuffed-v1"})

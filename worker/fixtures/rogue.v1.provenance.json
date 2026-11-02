@@ -1,0 +1,15 @@
+{
+  "fixture_sha256": "1fff68987d4de03cc5c1267e469ab92d213658247eeb36c3ac4a3e0f0839701e",
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "source_files": {
+    "ui/specs/rogue/dps/gear_sets/p1_muti.gear.json": "c1d79eec9feea07ab927416d995e3f37e8d5a09fc88a839098844ea6a64e2fd3",
+    "ui/specs/rogue/dps/apls/default.apl.json": "34e52f2ff0200b58a94a35d664ef9544951d0fe3b207cf083fff241d361dfe2d",
+    "sim/rogue/rogue_test.go": "99e3646a180426a78f103fad47e14a23c0a7c214ae11280a4b31a94da46c441a"
+  },
+  "talents_source": "sim/rogue/rogue_test.go (DefaultTalents; the Asn Muti and Subtlety BS sets are its OtherTalentSets)",
+  "target_source": "sim/core/test_utils.go",
+  "recipe": "The Fury reference fixture with the Rogue class, Orc race (the export fixture is horde: p1_muti holds horde-only items), gear p1_muti, DefaultTalents, the default APL, empty RogueOptions, reactionTimeMs 100 (as the upstream settings generator sets it) and the upstream DefaultConsumables substituted; target and encounter unchanged. Shipped at 100 iterations; verified at upstream's 20.",
+  "note": "Poisons (mhImbueId 8928, ohImbueId 8985) are part of the consumables, so Rogue has no unbuffed preset: it would silently drop them.",
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
+  "upstream_check": "At 20 iterations, no consumables, Orc, p1_muti, NoBuffs ShortSingleTarget the native job gave 267.40712 (default talents), 192.20553 (Asn Muti) and 264.8065 (Subtlety BS), identical to the dps lines in sim/rogue/TestRogue.results. The same check with Human gave 266.93709, 191.70112 and 265.09241, also identical."
+}

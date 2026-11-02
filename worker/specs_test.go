@@ -8,40 +8,43 @@ import (
 	"needsim/protocol"
 )
 
-func TestEveryClassHasSpecsAndOnlyFuryAndArmsAreVerified(t *testing.T) {
+func TestEveryClassHasSpecsAndOnlyChunk23SpecsAreVerified(t *testing.T) {
 	classes := map[string]int{}
 	verified := 0
+	verifiedKeys := map[string]bool{"warrior/fury": true, "warrior/arms": true, "rogue/assassination": true, "rogue/combat": true, "rogue/subtlety": true}
 	for _, spec := range specs {
 		classes[spec.Class]++
 		if spec.Verified {
 			verified++
-			if spec.Class != "WARRIOR" || (spec.Name != "fury" && spec.Name != "arms") {
+			if verifiedKeys[spec.Key()] == false {
 				t.Fatalf("%s is verified without its own chunk", spec.Key())
 			}
-			if spec.Template == nil || spec.BuildOptions == nil || len(spec.Presets) == 0 || spec.Requires == nil || spec.Loadout == "" {
+			if spec.Template == nil || spec.BuildOptions == nil || len(spec.Presets) == 0 || (spec.Requires == nil && spec.Class != "ROGUE") || spec.Loadout == "" {
 				t.Fatalf("%s is verified but incomplete", spec.Key())
 			}
 		} else if spec.Chunk == "" {
 			t.Fatalf("%s is unverified with no chunk planned", spec.Key())
 		}
 	}
-	if len(classes) != 9 || verified != 2 {
+	if len(classes) != 9 || verified != 5 {
 		t.Fatalf("classes %v, verified %d", classes, verified)
 	}
 }
 
 func TestResolveSpecNeverChoosesSilently(t *testing.T) {
-	for _, name := range []string{"fury", "arms"} {
-		if spec, err := resolveSpec("WARRIOR", name); err != nil || spec.Key() != "warrior/"+name {
-			t.Fatalf("%s: %+v %v", name, spec, err)
+	for _, key := range []string{"warrior/fury", "warrior/arms", "rogue/assassination", "rogue/combat", "rogue/subtlety"} {
+		parts := strings.Split(key, "/")
+		if spec, err := resolveSpec(strings.ToUpper(parts[0]), parts[1]); err != nil || spec.Key() != key {
+			t.Fatalf("%s: %+v %v", key, spec, err)
 		}
 	}
 	for _, tt := range []struct{ class, rotation, code, contains string }{
 		{"WARRIOR", "protection", "unsupported_export_settings", "not verified yet (planned in chunk 25)"},
 		{"MAGE", "fire", "unsupported_character", "Mage is recognized but not verified yet (planned in chunk 24)"},
 		{"PRIEST", "holy_discipline", "unsupported_character", "chunk 24, 25"},
-		{"WARRIOR", "", "unsupported_export_settings", "arms, fury, protection"},
-		{"MAGE", "fury", "unsupported_character", "Only level-60 Warrior"},
+		{"WARRIOR", "", "unsupported_export_settings", "Verified for this class: arms, fury"},
+		{"ROGUE", "", "unsupported_export_settings", "Verified for this class: assassination, combat, subtlety"},
+		{"MAGE", "fury", "unsupported_character", "Only level-60 Rogue assassination, combat, subtlety; Warrior arms, fury"},
 		{"DEATHKNIGHT", "unholy", "unsupported_character", "not one the engine"},
 	} {
 		_, err := resolveSpec(tt.class, tt.rotation)

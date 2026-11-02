@@ -43,6 +43,9 @@ type specDefinition struct {
 	Loadout string
 	// ValidateOptions checks the spec's native options block.
 	ValidateOptions func(player map[string]json.RawMessage) *protocol.Error
+	// CheckCharacter refuses an export that lacks a learned choice this class's
+	// options need. Nil when the class collects none.
+	CheckCharacter func(c protocol.Character) *protocol.Error
 }
 
 // preset is a named simulation preset. Consumables presets copy the template's
@@ -102,9 +105,21 @@ var specs = []specDefinition{
 	{Class: "PALADIN", Name: "retribution", EngineClass: "ClassPaladin", EngineSpec: "SpecRetributionPaladin", PlayerField: "retributionPaladin", Trees: []int{2}, Chunk: "23"},
 	{Class: "PRIEST", Name: "shadow", EngineClass: "ClassPriest", EngineSpec: "SpecDpsPriest", PlayerField: "dpsPriest", Trees: []int{2}, Chunk: "24"},
 	{Class: "PRIEST", Name: "holy_discipline", EngineClass: "ClassPriest", EngineSpec: "SpecHealerPriest", PlayerField: "healerPriest", Trees: []int{0, 1}, Chunk: "25"},
-	{Class: "ROGUE", Name: "assassination", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{0}, Chunk: "23"},
-	{Class: "ROGUE", Name: "combat", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{1}, Chunk: "23"},
-	{Class: "ROGUE", Name: "subtlety", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{2}, Chunk: "23"},
+	{Class: "ROGUE", Name: "assassination", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{0}, Chunk: "23",
+		Verified: true, Template: fixtures.Rogue, BuildOptions: rogueOptions, Loadout: loadoutDualWield,
+		// No unbuffed preset: the poisons are consumables and would be dropped silently.
+		Presets:         []preset{{Name: "assassination-reference-v1", Consumables: true}},
+		ValidateOptions: validateRogueOptions},
+	{Class: "ROGUE", Name: "combat", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{1}, Chunk: "23",
+		Verified: true, Template: fixtures.Rogue, BuildOptions: rogueOptions, Loadout: loadoutDualWield,
+		// No unbuffed preset: the poisons are consumables and would be dropped silently.
+		Presets:         []preset{{Name: "combat-reference-v1", Consumables: true}},
+		ValidateOptions: validateRogueOptions},
+	{Class: "ROGUE", Name: "subtlety", EngineClass: "ClassRogue", EngineSpec: "SpecRogue", PlayerField: "rogue", Trees: []int{2}, Chunk: "23",
+		Verified: true, Template: fixtures.Rogue, BuildOptions: rogueOptions, Loadout: loadoutDualWield,
+		// No unbuffed preset: the poisons are consumables and would be dropped silently.
+		Presets:         []preset{{Name: "subtlety-reference-v1", Consumables: true}},
+		ValidateOptions: validateRogueOptions},
 	{Class: "SHAMAN", Name: "elemental", EngineClass: "ClassShaman", EngineSpec: "SpecElementalShaman", PlayerField: "elementalShaman", Trees: []int{0}, Chunk: "24"},
 	{Class: "SHAMAN", Name: "enhancement", EngineClass: "ClassShaman", EngineSpec: "SpecEnhancementShaman", PlayerField: "enhancementShaman", Trees: []int{1}, Chunk: "23"},
 	{Class: "SHAMAN", Name: "restoration", EngineClass: "ClassShaman", EngineSpec: "SpecRestorationShaman", PlayerField: "restorationShaman", Trees: []int{2}, Chunk: "25"},
@@ -116,14 +131,39 @@ var specs = []specDefinition{
 		Presets: []preset{{Name: "arms-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
 		// Arms' APL is built around Mortal Strike.
 		Requires:        &requiredTalent{Tree: 0, SpellID: mortalStrikeSpellID, Name: "Mortal Strike"},
-		ValidateOptions: validateWarriorOptions},
+		ValidateOptions: validateWarriorOptions, CheckCharacter: checkWarriorCharacter},
 	{Class: "WARRIOR", Name: "fury", EngineClass: "ClassWarrior", EngineSpec: "SpecDpsWarrior", PlayerField: "dpsWarrior", Trees: []int{1},
 		Verified: true, Template: fixtures.WarriorFury, BuildOptions: warriorOptions, Loadout: loadoutDualWield,
 		Presets: []preset{{Name: "fury-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
 		// Fury's APL calls Bloodthirst; a build without it must not quietly use it.
 		Requires:        &requiredTalent{Tree: 1, SpellID: bloodthirstSpellID, Name: "Bloodthirst"},
-		ValidateOptions: validateWarriorOptions},
+		ValidateOptions: validateWarriorOptions, CheckCharacter: checkWarriorCharacter},
 	{Class: "WARRIOR", Name: "protection", EngineClass: "ClassWarrior", EngineSpec: "SpecProtectionWarrior", PlayerField: "protectionWarrior", Trees: []int{2}, Chunk: "25"},
+}
+
+// rogueOptions builds the Rogue options block. The engine has no learned class
+// choices to set: RogueOptions is empty at the pinned revision.
+func rogueOptions(protocol.Character) map[string]any {
+	return map[string]any{"options": map[string]any{"classOptions": map[string]any{}}}
+}
+
+func validateRogueOptions(player map[string]json.RawMessage) *protocol.Error {
+	var options struct {
+		Options *struct {
+			ClassOptions *json.RawMessage `json:"classOptions"`
+		} `json:"options"`
+	}
+	if json.Unmarshal(player["rogue"], &options) != nil || options.Options == nil || options.Options.ClassOptions == nil {
+		return problem("invalid_native_input", "Rogue options.classOptions must be present.")
+	}
+	return nil
+}
+
+func checkWarriorCharacter(c protocol.Character) *protocol.Error {
+	if c.Warrior == nil || c.Warrior.HasBattleShoutRank7 == nil {
+		return exportProblem("character.warrior", "The learned Battle Shout rank must be collected explicitly.")
+	}
+	return nil
 }
 
 // warriorOptions builds the learned class options shared by the Warrior specs.
@@ -184,7 +224,7 @@ func resolveSpec(class, rotation string) (specDefinition, *protocol.Error) {
 			planned = append(planned, chunk)
 		}
 		sort.Strings(planned)
-		return specDefinition{}, problem("unsupported_character", fmt.Sprintf("%s is recognized but not verified yet (planned in chunk %s). Only level-60 Warrior Fury and Arms can be simulated today.", titleCase(class), strings.Join(planned, ", ")))
+		return specDefinition{}, problem("unsupported_character", fmt.Sprintf("%s is recognized but not verified yet (planned in chunk %s). Only level-60 %s can be simulated today.", titleCase(class), strings.Join(planned, ", "), verifiedSummary()))
 	}
 	var names []string
 	for _, spec := range candidates {
@@ -197,7 +237,41 @@ func resolveSpec(class, rotation string) (specDefinition, *protocol.Error) {
 		}
 		return spec, nil
 	}
-	return specDefinition{}, problem("unsupported_export_settings", fmt.Sprintf("Select a rotation explicitly for this class: %s. Only fury and arms are verified so far.", strings.Join(names, ", ")))
+	return specDefinition{}, problem("unsupported_export_settings", fmt.Sprintf("Select a rotation explicitly for this class: %s. Verified for this class: %s.", strings.Join(names, ", "), strings.Join(verifiedNames(candidates), ", ")))
+}
+
+// verifiedNames lists the verified specs among the candidates, by rotation name.
+func verifiedNames(candidates []specDefinition) []string {
+	var names []string
+	for _, spec := range candidates {
+		if spec.Verified {
+			names = append(names, spec.Name)
+		}
+	}
+	return names
+}
+
+// verifiedSummary describes every verified spec for messages, built from the
+// registry so it can never lag behind it: "Rogue assassination, combat; Warrior arms, fury".
+func verifiedSummary() string {
+	byClass := map[string][]string{}
+	var order []string
+	for _, spec := range specs {
+		if !spec.Verified {
+			continue
+		}
+		if _, seen := byClass[spec.Class]; !seen {
+			order = append(order, spec.Class)
+		}
+		byClass[spec.Class] = append(byClass[spec.Class], spec.Name)
+	}
+	sort.Strings(order)
+	parts := make([]string, len(order))
+	for i, class := range order {
+		sort.Strings(byClass[class])
+		parts[i] = titleCase(class) + " " + strings.Join(byClass[class], ", ")
+	}
+	return strings.Join(parts, "; ")
 }
 
 // titleCase renders a class token or spec name for a message: "WARRIOR" and
@@ -270,8 +344,17 @@ func specForNativePlayer(class string, player map[string]json.RawMessage, talent
 		}
 		found = append(found, spec)
 	}
-	if len(found) != 1 {
+	if len(found) == 0 {
 		return specDefinition{}, false
+	}
+	// Specs that share a player field and have no distinguishing talent (the
+	// three Rogue trees, which share one upstream APL) behave identically once
+	// converted, so any of them describes the native player. A mix with a
+	// spec that does require a talent is still ambiguous.
+	for _, other := range found[1:] {
+		if len(found) > 1 && (other.Requires != nil || found[0].Requires != nil || other.EngineSpec != found[0].EngineSpec || other.PlayerField != found[0].PlayerField || other.Loadout != found[0].Loadout) {
+			return specDefinition{}, false
+		}
 	}
 	return found[0], true
 }

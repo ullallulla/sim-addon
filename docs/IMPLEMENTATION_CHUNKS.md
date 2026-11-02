@@ -563,8 +563,21 @@ the addon's live checklist.
 
 ### 23. Melee and ranged physical DPS
 
-**Status:** **partially implemented**. **Warrior Arms is verified** (2026-11-02). Remaining: Rogue,
+**Status:** **partially implemented**. **Warrior Arms and Rogue are verified** (2026-11-02). Remaining:
 Hunter, Retribution Paladin, Enhancement Shaman, Feral Cat Druid.
+
+**Rogue** (assassination, combat, subtlety) uses upstream's one `default.apl.json`, pinned by checksum in
+[`rogue.v1.provenance.json`](../worker/fixtures/rogue.v1.provenance.json) with `p1_muti` gear, upstream's
+`DefaultTalents`, empty `RogueOptions`, upstream's `DefaultConsumables` (including both poisons) and the
+`reactionTimeMs: 100` upstream's generator sets. Evidence against the pinned engine (Linux): at upstream's own
+settings (20 iterations, seed 101, 60 s, no buffs) the reference job reproduces the DPS recorded in
+`sim/rogue/TestRogue.results` exactly for all three upstream talent sets, for both Human and Orc
+(Orc: 267.40712 / 192.20553 / 264.8065). The converted real export (real item database) gives the same
+DPS and deviation as the reference job. Rogue has **no unbuffed preset** (user decision 2026-11-02): the poisons
+are consumables and would be dropped silently. The spec is chosen by the explicit rotation name; no talent is
+required, since upstream does not gate the APL on one. Not covered: enchant/imbue differences from the
+reference (the converter keeps the exported enchants, and poison choice is the reference's), Rogue-specific item
+effects beyond what the engine registers (labeled as for Warrior), and everything in-client.
 
 Arms is built from upstream's own `dps_test.go` configuration: gear `p1_arms`, the upstream
 `DefaultArmsTalents` string (`30325213132515201-0505-2`), the pinned `arms.apl.json`, the test's

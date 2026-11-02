@@ -18,8 +18,8 @@ func runConvert(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("convert", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	cache := flags.String("engine-cache", engine.InstalledCacheDir(), "cache containing the built native engine")
-	rotation := flags.String("rotation", "", "explicit Warrior rotation (fury)")
-	preset := flags.String("preset", "", "explicit preset (fury-reference-v1 or unbuffed-v1)")
+	rotation := flags.String("rotation", "", "explicit rotation (fury, arms, assassination, combat or subtlety)")
+	preset := flags.String("preset", "", "explicit preset (<rotation>-reference-v1, or unbuffed-v1 for Warrior)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0

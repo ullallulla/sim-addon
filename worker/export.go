@@ -106,8 +106,10 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	if race == "" || alliance != (c.Faction == "alliance") {
 		return nil, exportProblem("character.race_id", "Unsupported race or inconsistent faction.")
 	}
-	if c.Warrior == nil || c.Warrior.HasBattleShoutRank7 == nil {
-		return nil, exportProblem("character.warrior", "The learned Battle Shout rank must be collected explicitly.")
+	if spec.CheckCharacter != nil {
+		if failure := spec.CheckCharacter(c); failure != nil {
+			return nil, failure
+		}
 	}
 	talentString, err := convertTalents(c.Talents, r.manifest.Revision, spec)
 	if err != nil {
@@ -180,7 +182,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			case twoHanded && row.HandType != "HandTypeTwoHand":
 				return nil, exportProblem(path, "The "+spec.Name+" rotation needs a two-handed weapon.")
 			case !twoHanded && row.HandType != "HandTypeOneHand" && row.HandType != "HandTypeMainHand" && row.HandType != "HandTypeOffHand":
-				return nil, exportProblem(path, "Only the validated dual-wield (Fury) loadout is supported by this rotation.")
+				return nil, exportProblem(path, "The "+spec.Name+" rotation needs one-handed weapons (dual wield).")
 			}
 			if !class.CanWieldWeapon(row.WeaponType, twoHanded) {
 				return nil, exportProblem(path, "The class cannot wield this weapon type.")
@@ -194,7 +196,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			if skill := capabilities.WeaponSkill(row.WeaponType, twoHanded); skill != "" {
 				requiredSkills[skill] = true
 			} else {
-				return nil, exportProblem(path, "Unsupported Warrior weapon type.")
+				return nil, exportProblem(path, "Unsupported weapon type.")
 			}
 		}
 		if slot == protocol.Ranged {
@@ -203,7 +205,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			}
 			skill := capabilities.RangedSkill(row.RangedType)
 			if skill == "" {
-				return nil, exportProblem(path, "Unsupported Warrior ranged weapon type.")
+				return nil, exportProblem(path, "Unsupported ranged weapon type.")
 			}
 			requiredSkills[skill] = true
 		}
@@ -252,6 +254,10 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	presetPlayer := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
 	player := map[string]any{"apiVersion": presetPlayer["apiVersion"], "class": spec.EngineClass, "distanceFromTarget": 0,
 		"rotation": presetPlayer["rotation"]}
+	if reaction, ok := presetPlayer["reactionTimeMs"]; ok {
+		// Upstream's own tests set a 100 ms reaction time; a template that records one keeps it.
+		player["reactionTimeMs"] = reaction
+	}
 	input["raid"] = map[string]any{"parties": []any{map[string]any{"players": []any{player}}}}
 	nativeProfessions := 0
 	for _, profession := range c.Professions {
