@@ -424,7 +424,7 @@ func TestRangedCandidatesGoToTheRangedSlotAndAreChecked(t *testing.T) {
 	}{
 		"the same type as the worn bow":    {"RangedWeaponTypeBow", "INVTYPE_RANGED", "", false},
 		"a gun in place of the bow":        {"RangedWeaponTypeGun", "INVTYPE_RANGEDRIGHT", "", true},
-		"a crossbow in place of the bow":   {"RangedWeaponTypeCrossbow", "INVTYPE_RANGEDRIGHT", "", true},
+		"a crossbow in place of the bow":   {"RangedWeaponTypeCrossbow", "INVTYPE_RANGEDRIGHT", "", false}, // both take arrows
 		"a thrown weapon (not a Hunter's)": {"RangedWeaponTypeThrown", "INVTYPE_THROWN", "invalid_candidate", false},
 		"a wand (not a Hunter's)":          {"RangedWeaponTypeWand", "INVTYPE_RANGEDRIGHT", "invalid_candidate", false},
 	} {
@@ -490,7 +490,7 @@ func TestRealRangedCandidatesRunInTheRangedSlot(t *testing.T) {
 		ammoNote bool
 	}{
 		{15809, "INVTYPE_RANGEDRIGHT", false}, // Heavy Crossbow, like the worn crossbow
-		{2506, "INVTYPE_RANGED", true},        // Hornwood Recurve Bow
+		{2506, "INVTYPE_RANGED", false},       // Hornwood Recurve Bow: bows take arrows like crossbows
 		{2509, "INVTYPE_RANGEDRIGHT", true},   // Ornate Blunderbuss
 	} {
 		request := hunterExportRequest(t)

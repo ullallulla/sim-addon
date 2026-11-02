@@ -471,15 +471,23 @@ func (r *Runner) ComparePlacements(ctx context.Context, request *PlacementCompar
 	return result, nil
 }
 
-// ammoNote labels a Hunter's ranged weapon swapping to another weapon type. The engine adds the
-// reported ammunition's damage to any ranged weapon, so a gun compared on a bow user's arrows
-// would be credited with arrows. Nothing is changed in the run; the result says so.
+// usesArrows reports whether a ranged weapon type fires the arrows the engine models. Bows and
+// crossbows both do (the user confirmed crossbows take arrows in Forever); what a gun takes is
+// not known, so it is treated as a different kind of ammunition.
+func usesArrows(rangedType string) bool {
+	return rangedType == "RangedWeaponTypeBow" || rangedType == "RangedWeaponTypeCrossbow"
+}
+
+// ammoNote labels a Hunter's ranged weapon changing to or from a kind that does not share its
+// ammunition. The engine adds the reported ammunition's damage to any ranged weapon, so a gun
+// compared on a bow user's arrows would be credited with arrows. Nothing is changed in the run;
+// the result says so. Bow to crossbow shares arrows and carries no note.
 func ammoNote(gear *baselineGear, candidate catalogItem, replaced map[string]any) *EffectNote {
 	if candidate.Type != "ItemTypeRanged" || gear.spec.PlayerField != "hunter" {
 		return nil
 	}
 	current := gear.catalog.items[jsonInt(replaced, "id")]
-	if current.RangedType == candidate.RangedType {
+	if current.RangedType == candidate.RangedType || (usesArrows(current.RangedType) && usesArrows(candidate.RangedType)) {
 		return nil
 	}
 	return &EffectNote{ItemID: candidate.ID, Name: candidate.Name, Role: "candidate", Status: AmmoUnverified}

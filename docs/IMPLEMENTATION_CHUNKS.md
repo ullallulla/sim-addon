@@ -715,7 +715,7 @@ A dropped bow, gun, crossbow or thrown weapon (`INVTYPE_RANGED`, `INVTYPE_RANGED
 (`ranged`). It must be a ranged type the class can use (the engine's class rules), have a weapon skill the engine models, and the export must report that
 skill's base rank (a missing one is never assumed 300). As with every candidate, it arrives bare: the worn weapon's scope or other enchant is dropped with it. Wands and relics
 (librams, idols, totems) are refused: wand skill IDs are unknown until the live client and relics have no weapon skill; both belong to the caster chunk. A Hunter changing
-ranged weapon type (for example crossbow to gun) gets an `ammo_unverified` note on the result: the engine adds the reported ammunition's damage to any ranged weapon, so it may
+between an arrow weapon (bow or crossbow; crossbows take arrows in Forever, per the user) and another kind such as a gun gets an `ammo_unverified` note on the result: the engine adds the reported ammunition's damage to any ranged weapon, so it may
 credit arrows a gun could not fire; nothing is changed in the run. Evidence (Linux, real engine): a real Heavy Crossbow, Hornwood Recurve Bow and Ornate Blunderbuss
-run against the Hunter export, in the ranged slot, with ability breakdowns; only the type changes carry the note. Not covered: bullets and bolts as ammunition (the
-converter models only arrows, so a gun user's bullets are refused at export), and which ammunition a crossbow takes in Forever.
+run against the Hunter export, in the ranged slot, with ability breakdowns; only the crossbow-to-gun style change carries the note. Not covered: bullets as ammunition (the
+converter models only arrows, so a gun user's bullets are refused at export), and what a gun takes in Forever.

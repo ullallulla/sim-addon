@@ -284,9 +284,9 @@ const (
 	// ID. It is checked against the item's allowed suffixes, but no real Forever link
 	// has confirmed that the game's number is the engine's.
 	SuffixUnverified = "suffix_unverified"
-	// AmmoUnverified marks a Hunter's ranged weapon changing type (bow, crossbow, gun): the engine
-	// applies the one ammunition the export reports whatever the weapon, so the result may
-	// credit ammunition the new weapon could not fire.
+	// AmmoUnverified marks a Hunter's ranged weapon changing between arrow weapons (bow,
+	// crossbow) and another kind: the engine applies the one ammunition the export reports
+	// whatever the weapon, so the result may credit ammunition the new weapon could not fire.
 	AmmoUnverified = "ammo_unverified"
 )
 
