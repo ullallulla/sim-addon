@@ -65,6 +65,11 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		"mage deepFire":                         {fixtures.Mage("deepFire"), 903.78778},
 		"mage frost":                            {fixtures.Mage("frost"), 641.63276},
 		"balance druid (Night Elf, p1)":         {fixtures.DruidBalance(), 846.75194},
+		"warlock aff_wrack":                     {fixtures.Warlock("aff_wrack"), 598.17954},
+		"warlock demo_fire_brand":               {fixtures.Warlock("demo_fire_brand"), 764.29581},
+		"warlock demo_shadow_brand":             {fixtures.Warlock("demo_shadow_brand"), 747.41967},
+		"warlock destro":                        {fixtures.Warlock("destro"), 702.23574},
+		"warlock sm_ruin":                       {fixtures.Warlock("sm_ruin"), 680.25259},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(tt.fixture), &job); err != nil {

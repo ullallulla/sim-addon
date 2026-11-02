@@ -736,7 +736,7 @@ function referencePreset() { return `${byId("rotation").value}-reference-v1`; }
 // Rogue poisons are consumables, so a Rogue has no unbuffed preset.
 const ROTATIONS_WITHOUT_UNBUFFED = ["assassination", "combat", "subtlety"];
 // The references that include an explosive, which only an Engineering 300 character has.
-const ROTATIONS_NEEDING_ENGINEERING = ["fury", "arms", "default", "clean_weave", "melee", "turret", "turret_hawk"];
+const ROTATIONS_NEEDING_ENGINEERING = ["aff_wrack", "fury", "arms", "default", "clean_weave", "melee", "turret", "turret_hawk"];
 
 function syncPresetToRotation() {
   const select = byId("preset");

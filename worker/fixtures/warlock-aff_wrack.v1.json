@@ -1,0 +1,486 @@
+{
+  "worker_version": 1,
+  "request_id": "warlock-aff-wrack-reference-v1",
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "character_level": 60,
+  "input": {
+    "encounter": {
+      "apiVersion": 2,
+      "duration": 60,
+      "durationVariation": 0,
+      "executeProportion20": 0.2,
+      "targets": [
+        {
+          "canCrush": true,
+          "damageSpread": 0.5,
+          "level": 63,
+          "minBaseDamage": 2601,
+          "mobType": "MobTypeMechanical",
+          "parryHaste": true,
+          "stats": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            320,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3731
+          ],
+          "swingSpeed": 2
+        }
+      ],
+      "executeProportion35": 0.35
+    },
+    "raid": {
+      "parties": [
+        {
+          "players": [
+            {
+              "apiVersion": 2,
+              "class": "ClassWarlock",
+              "distanceFromTarget": 20,
+              "equipment": {
+                "items": [
+                  {
+                    "id": 16698
+                  },
+                  {
+                    "id": 22149
+                  },
+                  {
+                    "id": 16701
+                  },
+                  {
+                    "id": 272413
+                  },
+                  {
+                    "id": 14153
+                  },
+                  {
+                    "id": 16703
+                  },
+                  {
+                    "id": 16705
+                  },
+                  {
+                    "id": 16702
+                  },
+                  {
+                    "id": 16699
+                  },
+                  {
+                    "id": 16704
+                  },
+                  {
+                    "id": 275738
+                  },
+                  {
+                    "id": 19518
+                  },
+                  {
+                    "id": 272438
+                  },
+                  {
+                    "id": 270225
+                  },
+                  {
+                    "id": 22379
+                  },
+                  {
+                    "id": 249455
+                  },
+                  {
+                    "id": 15283
+                  }
+                ]
+              },
+              "name": "NeedSim Warlock reference",
+              "profession1": "Engineering",
+              "profession2": "Tailoring",
+              "race": "RaceOrc",
+              "rotation": {
+                "type": "TypeAPL",
+                "priorityList": [
+                  {
+                    "action": {
+                      "autocastOtherCooldowns": {}
+                    }
+                  },
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "Boosts"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "not": {
+                                "val": {
+                                  "dotIsActive": {
+                                    "spellId": {
+                                      "spellId": 11713
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "auraIsActive": {
+                                    "auraId": {
+                                      "spellId": 18288
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 18288
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 11713
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11713
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 25311
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 25311
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 18881
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 18881
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "warlockAssignedCurseIsActive": {}
+                          }
+                        }
+                      },
+                      "castWarlockAssignedCurse": {}
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "spellId": 25309
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 25309
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "dotIsActive": {
+                                "spellId": {
+                                  "spellId": 11713
+                                }
+                              }
+                            },
+                            {
+                              "dotIsActive": {
+                                "spellId": {
+                                  "spellId": 25311
+                                }
+                              }
+                            },
+                            {
+                              "dotIsActive": {
+                                "spellId": {
+                                  "spellId": 18881
+                                }
+                              }
+                            },
+                            {
+                              "dotIsActive": {
+                                "spellId": {
+                                  "spellId": 25309
+                                }
+                              }
+                            },
+                            {
+                              "warlockAssignedCurseIsActive": {}
+                            }
+                          ]
+                        }
+                      },
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 20554
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "auraIsActive": {
+                              "sourceUnit": {
+                                "type": "CurrentTarget"
+                              },
+                              "auraId": {
+                                "spellId": 17794
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 25307
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "auraIsActive": {
+                          "auraId": {
+                            "spellId": 17941
+                          }
+                        }
+                      },
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 25307
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "cmp": {
+                          "op": "OpGe",
+                          "lhs": {
+                            "variableRef": {
+                              "name": "Dot floor"
+                            }
+                          },
+                          "rhs": {
+                            "variableRef": {
+                              "name": "Wrack minimum"
+                            }
+                          }
+                        }
+                      },
+                      "channelSpell": {
+                        "spellId": {
+                          "spellId": 1316697
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 25307
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11689
+                        }
+                      }
+                    }
+                  }
+                ],
+                "groups": [
+                  {
+                    "name": "Boosts",
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 20572
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 250937
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "valueVariables": [
+                  {
+                    "name": "Wrack minimum",
+                    "value": {
+                      "const": {
+                        "val": "4s"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Dot floor",
+                    "value": {
+                      "min": {
+                        "vals": [
+                          {
+                            "dotRemainingTime": {
+                              "spellId": {
+                                "spellId": 25311
+                              }
+                            }
+                          },
+                          {
+                            "dotRemainingTime": {
+                              "spellId": {
+                                "spellId": 11713
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "talentsString": "25300020135201351--0550005003",
+              "reactionTimeMs": 100,
+              "warlock": {
+                "options": {
+                  "classOptions": {
+                    "summon": "Succubus",
+                    "armor": "DemonArmor",
+                    "curseOptions": "Elements",
+                    "soulShards": 32
+                  }
+                }
+              },
+              "channelClipDelayMs": 50,
+              "consumables": {
+                "flaskId": 13512,
+                "foodId": 13931,
+                "conjuredId": 12662,
+                "mhImbueId": 20749,
+                "offensivePotId": 250937,
+                "explosiveId": 18588
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "simOptions": {
+      "isTest": true,
+      "iterations": 100,
+      "randomSeed": "101"
+    },
+    "type": "SimTypeIndividual"
+  }
+}

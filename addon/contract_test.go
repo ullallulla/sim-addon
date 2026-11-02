@@ -205,7 +205,7 @@ func TestEveryClassExportsAndTheWorkerNamesWhatIsNotVerifiedYet(t *testing.T) {
 	runner := &worker.Runner{}
 	for class, want := range map[string]string{
 		"WARRIOR": "", "PALADIN": "chunk 23, 25", "HUNTER": "", "ROGUE": "",
-		"PRIEST": "chunk 24, 25", "SHAMAN": "chunk 23, 24, 25", "MAGE": "", "WARLOCK": "chunk 24", "DRUID": "",
+		"PRIEST": "chunk 24, 25", "SHAMAN": "chunk 23, 24, 25", "MAGE": "", "WARLOCK": "", "DRUID": "",
 	} {
 		data, err := exec.Command(lua, "tests/run.lua", "--export-class", class).Output()
 		if err != nil {
@@ -221,7 +221,7 @@ func TestEveryClassExportsAndTheWorkerNamesWhatIsNotVerifiedYet(t *testing.T) {
 		if class == "WARRIOR" {
 			continue
 		}
-		if listed := map[string]string{"ROGUE": "assassination, combat, subtlety", "HUNTER": "default, clean_weave, melee, turret, turret_hawk", "MAGE": "arcaneFrostFill, arcaneFireFill, ffb, deepFire, frost", "DRUID": "balance"}[class]; listed != "" {
+		if listed := map[string]string{"ROGUE": "assassination, combat, subtlety", "HUNTER": "default, clean_weave, melee, turret, turret_hawk", "MAGE": "arcaneFrostFill, arcaneFireFill, ffb, deepFire, frost", "DRUID": "balance", "WARLOCK": "aff_wrack, demo_fire_brand, demo_shadow_brand, destro, sm_ruin"}[class]; listed != "" {
 			// Verified: an unknown rotation is refused with the rotations to pick from.
 			_, failure = runner.ConvertExport(request, worker.ExportSettings{Rotation: "fire", Preset: "unbuffed-v1"})
 			if failure == nil || failure.Code != "unsupported_export_settings" || !strings.Contains(failure.Message, listed) {

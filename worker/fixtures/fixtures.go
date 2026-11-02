@@ -91,3 +91,35 @@ func Mage(apl string) string {
 var druidBalance string
 
 func DruidBalance() string { return druidBalance }
+
+//go:embed warlock-aff_wrack.v1.json
+var warlockAffWrack string
+
+//go:embed warlock-demo_fire_brand.v1.json
+var warlockDemoFireBrand string
+
+//go:embed warlock-demo_shadow_brand.v1.json
+var warlockDemoShadowBrand string
+
+//go:embed warlock-destro.v1.json
+var warlockDestro string
+
+//go:embed warlock-sm_ruin.v1.json
+var warlockSmRuin string
+
+// Warlock returns the reference job of one of upstream's Warlock builds, by build name.
+func Warlock(build string) string {
+	switch build {
+	case "aff_wrack":
+		return warlockAffWrack
+	case "demo_fire_brand":
+		return warlockDemoFireBrand
+	case "demo_shadow_brand":
+		return warlockDemoShadowBrand
+	case "destro":
+		return warlockDestro
+	case "sm_ruin":
+		return warlockSmRuin
+	}
+	return ""
+}
