@@ -364,7 +364,21 @@ domain) still need their notices in the packages (chunk 19).
 
 Introduce a bounded job queue, one active comparison initially, cancellation, worker thread limits, and timeouts. Cache baselines using the full character snapshot, selected settings/rotation, engine revision, adapter version, and quality parameters. Label statistically inconclusive differences.
 
-**Done:** a burst of rolls stays within the configured CPU/queue budget. Changed talents, gear, settings, or engine invalidate affected cached results. Cancellation and worker crashes release the queue for subsequent jobs.
+**Status:** **implemented locally and verified with the real engine** (2026-11-02). Dashboard jobs wait in a
+bounded FIFO queue (`-queue-size`, default 8; one native comparison at a time, direct requests share the
+same gate), a full queue is refused with a retryable `worker_busy` that records nothing, jobs can be
+canceled while waiting or running (`POST /api/v1/comparison-jobs/{id}/cancel`, a Cancel button; a running
+job's native process is killed), and `-threads` limits the CPU threads one simulation may use (default 2).
+Baselines are cached in memory by the full validated native input, engine binary checksum and adapter and
+worker versions ([details](../worker/COMPARISON.md#baseline-cache)). Statistically inconclusive differences
+were already labeled (chunk 04/13). Verified with the real binary: five rapid imports into a queue of two
+gave three accepted and two refused, canceling a running job brought the native process count from 1 to 0,
+and the next job ran; tests also cover first-in-first-out order, never more than one active comparison,
+a worker failure and a cancellation releasing the queue, shutdown recording waiting jobs as canceled, and
+every kind of change invalidating the baseline. Not done: the page still follows a single job (history and
+queue positions belong to chunk 18), and the baseline cache does not survive a restart.
+
+**Done criteria:** a burst of rolls stays within the configured CPU/queue budget. Changed talents, gear, settings, or engine invalidate affected cached results. Cancellation and worker crashes release the queue for subsequent jobs.
 
 **Depends on:** 13, 14.
 

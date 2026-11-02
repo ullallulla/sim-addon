@@ -110,6 +110,8 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	cache := flags.String("engine-cache", engine.DefaultCacheDir, "cache containing the built native engine")
 	simulationTimeout := flags.Duration("simulation-timeout", worker.DefaultTimeout, "total simulation/comparison execution deadline (1ms–1m)")
 	noEngine := flags.Bool("no-engine", false, "run export validation without connecting a worker")
+	threads := flags.Int("threads", worker.DefaultThreads, fmt.Sprintf("CPU threads one simulation may use (1–%d)", worker.MaxThreads))
+	queueSize := flags.Int("queue-size", httpapi.DefaultQueueSize, "comparisons that may wait behind the running one before new ones are refused")
 	dataDir := flags.String("data-dir", store.DefaultDir(), "directory for the database of imports and results; one service owns it at a time")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -129,6 +131,14 @@ func serve(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "simulation-timeout must be between 1ms and 1m")
 		return 2
 	}
+	if *threads < 1 || *threads > worker.MaxThreads {
+		fmt.Fprintf(stderr, "threads must be between 1 and %d\n", worker.MaxThreads)
+		return 2
+	}
+	if *queueSize < 1 || *queueSize > 1000 {
+		fmt.Fprintln(stderr, "queue-size must be between 1 and 1000")
+		return 2
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	history, err := store.Open(*dataDir)
@@ -141,9 +151,9 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	// the database closes. Deferred first, it runs last.
 	defer history.Close()
 	defer waitFor(&running, 10*time.Second)
-	options := httpapi.Options{Context: ctx, Store: history, Running: &running}
+	options := httpapi.Options{Context: ctx, Store: history, Running: &running, QueueSize: *queueSize}
 	if !*noEngine {
-		runner, err := worker.New(ctx, worker.Config{CacheDir: *cache, Timeout: *simulationTimeout})
+		runner, err := worker.New(ctx, worker.Config{CacheDir: *cache, Timeout: *simulationTimeout, Threads: *threads})
 		if err != nil {
 			options.WorkerError = err
 			fmt.Fprintln(stderr, "Simulation worker unavailable:", err.Message)

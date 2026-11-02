@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -27,7 +28,16 @@ const maxLogBytes = 64 * 1024
 type Config struct {
 	CacheDir string
 	Timeout  time.Duration
+	// Threads limits the CPU threads one native simulation may use (GOMAXPROCS for
+	// the engine process). Zero means DefaultThreads.
+	Threads int
 }
+
+// DefaultThreads keeps one simulation from taking the whole machine while the game runs.
+const DefaultThreads = 2
+
+// MaxThreads bounds the configurable limit.
+const MaxThreads = 64
 
 type Info struct {
 	WorkerVersion     int      `json:"worker_version"`
@@ -39,6 +49,7 @@ type Info struct {
 	MaxIterations     int      `json:"max_iterations"`
 	ComparisonVersion int      `json:"comparison_version"`
 	ComparisonSlots   []string `json:"comparison_slots"`
+	Threads           int      `json:"threads"`
 	// PlacementVersion is the comparison_version that evaluates every legal
 	// placement of an item; ComparisonVersion remains the chest-only version.
 	PlacementVersion int `json:"placement_comparison_version"`
@@ -47,6 +58,8 @@ type Info struct {
 type Runner struct {
 	manifest     *engine.Manifest
 	timeout      time.Duration
+	threads      int
+	baselines    baselineCache
 	active       chan struct{}
 	catalogOnce  sync.Once
 	catalog      *itemCatalog
@@ -62,6 +75,12 @@ func New(ctx context.Context, config Config) (*Runner, *protocol.Error) {
 	if config.Timeout < time.Millisecond || config.Timeout > MaxTimeout {
 		return nil, problem("worker_unavailable", "Worker timeout must be between 1ms and 1m.")
 	}
+	if config.Threads == 0 {
+		config.Threads = DefaultThreads
+	}
+	if config.Threads < 1 || config.Threads > MaxThreads {
+		return nil, problem("worker_unavailable", fmt.Sprintf("Worker threads must be between 1 and %d.", MaxThreads))
+	}
 	startupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	manifest, err := engine.Installed(startupCtx, engine.BuildOptions{CacheDir: config.CacheDir})
@@ -71,7 +90,7 @@ func New(ctx context.Context, config Config) (*Runner, *protocol.Error) {
 	if err := schema.Verify(manifest.Revision); err != nil {
 		return nil, problem("worker_unavailable", err.Error())
 	}
-	runner := &Runner{manifest: manifest, timeout: config.Timeout, active: make(chan struct{}, 1)}
+	runner := &Runner{manifest: manifest, timeout: config.Timeout, threads: config.Threads, active: make(chan struct{}, 1)}
 	if _, err := runner.loadCatalog(); err != nil {
 		return nil, err
 	}
@@ -82,7 +101,7 @@ func (r *Runner) Info() Info {
 	return Info{WorkerVersion: Version, EngineRevision: r.manifest.Revision, EngineSHA256: r.manifest.BinarySHA256,
 		Target: r.manifest.Target, CharacterLevel: 60, TimeoutMS: r.timeout.Milliseconds(), MaxIterations: MaxIterations,
 		ComparisonVersion: ComparisonVersion, ComparisonSlots: []string{"chest"},
-		PlacementVersion: PlacementComparisonVersion}
+		PlacementVersion: PlacementComparisonVersion, Threads: r.threads}
 }
 
 func (r *Runner) Run(ctx context.Context, job *Job) (*Result, *protocol.Error) {
@@ -143,7 +162,7 @@ func (r *Runner) execute(ctx context.Context, validated *validatedJob) (*Result,
 	boundedLog := &limitedLog{writer: log, remaining: maxLogBytes}
 	command := exec.CommandContext(runCtx, r.manifest.BinaryPath, "sim", "--infile", artifacts.Input, "--outfile", artifacts.Result)
 	command.Dir = directory
-	command.Env = workerEnvironment()
+	command.Env = r.environment()
 	command.WaitDelay = 2 * time.Second
 	command.Stdout, command.Stderr = boundedLog, boundedLog
 	err = command.Run()
@@ -179,7 +198,16 @@ func (r *Runner) execute(ctx context.Context, validated *validatedJob) (*Result,
 	return result, nil
 }
 
-func workerEnvironment() []string {
+func workerEnvironment() []string { return environmentWithThreads(DefaultThreads) }
+
+func (r *Runner) environment() []string {
+	if r.threads < 1 {
+		return workerEnvironment()
+	}
+	return environmentWithThreads(r.threads)
+}
+
+func environmentWithThreads(threads int) []string {
 	env := make([]string, 0, len(os.Environ())+1)
 	for _, entry := range os.Environ() {
 		key, _, _ := strings.Cut(entry, "=")
@@ -187,7 +215,7 @@ func workerEnvironment() []string {
 			env = append(env, entry)
 		}
 	}
-	return append(env, "GOMAXPROCS=2")
+	return append(env, "GOMAXPROCS="+strconv.Itoa(threads))
 }
 
 func contextError(err error) *protocol.Error {

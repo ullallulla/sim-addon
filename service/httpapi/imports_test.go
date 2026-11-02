@@ -230,19 +230,24 @@ func TestChangedContentOrSettingsWithTheSameIdentityAreRejected(t *testing.T) {
 	}
 }
 
-func TestBusyRefusalIsNotRecordedAndCanBeRetried(t *testing.T) {
+func TestFullQueueRefusalIsNotRecordedAndCanBeRetried(t *testing.T) {
 	simulator := newDashboardSimulator()
-	server := dashboardServer(t, simulator)
-	fixture := submitDashboardJob(t, server.URL) // another comparison holds the worker
+	server := dashboardServerWith(t, simulator, httpapi.Options{QueueSize: 1})
+	running := submitDashboardJob(t, server.URL) // another comparison holds the worker
 	waitSignal(t, simulator.started)
+	waiting := postImport(t, server.URL, importQuery, exportBody(t, withRequestID("waiting"))) // takes the one queue slot
+	if waiting.status != 202 {
+		t.Fatalf("the queue has room for one: %+v", waiting)
+	}
 	busy := postImport(t, server.URL, importQuery, exportBody(t, nil))
 	if busy.status != 503 || busy.failure.Code != "worker_busy" || busy.header.Get("Retry-After") == "" {
 		t.Fatalf("expected a retryable refusal: %+v %+v", busy, busy.failure)
 	}
 	close(simulator.release)
+	waitSignal(t, simulator.started) // the queued job runs after the first
 	waitTerminal(t, server.URL)
 	retry := postImport(t, server.URL, importQuery, exportBody(t, nil))
-	if retry.status != 202 || retry.response.Duplicate || retry.response.Job.ID == fixture.ID {
+	if retry.status != 202 || retry.response.Duplicate || retry.response.Job.ID == running.ID {
 		t.Fatalf("a refused import was consumed: %+v", retry)
 	}
 }

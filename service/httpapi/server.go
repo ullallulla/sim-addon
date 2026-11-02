@@ -37,6 +37,9 @@ type Options struct {
 	// Store keeps jobs, results and import identities across restarts. Nil means
 	// a private in-memory store, which is lost when the handler is.
 	Store *store.Store
+	// QueueSize is how many comparisons may wait behind the running one; zero
+	// means DefaultQueueSize. A further submission is refused with worker_busy.
+	QueueSize int
 	// Running, if set, counts running job goroutines so the caller can wait for
 	// them to record their final state before closing the store.
 	Running *sync.WaitGroup
@@ -99,8 +102,14 @@ func NewHandler(version string, options Options) http.Handler {
 	if options.Running == nil {
 		options.Running = new(sync.WaitGroup)
 	}
-	jobs := &comparisonJobs{ctx: options.Context, options: options, gate: gate, store: options.Store, running: options.Running}
+	if options.QueueSize <= 0 {
+		options.QueueSize = DefaultQueueSize
+	}
+	jobs := &comparisonJobs{ctx: options.Context, options: options, gate: gate, store: options.Store, running: options.Running,
+		queueSize: options.QueueSize, live: make(map[string]*jobRecord), wake: make(chan struct{}, 1)}
 	jobs.recoverInterrupted()
+	jobs.running.Add(1)
+	go jobs.dispatch()
 	jobs.register(mux)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {

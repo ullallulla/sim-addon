@@ -47,18 +47,21 @@ type PlacementVariant struct {
 }
 
 type PlacementResult struct {
-	Status            string              `json:"status"`
-	ComparisonVersion int                 `json:"comparison_version"`
-	RequestID         string              `json:"request_id"`
-	ComparisonID      string              `json:"comparison_id"`
-	EngineRevision    string              `json:"engine_revision"`
-	EngineSHA256      string              `json:"engine_sha256"`
-	CandidatePolicy   string              `json:"candidate_policy"`
-	Candidate         ComparedItem        `json:"candidate"`
-	Baseline          *Result             `json:"baseline"`
-	Variants          []PlacementVariant  `json:"variants"`
-	ElapsedMS         int64               `json:"elapsed_ms"`
-	Artifacts         ComparisonArtifacts `json:"artifacts"`
+	Status            string       `json:"status"`
+	ComparisonVersion int          `json:"comparison_version"`
+	RequestID         string       `json:"request_id"`
+	ComparisonID      string       `json:"comparison_id"`
+	EngineRevision    string       `json:"engine_revision"`
+	EngineSHA256      string       `json:"engine_sha256"`
+	CandidatePolicy   string       `json:"candidate_policy"`
+	Candidate         ComparedItem `json:"candidate"`
+	Baseline          *Result      `json:"baseline"`
+	// BaselineCached is true when an identical baseline run was reused: same
+	// character, settings, engine binary and adapter version.
+	BaselineCached bool                `json:"baseline_cached"`
+	Variants       []PlacementVariant  `json:"variants"`
+	ElapsedMS      int64               `json:"elapsed_ms"`
+	Artifacts      ComparisonArtifacts `json:"artifacts"`
 }
 
 const (
@@ -375,11 +378,16 @@ func (r *Runner) ComparePlacements(ctx context.Context, request *PlacementCompar
 	if err := writeJSONFile(artifacts.Request, &prepared.request); err != nil {
 		return nil, problem("worker_io_error", err.Error())
 	}
-	baseline, err := r.execute(ctx, prepared.baseline)
-	if err != nil {
-		return nil, variantError("Baseline", err)
+	key := r.baselineKey(prepared.baseline)
+	baseline, cached := r.baselines.get(key)
+	if !cached {
+		var err *protocol.Error
+		if baseline, err = r.execute(ctx, prepared.baseline); err != nil {
+			return nil, variantError("Baseline", err)
+		}
+		r.baselines.put(key, baseline)
 	}
-	result := &PlacementResult{Status: "complete", ComparisonVersion: PlacementComparisonVersion, RequestID: prepared.request.RequestID,
+	result := &PlacementResult{BaselineCached: cached, Status: "complete", ComparisonVersion: PlacementComparisonVersion, RequestID: prepared.request.RequestID,
 		ComparisonID: filepath.Base(directory), EngineRevision: r.manifest.Revision, EngineSHA256: r.manifest.BinarySHA256,
 		CandidatePolicy: "as_dropped_unenchanted", Candidate: prepared.candidate, Baseline: baseline, Artifacts: artifacts,
 		Variants: make([]PlacementVariant, 0, len(prepared.variants))}

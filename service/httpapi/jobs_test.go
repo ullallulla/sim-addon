@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -31,6 +32,31 @@ type dashboardSimulator struct {
 	// prepareFailure makes ComparisonFromExport refuse input; prepared counts calls.
 	prepareFailure *protocol.Error
 	prepared       atomic.Int32
+	// active and maxActive observe how many comparisons ran at once; order records
+	// the request IDs in the order they started; failFor fails one request by ID.
+	active, maxActive atomic.Int32
+	mu                sync.Mutex
+	order             []string
+	failFor           string
+}
+
+func (s *dashboardSimulator) enter(requestID string) {
+	now := s.active.Add(1)
+	for {
+		seen := s.maxActive.Load()
+		if now <= seen || s.maxActive.CompareAndSwap(seen, now) {
+			break
+		}
+	}
+	s.mu.Lock()
+	s.order = append(s.order, requestID)
+	s.mu.Unlock()
+}
+
+func (s *dashboardSimulator) started_order() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.order...)
 }
 
 func newDashboardSimulator() *dashboardSimulator {
@@ -50,14 +76,19 @@ func (s *dashboardSimulator) ComparisonFromExport(request *protocol.Request, _ w
 	}
 	return &worker.PlacementComparison{ComparisonVersion: 2, RequestID: request.RequestID}, nil
 }
-func (s *dashboardSimulator) ComparePlacements(ctx context.Context, _ *worker.PlacementComparison) (*worker.PlacementResult, *protocol.Error) {
+func (s *dashboardSimulator) ComparePlacements(ctx context.Context, request *worker.PlacementComparison) (*worker.PlacementResult, *protocol.Error) {
 	s.calls.Add(1)
+	s.enter(request.RequestID)
+	defer s.active.Add(-1)
 	s.started <- struct{}{}
 	defer func() { s.stopped <- struct{}{} }()
 	select {
 	case <-ctx.Done():
 		return nil, &protocol.Error{Code: "simulation_canceled", Message: "Service stopped."}
 	case <-s.release:
+		if s.failFor != "" && request.RequestID == s.failFor {
+			return nil, &protocol.Error{Code: "engine_process_failed", Message: "Engine crashed."}
+		}
 		return s.placements, s.failure
 	}
 }
@@ -77,9 +108,14 @@ func (s *dashboardSimulator) Compare(ctx context.Context, _ *worker.Comparison) 
 }
 
 func dashboardServer(t *testing.T, simulator *dashboardSimulator) *httptest.Server {
+	return dashboardServerWith(t, simulator, httpapi.Options{})
+}
+
+func dashboardServerWith(t *testing.T, simulator *dashboardSimulator, options httpapi.Options) *httptest.Server {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
-	server := httptest.NewServer(httpapi.NewHandler("test", httpapi.Options{Worker: simulator, Context: ctx}))
+	options.Worker, options.Context = simulator, ctx
+	server := httptest.NewServer(httpapi.NewHandler("test", options))
 	t.Cleanup(func() { cancel(); server.Close() })
 	return server
 }
@@ -157,15 +193,6 @@ func TestDashboardJobLifecycleAndReplay(t *testing.T) {
 	if queued.State != "queued" || running.State != "running" || running.Sequence != 2 || queued.StartedAt != nil || running.StartedAt == nil {
 		t.Fatalf("invalid state sequence: %+v %+v", queued, running)
 	}
-	// A second import cannot create an unbounded backlog or replace active work.
-	busy, err := http.Post(server.URL+"/api/v1/comparison-jobs", "application/json", strings.NewReader(fixtures.WarriorChest()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	busy.Body.Close()
-	if busy.StatusCode != 503 || busy.Header.Get("Retry-After") == "" || simulator.calls.Load() != 1 {
-		t.Fatal("concurrent import was not rejected")
-	}
 	// Reconnecting after the queued event replays running, even before completion.
 	reconnected, replay := jobStream(t, server.URL, job.ID, "1")
 	if nextJob(t, replay).State != "running" {
@@ -208,7 +235,7 @@ func TestDashboardJobLifecycleAndReplay(t *testing.T) {
 		nextJob(t, replay)
 	}
 	// Finished jobs stay in history: an older job's stream replays its final event and closes.
-	old, oldStream := jobStream(t, server.URL, job.ID, "")
+	old, oldStream := jobStream(t, server.URL, job.ID, "2") // after "running": only the final event remains
 	if old.StatusCode != 200 || nextJob(t, oldStream).State != "complete" {
 		t.Fatalf("an older finished job must be replayable from history: %d", old.StatusCode)
 	}
@@ -398,9 +425,9 @@ func TestDashboardServerShutdown(t *testing.T) {
 	waitSignal(t, simulator.stopped)
 }
 
-// A direct comparison holds the shared worker gate, so a dashboard submit must
-// be refused immediately instead of being accepted and then failing.
-func TestDashboardSubmitRefusedWhileDirectComparisonRuns(t *testing.T) {
+// A direct comparison holds the shared worker gate, so a dashboard submit waits in
+// the queue until it finishes instead of being accepted and then failing.
+func TestDashboardSubmitWaitsWhileDirectComparisonRuns(t *testing.T) {
 	simulator := newDashboardSimulator()
 	server := dashboardServer(t, simulator)
 	done := make(chan int, 1)
@@ -414,18 +441,16 @@ func TestDashboardSubmitRefusedWhileDirectComparisonRuns(t *testing.T) {
 		done <- response.StatusCode
 	}()
 	waitSignal(t, simulator.started)
-	response, err := http.Post(server.URL+"/api/v1/comparison-jobs", "application/json", strings.NewReader(fixtures.WarriorChest()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	response.Body.Close()
-	if response.StatusCode != http.StatusServiceUnavailable || response.Header.Get("Retry-After") == "" {
-		t.Fatalf("dashboard submit during direct comparison: %d, Retry-After %q", response.StatusCode, response.Header.Get("Retry-After"))
+	queued := submitDashboardJob(t, server.URL)
+	time.Sleep(400 * time.Millisecond) // longer than the dispatcher's retry interval
+	if got := latestJob(t, server.URL); got == nil || got.ID != queued.ID || got.State != "queued" || simulator.calls.Load() != 1 {
+		t.Fatalf("a job must wait while a direct comparison holds the worker: %+v (calls %d)", got, simulator.calls.Load())
 	}
 	close(simulator.release)
 	if status := <-done; status != http.StatusOK {
 		t.Fatalf("direct comparison finished with %d", status)
 	}
-	// The gate is released afterwards: a dashboard job is accepted again.
-	submitDashboardJob(t, server.URL)
+	if finished := waitTerminal(t, server.URL); finished.ID != queued.ID || finished.State != "complete" {
+		t.Fatalf("the waiting job must run once the worker is free: %+v", finished)
+	}
 }

@@ -237,6 +237,19 @@ No HTTP endpoint or CLI command accepts a version 2 request directly yet; only
 `POST /api/v1/imports` produces one. `/api/v1/compare` and `needsim compare` remain
 version 1.
 
+### Baseline cache
+
+A baseline is simulated once per identical character. The cache key is the SHA-256 of the
+validated native baseline (which holds the whole character, rotation, consumables, buffs,
+encounter and the quality parameters: iterations and seed), plus the exact engine binary
+checksum, the adapter version and the worker version; the request ID labels a run but cannot
+change it, so it is not in the key. A later comparison for the same character reuses the baseline
+(`baseline_cached: true`) and simulates only its placements, so a burst of rolls costs one baseline.
+Changed talents, gear, enchants, settings, encounter, seed, iterations, engine or adapter produce a
+different key and a fresh baseline; failed or canceled baselines are never cached. The cache is in
+memory (32 entries, oldest evicted) and starts empty after a restart. A reused baseline names the
+artifact folder of the run that produced it, which may since have been pruned.
+
 ### Result
 
 ```text

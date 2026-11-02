@@ -58,13 +58,15 @@ function renderJob(job) {
     else step.removeAttribute("aria-current");
   });
   byId("progress").textContent = {
-    queued: imported ? "Export accepted. Waiting to start the local worker…" : "Fixture accepted. Waiting to start the local worker…",
+    queued: imported ? "Export accepted. Waiting for its turn on the local worker (earlier comparisons run first)…" : "Fixture accepted. Waiting for its turn on the local worker…",
     running: "Running the baseline and each placement with identical simulation settings…",
     complete: "All simulations completed successfully.",
     failed: canceled
-      ? (imported ? "The comparison was canceled (the service stopped or the time limit passed). Import the same export again to retry it." : "The comparison was canceled. You can import the fixture again to retry.")
+      ? (job.error?.message === "Canceled." || job.error?.message === "Canceled before it started." ? "The comparison was canceled. Import the same export again to run it." :
+        imported ? "The comparison was canceled (the service stopped or the time limit passed). Import the same export again to retry it." : "The comparison was canceled. You can import the fixture again to retry.")
       : (imported ? "The comparison failed. This request keeps this result; click Sim in WoW again for a new request to retry." : "The comparison failed. You can import the fixture again to retry."),
   }[job.state];
+  byId("job-cancel").hidden = !(job.state === "queued" || job.state === "running");
   showImportDetails(job.import);
   showError(job.error ? `${job.error.message} (${job.error.code})` : "");
   const result = job.placements || job.result;
@@ -147,13 +149,30 @@ function renderPlacements(job) {
     item.textContent = text;
     list.append(item);
   }
-  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per run · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only.`;
+  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per run${result.baseline_cached ? " (baseline reused from an identical earlier run)" : ""} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only.`;
   byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
   byId("request-id").textContent = result.request_id;
   byId("comparison-id").textContent = result.comparison_id;
   byId("request-path").textContent = result.artifacts.request;
   byId("summary-path").textContent = result.artifacts.summary;
+}
+
+async function cancelCurrentJob() {
+  if (!currentJob) return;
+  const button = byId("job-cancel");
+  button.disabled = true;
+  try {
+    const response = await fetch(`/api/v1/comparison-jobs/${encodeURIComponent(currentJob.id)}/cancel`, { method: "POST", cache: "no-store" });
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      showError(data?.error?.message || "The comparison could not be canceled.");
+    }
+  } catch {
+    showError("The service could not be reached, so the comparison was not canceled.");
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function followJob(job) {
@@ -593,6 +612,7 @@ function initializeImport() {
   byId("preset").addEventListener("change", () => {
     try { localStorage.setItem(PRESET_KEY, byId("preset").value); } catch { /* ignore */ }
   });
+  byId("job-cancel").addEventListener("click", cancelCurrentJob);
   clipboardReadable = window.isSecureContext && typeof navigator.clipboard?.readText === "function";
   byId("paste-clipboard").disabled = !clipboardReadable;
   byId("paste-clipboard").addEventListener("click", pasteFromClipboard);

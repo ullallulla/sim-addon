@@ -41,18 +41,41 @@ func (j ComparisonJob) terminal() bool { return j.State == "complete" || j.State
 type jobRecord struct {
 	events  []ComparisonJob // At most queued, running, and one terminal event.
 	changed chan struct{}
+	// cancel stops the running job's native processes; canceled records that a
+	// person asked for it, so the job ends as canceled whatever the worker reports.
+	cancel   context.CancelFunc
+	canceled bool
 }
+
+// pendingJob is a job waiting for its turn.
+type pendingJob struct {
+	record *jobRecord
+	work   jobWork
+}
+
+// DefaultQueueSize is how many comparisons may wait behind the running one.
+const DefaultQueueSize = 8
+
+// finishedKept bounds the finished jobs whose full event list stays in memory;
+// older ones are replayed from the store.
+const finishedKept = 16
 
 type comparisonJobs struct {
 	mu      sync.Mutex
-	latest  *jobRecord
 	ctx     context.Context
 	options Options
 	gate    workGate
-	// store is the record of every job and import identity; latest and its
-	// events only stream progress for the job that is running.
+	// store is the record of every job and import identity; the live records
+	// only stream progress and hold the means to cancel.
 	store   *store.Store
 	running *sync.WaitGroup
+
+	queueSize int
+	queue     []pendingJob // FIFO: the next job to run is first
+	active    string       // ID of the running job, or ""
+	live      map[string]*jobRecord
+	finished  []string // IDs of finished records still in live, oldest first
+	wake      chan struct{}
 }
 
 // RetainedJobs matches the worker's retained comparison folders, so a stored
@@ -63,6 +86,7 @@ func (jobs *comparisonJobs) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/comparison-jobs", jobs.submit)
 	mux.HandleFunc("/api/v1/comparison-jobs/latest", jobs.getLatest)
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/events", jobs.events)
+	mux.HandleFunc("/api/v1/comparison-jobs/{id}/cancel", jobs.cancel)
 	mux.HandleFunc("/api/v1/imports", jobs.importExport)
 }
 
@@ -106,11 +130,8 @@ func storedJob(job ComparisonJob) (store.Job, error) {
 // something to recover. jobs.mu must be held. A refusal records nothing. If the
 // identity already exists the stored import is returned and nothing runs.
 func (jobs *comparisonJobs) enqueueLocked(work jobWork, info *ImportInfo, saved persistence) (ComparisonJob, *store.Existing, *protocol.Error) {
-	if jobs.latest != nil && !jobs.latest.events[len(jobs.latest.events)-1].terminal() {
-		return ComparisonJob{}, nil, &protocol.Error{Code: "worker_busy", Message: "A dashboard comparison is already queued or running."}
-	}
-	if !jobs.gate.tryAcquire() {
-		return ComparisonJob{}, nil, errWorkerBusy
+	if len(jobs.queue) >= jobs.queueSize {
+		return ComparisonJob{}, nil, &protocol.Error{Code: "worker_busy", Message: fmt.Sprintf("%d comparisons are already waiting behind the running one; try again when one finishes.", len(jobs.queue))}
 	}
 	job := ComparisonJob{ID: rand.Text(), RequestID: work.requestID(), State: "queued", Sequence: 1, QueuedAt: time.Now().UTC(), Import: info}
 	row, err := storedJob(job)
@@ -127,20 +148,110 @@ func (jobs *comparisonJobs) enqueueLocked(work jobWork, info *ImportInfo, saved 
 		existing, err = jobs.store.CreateJob(context.Background(), row, store.Inputs{Export: saved.export, Comparison: comparison}, saved.key, saved.fingerprint)
 	}
 	if err != nil {
-		jobs.gate.release()
 		return ComparisonJob{}, nil, &protocol.Error{Code: "store_error", Message: "The comparison could not be recorded: " + err.Error()}
 	}
 	if existing != nil {
-		jobs.gate.release()
 		return ComparisonJob{}, existing, nil
 	}
 	record := &jobRecord{events: []ComparisonJob{job}, changed: make(chan struct{})}
-	jobs.latest = record
-	// The response and progress connection may close without canceling a job.
-	// Service shutdown and the worker deadline still cancel the native processes.
-	jobs.running.Add(1)
-	go jobs.run(record, work)
+	jobs.live[job.ID] = record
+	jobs.queue = append(jobs.queue, pendingJob{record: record, work: work})
+	jobs.signal()
 	return job, nil, nil
+}
+
+// signal wakes the dispatcher without ever blocking.
+func (jobs *comparisonJobs) signal() {
+	select {
+	case jobs.wake <- struct{}{}:
+	default:
+	}
+}
+
+// dispatch starts the next waiting job whenever nothing is running and the
+// worker is free. The worker gate is shared with the direct endpoints, which can
+// hold it briefly, so a waiting job is also retried on a timer. On shutdown the
+// jobs still waiting are recorded as canceled, which a re-import retries.
+func (jobs *comparisonJobs) dispatch() {
+	defer jobs.running.Done()
+	ticker := time.NewTicker(250 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-jobs.ctx.Done():
+			jobs.mu.Lock()
+			for _, waiting := range jobs.queue {
+				jobs.finishWaitingLocked(waiting.record, "The service stopped before this comparison started. Import the same export again to retry it.")
+			}
+			jobs.queue = nil
+			jobs.mu.Unlock()
+			return
+		case <-jobs.wake:
+		case <-ticker.C:
+		}
+		jobs.mu.Lock()
+		if jobs.active == "" && len(jobs.queue) > 0 && jobs.gate.tryAcquire() {
+			next := jobs.queue[0]
+			jobs.queue = jobs.queue[1:]
+			jobs.active = next.record.events[0].ID
+			// The response and progress connection may close without canceling a job.
+			// Service shutdown, a cancel request and the worker deadline still stop it.
+			ctx, cancel := context.WithTimeout(jobs.ctx, worker.MaxTimeout)
+			next.record.cancel = cancel
+			jobs.running.Add(1)
+			go jobs.run(ctx, next.record, next.work)
+		}
+		jobs.mu.Unlock()
+	}
+}
+
+// finishWaitingLocked ends a job that never started. jobs.mu must be held.
+func (jobs *comparisonJobs) finishWaitingLocked(record *jobRecord, message string) {
+	job := record.events[len(record.events)-1]
+	completed := time.Now().UTC()
+	job.State, job.CompletedAt = "failed", &completed
+	job.Error = &protocol.Error{Code: "simulation_canceled", Message: message}
+	jobs.publish(record, job)
+}
+
+// cancel stops a queued or running job on request.
+func (jobs *comparisonJobs) cancel(w http.ResponseWriter, r *http.Request) {
+	if !jobMethod(w, r, http.MethodPost) {
+		return
+	}
+	id := r.PathValue("id")
+	jobs.mu.Lock()
+	record := jobs.live[id]
+	if record == nil {
+		jobs.mu.Unlock()
+		if stored, err := jobs.store.Get(r.Context(), id); err == nil && stored != nil {
+			writeError(w, http.StatusConflict, "job_not_cancelable", "This comparison already finished.")
+			return
+		}
+		writeError(w, http.StatusNotFound, "job_not_found", "This job is no longer retained.")
+		return
+	}
+	current := record.events[len(record.events)-1]
+	switch {
+	case current.terminal():
+		jobs.mu.Unlock()
+		writeError(w, http.StatusConflict, "job_not_cancelable", "This comparison already finished.")
+		return
+	case record.cancel == nil: // still waiting: it never started, so there is nothing to stop
+		for i, waiting := range jobs.queue {
+			if waiting.record == record {
+				jobs.queue = append(jobs.queue[:i], jobs.queue[i+1:]...)
+				break
+			}
+		}
+		jobs.finishWaitingLocked(record, "Canceled before it started.")
+	default: // running: stop its native processes; run records the outcome
+		record.canceled = true
+		record.cancel()
+	}
+	current = record.events[len(record.events)-1]
+	jobs.mu.Unlock()
+	writeJSON(w, http.StatusAccepted, current)
 }
 
 // recoverInterrupted marks every job a previous process left queued or running
@@ -199,16 +310,15 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-func (jobs *comparisonJobs) run(record *jobRecord, work jobWork) {
+func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work jobWork) {
 	defer jobs.running.Done()
+	defer record.cancel()
 	jobs.mu.Lock()
 	job := record.events[0]
 	started := time.Now().UTC()
 	job.State, job.StartedAt = "running", &started
 	jobs.publish(record, job)
 	jobs.mu.Unlock()
-	ctx, cancel := context.WithTimeout(jobs.ctx, worker.MaxTimeout)
-	defer cancel()
 	var result *worker.ComparisonResult
 	var placements *worker.PlacementResult
 	var failure *protocol.Error
@@ -217,7 +327,12 @@ func (jobs *comparisonJobs) run(record *jobRecord, work jobWork) {
 	} else {
 		result, failure = jobs.options.Worker.Compare(ctx, work.compare)
 	}
-	if failure == nil && ctx.Err() != nil {
+	jobs.mu.Lock()
+	byRequest := record.canceled
+	jobs.mu.Unlock()
+	if byRequest {
+		failure = &protocol.Error{Code: "simulation_canceled", Message: "Canceled."}
+	} else if failure == nil && ctx.Err() != nil {
 		failure = &protocol.Error{Code: "simulation_canceled", Message: "The service stopped or the comparison exceeded its deadline."}
 		if ctx.Err() == context.DeadlineExceeded {
 			failure.Code = "simulation_timeout"
@@ -235,11 +350,13 @@ func (jobs *comparisonJobs) run(record *jobRecord, work jobWork) {
 	} else {
 		job.State, job.Result, job.Placements = "complete", result, placements
 	}
-	// Acquired by submit before the job was accepted. Release it under mu, in
-	// the same section that publishes the terminal state, so a submit that sees
-	// the terminal job can never be refused by a gate still held for it.
+	// Release the worker under mu, in the same section that publishes the terminal
+	// state, so the next job (or direct request) is never refused by a gate still
+	// held for a job that already looks finished.
 	jobs.gate.release()
+	jobs.active = ""
 	jobs.publish(record, job)
+	jobs.signal()
 }
 
 // completeResult checks the one result a finished job must carry.
@@ -268,6 +385,11 @@ func (jobs *comparisonJobs) publish(record *jobRecord, job ComparisonJob) {
 	}
 	if job.terminal() {
 		_, _ = jobs.store.Prune(context.Background(), RetainedJobs)
+		jobs.finished = append(jobs.finished, job.ID)
+		for len(jobs.finished) > finishedKept {
+			delete(jobs.live, jobs.finished[0])
+			jobs.finished = jobs.finished[1:]
+		}
 	}
 	record.events = append(record.events, job)
 	close(record.changed)
@@ -302,10 +424,9 @@ func (jobs *comparisonJobs) events(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jobs.mu.Lock()
-	record := jobs.latest
-	live := record != nil && record.events[0].ID == r.PathValue("id")
+	record := jobs.live[r.PathValue("id")]
 	jobs.mu.Unlock()
-	if !live {
+	if record == nil {
 		jobs.replayStored(w, r)
 		return
 	}

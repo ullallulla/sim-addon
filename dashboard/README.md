@@ -109,6 +109,18 @@ the worker's retained comparison folders, and a queued or running job is never p
 Restarting the service does not rerun a completed request: pasting the same export returns
 the stored job and result, and different content under the same identity is a conflict.
 
+*Queue and cancellation (chunk 15).* Comparisons wait in a bounded FIFO queue (`-queue-size`,
+default 8) behind the one that is running; the worker still runs exactly one native comparison at a
+time, and a direct `/api/v1/compare` or `/simulate` request that holds the worker makes a queued job
+wait for it. A submission past the limit is refused with 503 `worker_busy` and a `Retry-After`, and
+is not recorded, so it can be sent again. `POST /api/v1/comparison-jobs/{id}/cancel` cancels a
+waiting job (it never runs) or a running one (its native process is killed); a finished or unknown
+job answers 409 or 404. Both end as `simulation_canceled`, so re-importing the same export runs it
+again. A worker crash or timeout releases the queue like any other ending. `-threads` (default 2)
+limits the CPU threads one native simulation may use. At shutdown the jobs still waiting are
+recorded as canceled before the database closes. The page follows one job at a time and offers a
+Cancel button for it; the queue is also what lets several clients or rapid pastes share the worker.
+
 *Failure policy.* A failed job is returned like any other, except when the service itself
 caused the failure. At startup any job still recorded as queued or running is marked failed
 with the code `interrupted` (nothing is rerun automatically), and a re-import of the **same**

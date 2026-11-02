@@ -67,6 +67,7 @@ type ComparisonResult struct {
 	BaselineItem      ComparedItem        `json:"baseline_item"`
 	CandidateItem     ComparedItem        `json:"candidate_item"`
 	Baseline          *Result             `json:"baseline"`
+	BaselineCached    bool                `json:"baseline_cached"`
 	Candidate         *Result             `json:"candidate"`
 	Difference        DPSDifference       `json:"difference"`
 	ElapsedMS         int64               `json:"elapsed_ms"`
@@ -271,9 +272,14 @@ func (r *Runner) Compare(ctx context.Context, request *Comparison) (*ComparisonR
 	if err := writeJSONFile(artifacts.Request, &prepared.request); err != nil {
 		return nil, problem("worker_io_error", err.Error())
 	}
-	baseline, err := r.execute(ctx, prepared.baseline)
-	if err != nil {
-		return nil, variantError("Baseline", err)
+	key := r.baselineKey(prepared.baseline)
+	baseline, cached := r.baselines.get(key)
+	if !cached {
+		var err *protocol.Error
+		if baseline, err = r.execute(ctx, prepared.baseline); err != nil {
+			return nil, variantError("Baseline", err)
+		}
+		r.baselines.put(key, baseline)
 	}
 	candidate, err := r.execute(ctx, prepared.candidate)
 	if err != nil {
@@ -289,7 +295,7 @@ func (r *Runner) Compare(ctx context.Context, request *Comparison) (*ComparisonR
 	result := &ComparisonResult{Status: "complete", ComparisonVersion: ComparisonVersion, RequestID: prepared.request.RequestID,
 		ComparisonID: filepath.Base(directory), EngineRevision: r.manifest.Revision, EngineSHA256: r.manifest.BinarySHA256,
 		Slot: "chest", CandidatePolicy: "as_dropped_unenchanted", BaselineItem: prepared.baselineItem, CandidateItem: prepared.candidateItem,
-		Baseline: baseline, Candidate: candidate, Difference: *difference, ElapsedMS: time.Since(started).Milliseconds(), Artifacts: artifacts}
+		Baseline: baseline, BaselineCached: cached, Candidate: candidate, Difference: *difference, ElapsedMS: time.Since(started).Milliseconds(), Artifacts: artifacts}
 	if err := writeJSONFile(artifacts.Summary, result); err != nil {
 		return nil, problem("worker_io_error", err.Error())
 	}
