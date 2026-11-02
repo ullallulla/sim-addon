@@ -55,3 +55,37 @@ func feralBearAssumptions(c protocol.Character, options *RunOptions, catalog *it
 	}
 	return append(notes, tankAssumptions(c, options, catalog)...)
 }
+
+// A Feral Cat's options are upstream's Standard set: the target does not bleed unless the cat makes it, there is no
+// prepull Clearcasting and Shred is allowed. The first three are run options the person can switch on.
+func feralCatOptions(protocol.Character) map[string]any {
+	return map[string]any{"options": map[string]any{"classOptions": map[string]any{}}}
+}
+
+func validateFeralCatOptions(player map[string]json.RawMessage) *protocol.Error {
+	var options struct {
+		Options *struct {
+			ClassOptions *json.RawMessage `json:"classOptions"`
+		} `json:"options"`
+	}
+	if json.Unmarshal(player["feralCatDruid"], &options) != nil || options.Options == nil || options.Options.ClassOptions == nil {
+		return problem("invalid_native_input", "Feral Cat options.classOptions must be present.")
+	}
+	return nil
+}
+
+func feralCatAssumptions(_ protocol.Character, options *RunOptions, _ *itemCatalog) []string {
+	var notes []string
+	if options != nil && options.AssumeBleedActive {
+		notes = append(notes, "The target is assumed to be bleeding whatever bleeds are on it (set under Fight and buffs).")
+	} else {
+		notes = append(notes, "The target bleeds only from what the cat itself puts on it.")
+	}
+	if options != nil && options.PrepullClearcasting {
+		notes = append(notes, "Clearcasting is assumed to be up at the pull (set under Fight and buffs).")
+	}
+	if options != nil && options.CannotShredTarget {
+		notes = append(notes, "The cat is assumed unable to Shred the target (set under Fight and buffs).")
+	}
+	return notes
+}

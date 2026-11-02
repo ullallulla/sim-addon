@@ -67,6 +67,9 @@
             <option value="demo_shadow_brand">Warlock: demonology, Shadow Brand</option>
             <option value="destro">Warlock: destruction</option>
           </optgroup>
+          <optgroup label="Feral Cat Druid (upstream APL)">
+            <option value="feral_cat">Feral Cat Druid</option>
+          </optgroup>
           <optgroup label="Tank (upstream APL)">
             <option value="protection">Protection Warrior</option>
             <option value="protection_paladin">Protection Paladin</option>
@@ -94,6 +97,8 @@
           <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
           <label class="field-label"><input id="opt-front" type="checkbox"> Standing in front of the boss (tanks usually do; upstream's tests and page leave it off)</label>
           <label class="field-label"><input id="opt-bleed" type="checkbox"> Assume the target is bleeding (Feral druids: rotations and Rend and Tear then count a bleed that nothing of yours has put on it)</label>
+          <label class="field-label"><input id="opt-clearcasting" type="checkbox"> Feral Cat: Clearcasting is up at the pull</label>
+          <label class="field-label"><input id="opt-noshred" type="checkbox"> Feral Cat: cannot Shred the target</label>
           <div class="actions">
             <button id="opt-package" type="button" class="secondary" disabled>Use the engine test suite's buffs</button>
             <button id="opt-clear" type="button" class="secondary">Clear all</button>

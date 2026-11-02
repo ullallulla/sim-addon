@@ -444,6 +444,8 @@ function readOptions() {
   if (byId("opt-ammo").value) options.ammo = byId("opt-ammo").value;
   if (byId("opt-front").checked) options.in_front_of_target = true;
   if (byId("opt-bleed").checked) options.assume_bleed_active = true;
+  if (byId("opt-clearcasting").checked) options.prepull_clearcasting = true;
+  if (byId("opt-noshred").checked) options.cannot_shred_target = true;
   for (const [group] of OPTION_GROUPS) {
     const names = [...document.querySelectorAll(`#opt-groups input[data-group="${group}"]:checked`)].map((box) => box.value);
     if (names.length) options[group] = names;
@@ -456,6 +458,8 @@ function writeOptions(options) {
   byId("opt-iterations").value = options?.iterations || "";
   byId("opt-front").checked = Boolean(options?.in_front_of_target);
   byId("opt-bleed").checked = Boolean(options?.assume_bleed_active);
+  byId("opt-clearcasting").checked = Boolean(options?.prepull_clearcasting);
+  byId("opt-noshred").checked = Boolean(options?.cannot_shred_target);
   byId("opt-ammo").value = [...byId("opt-ammo").options].some((option) => option.value === options?.ammo) ? options.ammo : "";
   document.querySelectorAll("#opt-groups input[data-group]").forEach((box) => {
     box.checked = Boolean(options?.[box.dataset.group]?.includes(box.value));
@@ -474,6 +478,8 @@ function summarizeOptions(options) {
   if (options.ammo) parts.push(`${words(options.ammo)} ammunition`);
   if (options.in_front_of_target) parts.push("in front of the boss");
   if (options.assume_bleed_active) parts.push("target assumed bleeding");
+  if (options.prepull_clearcasting) parts.push("Clearcasting at the pull");
+  if (options.cannot_shred_target) parts.push("cannot Shred");
   const buffs = OPTION_GROUPS.reduce((total, [group]) => total + (options[group]?.length || 0), 0);
   if (buffs) parts.push(`${buffs} buffs and debuffs`);
   return parts.join(", ");
@@ -526,6 +532,8 @@ function initializeOptions() {
   byId("opt-ammo").addEventListener("change", saveOptions);
   byId("opt-front").addEventListener("change", saveOptions);
   byId("opt-bleed").addEventListener("change", saveOptions);
+  byId("opt-clearcasting").addEventListener("change", saveOptions);
+  byId("opt-noshred").addEventListener("change", saveOptions);
   byId("opt-clear").addEventListener("click", () => { writeOptions(null); saveOptions(); });
   byId("opt-package").addEventListener("click", () => {
     // A tank's set leaves out Salvation, which cuts threat.

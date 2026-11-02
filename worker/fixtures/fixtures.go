@@ -177,3 +177,8 @@ func Retribution(rotation string) string {
 	}
 	return ""
 }
+
+//go:embed druid-feralcat.v1.json
+var druidFeralCat string
+
+func DruidFeralCat() string { return druidFeralCat }

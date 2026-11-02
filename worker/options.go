@@ -27,6 +27,10 @@ type RunOptions struct {
 	InFrontOfTarget bool `json:"in_front_of_target,omitempty"`
 	// AssumeBleedActive treats the target as bleeding whatever bleeds are on it, for the Feral druids.
 	AssumeBleedActive bool `json:"assume_bleed_active,omitempty"`
+	// PrepullClearcasting starts a Feral Cat's fight with Clearcasting up; CannotShredTarget stops it using Shred
+	// (a target it cannot get behind). Both are the cat's engine options of the same names.
+	PrepullClearcasting bool `json:"prepull_clearcasting,omitempty"`
+	CannotShredTarget   bool `json:"cannot_shred_target,omitempty"`
 }
 
 // buffGroups ties each list to the native message that defines its names and to the
@@ -44,7 +48,7 @@ func (o *RunOptions) lists() map[string]*[]string {
 
 // IsZero reports whether the options change nothing.
 func (o *RunOptions) IsZero() bool {
-	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
+	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && !o.PrepullClearcasting && !o.CannotShredTarget && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
 }
 
 // Normalize validates the options against the pinned engine schema and returns them
@@ -66,7 +70,7 @@ func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Er
 	if o.Ammo != "" && !slices.Contains(arrowNames, o.Ammo) {
 		return nil, bad(fmt.Sprintf("%q is not an arrow the engine has.", o.Ammo))
 	}
-	cleaned := &RunOptions{DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive}
+	cleaned := &RunOptions{DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
 	targets := cleaned.lists()
 	for _, group := range buffGroups {
 		known, err := schema.BoolFields(engineRevision, group.Message)
@@ -104,11 +108,21 @@ func (o *RunOptions) apply(input map[string]any) {
 		input["simOptions"].(map[string]any)["iterations"] = o.Iterations
 	}
 	raid := input["raid"].(map[string]any)
-	if o.AssumeBleedActive {
-		// Only the Feral druids have the option; for anyone else the choice is ignored.
-		if player := raid["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any); player["feralBearDruid"] != nil {
-			player["feralBearDruid"].(map[string]any)["options"].(map[string]any)["assumeBleedActive"] = true
+	// The Feral druids' own switches; for anyone else the choices are ignored.
+	feral := func(field, option string) {
+		if player := raid["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any); player[field] != nil {
+			player[field].(map[string]any)["options"].(map[string]any)[option] = true
 		}
+	}
+	if o.AssumeBleedActive {
+		feral("feralBearDruid", "assumeBleedActive")
+		feral("feralCatDruid", "assumeBleedActive")
+	}
+	if o.PrepullClearcasting {
+		feral("feralCatDruid", "prepullClearcasting")
+	}
+	if o.CannotShredTarget {
+		feral("feralCatDruid", "cannotShredTarget")
 	}
 	if o.InFrontOfTarget {
 		raid["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)["inFrontOfTarget"] = true
