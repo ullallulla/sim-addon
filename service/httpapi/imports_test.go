@@ -406,3 +406,19 @@ func TestValidationEndpointStillQueuesNothing(t *testing.T) {
 		t.Fatal("validation must stay validation-only")
 	}
 }
+
+// A Rogue export goes through the same import API; rotation and preset are
+// passed to the worker untouched, never checked against a Warrior-only list.
+func TestRogueImportIsAcceptedWithItsOwnRotationAndPreset(t *testing.T) {
+	data, err := os.ReadFile("../../fixtures/rogue-export.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	simulator := fastSimulator()
+	server := dashboardServer(t, simulator)
+	outcome := postImport(t, server.URL, "?rotation=combat&preset=combat-reference-v1", data)
+	info := outcome.response.Job.Import
+	if outcome.status != 202 || info == nil || info.Rotation != "combat" || info.Preset != "combat-reference-v1" || info.CandidateItemID != 22384 {
+		t.Fatalf("Rogue import not accepted as sent: %+v", outcome)
+	}
+}

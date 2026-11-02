@@ -9,6 +9,8 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -213,43 +215,38 @@ func TestRogueNeedsNoWarriorChoices(t *testing.T) {
 }
 
 func TestRogueLoadoutRules(t *testing.T) {
-	for name, change := range map[string]func(*protocol.Request, *Runner){
-		"no off hand": func(r *protocol.Request, _ *Runner) {
+	// Each case must fail on its own rule: the path and wording are asserted so a
+	// failure elsewhere in the conversion cannot pass for it.
+	for name, tt := range map[string]struct {
+		change         func(*protocol.Request, *Runner)
+		path, contains string
+	}{
+		"no off hand": {func(r *protocol.Request, _ *Runner) {
 			r.Character.Equipment[protocol.OffHand] = protocol.EquipmentEntry{Status: "empty"}
-		},
-		"two-handed main hand": func(_ *protocol.Request, w *Runner) {
-			row := w.catalog.items[w.catalog.mainHandID(t)]
+		}, "character.equipment", "requires two one-handed weapons"},
+		"two-handed main hand": {func(r *protocol.Request, w *Runner) {
+			row := w.catalog.items[r.Character.Equipment[protocol.MainHand].Item.ID]
 			row.HandType = "HandTypeTwoHand"
 			w.catalog.items[row.ID] = row
-		},
-		"a weapon type rogues cannot wield": func(_ *protocol.Request, w *Runner) {
-			row := w.catalog.items[w.catalog.mainHandID(t)]
+		}, "character.equipment.main_hand", "needs one-handed weapons"},
+		"a weapon type rogues cannot wield": {func(r *protocol.Request, w *Runner) {
+			row := w.catalog.items[r.Character.Equipment[protocol.MainHand].Item.ID]
 			row.WeaponType = "WeaponTypeStaff"
 			w.catalog.items[row.ID] = row
-		},
-		"plate armor": func(_ *protocol.Request, w *Runner) {
+		}, "character.equipment.main_hand", "cannot wield"},
+		"plate armor": {func(_ *protocol.Request, w *Runner) {
 			row := w.catalog.items[22005]
 			row.ArmorType = "ArmorTypePlate"
 			w.catalog.items[22005] = row
-		},
+		}, "character.equipment.head", "cannot wear"},
 	} {
 		runner, request := rogueRunner(t)
-		change(request, runner)
-		if _, failure := runner.ConvertExport(request, rogueSettings); failure == nil {
-			t.Fatalf("%s was accepted", name)
+		tt.change(request, runner)
+		_, failure := runner.ConvertExport(request, rogueSettings)
+		if failure == nil || len(failure.Issues) != 1 || failure.Issues[0].Path != tt.path || !strings.Contains(failure.Issues[0].Message, tt.contains) {
+			t.Fatalf("%s: expected %q at %s, got %+v", name, tt.contains, tt.path, failure)
 		}
 	}
-}
-
-func (c *itemCatalog) mainHandID(t *testing.T) int {
-	t.Helper()
-	for _, row := range c.items {
-		if row.Type == "ItemTypeWeapon" {
-			return row.ID
-		}
-	}
-	t.Fatal("no weapon in the fake catalog")
-	return 0
 }
 
 // Rogue exports are locked like Warrior's: a changed conversion must be deliberate.
@@ -304,4 +301,121 @@ func TestRealRogueExportMatchesTheReferenceJob(t *testing.T) {
 		t.Fatalf("Rogue parity failed: converted %+v, reference %+v", got, want)
 	}
 	t.Logf("Rogue parity: %d iterations, DPS %.3f, stdev %.3f", got.Iterations, got.DPS, got.DPSStdev)
+}
+
+// A Rogue's candidates are compared through the same placement machinery as a
+// Warrior's; each kind of candidate takes the slots a Rogue can use.
+func TestRogueComparesWeaponsChestAndRings(t *testing.T) {
+	runner, request := rogueRunner(t)
+	runner.catalog.items[900060] = catalogItem{ID: 900060, Type: "ItemTypeWeapon", HandType: "HandTypeOneHand", WeaponType: "WeaponTypeDagger", HasScaling: true}
+	runner.catalog.items[900061] = catalogItem{ID: 900061, Type: "ItemTypeWeapon", HandType: "HandTypeTwoHand", WeaponType: "WeaponTypeStaff", HasScaling: true}
+	runner.catalog.items[900062] = catalogItem{ID: 900062, Type: "ItemTypeChest", ArmorType: "ArmorTypeLeather", HasScaling: true}
+	runner.catalog.items[900063] = catalogItem{ID: 900063, Type: "ItemTypeFinger", HasScaling: true}
+	for _, tt := range []struct {
+		name       string
+		id         int
+		location   string
+		placements []string
+		refused    string
+	}{
+		{"one-hand weapon", 900060, "INVTYPE_WEAPON", []string{"main_hand", "off_hand"}, ""},
+		{"two-hand weapon", 900061, "INVTYPE_2HWEAPON", nil, "unsupported_candidate"},
+		{"leather chest", 900062, "INVTYPE_CHEST", []string{"chest"}, ""},
+		{"ring", 900063, "INVTYPE_FINGER", []string{"finger1", "finger2"}, ""},
+	} {
+		request.Candidate = protocol.Candidate{Item: protocol.Item{ID: tt.id, Link: "item:" + itoa(tt.id) + ":0:0:0:0:0:0:0:60"}, EquipLocation: tt.location}
+		comparison, failure := runner.ComparisonFromExport(request, rogueSettings)
+		if tt.refused != "" {
+			if failure == nil || failure.Message == "" {
+				t.Fatalf("%s must be refused: %+v", tt.name, failure)
+			}
+			t.Logf("%s refused: %s", tt.name, failure.Message)
+			continue
+		}
+		if failure != nil {
+			t.Fatalf("%s: %v %+v", tt.name, failure, failure.Issues)
+		}
+		prepared, failure := runner.preparePlacements(comparison)
+		if failure != nil {
+			t.Fatalf("%s: %+v", tt.name, failure)
+		}
+		var got []string
+		for _, variant := range prepared.variants {
+			got = append(got, variant.placement)
+		}
+		if len(got) != len(tt.placements) {
+			t.Fatalf("%s placements %v, want %v", tt.name, got, tt.placements)
+		}
+		for i := range got {
+			if got[i] != tt.placements[i] {
+				t.Fatalf("%s placements %v, want %v", tt.name, got, tt.placements)
+			}
+		}
+	}
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+// The imported real Rogue export compares a real dagger through the whole path.
+func TestRealRogueWeaponComparisonRuns(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to simulate a Rogue weapon comparison")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	comparison, failure := runner.ComparisonFromExport(rogueExportRequest(t), rogueSettings)
+	if failure != nil {
+		t.Fatalf("%v %+v", failure, failure.Issues)
+	}
+	result, failure := runner.ComparePlacements(context.Background(), comparison)
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	if len(result.Variants) != 2 || result.Baseline.DPS <= 0 {
+		t.Fatalf("a one-hander fits both hands: %+v", result.Variants)
+	}
+	for _, variant := range result.Variants {
+		if variant.Result.DPS <= 0 || variant.Result.DPS == result.Baseline.DPS {
+			t.Fatalf("%s: a different weapon must change the result: baseline %.1f, candidate %.1f", variant.Placement, result.Baseline.DPS, variant.Result.DPS)
+		}
+		t.Logf("%s in %s: %.1f vs baseline %.1f (%s)", result.Candidate.Name, variant.Placement, variant.Result.DPS, result.Baseline.DPS, variant.Difference.Outcome)
+	}
+}
+
+// The user chose a reference-only preset so the poisons are kept; they must matter.
+func TestRoguePoisonsChangeTheEngineResult(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to check that the poisons reach the engine")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	run := func(drop ...string) float64 {
+		var job Job
+		_ = json.Unmarshal([]byte(fixtures.Rogue()), &job)
+		var input map[string]any
+		_ = json.Unmarshal(job.Input, &input)
+		player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
+		for _, field := range drop {
+			delete(player["consumables"].(map[string]any), field)
+		}
+		job.Input, _ = json.Marshal(input)
+		result, failure := runner.Run(ctx, &job)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		return result.DPS
+	}
+	with, without := run(), run("mhImbueId", "ohImbueId")
+	if with == without {
+		t.Fatalf("the poisons changed nothing (%.3f both ways): check the consumable field names", with)
+	}
+	t.Logf("with poisons %.3f, without %.3f", with, without)
 }

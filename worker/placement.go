@@ -98,7 +98,7 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 	case twoHanded && gear.spec.Loadout != loadoutTwoHanded:
 		return nil, false, problem("unsupported_candidate", "Two-handed weapons are compared on builds that use one (Arms); this is a "+gear.spec.Name+" build with two one-handed weapons.")
 	case !twoHanded && gear.spec.Loadout == loadoutTwoHanded:
-		return nil, false, problem("unsupported_candidate", "This "+gear.spec.Name+" build uses a two-handed weapon; one-handed weapons are compared on dual-wield (Fury) builds.")
+		return nil, false, problem("unsupported_candidate", "This "+gear.spec.Name+" build uses a two-handed weapon; one-handed weapons are compared on dual-wield builds.")
 	}
 	if gear.rules.WeaponSkill(candidate.WeaponType, twoHanded) == "" {
 		return nil, false, problem("unsupported_candidate", "This weapon type has no weapon skill the engine models for the validated rotation.")

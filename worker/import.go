@@ -24,7 +24,7 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 		return nil, err
 	}
 	if location := request.Candidate.EquipLocation; !importLocations[location] {
-		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "Only chest armor, rings, trinkets and weapons (one-handed on Fury builds, two-handed on Arms builds) can be compared.",
+		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "Only chest armor, rings, trinkets and weapons (one-handed on dual-wield builds, two-handed on two-handed builds) can be compared.",
 			Issues: []protocol.Issue{{Path: "candidate.equip_location", Message: "Expected a chest, finger or trinket location, found " + location + "."}}}
 	}
 	spec, err := convertItem(request.Candidate.Item, "candidate.item")

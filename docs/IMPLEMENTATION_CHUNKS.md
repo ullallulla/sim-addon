@@ -572,8 +572,9 @@ Hunter, Retribution Paladin, Enhancement Shaman, Feral Cat Druid.
 `reactionTimeMs: 100` upstream's generator sets. Evidence against the pinned engine (Linux): at upstream's own
 settings (20 iterations, seed 101, 60 s, no buffs) the reference job reproduces the DPS recorded in
 `sim/rogue/TestRogue.results` exactly for all three upstream talent sets, for both Human and Orc
-(Orc: 267.40712 / 192.20553 / 264.8065). The converted real export (real item database) gives the same
-DPS and deviation as the reference job. Rogue has **no unbuffed preset** (user decision 2026-11-02): the poisons
+(Orc: 267.40712 / 192.20553 / 264.8065). The converted export (real item database; [`rogue-export.v1.json`](../fixtures/rogue-export.v1.json) is built by hand from upstream's `p1_muti` gear, with placeholder `tree_id`/`node_id` values, not produced by the addon) gives the same
+DPS and deviation as the reference job; the poisons change the result (358.8 vs 314.1 DPS without them); and a real weapon candidate
+runs through both hand placements. Rogue has **no unbuffed preset** (user decision 2026-11-02): the poisons
 are consumables and would be dropped silently. The spec is chosen by the explicit rotation name; no talent is
 required, since upstream does not gate the APL on one. Not covered: enchant/imbue differences from the
 reference (the converter keeps the exported enchants, and poison choice is the reference's), Rogue-specific item

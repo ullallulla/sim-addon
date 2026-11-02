@@ -11,7 +11,7 @@ no enchant; everything else is refused up front. The dashboard button uses it (c
 that an export is supported by this adapter.
 
 The export's `Rotation` setting names the specialization explicitly (`arms`, `fury`, `protection` for a
-Warrior). The class and rotation are resolved through the spec registry; only `fury` is verified, and every
+Warrior; `assassination`, `combat`, `subtlety` for a Rogue). The class and rotation are resolved through the spec registry; `fury`, `arms` and the three Rogue rotations are verified, and every
 other recognized spec is refused with the chunk that plans it. A talent build that does not match the
 selected spec is refused and says what the talents look like.
 

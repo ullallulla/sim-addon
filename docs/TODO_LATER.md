@@ -42,7 +42,7 @@ Also find the client SkillLine ID for Wands (priest, mage and warlock wand skill
 
 - Chunk 25: which metric tanks and healers compare (my suggestion: threat + effective health for tanks,
   healing output + mana for healers, with the page saying what each number measures).
-- Which spec comes next: Rogue needs no new game data; other specs need decisions on Hunter quiver, Shaman imbues, etc.
+- Which spec comes next (Rogue is done): other specs need decisions on Hunter quiver, Shaman imbues, etc.
   (classified in `addon/README.md`).
 
 ## Not built (say if you want any of these)
