@@ -38,9 +38,14 @@ type catalogEnchant struct {
 	Types map[string]bool
 	// Classes is the enchant's class allowlist; empty means every class.
 	Classes []int
+	// Kind is the engine's enchant kind (EnchantTypeNormal, TwoHand, Staff, Shield,
+	// OffHand, Kit) and Primary the item type it is listed under; fits applies the
+	// engine's own rule for them to a particular item.
+	Kind    string
+	Primary string
 	// Supported means the adapter can represent the enchant regardless of
-	// class: no profession requirement, and a plain or kit kind. Use
-	// supportedFor for a particular class.
+	// class: no profession requirement. Whether it fits an item is a separate
+	// question (fits), and so is the class (supportedFor).
 	Supported bool
 	// HasEffects marks an enchant whose benefit needs an engine handler (a
 	// proc or effect list) rather than plain stats.
@@ -152,7 +157,7 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		id := int(intField(enchant, "effect_id"))
 		kind := enumField(enchant, "enchant_type")
 		c.enchants[id] = append(c.enchants[id], catalogEnchant{Types: types, Classes: classList(enchant),
-			Supported: noProfession && (kind == "EnchantTypeNormal" || kind == "EnchantTypeKit"),
+			Kind: kind, Primary: enumField(enchant, "type"), Supported: noProfession,
 			HasEffects: intField(enchant, "proc_kind") != 0 ||
 				enchant.Get(enchant.Descriptor().Fields().ByName("enchant_effects")).List().Len() != 0})
 	}
@@ -202,6 +207,32 @@ func allowsClass(allowlist []int, class int) bool {
 		}
 	}
 	return false
+}
+
+// fits is the engine's own rule for whether an enchant applies to an item
+// (sim/core/database.go, enchantRowAppliesToItem): two-hand enchants need a
+// two-hander, staff enchants a staff, shield and off-hand enchants exactly shields
+// and off-hand items, and ranged enchants a bow, crossbow or gun (while any other
+// enchant needs the item to have no ranged type, or a wand). An unset kind is
+// a plain enchant. Slot eligibility is checked separately through Types.
+func (e catalogEnchant) fits(item catalogItem) bool {
+	if e.Kind == "EnchantTypeTwoHand" && item.HandType != "HandTypeTwoHand" {
+		return false
+	}
+	if e.Kind == "EnchantTypeStaff" && item.WeaponType != "WeaponTypeStaff" {
+		return false
+	}
+	if (e.Kind == "EnchantTypeShield") != (item.WeaponType == "WeaponTypeShield") {
+		return false
+	}
+	if (e.Kind == "EnchantTypeOffHand") != (item.WeaponType == "WeaponTypeOffHand") {
+		return false
+	}
+	unknownRanged := item.RangedType == "" || item.RangedType == "RangedWeaponTypeUnknown"
+	if e.Primary == "ItemTypeRanged" {
+		return item.RangedType == "RangedWeaponTypeBow" || item.RangedType == "RangedWeaponTypeCrossbow" || item.RangedType == "RangedWeaponTypeGun"
+	}
+	return unknownRanged || item.RangedType == "RangedWeaponTypeWand"
 }
 
 // supportedFor reports whether the adapter can represent the enchant for a class.

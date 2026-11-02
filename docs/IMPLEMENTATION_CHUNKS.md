@@ -580,7 +580,7 @@ item, the four bag-slot items and the summoned pet's family name; the worker map
 applies), maps English pet family names, and **refuses** what the engine does not model (bullets, a localized family name) instead of
 simulating it as none. A pet is assumed out the whole fight (`petUptime` 1); Cobra Reflexes, Pet Aggression and attack-speed passives
 are not collected and stay untrained. The slot numbers and calls are unverified until the live checklist. Both presets exist. Not
-covered: the converter does not support `p1`'s main-hand enchant (2646) or its random-suffix ring, so the test export drops them; a
+covered: the converter does not support `p1`'s random-suffix ring, so the test export swaps it (its main-hand two-hand enchant 2646 is supported since the enchant-kind change below); a
 Cat pet lowered DPS in our run (450.9 vs 461.7), which is the engine's result and has not been investigated.
 
 **Rogue** (assassination, combat, subtlety) uses upstream's one `default.apl.json`, pinned by checksum in
@@ -658,3 +658,12 @@ read from engine data: what the class can wear or wield, whether the spec can du
 Candidate weapons are placed by what they are and what is held: a two-hander takes the main hand and empties the off hand
 (both displaced weapons are reported); with a two-hander held, a one-hander takes the main hand and the off hand stays empty.
 Not modeled: re-pairing a one-hander with a new off hand when a two-hander is displaced.
+
+## Enchant kinds (2026-11-02)
+
+The converter used to accept only "Normal" and "Kit" enchants, a leftover from before it knew what weapon an item was. It now accepts
+every kind and applies the engine's own fit rule (`enchantRowAppliesToItem` in `sim/core/database.go`) to the item: two-hand enchants need
+a two-hander, staff enchants a staff, shield and off-hand enchants exactly shields and off-hand items, ranged enchants a bow, crossbow or
+gun, and anything else must not sit on a ranged item (a wand is allowed). Still refused: enchants that need a profession, enchants
+restricted to another class, and an enchant that does not fit its item. `p1`'s main-hand 2646 now converts, and the Hunter export
+matches its reference to the last digit with it. Suffixes are unchanged and still refused.

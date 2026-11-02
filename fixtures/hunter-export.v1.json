@@ -156,8 +156,8 @@
     "status": "equipped",
     "item": {
      "id": 250619,
-     "link": "item:250619:0:0:0:0:0:0:0:60",
-     "enchant_id": 0,
+     "link": "item:250619:2646:0:0:0:0:0:0:60",
+     "enchant_id": 2646,
      "random_suffix_id": 0
     }
    },

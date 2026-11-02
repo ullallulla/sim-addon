@@ -159,7 +159,7 @@ func rogueRunner(t *testing.T) (*Runner, *protocol.Request) {
 		if entry.Item.EnchantID != nil && *entry.Item.EnchantID != 0 {
 			id := *entry.Item.EnchantID
 			if runner.catalog.enchants[id] == nil {
-				runner.catalog.enchants[id] = []catalogEnchant{{Types: map[string]bool{}, Supported: true}}
+				runner.catalog.enchants[id] = []catalogEnchant{{Types: map[string]bool{}, Primary: row.Type, Supported: true}}
 			}
 			runner.catalog.enchants[id][0].Types[row.Type] = true
 		}

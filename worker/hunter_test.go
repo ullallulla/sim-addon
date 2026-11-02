@@ -169,7 +169,7 @@ func hunterRunner(t *testing.T) (*Runner, *protocol.Request) {
 		if entry.Item.EnchantID != nil && *entry.Item.EnchantID != 0 {
 			id := *entry.Item.EnchantID
 			if runner.catalog.enchants[id] == nil {
-				runner.catalog.enchants[id] = []catalogEnchant{{Types: map[string]bool{}, Supported: true}}
+				runner.catalog.enchants[id] = []catalogEnchant{{Types: map[string]bool{}, Primary: row.Type, Supported: true}}
 			}
 			runner.catalog.enchants[id][0].Types[row.Type] = true
 		}
@@ -277,8 +277,12 @@ func TestHunterWeaponsFollowTheGameRulesOnly(t *testing.T) {
 			row.WeaponType = "WeaponTypeWand"
 			w.catalog.items[row.ID] = row
 		}, "character.equipment.main_hand", "cannot wield"},
-		"a thrown weapon the class cannot use as a ranged weapon": {func(r *protocol.Request, w *Runner) {
-			row := w.catalog.items[r.Character.Equipment[protocol.Ranged].Item.ID]
+		"a wand the class cannot use as a ranged weapon": {func(r *protocol.Request, w *Runner) {
+			// Unenchanted, so the refusal is the class rule and not the scope's fit.
+			ranged := r.Character.Equipment[protocol.Ranged].Item
+			zero := 0
+			ranged.EnchantID, ranged.Link = &zero, "item:"+itoa(ranged.ID)+":0:0:0:0:0:0:0:60"
+			row := w.catalog.items[ranged.ID]
 			row.RangedType = "RangedWeaponTypeWand"
 			w.catalog.items[row.ID] = row
 		}, "character.equipment.ranged", "cannot use"},

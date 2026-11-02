@@ -165,7 +165,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		if itemSpec["enchant"] != 0 {
 			allowed := false
 			for _, enchant := range catalog.enchants[itemSpec["enchant"]] {
-				if enchant.Types[row.Type] {
+				if enchant.Types[row.Type] && enchant.fits(row) {
 					if !enchant.supportedFor(class.ID) {
 						return nil, exportProblem(path, "Enchant requires unsupported slot rules, a class or profession restriction, or an unsupported enchant kind.")
 					}

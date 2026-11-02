@@ -56,10 +56,14 @@ func TestCatalogReadsPinnedMetadataAndKeepsFirstDuplicate(t *testing.T) {
 	if !catalog.chestEnchants[1891] || catalog.chestEnchants[2] || catalog.chestEnchants[3] {
 		t.Fatal("incorrect enchant restrictions")
 	}
-	for _, id := range []int{3, 4, 7} {
+	for _, id := range []int{3, 7} {
 		if catalog.enchants[id][0].supportedFor(warriorClassID) {
 			t.Fatalf("unsupported enchant %d was accepted for export conversion", id)
 		}
+	}
+	// A two-hand enchant is supported as a kind but fits only two-handers.
+	if two := catalog.enchants[4][0]; !two.supportedFor(warriorClassID) || two.fits(catalogItem{WeaponType: "WeaponTypeSword", HandType: "HandTypeOneHand"}) || !two.fits(catalogItem{WeaponType: "WeaponTypeSword", HandType: "HandTypeTwoHand"}) {
+		t.Fatal("a two-hand enchant must fit two-handers only")
 	}
 	if !catalog.enchants[1891][0].Supported || !catalog.enchants[8][0].Supported || !catalog.enchants[8][0].Types["ItemTypeHead"] {
 		t.Fatal("compatible stat enchant slot metadata was lost")
@@ -167,5 +171,45 @@ func TestEnchantClassRestrictionsApplyPerClass(t *testing.T) {
 	}
 	if !(catalogEnchant{Supported: true}).supportedFor(warriorClassID) || (catalogEnchant{Classes: []int{1}}).supportedFor(1) {
 		t.Fatal("an unrestricted enchant is usable by every class; an unsupported kind by none")
+	}
+}
+
+// Each enchant kind follows the engine's own fit rule (enchantRowAppliesToItem).
+func TestEnchantKindsFitItemsLikeTheEngine(t *testing.T) {
+	sword := catalogItem{WeaponType: "WeaponTypeSword", HandType: "HandTypeOneHand"}
+	twoHandedAxe := catalogItem{WeaponType: "WeaponTypeAxe", HandType: "HandTypeTwoHand"}
+	staff := catalogItem{WeaponType: "WeaponTypeStaff", HandType: "HandTypeTwoHand"}
+	shield := catalogItem{WeaponType: "WeaponTypeShield", HandType: "HandTypeOffHand"}
+	frill := catalogItem{WeaponType: "WeaponTypeOffHand", HandType: "HandTypeOffHand"}
+	bow := catalogItem{RangedType: "RangedWeaponTypeBow"}
+	thrown := catalogItem{RangedType: "RangedWeaponTypeThrown"}
+	wand := catalogItem{RangedType: "RangedWeaponTypeWand"}
+	chest := catalogItem{ArmorType: "ArmorTypeMail"}
+	for _, tt := range []struct {
+		name string
+		e    catalogEnchant
+		item catalogItem
+		fit  bool
+	}{
+		{"plain on a sword", catalogEnchant{Kind: "EnchantTypeNormal"}, sword, true},
+		{"unset kind is plain", catalogEnchant{}, sword, true},
+		{"plain on a shield", catalogEnchant{Kind: "EnchantTypeNormal"}, shield, false},
+		{"plain on an off-hand item", catalogEnchant{}, frill, false},
+		{"two-hand on a two-hander", catalogEnchant{Kind: "EnchantTypeTwoHand"}, twoHandedAxe, true},
+		{"two-hand on a one-hander", catalogEnchant{Kind: "EnchantTypeTwoHand"}, sword, false},
+		{"staff on a staff", catalogEnchant{Kind: "EnchantTypeStaff"}, staff, true},
+		{"staff on an axe", catalogEnchant{Kind: "EnchantTypeStaff"}, twoHandedAxe, false},
+		{"shield on a shield", catalogEnchant{Kind: "EnchantTypeShield"}, shield, true},
+		{"shield on a sword", catalogEnchant{Kind: "EnchantTypeShield"}, sword, false},
+		{"off-hand on an off-hand item", catalogEnchant{Kind: "EnchantTypeOffHand"}, frill, true},
+		{"kit on armor", catalogEnchant{Kind: "EnchantTypeKit"}, chest, true},
+		{"scope on a bow", catalogEnchant{Primary: "ItemTypeRanged"}, bow, true},
+		{"scope on a thrown weapon", catalogEnchant{Primary: "ItemTypeRanged"}, thrown, false},
+		{"plain on a bow", catalogEnchant{Primary: "ItemTypeWeapon"}, bow, false},
+		{"plain on a wand", catalogEnchant{Primary: "ItemTypeWeapon"}, wand, true},
+	} {
+		if got := tt.e.fits(tt.item); got != tt.fit {
+			t.Errorf("%s: fits %v, want %v", tt.name, got, tt.fit)
+		}
 	}
 }
