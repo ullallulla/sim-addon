@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"strings"
 	"time"
 )
@@ -90,7 +91,8 @@ func (c *Client) get(ctx context.Context, url, accept string, limit int64) ([]by
 	}
 	request.Header.Set("Accept", accept)
 	request.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	if c.Token != "" {
+	// The token goes only to the API's own host, never to a URL a response merely names.
+	if api, err := neturl.Parse(c.api()); c.Token != "" && err == nil && strings.EqualFold(api.Host, request.URL.Host) {
 		request.Header.Set("Authorization", "Bearer "+c.Token)
 	}
 	response, err := c.httpClient().Do(request)

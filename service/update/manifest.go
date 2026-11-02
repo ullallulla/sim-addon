@@ -74,6 +74,11 @@ func parseVersion(text string) (version, error) {
 		}
 		v.numbers[i] = n
 	}
+	for _, r := range pre {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r == '.' || r == '-') || strings.Contains(pre, "..") {
+			return version{}, fmt.Errorf("version %q must look like 1.2.3", text)
+		}
+	}
 	v.pre = pre
 	return v, nil
 }

@@ -387,3 +387,27 @@ func TestFindInstallFromTheBaseAndFromAVersionFolder(t *testing.T) {
 		t.Errorf("version: %s", got.Root)
 	}
 }
+
+func TestPreReleaseSuffixCannotEscapeTheVersionsFolder(t *testing.T) {
+	for _, bad := range []string{"1.2.3-../x", "1.2.3-a/b", `1.2.3-a\b`, "1.2.3-a..b"} {
+		if _, err := parseVersion(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+	if _, err := parseVersion("1.2.3-rc.1"); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestTokenIsNotSentToAnotherHost(t *testing.T) {
+	var got string
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got = r.Header.Get("Authorization") }))
+	defer other.Close()
+	api := httptest.NewServer(http.NotFoundHandler())
+	defer api.Close()
+	c := &Client{Source: Source{Repo: "a/b", Token: "secret", API: api.URL}}
+	_, _ = c.get(context.Background(), other.URL, "x", 10)
+	if got != "" {
+		t.Fatalf("token sent to another host: %q", got)
+	}
+}
