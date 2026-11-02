@@ -49,7 +49,7 @@ func TestAChangedUpstreamFileIsReportedWhereItLanded(t *testing.T) {
 	}
 	write("gear.json", `{"items":[{"id":1},{"id":2,"enchant":7}]}`)
 	write("apl.json", `{"type":"TypeAPL","priorityList":[{"action":{"castSpell":{"spellId":{"spellId":5}}}}]}`)
-	write("build.json", `{"player":{"race":"RaceHuman","talentsString":"0-1","rotation":{"type":"TypeAPL"},"warlock":{"options":{"classOptions":{}}}}}`)
+	write("build.json", `{"player":{"race":"RaceHuman","profession1":"Tailoring","profession2":"Enchanting","talentsString":"0-1","distanceFromTarget":20,"consumables":{"flaskId":1},"rotation":{"type":"TypeAPL"},"warlock":{"options":{"classOptions":{}}}}}`)
 	write("test.go", "package x")
 	dir := t.TempDir()
 	player := `{"apiVersion":2,"class":"ClassMage","name":"n","reactionTimeMs":100}`
@@ -138,12 +138,22 @@ func TestAChangedUpstreamFileIsReportedWhereItLanded(t *testing.T) {
 	if _, _, err := Build(Recipe{Name: "x", Gear: "gear.json", Player: player}, source, "r"); err == nil {
 		t.Fatal("a recipe needs a rotation or a build")
 	}
+	// A build can supply only some of its player's fields, with its own equipment when no gear file is named.
+	partial, _, err := Build(Recipe{Name: "x", RequestID: "p", Build: "build.json", BuildKeys: []string{"talentsString", "rotation"}, Player: player}, source, "r")
+	if err == nil {
+		t.Fatalf("a build without equipment must fail: %s", partial)
+	}
+	write("build2.json", `{"player":{"talentsString":"1-2","rotation":{"type":"TypeAPL"},"equipment":{"items":[{"id":9}]},"race":"RaceUndead"}}`)
+	partial, _, err = Build(Recipe{Name: "x", RequestID: "p", Build: "build2.json", BuildKeys: []string{"talentsString", "rotation"}, Player: player}, source, "r")
+	if err != nil || !strings.Contains(string(partial), `"talentsString": "1-2"`) || !strings.Contains(string(partial), `"id": 9`) || strings.Contains(string(partial), "RaceUndead") {
+		t.Fatalf("%v %s", err, partial)
+	}
 }
 
 func TestEveryRecipeIsNamedOnceAndHasItsGearAndRotationOrBuild(t *testing.T) {
 	seen := map[string]bool{}
 	for _, recipe := range recipes {
-		if seen[recipe.Name] || recipe.Name == "" || recipe.RequestID == "" || recipe.Gear == "" || (recipe.Rotation == "") == (recipe.Build == "") {
+		if seen[recipe.Name] || recipe.Name == "" || recipe.RequestID == "" || (recipe.Gear == "" && recipe.Build == "") || (recipe.Rotation == "") == (recipe.Build == "") {
 			t.Errorf("recipe %+v", recipe.Name)
 		}
 		seen[recipe.Name] = true
@@ -151,7 +161,7 @@ func TestEveryRecipeIsNamedOnceAndHasItsGearAndRotationOrBuild(t *testing.T) {
 			t.Errorf("%s: the player constants are not JSON", recipe.Name)
 		}
 	}
-	if len(seen) != 22 {
+	if len(seen) != 24 {
 		t.Errorf("%d recipes", len(seen))
 	}
 }

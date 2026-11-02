@@ -24,18 +24,25 @@ import (
 type Recipe struct {
 	Name      string // file stem under worker/fixtures: Name + ".v1.json"
 	RequestID string
-	Gear      string // upstream gear set file, relative to the source tree
+	Gear      string // upstream gear set file, relative to the source tree; empty takes the build file's own equipment
 	// Rotation is an upstream APL file; Build is an upstream build file whose player supplies the rotation and the
 	// setup the build was written for (race, talents, professions, consumables, class options, distance). Exactly one is set.
 	Rotation string
 	Build    string
-	Tanks    bool   // the raid names the player as its tank
-	Player   string // JSON of the player's constant fields (everything except the gear and the rotation)
-	Sources  []string
+	// BuildKeys lists the build player's fields that override the constants; empty means the full setup a build was
+	// written for (see defaultBuildKeys). The Shadow Priest takes only its talents and rotation: upstream's test sets
+	// the rest itself.
+	BuildKeys []string
+	Tanks     bool   // the raid names the player as its tank
+	Player    string // JSON of the player's constant fields (everything except the gear and the rotation)
+	Sources   []string
 }
 
 // Recipes lists every reference fixture.
 func Recipes() []Recipe { return append([]Recipe(nil), recipes...) }
+
+// defaultBuildKeys is the whole setup a build file holds, which the Warlock reference follows.
+var defaultBuildKeys = []string{"race", "profession1", "profession2", "talentsString", "warlock", "distanceFromTarget", "consumables", "rotation"}
 
 const (
 	workerVersion  = 1
@@ -107,11 +114,13 @@ func Build(recipe Recipe, source, revision string) (fixture []byte, sources map[
 		sources[relative] = sha(data)
 		return object, nil
 	}
-	gear, err := read(recipe.Gear)
-	if err != nil {
-		return nil, nil, err
+	if recipe.Gear != "" {
+		gear, err := read(recipe.Gear)
+		if err != nil {
+			return nil, nil, err
+		}
+		player["equipment"] = gear
 	}
-	player["equipment"] = gear
 	if recipe.Rotation != "" {
 		rotation, err := read(recipe.Rotation)
 		if err != nil {
@@ -127,10 +136,19 @@ func Build(recipe Recipe, source, revision string) (fixture []byte, sources map[
 		if !ok {
 			return nil, nil, fmt.Errorf("%s: no player in the build file", recipe.Build)
 		}
-		for _, key := range []string{"race", "profession1", "profession2", "talentsString", "warlock", "distanceFromTarget", "consumables", "rotation"} {
-			if value, present := buildPlayer[key]; present {
-				player[key] = value
+		keys := recipe.BuildKeys
+		if len(keys) == 0 {
+			keys = defaultBuildKeys
+		}
+		if recipe.Gear == "" {
+			keys = append(append([]string(nil), keys...), "equipment")
+		}
+		for _, key := range keys {
+			value, present := buildPlayer[key]
+			if !present {
+				return nil, nil, fmt.Errorf("%s: the build file has no %s", recipe.Build, key)
 			}
+			player[key] = value
 		}
 	}
 	for _, relative := range recipe.Sources {

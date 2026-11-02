@@ -81,7 +81,7 @@ func TestImportSubmissionUsesTheImportAPIWithKnownPresets(t *testing.T) {
 		t.Fatal("dashboard.js must post to /api/v1/imports with explicit rotation and preset")
 	}
 	options := regexp.MustCompile(`<option value="([^"]+)"`).FindAllStringSubmatch(html, -1)
-	known := map[string]bool{"fury": true, "arms": true, "assassination": true, "aff_wrack": true, "sm_ruin": true, "demo_fire_brand": true, "demo_shadow_brand": true, "destro": true, "protection": true, "protection_paladin": true, "feral_bear": true, "balance": true, "arcaneFrostFill": true, "arcaneFireFill": true, "ffb": true, "deepFire": true, "frost": true, "default": true, "clean_weave": true, "melee": true, "turret": true, "turret_hawk": true, "combat": true, "subtlety": true, "unbuffed-v1": true, "fury-reference-v1": true}
+	known := map[string]bool{"fury": true, "arms": true, "assassination": true, "shadow_testing": true, "smite_testing": true, "aff_wrack": true, "sm_ruin": true, "demo_fire_brand": true, "demo_shadow_brand": true, "destro": true, "protection": true, "protection_paladin": true, "feral_bear": true, "balance": true, "arcaneFrostFill": true, "arcaneFireFill": true, "ffb": true, "deepFire": true, "frost": true, "default": true, "clean_weave": true, "melee": true, "turret": true, "turret_hawk": true, "combat": true, "subtlety": true, "unbuffed-v1": true, "fury-reference-v1": true}
 	if len(options) != len(known) {
 		t.Fatalf("expected %d rotation and preset options, found %d", len(known), len(options))
 	}

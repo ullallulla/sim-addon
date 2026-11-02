@@ -781,7 +781,7 @@ const ROTATIONS_WITHOUT_UNBUFFED = ["assassination", "combat", "subtlety"];
 // The references that include an explosive, which only an Engineering 300 character has.
 // Tank rotations: their results carry threat and damage taken, and their buff set leaves out Salvation.
 const TANK_ROTATIONS = ["protection", "protection_paladin", "feral_bear"];
-const ROTATIONS_NEEDING_ENGINEERING = ["protection", "aff_wrack", "fury", "arms", "default", "clean_weave", "melee", "turret", "turret_hawk"];
+const ROTATIONS_NEEDING_ENGINEERING = ["shadow_testing", "smite_testing", "protection", "aff_wrack", "fury", "arms", "default", "clean_weave", "melee", "turret", "turret_hawk"];
 
 function syncPresetToRotation() {
   const select = byId("preset");
