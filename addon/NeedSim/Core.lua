@@ -266,7 +266,7 @@ function NS.Diagnostics()
             if entry.status == "unavailable" then message(slot .. ": " .. entry.reason) end
         end
     end
-    message("Warrior inputs use numeric traits and skills; unknown API shapes stay incomplete. Live verification pending.")
+    message("Talents, professions and weapon skills use numeric traits and skills; unknown API shapes stay incomplete. Live verification pending.")
     if NS.RollDiagnostics then NS.RollDiagnostics() end
     if NS.bootError then message(NS.bootError) end
 end

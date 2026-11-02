@@ -9,7 +9,7 @@ test("Retail direct-button cards use the OnShow fallback and save UI tests only"
     equal(state.lootFrames[1].LootButtonContainer, nil)
     equal(state.hooks.GroupLootFrame_SetupItemDisplay, nil)
     equal(#state.hooks.GroupLootFrame_OnShow, 1)
-    ns.CollectWarrior = function() error("Forever data reader used for Retail") end
+    ns.CollectCharacter = function() error("Forever data reader used for Retail") end
     state:begin(42, state.candidate)
     local button = state:clickSim(42)
     local entry = ns.GetSimRequests()[1]

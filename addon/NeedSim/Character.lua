@@ -1,8 +1,14 @@
 local _, NS = ...
 
 -- Numeric SkillLine IDs; no localized names are used for identity. The client
--- signatures below remain subject to the live acceptance checklist.
-local weaponIDs = { 43, 44, 45, 46, 54, 55, 136, 160, 172, 173, 176, 226, 229, 473 }
+-- signatures below remain subject to the live acceptance checklist. Every class
+-- reads the same list and keeps the lines its character actually has. Wands
+-- (needed by priests, mages and warlocks) are absent because no pinned source
+-- gives their client SkillLine ID; wand candidates stay unsupported until the
+-- live-client checklist confirms it. worker/export.go keeps the matching ID-to-name
+-- map, and a Go contract test requires the two to list the same IDs.
+NS.WEAPON_SKILL_IDS = { 43, 44, 45, 46, 54, 55, 136, 160, 172, 173, 176, 226, 229, 473 }
+local weaponIDs = NS.WEAPON_SKILL_IDS
 
 local function list(value, maximum)
     if type(value) ~= "table" or #value > maximum then return false end
@@ -14,12 +20,28 @@ local function list(value, maximum)
     return count == #value
 end
 
-function NS.CollectWarrior(character, read, miss, unsupported)
+-- Class options are the learned choices of the character that a specialization's
+-- native options need; the simulation assumptions (a Paladin's aura, a Hunter's
+-- quiver bonus, a Feral Druid's toggles) are dashboard settings, not collected here.
+-- A class with no entry emits no options block and is not marked incomplete: the
+-- worker decides, per specialization, what it still needs (chunks 23-25 add entries
+-- next to the spec that requires them).
+NS.ClassOptions = {}
+
+function NS.ClassOptions.WARRIOR(character, read, absent)
+    local shout = read("C_SpellBook.IsSpellKnown", 25289)
+    if shout and type(shout[1]) == "boolean" then
+        character.warrior = { has_battle_shout_rank_7 = shout[1] }
+    else absent("character.warrior.has_battle_shout_rank_7") end
+end
+
+-- CollectCharacter reads the class-independent state (talents, professions,
+-- weapon skills) for every class, then the class's own options if it has any.
+function NS.CollectCharacter(character, read, miss, unsupported)
     local function absent(path, reason)
         miss(path)
         if reason then unsupported(reason) end
     end
-    if character.class ~= "WARRIOR" then unsupported("warrior_only"); return end
     if character.level ~= 60 then unsupported("level_60_only") end
 
     local configs, active = {}, read("C_ClassTalents.GetActiveConfigID")
@@ -119,8 +141,6 @@ function NS.CollectWarrior(character, read, miss, unsupported)
     end
     -- Base ranks exclude race/gear/temporary modifiers: the engine adds them.
     if #character.weapon_skills == 0 then absent("character.weapon_skills") end
-    local shout = read("C_SpellBook.IsSpellKnown", 25289)
-    if shout and type(shout[1]) == "boolean" then
-        character.warrior = { has_battle_shout_rank_7 = shout[1] }
-    else absent("character.warrior.has_battle_shout_rank_7") end
+    local options = character.class and NS.ClassOptions[character.class]
+    if options then options(character, read, absent) end
 end

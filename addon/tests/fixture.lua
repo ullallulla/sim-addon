@@ -1,6 +1,6 @@
 -- Synthetic API returns, not a captured Forever character or build validation.
 local directory = ...
-local modules = { "API.lua", "JSON.lua", "Warrior.lua", "Snapshot.lua", "Core.lua", "Rolls.lua" }
+local modules = { "API.lua", "JSON.lua", "Character.lua", "Snapshot.lua", "Core.lua", "Rolls.lua" }
 
 return function(saved, configure)
     local state = { timers = {}, messages = {}, frames = {}, loads = {}, now = 1793275200,

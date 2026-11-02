@@ -28,6 +28,19 @@ if arg[1] == "--reference-roll" then
     return
 end
 
+-- Prints the manual export of a character of another class (--export-class MAGE).
+-- Only the class differs from the Warrior fixture; it proves the collectors and
+-- the Go contract accept every class, not that any other class is simulated.
+if arg[1] == "--export-class" then
+    local class = assert(arg[2], "a class token is required")
+    local ns, state = setup()
+    _G.UnitClass = function() return class, class, 1 end
+    assert(ns.StartExport("14624"))
+    state:drain()
+    io.write(ns.lastExport.json, "\n")
+    return
+end
+
 if arg[1] == "--export" or arg[1] == "--reference" or arg[1] == "--sim"
     or arg[1] == "--retail-sim" or arg[1] == "--testroll" then
     local ns, state = setup(nil, arg[1] == "--retail-sim" and function(state) state:retail() end or nil)
@@ -91,6 +104,24 @@ test("localized character, explicit slots, default test chest, and complete Warr
     equal(request.character.professions[1].id, 202); equal(request.character.professions[1].rank, 300)
     equal(request.character.weapon_skills[1].id, 43); equal(request.character.weapon_skills[1].rank, 300)
     equal(request.character.warrior.has_battle_shout_rank_7, false)
+end)
+
+test("every class collects the same complete snapshot, with options only where they exist", function()
+    for _, class in ipairs({ "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }) do
+        local ns = setup(); _G.UnitClass = function() return class, class, 1 end
+        local request = collect(ns)
+        equal(request.character.class, class)
+        equal(request.snapshot.complete, true); equal(#request.snapshot.missing_fields, 0)
+        assert(not contains(request.snapshot.unsupported_features, "warrior_only"), class)
+        equal(#request.character.talents > 0, true); equal(#request.character.weapon_skills > 0, true)
+        equal(request.character.warrior ~= nil, class == "WARRIOR")
+    end
+end)
+
+test("an unknown class token is a missing field, not a silent Warrior", function()
+    local ns = setup(); _G.UnitClass = function() return "X", "DEATHKNIGHT", 1 end
+    local request = collect(ns)
+    equal(request.snapshot.complete, false); assert(contains(request.snapshot.missing_fields, "character.class"))
 end)
 
 test("all nineteen inventory IDs map to the contract slots", function()
@@ -291,7 +322,7 @@ test("Forever and Retail manifests share modules with separate client metadata",
     local toc = read("NeedSim.toc")
     equal(toc, read("NeedSim_Camelot.toc"))
     assert(toc:find("## Interface: 16001", 1, true))
-    local modules = "API.lua\nJSON.lua\nWarrior.lua\nSnapshot.lua\nCore.lua\nRolls.lua\n"
+    local modules = "API.lua\nJSON.lua\nCharacter.lua\nSnapshot.lua\nCore.lua\nRolls.lua\n"
     assert(toc:find(modules, 1, true))
     local retail = read("NeedSim_Mainline.toc")
     assert(retail:find("## Interface: 120105", 1, true))

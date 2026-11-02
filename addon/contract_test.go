@@ -5,9 +5,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
 	"testing"
 
 	"needsim/protocol"
+	"needsim/worker"
 )
 
 // Exercise the actual TOC modules and JSON encoder across the Lua/Go boundary.
@@ -177,5 +183,75 @@ func TestLuaWarriorOutputIsUnchanged(t *testing.T) {
 		if err != nil || !bytes.Equal(got, want) {
 			t.Fatalf("%s output changed from tests/golden/%s", flag, golden)
 		}
+	}
+}
+
+func luaPath(t *testing.T) string {
+	t.Helper()
+	for _, name := range []string{"lua5.1", "luajit", "lua"} {
+		if path, err := exec.LookPath(name); err == nil {
+			return path
+		}
+	}
+	t.Skip("Lua not installed")
+	return ""
+}
+
+// Every class's manual export decodes and validates. Only the worker decides what
+// it can simulate, and for a class it recognizes but has not verified it says so
+// instead of the addon marking the snapshot unsupported.
+func TestEveryClassExportsAndTheWorkerNamesWhatIsNotVerifiedYet(t *testing.T) {
+	lua := luaPath(t)
+	runner := &worker.Runner{}
+	for class, want := range map[string]string{
+		"WARRIOR": "", "PALADIN": "chunk 23, 25", "HUNTER": "chunk 23", "ROGUE": "chunk 23",
+		"PRIEST": "chunk 24, 25", "SHAMAN": "chunk 23, 24, 25", "MAGE": "chunk 24", "WARLOCK": "chunk 24", "DRUID": "chunk 23, 24, 25",
+	} {
+		data, err := exec.Command(lua, "tests/run.lua", "--export-class", class).Output()
+		if err != nil {
+			t.Fatalf("%s export: %v", class, err)
+		}
+		request, failure := protocol.ReadRequest(bytes.NewReader(data))
+		if failure != nil {
+			t.Fatalf("%s export failed contract validation: %+v", class, failure)
+		}
+		if !request.Snapshot.Complete || request.Character.Class != class || (request.Character.Warrior != nil) != (class == "WARRIOR") {
+			t.Fatalf("%s: unexpected snapshot %+v", class, request.Snapshot)
+		}
+		if class == "WARRIOR" {
+			continue
+		}
+		_, failure = runner.ConvertExport(request, worker.ExportSettings{Rotation: "fire", Preset: "unbuffed-v1"})
+		if failure == nil || failure.Code != "unsupported_character" || !strings.Contains(failure.Message, "recognized but not verified yet") || !strings.Contains(failure.Message, want) {
+			t.Fatalf("%s: the worker must name what is not verified: %+v", class, failure)
+		}
+	}
+}
+
+// The addon and the worker keep separate lists of client weapon SkillLine IDs; a
+// skill the addon cannot read would be refused as missing, and one the worker does
+// not know would be refused as unknown.
+func TestAddonAndWorkerAgreeOnWeaponSkillLineIDs(t *testing.T) {
+	source, err := os.ReadFile("NeedSim/Character.lua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	match := regexp.MustCompile(`NS\.WEAPON_SKILL_IDS\s*=\s*\{([^}]*)\}`).FindSubmatch(source)
+	if match == nil {
+		t.Fatal("the addon's weapon skill list was not found")
+	}
+	var addon []int
+	for _, field := range strings.Split(string(match[1]), ",") {
+		if field = strings.TrimSpace(field); field != "" {
+			id, err := strconv.Atoi(field)
+			if err != nil {
+				t.Fatal(err)
+			}
+			addon = append(addon, id)
+		}
+	}
+	sort.Ints(addon)
+	if !reflect.DeepEqual(addon, worker.WeaponSkillLineIDs()) {
+		t.Fatalf("addon skill lines %v differ from the worker's %v", addon, worker.WeaponSkillLineIDs())
 	}
 }

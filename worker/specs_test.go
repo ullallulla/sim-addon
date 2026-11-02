@@ -1,8 +1,11 @@
 package worker
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
+
+	"needsim/protocol"
 )
 
 func TestEveryClassHasSpecsAndOnlyFuryAndArmsAreVerified(t *testing.T) {
@@ -122,5 +125,32 @@ func TestARotationMixUpSaysWhichRotationToSelect(t *testing.T) {
 	_, err = armsRunner.ConvertExport(armsRequest, ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"})
 	if err == nil || err.Code != "unsupported_export_settings" || !strings.Contains(err.Message, "look like Arms, not Fury; select the Arms rotation") {
 		t.Fatalf("an Arms build under Fury must say to select Arms: %+v", err)
+	}
+}
+
+func TestJewelcraftingIsAcceptedButNotPassedToTheEngine(t *testing.T) {
+	runner, request := importRunner(t)
+	request.Character.Professions = []protocol.Profession{{ID: 755, Rank: 300}, {ID: 202, Rank: 300}}
+	job, failure := runner.ConvertExport(request, furySettings)
+	if failure != nil {
+		t.Fatalf("a Jewelcrafter must be simulable: %+v", failure)
+	}
+	var native struct {
+		Raid struct {
+			Parties []struct {
+				Players []map[string]any `json:"players"`
+			} `json:"parties"`
+		} `json:"raid"`
+	}
+	if err := json.Unmarshal(job.Input, &native); err != nil {
+		t.Fatal(err)
+	}
+	player := native.Raid.Parties[0].Players[0]
+	if player["profession1"] != "Engineering" || player["prof1Rank"] != float64(300) || player["profession2"] != nil || player["prof2Rank"] != nil {
+		t.Fatalf("the native professions must stay contiguous without Jewelcrafting: %+v", player)
+	}
+	request.Character.Professions = []protocol.Profession{{ID: 755, Rank: 0}}
+	if _, failure := runner.ConvertExport(request, furySettings); failure == nil {
+		t.Fatal("an invalid Jewelcrafting rank was accepted")
 	}
 }

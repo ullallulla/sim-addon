@@ -49,7 +49,23 @@ var exportTypes = []string{"Head", "Neck", "Shoulder", "Back", "Chest", "Wrist",
 // as unverified.
 var referenceItems = map[int]bool{12620: true, 18404: true, 12625: true, 10148: true, 11604: true, 16735: true, 21998: true, 21994: true, 12619: true, 21995: true, 18821: true, 15855: true, 10659: true, 10779: true, 12774: true, 17016: true, 16996: true}
 
+// jewelcraftingSkillLine is the client's SkillLine for Jewelcrafting (from the official
+// exporter addon's table); the engine's Profession enum has no such value.
+const jewelcraftingSkillLine = 755
+
 var professions = map[int]string{164: "Blacksmithing", 165: "Leatherworking", 171: "Alchemy", 182: "Herbalism", 186: "Mining", 197: "Tailoring", 202: "Engineering", 333: "Enchanting", 393: "Skinning", 773: "Inscription"}
+
+// WeaponSkillLineIDs lists the client SkillLine IDs the adapter understands, sorted.
+// The addon reads the same list (NS.WEAPON_SKILL_IDS); a contract test keeps them equal.
+func WeaponSkillLineIDs() []int {
+	ids := make([]int, 0, len(skills))
+	for id := range skills {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	return ids
+}
+
 var skills = map[int]string{43: "Swords", 44: "Axes", 45: "Bows", 46: "Guns", 54: "Maces", 55: "TwoHandedSwords", 136: "Staves", 160: "TwoHandedMaces", 172: "TwoHandedAxes", 173: "Daggers", 176: "Thrown", 226: "Crossbows", 229: "Polearms", 473: "FistWeapons"}
 
 // ConvertExport produces a baseline only. It neither queues work nor substitutes
@@ -237,12 +253,19 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	player := map[string]any{"apiVersion": presetPlayer["apiVersion"], "class": spec.EngineClass, "distanceFromTarget": 0,
 		"rotation": presetPlayer["rotation"]}
 	input["raid"] = map[string]any{"parties": []any{map[string]any{"players": []any{player}}}}
-	for index, profession := range c.Professions {
+	nativeProfessions := 0
+	for _, profession := range c.Professions {
+		if profession.ID == jewelcraftingSkillLine && profession.Rank >= 1 && profession.Rank <= 300 {
+			// The engine has no Jewelcrafting (its profession enum reserves the slot), so
+			// it cannot affect a simulation and is left out of the native fields.
+			continue
+		}
 		name := professions[profession.ID]
 		if name == "" || profession.Rank < 1 || profession.Rank > 300 {
 			return nil, exportProblem("character.professions", "Unknown primary profession or rank outside 1–300.")
 		}
-		player[fmt.Sprintf("profession%d", index+1)], player[fmt.Sprintf("prof%dRank", index+1)] = name, profession.Rank
+		nativeProfessions++
+		player[fmt.Sprintf("profession%d", nativeProfessions)], player[fmt.Sprintf("prof%dRank", nativeProfessions)] = name, profession.Rank
 	}
 	if selected.Consumables {
 		player["consumables"] = presetPlayer["consumables"]

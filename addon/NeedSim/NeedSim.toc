@@ -6,7 +6,7 @@
 
 API.lua
 JSON.lua
-Warrior.lua
+Character.lua
 Snapshot.lua
 Core.lua
 Rolls.lua

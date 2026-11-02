@@ -100,11 +100,11 @@ function NS.Collect(source, identity)
 
     if client.product == "wow_retail" then
         -- Retail is a button/transport diagnostic only. Do not interpret its
-        -- talents, professions or skills using the Forever Warrior collectors.
+        -- talents, professions or skills using the Forever collectors.
         for _, path in ipairs({ "talents", "professions", "weapon_skills", "warrior" }) do
             miss("character." .. path)
         end
-    else NS.CollectWarrior(character, read, miss, unsupport) end
+    else NS.CollectCharacter(character, read, miss, unsupport) end
 
     local candidate = {}
     local candidateID, candidateLink = source.id, source.link
