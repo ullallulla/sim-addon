@@ -39,7 +39,7 @@ chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead
 are listed, not run, in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md). Chunks 21 and 22 (every class and spec) are partly done: the addon collects talents,
 professions and weapon skills for all nine classes (live client unverified), and a spec
 registry with generated talent and equip-rule data covers all nine, with Warrior Fury and
-Arms and Rogue (assassination, combat, subtlety) verified (chunk 23).
+Arms, Rogue (assassination, combat, subtlety) and Hunter (five upstream APLs) verified (chunk 23).
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
 Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 

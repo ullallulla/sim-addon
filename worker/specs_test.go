@@ -11,7 +11,7 @@ import (
 func TestEveryClassHasSpecsAndOnlyChunk23SpecsAreVerified(t *testing.T) {
 	classes := map[string]int{}
 	verified := 0
-	verifiedKeys := map[string]bool{"warrior/fury": true, "warrior/arms": true, "rogue/assassination": true, "rogue/combat": true, "rogue/subtlety": true}
+	verifiedKeys := map[string]bool{"warrior/fury": true, "warrior/arms": true, "rogue/assassination": true, "rogue/combat": true, "rogue/subtlety": true, "hunter/default": true, "hunter/clean_weave": true, "hunter/melee": true, "hunter/turret": true, "hunter/turret_hawk": true}
 	for _, spec := range specs {
 		classes[spec.Class]++
 		if spec.Verified {
@@ -26,13 +26,13 @@ func TestEveryClassHasSpecsAndOnlyChunk23SpecsAreVerified(t *testing.T) {
 			t.Fatalf("%s is unverified with no chunk planned", spec.Key())
 		}
 	}
-	if len(classes) != 9 || verified != 5 {
+	if len(classes) != 9 || verified != 10 {
 		t.Fatalf("classes %v, verified %d", classes, verified)
 	}
 }
 
 func TestResolveSpecNeverChoosesSilently(t *testing.T) {
-	for _, key := range []string{"warrior/fury", "warrior/arms", "rogue/assassination", "rogue/combat", "rogue/subtlety"} {
+	for _, key := range []string{"warrior/fury", "warrior/arms", "rogue/assassination", "rogue/combat", "rogue/subtlety", "hunter/default", "hunter/turret_hawk"} {
 		parts := strings.Split(key, "/")
 		if spec, err := resolveSpec(strings.ToUpper(parts[0]), parts[1]); err != nil || spec.Key() != key {
 			t.Fatalf("%s: %+v %v", key, spec, err)
@@ -44,7 +44,7 @@ func TestResolveSpecNeverChoosesSilently(t *testing.T) {
 		{"PRIEST", "holy_discipline", "unsupported_character", "chunk 24, 25"},
 		{"WARRIOR", "", "unsupported_export_settings", "Verified for this class: arms, fury"},
 		{"ROGUE", "", "unsupported_export_settings", "Verified for this class: assassination, combat, subtlety"},
-		{"MAGE", "fury", "unsupported_character", "Only level-60 Rogue assassination, combat, subtlety; Warrior arms, fury"},
+		{"MAGE", "fury", "unsupported_character", "Only level-60 Hunter clean_weave, default, melee, turret, turret_hawk; Rogue assassination, combat, subtlety; Warrior arms, fury"},
 		{"DEATHKNIGHT", "unholy", "unsupported_character", "not one the engine"},
 	} {
 		_, err := resolveSpec(tt.class, tt.rotation)
@@ -72,7 +72,6 @@ func TestSpecsByTalentsReturnsCandidatesNotAnAnswer(t *testing.T) {
 		{"DRUID", []int{0, 31, 20}, "feral_cat,feral_bear"}, // cat and bear share the tree: explicit choice needed
 		{"PRIEST", []int{31, 20, 0}, "holy_discipline"},
 		{"PRIEST", []int{0, 20, 31}, "shadow"},
-		{"HUNTER", []int{10, 10, 31}, "survival"},
 		{"WARRIOR", []int{20, 20, 11}, ""}, // a tie identifies nothing
 		{"WARRIOR", []int{0, 0, 0}, ""},
 	} {

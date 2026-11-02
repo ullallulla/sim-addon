@@ -150,7 +150,7 @@ live checklist):
 | Option | Class | Belongs to |
 |---|---|---|
 | Battle Shout rank 7 known | Warrior | character state, collected |
-| Hunter quiver bonus | Hunter | character state (equipped quiver), decide in chunk 23 |
+| Hunter ammunition, bag items (quiver) and pet family | Hunter | character state, collected (`NS.ClassOptions.HUNTER`; ammo slot 0, bag slots 20-23 and the summoned pet's family name, all unverified in the live client; the pet is assumed out for the whole fight, its training is not collected) |
 | Shaman weapon imbues | Shaman | character state (temporary weapon enchants), decide in chunk 23/24 |
 | Paladin aura | Paladin | simulation assumption, dashboard setting |
 | Feral Druid toggles (`cannot_shred_target`, `assume_bleed_active`, `prepull_clearcasting`) | Druid | simulation assumptions, dashboard settings |

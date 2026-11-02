@@ -175,6 +175,22 @@ func (r *Request) Validate() *Error {
 	if r.Character.Warrior != nil && r.Character.Warrior.HasBattleShoutRank7 == nil {
 		add("character.warrior.has_battle_shout_rank_7", "Must be an explicit boolean.")
 	}
+	if h := r.Character.Hunter; h != nil {
+		if h.AmmoItemID == nil || *h.AmmoItemID < 0 {
+			add("character.hunter.ammo_item_id", "Must be an item ID, or 0 for no ammunition.")
+		}
+		if len(h.BagItemIDs) != 4 {
+			add("character.hunter.bag_item_ids", "Must list the four bag slots, 0 for an empty one.")
+		}
+		for i, id := range h.BagItemIDs {
+			if id < 0 {
+				add(fmt.Sprintf("character.hunter.bag_item_ids[%d]", i), "Must be an item ID, or 0.")
+			}
+		}
+		if h.PetFamily == nil || len(*h.PetFamily) > 64 {
+			add("character.hunter.pet_family", "Must be a family name of at most 64 characters, or \"\" for no pet.")
+		}
+	}
 	if !equipLocation.MatchString(r.Candidate.EquipLocation) || len(r.Candidate.EquipLocation) > 64 {
 		add("candidate.equip_location", "Expected an equipment location token such as INVTYPE_CHEST.")
 	}

@@ -83,6 +83,16 @@ type Character struct {
 	Professions  []Profession            `json:"professions"`
 	WeaponSkills []WeaponSkill           `json:"weapon_skills"`
 	Warrior      *WarriorOptions         `json:"warrior,omitempty"`
+	Hunter       *HunterOptions          `json:"hunter,omitempty"`
+}
+
+// HunterOptions is what the client reports about a Hunter's ammunition, bags and
+// pet. The worker, not the addon, decides which items are quivers and which pet
+// families the engine knows. PetFamily is "" when no pet is summoned.
+type HunterOptions struct {
+	AmmoItemID *int    `json:"ammo_item_id"`
+	BagItemIDs []int   `json:"bag_item_ids"`
+	PetFamily  *string `json:"pet_family"`
 }
 
 // Learned character choices are distinct from the selected simulation preset.

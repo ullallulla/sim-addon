@@ -563,8 +563,22 @@ the addon's live checklist.
 
 ### 23. Melee and ranged physical DPS
 
-**Status:** **partially implemented**. **Warrior Arms and Rogue are verified** (2026-11-02). Remaining:
-Hunter, Retribution Paladin, Enhancement Shaman, Feral Cat Druid.
+**Status:** **partially implemented**. **Warrior Arms, Rogue and Hunter are verified** (2026-11-02). Remaining:
+Retribution Paladin, Enhancement Shaman, Feral Cat Druid.
+
+**Hunter** offers all five upstream APLs as rotations (`default`, `clean_weave`, `melee`, `turret`, `turret_hawk`), each pinned by
+checksum in its own `hunter-<apl>.v1.provenance.json` with `p1` gear, upstream's `DefaultMMTalents`, `DefaultOptions` and
+`DefaultConsumables`, Orc, Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (copied from the template by the
+converter, like Rogue's). Evidence (Linux): `default` and `clean_weave` reproduce the DPS upstream recorded in
+`sim/hunter/TestHunter.results` (371.6043, 20 iterations, no buffs); `melee`, `turret` and `turret_hawk` have **no recorded upstream
+run** (they are upstream's own UI preset APLs, run unchanged). The converted export (hand-built from `p1`, see below) matches each
+reference job exactly. Ammunition, quiver and pet are **read from the client** (user decision 2026-11-02): the addon sends the ammo-slot
+item, the four bag-slot items and the summoned pet's family name; the worker maps arrows and quivers by item ID (the fastest quiver
+applies), maps English pet family names, and **refuses** what the engine does not model (bullets, a localized family name) instead of
+simulating it as none. A pet is assumed out the whole fight (`petUptime` 1); Cobra Reflexes, Pet Aggression and attack-speed passives
+are not collected and stay untrained. The slot numbers and calls are unverified until the live checklist. Both presets exist. Not
+covered: the converter does not support `p1`'s main-hand enchant (2646) or its random-suffix ring, so the test export drops them; a
+Cat pet lowered DPS in our run (450.9 vs 461.7), which is the engine's result and has not been investigated.
 
 **Rogue** (assassination, combat, subtlety) uses upstream's one `default.apl.json`, pinned by checksum in
 [`rogue.v1.provenance.json`](../worker/fixtures/rogue.v1.provenance.json) with `p1_muti` gear, upstream's

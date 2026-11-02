@@ -248,6 +248,10 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	presetPlayer := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
 	player := map[string]any{"apiVersion": presetPlayer["apiVersion"], "class": spec.EngineClass, "distanceFromTarget": 0,
 		"rotation": presetPlayer["rotation"]}
+	if distance, ok := presetPlayer["distanceFromTarget"]; ok {
+		// A Hunter's reference starts 12 yards out, as upstream's tests do.
+		player["distanceFromTarget"] = distance
+	}
 	if reaction, ok := presetPlayer["reactionTimeMs"]; ok {
 		// Upstream's own tests set a 100 ms reaction time; a template that records one keeps it.
 		player["reactionTimeMs"] = reaction

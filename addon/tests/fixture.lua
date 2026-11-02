@@ -43,6 +43,8 @@ return function(saved, configure)
     _G.UnitRace = function() return "Mensch", "Human", 1 end
     _G.UnitFactionGroup = function() return "Alliance", "Allianz" end
     _G.UnitLevel = function() return 60 end
+    _G.UnitExists = function(unit) return unit == "pet" and state.pet ~= nil end
+    _G.UnitCreatureFamily = function(unit) return unit == "pet" and state.pet or nil end
     _G.GetServerTime = function() return state.now end
     _G.GetTimePreciseSec = function() return 1234.567 + state.elapsed end
     _G.date = os.date

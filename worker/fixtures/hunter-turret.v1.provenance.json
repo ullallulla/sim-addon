@@ -1,0 +1,14 @@
+{
+  "fixture_sha256": "bf1e9f5feb3bbc44b9a99bdafc87f3313e07c4d47a0d602a22283148ba37e005",
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "source_files": {
+    "ui/specs/hunter/dps/gear_sets/p1.gear.json": "fc01d6eaf13ea9bbb4e9cadc73ff8d0b5ef926cdfaf5a0e8e342e005adb5e07e",
+    "ui/specs/hunter/dps/apls/turret.apl.json": "c6a7aa3b9dd635f64d351eb9d8c3610547812d231acf31c7994ee993aef1ad58",
+    "sim/hunter/hunter_test.go": "393353339deaf4d813bab5204a898092f85e4d11f88e1c8d5446af5c4b5c4036"
+  },
+  "talents_source": "sim/hunter/hunter_test.go (DefaultMMTalents)",
+  "target_source": "sim/core/test_utils.go",
+  "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear p1, DefaultMMTalents, the turret APL, upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables, Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
+  "upstream_check": "No recorded upstream run uses this APL file (TestHunter.results covers default and clean_weave only); it is upstream's own UI preset APL, run unchanged.",
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs"
+}

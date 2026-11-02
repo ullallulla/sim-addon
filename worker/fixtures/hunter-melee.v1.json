@@ -1,0 +1,562 @@
+{
+  "worker_version": 1,
+  "request_id": "hunter-melee-reference-v1",
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "character_level": 60,
+  "input": {
+    "encounter": {
+      "apiVersion": 2,
+      "duration": 60,
+      "durationVariation": 0,
+      "executeProportion20": 0.2,
+      "targets": [
+        {
+          "canCrush": true,
+          "damageSpread": 0.5,
+          "level": 63,
+          "minBaseDamage": 2601,
+          "mobType": "MobTypeMechanical",
+          "parryHaste": true,
+          "stats": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            320,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3731
+          ],
+          "swingSpeed": 2
+        }
+      ]
+    },
+    "raid": {
+      "parties": [
+        {
+          "players": [
+            {
+              "apiVersion": 2,
+              "class": "ClassHunter",
+              "distanceFromTarget": 12,
+              "equipment": {
+                "items": [
+                  {
+                    "id": 16677
+                  },
+                  {
+                    "id": 19620,
+                    "enchant": 904
+                  },
+                  {
+                    "id": 16679
+                  },
+                  {
+                    "id": 18511,
+                    "enchant": 849
+                  },
+                  {
+                    "id": 16674,
+                    "enchant": 1891
+                  },
+                  {
+                    "id": 16681,
+                    "enchant": 7656
+                  },
+                  {
+                    "id": 16676,
+                    "enchant": 2564
+                  },
+                  {
+                    "id": 16680
+                  },
+                  {
+                    "id": 16678,
+                    "enchant": 8491
+                  },
+                  {
+                    "id": 16675,
+                    "enchant": 1887
+                  },
+                  {
+                    "id": 272408
+                  },
+                  {
+                    "id": 11990,
+                    "randomSuffix": 12728
+                  },
+                  {
+                    "id": 272437
+                  },
+                  {
+                    "id": 19120
+                  },
+                  {
+                    "id": 250619,
+                    "enchant": 2646
+                  },
+                  {},
+                  {
+                    "id": 22347,
+                    "enchant": 2523
+                  }
+                ]
+              },
+              "name": "NeedSim Hunter reference",
+              "profession1": "Engineering",
+              "profession2": "Blacksmithing",
+              "race": "RaceOrc",
+              "rotation": {
+                "type": "TypeAPL",
+                "prepullActions": [
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14325
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-22s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1299447
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-20s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "Move to starting range"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-19s"
+                      }
+                    }
+                  }
+                ],
+                "priorityList": [
+                  {
+                    "notes": "In melee range: turn on melee.",
+                    "action": {
+                      "condition": {
+                        "cmp": {
+                          "op": "OpLe",
+                          "lhs": {
+                            "unitDistance": {
+                              "sourceUnit": {
+                                "type": "Self"
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "variableRef": {
+                              "name": "Melee range"
+                            }
+                          }
+                        }
+                      },
+                      "startAttack": {}
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "cmp": {
+                          "op": "OpGe",
+                          "lhs": {
+                            "currentTime": {}
+                          },
+                          "rhs": {
+                            "const": {
+                              "val": "5s"
+                            }
+                          }
+                        }
+                      },
+                      "autocastOtherCooldowns": {}
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14266,
+                          "tag": 1
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14325
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "auraIsActive": {
+                              "sourceUnit": {
+                                "type": "CurrentTarget"
+                              },
+                              "auraId": {
+                                "spellId": 14325
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "notes": "Start of the fight: walk into melee, shooting on the way without losing an Auto Shot.",
+                    "action": {
+                      "condition": {
+                        "cmp": {
+                          "op": "OpGt",
+                          "lhs": {
+                            "unitDistance": {
+                              "sourceUnit": {
+                                "type": "Self"
+                              }
+                            }
+                          },
+                          "rhs": {
+                            "variableRef": {
+                              "name": "Melee range"
+                            }
+                          }
+                        }
+                      },
+                      "groupReference": {
+                        "groupName": "Walk in"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14271
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1317257
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14305
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Summon Hawk"
+                        }
+                      },
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1293527
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14268
+                        }
+                      }
+                    }
+                  }
+                ],
+                "groups": [
+                  {
+                    "name": "Move to starting range",
+                    "actions": [
+                      {
+                        "action": {
+                          "move": {
+                            "rangeFromTarget": {
+                              "variableRef": {
+                                "name": "Pull range"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Walk in",
+                    "actions": [
+                      {
+                        "notes": "Instants on the way in.",
+                        "action": {
+                          "condition": {
+                            "not": {
+                              "val": {
+                                "dotIsActive": {
+                                  "spellId": {
+                                    "spellId": 25295,
+                                    "rank": 9
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 25295,
+                              "rank": 9
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 14287,
+                              "rank": 8
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 2643
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "notes": "Walk into melee, looking again every reaction time. Stop while my Auto Shot is due here, and react to each shot before walking on.",
+                        "action": {
+                          "condition": {
+                            "not": {
+                              "val": {
+                                "and": {
+                                  "vals": [
+                                    {
+                                      "spellInRange": {
+                                        "spellId": {
+                                          "spellId": 14287
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "or": {
+                                        "vals": [
+                                          {
+                                            "variableRef": {
+                                              "name": "Auto Shot due"
+                                            }
+                                          },
+                                          {
+                                            "variableRef": {
+                                              "name": "Just shot"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "move": {
+                            "rangeFromTarget": {
+                              "variableRef": {
+                                "name": "Melee range"
+                              }
+                            },
+                            "recheckWhileMoving": true
+                          }
+                        }
+                      },
+                      {
+                        "notes": "Standing for my Auto Shot.",
+                        "action": {
+                          "wait": {
+                            "duration": {
+                              "inputDelay": {}
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "valueVariables": [
+                  {
+                    "name": "Melee range",
+                    "value": {
+                      "const": {
+                        "val": "5.00"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Summon Hawk",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Pull range",
+                    "value": {
+                      "const": {
+                        "val": "25"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Auto Shot due",
+                    "value": {
+                      "cmp": {
+                        "op": "OpGe",
+                        "lhs": {
+                          "autoTimeSinceLast": {
+                            "autoType": "RangedAuto"
+                          }
+                        },
+                        "rhs": {
+                          "math": {
+                            "op": "OpSub",
+                            "lhs": {
+                              "math": {
+                                "op": "OpSub",
+                                "lhs": {
+                                  "autoSwingTime": {
+                                    "autoType": "Ranged"
+                                  }
+                                },
+                                "rhs": {
+                                  "const": {
+                                    "val": "500ms"
+                                  }
+                                }
+                              }
+                            },
+                            "rhs": {
+                              "inputDelay": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "Just shot",
+                    "value": {
+                      "cmp": {
+                        "op": "OpLt",
+                        "lhs": {
+                          "autoTimeSinceLast": {
+                            "autoType": "RangedAuto"
+                          }
+                        },
+                        "rhs": {
+                          "inputDelay": {}
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "talentsString": "-3053552511523051-5",
+              "hunter": {
+                "options": {
+                  "classOptions": {
+                    "ammo": "ThoriumHeadedArrow",
+                    "quiverBonus": "AncientSinewWrappedLamina",
+                    "petType": "PetNone"
+                  }
+                }
+              },
+              "reactionTimeMs": 250,
+              "consumables": {
+                "elixirIds": [
+                  13452,
+                  250341
+                ],
+                "foodId": 250072,
+                "offensivePotId": 250943,
+                "conjuredId": 12662,
+                "explosiveId": 18588,
+                "extraIds": [
+                  10646,
+                  10309,
+                  10310
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "simOptions": {
+      "isTest": true,
+      "iterations": 100,
+      "randomSeed": "101"
+    },
+    "type": "SimTypeIndividual"
+  }
+}

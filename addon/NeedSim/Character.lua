@@ -35,6 +35,38 @@ function NS.ClassOptions.WARRIOR(character, read, absent)
     else absent("character.warrior.has_battle_shout_rank_7") end
 end
 
+-- A Hunter's ammunition, quiver and pet are character state the engine's options need.
+-- The ammo is the item in the ammo slot (0) and the quiver is whichever of the four bag
+-- slots holds one (inventory slots 20-23): the addon reports the item IDs and the worker
+-- decides which are quivers. The pet family is the name the client reports for the summoned
+-- pet ("" when none is out); it is localized, so the worker only understands what it can
+-- match and says so otherwise. Slot numbers and these calls are provisional until the
+-- live checklist runs.
+function NS.ClassOptions.HUNTER(character, read, absent)
+    local options, complete = {}, true
+    local function itemID(slot, path)
+        local id = read("GetInventoryItemID", "player", slot)
+        if id and (id[1] == nil or NS.Integer(id[1], 1)) then return id[1] or 0 end
+        absent(path)
+        complete = false
+    end
+    options.ammo_item_id = itemID(0, "character.hunter.ammo_item_id")
+    options.bag_item_ids = NS.Array()
+    for index, slot in ipairs({ 20, 21, 22, 23 }) do
+        options.bag_item_ids[index] = itemID(slot, "character.hunter.bag_item_ids")
+    end
+    local exists = read("UnitExists", "pet")
+    if not exists or type(exists[1]) ~= "boolean" then
+        absent("character.hunter.pet_family")
+        complete = false
+    elseif exists[1] then
+        local family = read("UnitCreatureFamily", "pet")
+        if family and type(family[1]) == "string" and family[1] ~= "" then options.pet_family = family[1]
+        else absent("character.hunter.pet_family"); complete = false end
+    else options.pet_family = "" end
+    if complete then character.hunter = options end
+end
+
 -- CollectCharacter reads the class-independent state (talents, professions,
 -- weapon skills) for every class, then the class's own options if it has any.
 function NS.CollectCharacter(character, read, miss, unsupported)

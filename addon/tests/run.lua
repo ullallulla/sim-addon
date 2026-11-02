@@ -115,7 +115,25 @@ test("every class collects the same complete snapshot, with options only where t
         assert(not contains(request.snapshot.unsupported_features, "warrior_only"), class)
         equal(#request.character.talents > 0, true); equal(#request.character.weapon_skills > 0, true)
         equal(request.character.warrior ~= nil, class == "WARRIOR")
+        equal(request.character.hunter ~= nil, class == "HUNTER")
     end
+end)
+
+test("a Hunter reports its ammunition, bags and pet, and is incomplete when it cannot", function()
+    local ns, state = setup(); _G.UnitClass = function() return "HUNTER", "HUNTER", 1 end
+    state.inventory[0] = { id = 18042 }
+    state.inventory[21] = { id = 18714 }
+    state.pet = "Wind Serpent"
+    local hunter = collect(ns).character.hunter
+    equal(hunter.ammo_item_id, 18042); equal(hunter.bag_item_ids[2], 18714); equal(#hunter.bag_item_ids, 4)
+    equal(hunter.pet_family, "Wind Serpent")
+    state.pet = nil
+    equal(collect(ns).character.hunter.pet_family, "")
+    local ns2 = setup(); _G.UnitClass = function() return "HUNTER", "HUNTER", 1 end
+    _G.UnitExists = nil
+    local request = collect(ns2)
+    equal(request.snapshot.complete, false); equal(request.character.hunter, nil)
+    assert(contains(request.snapshot.missing_fields, "character.hunter.pet_family"))
 end)
 
 test("an unknown class token is a missing field, not a silent Warrior", function()

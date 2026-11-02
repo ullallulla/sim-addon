@@ -36,13 +36,13 @@ and `docs/IMPLEMENTATION_CHUNKS.md` labeled "Wine". Delete those lines if you wo
 
 Run the rest of `docs/LIVE_CHECKLIST.md` and the addon's own checklist in `addon/README.md` and `addon/ROLLS.md`:
 the addon in the real client, real loot rolls, the full-payload copy/paste, and the measurements in section C.
-Also find the client SkillLine ID for Wands (priest, mage and warlock wand skill is not collected until then).
+Also check the Hunter collector in the client: ammo in slot 0, quivers in bag slots 20-23, `UnitExists`/`UnitCreatureFamily("pet")` (English name?), and that a pet really is out all fight. Also find the client SkillLine ID for Wands (priest, mage and warlock wand skill is not collected until then).
 
 ## Decisions I am waiting on
 
 - Chunk 25: which metric tanks and healers compare (my suggestion: threat + effective health for tanks,
   healing output + mana for healers, with the page saying what each number measures).
-- Which spec comes next (Rogue is done): other specs need decisions on Hunter quiver, Shaman imbues, etc.
+- Which spec comes next (Rogue and Hunter are done): other specs need decisions on Hunter quiver, Shaman imbues, etc.
   (classified in `addon/README.md`).
 
 ## Not built (say if you want any of these)

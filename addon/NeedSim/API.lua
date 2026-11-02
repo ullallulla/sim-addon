@@ -12,7 +12,7 @@ NS.API_NAMES = {
     "C_ClassTalents.GetActiveConfigID", "C_Traits.GetConfigsByType", "C_Traits.GetConfigInfo",
     "C_Traits.ConfigHasStagedChanges", "C_Traits.GetTreeNodes", "C_Traits.GetNodeInfo",
     "C_Traits.GetEntryInfo", "C_Traits.GetDefinitionInfo", "GetProfessions", "GetProfessionInfo",
-    "C_SkillInfo.GetSkillLineInfoByID", "C_SpellBook.IsSpellKnown",
+    "C_SkillInfo.GetSkillLineInfoByID", "C_SpellBook.IsSpellKnown", "UnitExists", "UnitCreatureFamily",
     "hooksecurefunc", "GetLootRollItemLink", "GroupLootFrame_SetupItemDisplay", "GroupLootFrame_OnShow",
 }
 

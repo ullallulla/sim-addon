@@ -1,0 +1,398 @@
+package worker
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"needsim/protocol"
+	"needsim/worker/fixtures"
+)
+
+var hunterRotations = []string{"default", "clean_weave", "melee", "turret", "turret_hawk"}
+
+func hunterProvenanceName(apl string) string { return "hunter-" + apl + ".v1.provenance.json" }
+
+func TestHunterReferenceFixturesProvenanceAndShape(t *testing.T) {
+	for _, apl := range hunterRotations {
+		provenance := readProvenance(t, hunterProvenanceName(apl))
+		digest := sha256.Sum256([]byte(fixtures.Hunter(apl)))
+		if provenance.FixtureSHA256 != hex.EncodeToString(digest[:]) {
+			t.Fatalf("the %s Hunter fixture changed without its provenance", apl)
+		}
+		var job Job
+		if err := json.Unmarshal([]byte(fixtures.Hunter(apl)), &job); err != nil {
+			t.Fatal(err)
+		}
+		validated, failure := validateJob(&job)
+		if failure != nil {
+			t.Fatalf("%s: not a valid native job: %+v", apl, failure)
+		}
+		spec, ok := specForNativePlayer("ClassHunter", nativePlayerFields(t, validated.native))
+		if !ok || spec.Class != "HUNTER" {
+			t.Fatalf("%s: not recognized as a verified Hunter: %+v", apl, spec)
+		}
+		if _, failure := resolveSpec("HUNTER", apl); failure != nil {
+			t.Fatalf("%s: %+v", apl, failure)
+		}
+	}
+}
+
+func TestHunterReferenceSourcesMatchThePinnedSource(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to check the Hunter fixture sources")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for _, apl := range hunterRotations {
+		provenance := readProvenance(t, hunterProvenanceName(apl))
+		if provenance.Revision != runner.manifest.Revision {
+			t.Fatalf("%s fixture was built for another engine revision", apl)
+		}
+		for path, want := range provenance.SourceFiles {
+			data, err := os.ReadFile(filepath.Join(runner.manifest.SourcePath, filepath.FromSlash(path)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			digest := sha256.Sum256(data)
+			if hex.EncodeToString(digest[:]) != want {
+				t.Fatalf("%s changed since the %s Hunter fixture was built", path, apl)
+			}
+		}
+	}
+}
+
+// The engine's own ammunition and quiver tables are where the item IDs come from.
+func TestHunterAmmoAndQuiverTablesMatchTheEngine(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to check the Hunter ammunition tables")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	data, err := os.ReadFile(filepath.Join(runner.manifest.SourcePath, "sim/hunter/ammo_auto_gen.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for id, name := range arrowsByItemID {
+		if !strings.Contains(text, `"`+name+`": `) || !strings.Contains(text, "ItemID: "+itoa(id)+",") {
+			t.Errorf("arrow %s (%d) is not in the engine table", name, id)
+		}
+	}
+	for _, quiver := range quiversByItemID {
+		if !strings.Contains(text, `"`+quiver.Name+`": `) || !strings.Contains(text, "ItemID: "+itoa(quiver.ID)+",") {
+			t.Errorf("quiver %s (%d) is not in the engine table", quiver.Name, quiver.ID)
+		}
+	}
+}
+
+// Upstream records its own DPS in sim/hunter/TestHunter.results for the default and
+// clean_weave APLs (Orc, p1, DefaultTalents, NoBuffs, 12 yards, ShortSingleTarget,
+// 20 iterations, seed 101). The reference jobs, stripped of consumables, reproduce them.
+func TestHunterReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to compare with upstream's recorded Hunter results")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for _, apl := range []string{"default", "clean_weave"} {
+		var job Job
+		_ = json.Unmarshal([]byte(fixtures.Hunter(apl)), &job)
+		var input map[string]any
+		_ = json.Unmarshal(job.Input, &input)
+		player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
+		delete(player, "consumables")
+		input["simOptions"].(map[string]any)["iterations"] = 20
+		job.Input, _ = json.Marshal(input)
+		result, failure := runner.Run(ctx, &job)
+		if failure != nil {
+			t.Fatalf("%s: %+v", apl, failure)
+		}
+		if math.Abs(result.DPS-371.6043) > 0.0001 {
+			t.Fatalf("%s: DPS %.5f, upstream recorded 371.6043", apl, result.DPS)
+		}
+	}
+}
+
+func hunterExportRequest(t *testing.T) *protocol.Request {
+	t.Helper()
+	data, err := os.ReadFile("../fixtures/hunter-export.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	request, failure := protocol.ReadRequest(bytes.NewReader(data))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	return request
+}
+
+// hunterRunner is a runner whose fake catalog describes the Hunter export's gear.
+func hunterRunner(t *testing.T) (*Runner, *protocol.Request) {
+	t.Helper()
+	runner := helperRunner(t)
+	runner.catalogOnce.Do(func() {})
+	runner.catalog = &itemCatalog{items: map[int]catalogItem{}, enchants: map[int][]catalogEnchant{}}
+	request := hunterExportRequest(t)
+	for index, slot := range exportSlots {
+		entry := request.Character.Equipment[slot]
+		if entry.Status != "equipped" {
+			continue
+		}
+		row := catalogItem{ID: entry.Item.ID, Type: "ItemType" + exportTypes[index], HasScaling: true, ArmorType: "ArmorTypeMail"}
+		if slot == protocol.MainHand {
+			row.HandType, row.WeaponType = "HandTypeTwoHand", "WeaponTypeStaff"
+		}
+		if slot == protocol.Ranged {
+			row.RangedType = "RangedWeaponTypeBow"
+		}
+		runner.catalog.items[entry.Item.ID] = row
+		if entry.Item.EnchantID != nil && *entry.Item.EnchantID != 0 {
+			id := *entry.Item.EnchantID
+			if runner.catalog.enchants[id] == nil {
+				runner.catalog.enchants[id] = []catalogEnchant{{Types: map[string]bool{}, Supported: true}}
+			}
+			runner.catalog.enchants[id][0].Types[row.Type] = true
+		}
+	}
+	return runner, request
+}
+
+func hunterSettings(apl string) ExportSettings {
+	return ExportSettings{Rotation: apl, Preset: apl + "-reference-v1"}
+}
+
+func TestHunterExportConvertsToEachUpstreamRotation(t *testing.T) {
+	for _, apl := range hunterRotations {
+		runner, request := hunterRunner(t)
+		job, failure := runner.ConvertExport(request, hunterSettings(apl))
+		if failure != nil {
+			t.Fatalf("%s: %v %+v", apl, failure, failure.Issues)
+		}
+		var template Job
+		_ = json.Unmarshal([]byte(fixtures.Hunter(apl)), &template)
+		reference, failure := validateJob(&template)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		got, want := nativePlayerFields(t, job.Input), nativePlayerFields(t, reference.native)
+		var talents string
+		_ = json.Unmarshal(got["talentsString"], &talents)
+		if talents != "-3053552511523051-5" {
+			t.Fatalf("%s: talents %q differ from upstream's DefaultMMTalents", apl, talents)
+		}
+		for _, field := range []string{"rotation", "consumables", "reactionTimeMs", "distanceFromTarget", "hunter"} {
+			var a, b bytes.Buffer
+			_ = json.Compact(&a, got[field])
+			_ = json.Compact(&b, want[field])
+			if a.String() != b.String() {
+				t.Fatalf("%s: %s differs from the pinned reference:\n%s\n%s", apl, field, a.String(), b.String())
+			}
+		}
+	}
+}
+
+func TestHunterOffersAnUnbuffedPresetToo(t *testing.T) {
+	runner, request := hunterRunner(t)
+	job, failure := runner.ConvertExport(request, ExportSettings{Rotation: "turret", Preset: "unbuffed-v1"})
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	if _, present := nativePlayerFields(t, job.Input)["consumables"]; present {
+		t.Fatal("the unbuffed preset must not carry consumables")
+	}
+}
+
+func TestHunterAmmunitionQuiverAndPetAreConvertedOrRefusedOutright(t *testing.T) {
+	text := func(s string) *string { return &s }
+	num := func(n int) *int { return &n }
+	for name, tt := range map[string]struct {
+		change  func(*protocol.HunterOptions)
+		want    map[string]any
+		refused string
+	}{
+		"no ammunition and no quiver": {func(h *protocol.HunterOptions) { h.AmmoItemID, h.BagItemIDs = num(0), []int{0, 0, 0, 0} },
+			map[string]any{"ammo": "AmmoNone", "quiverBonus": "QuiverNone", "petType": "PetNone"}, ""},
+		"the fastest quiver of two applies": {func(h *protocol.HunterOptions) { h.BagItemIDs = []int{3573, 0, 8217, 0} },
+			map[string]any{"ammo": "ThoriumHeadedArrow", "quiverBonus": "QuickdrawQuiver", "petType": "PetNone"}, ""},
+		"a pet is out for the whole fight": {func(h *protocol.HunterOptions) { h.PetFamily = text("Wind Serpent") },
+			map[string]any{"ammo": "ThoriumHeadedArrow", "quiverBonus": "AncientSinewWrappedLamina", "petType": "WindSerpent", "petUptime": 1}, ""},
+		"bullets are not modeled": {func(h *protocol.HunterOptions) { h.AmmoItemID = num(11284) }, nil, "character.hunter.ammo_item_id"},
+		"a localized pet family":  {func(h *protocol.HunterOptions) { h.PetFamily = text("Wolf (de)") }, nil, "character.hunter.pet_family"},
+	} {
+		request := hunterExportRequest(t)
+		tt.change(request.Character.Hunter)
+		options, failure := hunterClassOptions(request.Character)
+		if tt.refused != "" {
+			if failure == nil || len(failure.Issues) != 1 || failure.Issues[0].Path != tt.refused {
+				t.Fatalf("%s: expected a refusal at %s: %+v", name, tt.refused, failure)
+			}
+			continue
+		}
+		if failure != nil || len(options) != len(tt.want) {
+			t.Fatalf("%s: %+v %+v", name, options, failure)
+		}
+		for key, want := range tt.want {
+			if options[key] != want {
+				t.Fatalf("%s: %s = %v, want %v", name, key, options[key], want)
+			}
+		}
+	}
+	runner, request := hunterRunner(t)
+	request.Character.Hunter = nil
+	if _, failure := runner.ConvertExport(request, hunterSettings("default")); failure == nil || failure.Issues[0].Path != "character.hunter" {
+		t.Fatalf("a Hunter export without the ammunition block must be refused: %+v", failure)
+	}
+}
+
+// Hunters hold a two-hander and no off hand, or one-handers; the rotation is only the APL.
+func TestHunterWeaponsFollowTheGameRulesOnly(t *testing.T) {
+	for name, tt := range map[string]struct {
+		change         func(*protocol.Request, *Runner)
+		path, contains string
+	}{
+		"a melee weapon the class cannot wield": {func(r *protocol.Request, w *Runner) {
+			row := w.catalog.items[r.Character.Equipment[protocol.MainHand].Item.ID]
+			row.WeaponType = "WeaponTypeWand"
+			w.catalog.items[row.ID] = row
+		}, "character.equipment.main_hand", "cannot wield"},
+		"a thrown weapon the class cannot use as a ranged weapon": {func(r *protocol.Request, w *Runner) {
+			row := w.catalog.items[r.Character.Equipment[protocol.Ranged].Item.ID]
+			row.RangedType = "RangedWeaponTypeWand"
+			w.catalog.items[row.ID] = row
+		}, "character.equipment.ranged", "cannot use"},
+	} {
+		runner, request := hunterRunner(t)
+		tt.change(request, runner)
+		_, failure := runner.ConvertExport(request, hunterSettings("default"))
+		if failure == nil || len(failure.Issues) != 1 || failure.Issues[0].Path != tt.path || !strings.Contains(failure.Issues[0].Message, tt.contains) {
+			t.Fatalf("%s: expected %q at %s, got %+v", name, tt.contains, tt.path, failure)
+		}
+	}
+}
+
+func TestHunterExportNativeInputIsUnchanged(t *testing.T) {
+	runner, request := hunterRunner(t)
+	job, failure := runner.ConvertExport(request, hunterSettings("default"))
+	if failure != nil {
+		t.Fatalf("%v %+v", failure, failure.Issues)
+	}
+	path := filepath.Join("fixtures", "golden", "hunter-default-reference-v1.baseline.json")
+	if os.Getenv("UPDATE_GOLDEN") != "" {
+		if err := os.WriteFile(path, job.Input, 0644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(want, job.Input) {
+		t.Fatalf("%s changed; rerun with UPDATE_GOLDEN=1 and review the diff (%v)", path, err)
+	}
+}
+
+// With the real catalog, every upstream APL runs the converted export to the same result
+// as its reference job (whose second ring is swapped for the export's, since the p1 ring
+// carries a random suffix that an export cannot, and its main-hand enchant is dropped because
+// the converter supports only the enchants it can verify).
+func TestRealHunterExportMatchesEachReferenceJob(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to run the pinned native Hunter parity check")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for _, apl := range hunterRotations {
+		job, failure := runner.ConvertExport(hunterExportRequest(t), hunterSettings(apl))
+		if failure != nil {
+			t.Fatalf("%s: %v %+v", apl, failure, failure.Issues)
+		}
+		var reference Job
+		_ = json.Unmarshal([]byte(fixtures.Hunter(apl)), &reference)
+		var input map[string]any
+		_ = json.Unmarshal(reference.Input, &input)
+		player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
+		items := player["equipment"].(map[string]any)["items"].([]any)
+		items[11] = map[string]any{"id": 21189}
+		items[14] = map[string]any{"id": 250619} // the converter does not yet support this weapon enchant
+		reference.Input, _ = json.Marshal(input)
+		want, failure := runner.Run(ctx, &reference)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		got, failure := runner.Run(ctx, job)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		if got.DPS != want.DPS || got.DPSStdev != want.DPSStdev || got.DPS <= 0 {
+			t.Fatalf("%s parity failed: converted %+v, reference %+v", apl, got, want)
+		}
+		t.Logf("%s: DPS %.3f, stdev %.3f", apl, got.DPS, got.DPSStdev)
+	}
+}
+
+// A real ring is compared in both finger slots through the whole path, and a pet and
+// better ammunition change the result.
+func TestRealHunterRingComparisonRunsAndPetChangesTheResult(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to simulate a Hunter comparison")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	comparison, failure := runner.ComparisonFromExport(hunterExportRequest(t), hunterSettings("default"))
+	if failure != nil {
+		t.Fatalf("%v %+v", failure, failure.Issues)
+	}
+	result, failure := runner.ComparePlacements(ctx, comparison)
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	if len(result.Variants) == 0 || result.Baseline.DPS <= 0 {
+		t.Fatalf("no ring placements: %+v", result.Variants)
+	}
+	for _, variant := range result.Variants {
+		t.Logf("ring in %s: %.1f vs baseline %.1f (%s)", variant.Placement, variant.Result.DPS, result.Baseline.DPS, variant.Difference.Outcome)
+	}
+	withPet := hunterExportRequest(t)
+	family := "Cat"
+	withPet.Character.Hunter.PetFamily = &family
+	job, failure := runner.ConvertExport(withPet, hunterSettings("default"))
+	if failure != nil {
+		t.Fatalf("%+v", failure)
+	}
+	petResult, failure := runner.Run(ctx, job)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	if petResult.DPS == result.Baseline.DPS {
+		t.Fatalf("a pet changed nothing (%.3f both ways): check the option names", petResult.DPS)
+	}
+	t.Logf("no pet %.3f, with a Cat %.3f", result.Baseline.DPS, petResult.DPS)
+}
