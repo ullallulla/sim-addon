@@ -33,7 +33,7 @@ their validation/native-job contracts.
 
 ## Explicit choices
 
-Two rotations are validated, each using its pinned upstream APL: `fury` (the character
+Every class's export is accepted and validated, but only two rotations are validated, each using its pinned upstream APL: `fury` (the character
 must have Bloodthirst and dual wield two one-handed weapons) and `arms` (the character must
 have Mortal Strike, a two-handed weapon in the main hand and an empty off hand, with the
 two-handed weapon skill reported). Warrior protection, shields, and every other class are

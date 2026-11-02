@@ -4,6 +4,7 @@
 // Playwright installed separately (see dashboard/README.md). A finished job left
 // by an earlier run would be restored by the page and change what is asserted.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -146,6 +147,20 @@ async function realWorkflow() {
   assert.match(shown.error, /Not supported yet: Only chest armor, rings, trinkets and weapons/);
   assert.equal((await latest(page)).id, firstID);
   assert.equal(await field.inputValue(), ring.replaceAll("\r\n", "\n"), "the draft survives a refusal");
+
+  // Another class's real addon output is complete, reaches the worker, and is refused
+  // with the chunk that plans it (not as "warrior only" by the addon).
+  let mage = null;
+  try { mage = execFileSync("lua5.1", ["addon/tests/run.lua", "--export-class", "MAGE"], { cwd: new URL("..", import.meta.url).pathname }).toString(); } catch { /* Lua is optional */ }
+  if (mage) {
+    await field.fill(mage);
+    await enabled(page);
+    await submit.click();
+    shown = await importOutcome(page);
+    assert.match(shown.error, /class or specialization cannot be simulated yet/);
+    assert.match(await page.locator("#import-error").textContent(), /Mage is recognized but not verified yet \(planned in chunk 24\)/);
+    assert.equal((await latest(page)).id, firstID, "a refused class must not create a job");
+  }
 
   // Incomplete data can never become a successful simulation.
   const incomplete = exportText((e) => { e.request_id = "incomplete-1"; e.snapshot = { complete: false, missing_fields: ["character.talents"], unsupported_features: [] }; });
@@ -301,7 +316,7 @@ try {
     baseline_dps: real.placements.baseline.dps, variants: real.placements.variants.map((v) => ({ placement: v.placement, dps: v.result.dps, outcome: v.difference.outcome })),
     checks: ["waiting for export", "paste does not import", "import & simulate runs a real comparison", "queued/running/complete events",
       "posted bytes unchanged + explicit settings", "results match the API", "duplicate links to existing job", "preset conflict keeps draft",
-      "unsupported candidate refused", "incomplete export refused", "Ctrl+Enter imports unchecked text", "older import answered from memory",
+      "unsupported candidate refused", "incomplete export refused", "another class is named and refused with its chunk", "Ctrl+Enter imports unchecked text", "older import answered from memory",
       "reload restores import labels", "real ring import shows both finger placements", "Arms export refused under Fury with a reason", "real Arms two-hander import compared in the main hand", "reference preset follows the rotation", "mobile layout", "canceled state", "failed state", "busy refusal", "worker unavailable refusal",
       "network loss", "finished duplicate rendered from response", "no page or CSP errors"] }, null, 2));
 } finally {

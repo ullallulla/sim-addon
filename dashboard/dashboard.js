@@ -371,7 +371,7 @@ function describeServerError(status, error, text) {
     case "unsupported_export_settings":
       return ["Choose a rotation and simulation preset.", detail];
     case "unsupported_character":
-      return ["Not supported yet: only level-60 Warrior DPS can be simulated.", detail];
+      return ["Not supported yet: this class or specialization cannot be simulated yet (only level-60 Warrior Fury and Arms so far).", detail];
     case "unsupported_client":
       return ["Not supported yet: this game client build is not recognised.", detail];
     case "invalid_armor_candidate":
