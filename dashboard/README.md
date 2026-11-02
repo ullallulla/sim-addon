@@ -78,10 +78,13 @@ literal loopback listen addresses, including IPv6 loopback.
 
 ## Import API
 
-`POST /api/v1/imports?rotation=fury&preset=fury-reference-v1|unbuffed-v1` takes the
+`POST /api/v1/imports?rotation=<apl>&preset=<rotation>-reference-v1|unbuffed-v1[&options=<json>]` takes the
 export text unchanged (`application/json`) and, unlike `/api/v1/validate`, queues a
-real comparison. Both settings are required and explicit; unknown or repeated query
-parameters are a 400. Everything that can reject an export (protocol, completeness,
+real comparison. The rotation is the upstream APL to run (`fury`, `arms`, `assassination`, `combat`, `subtlety`,
+`default`, `clean_weave`, `melee`, `turret`, `turret_hawk`; Rogue has no unbuffed preset). Rotation and preset are required and explicit.
+The optional `options` parameter holds the fight and buff choices as JSON (`duration_seconds`, `iterations`, `ammo`, and the
+`raid_buffs`, `party_buffs`, `individual_buffs` and `debuffs` lists); the names offered come from `GET /api/v1/run-options`, which lists the
+engine's own switches. Unknown or repeated query parameters are a 400. Everything that can reject an export (protocol, completeness,
 adapter support, chest candidate rules, catalog checks) runs **before** anything is
 queued or recorded, so a refusal can simply be retried.
 
@@ -156,10 +159,12 @@ and the note beneath it says why. Ctrl+Enter may submit text that has not been
 previewed yet, because the service validates it anyway. Nothing ever edits or clears
 the field, so a pasted draft survives every outcome.
 
-Choose a **simulation preset** first: *Unbuffed* works for any character (the
-default); *Reference consumables* needs Engineering 300. The rotation is fixed to
-Fury, the only validated one. The choice is remembered in the browser. Importing the
-same request again with a different preset is refused as a conflict.
+Choose the **rotation** (the upstream APL that runs) and a **simulation preset** first: *Unbuffed* works for any
+character; *Reference consumables* needs Engineering 300 for the Warrior and Hunter references (a Rogue's reference includes poisons and has no unbuffed
+preset). The optional **Fight and buffs** section sets the fight length, iterations, a Hunter's ammunition and which raid buffs and debuffs are up; left empty, a run uses
+the preset's 60-second fight with no buffs. The choices are remembered in the browser, kept with the job, and shown with its result. Importing the same request again with
+other settings or options is refused as a conflict. Under the placement table, **Where the difference comes from** sets the current gear against the item
+in a chosen slot ability by ability, and the notes list what the run assumed.
 
 The **Latest comparison** panel shows what happens next, with import wording for jobs
 created from an export: *waiting for an export* (nothing yet), *queued*, *running*,

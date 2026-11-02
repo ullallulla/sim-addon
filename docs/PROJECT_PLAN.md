@@ -1,21 +1,9 @@
 # WoW Forever loot simulation
 
-Status: implementation plan. Updated 2026-10-30.
+Status: this is the plan and its decisions. Where each chunk stands is in the [status table](IMPLEMENTATION_CHUNKS.md#status-at-a-glance); the plan below was written
+before the work and keeps its original reasoning, with later decisions noted where they changed it.
 
-Implementation progress: chunks 01–05 are complete. The service exposes health,
-export validation, native worker simulation, and ordinary chest comparisons with
-structured results and execution limits. A local dashboard imports the genuine
-Warrior comparison fixture and shows live job states and results. Export-to-engine
-mapping and the addon have local implementations in chunks 06–08; live Forever
-acceptance remains pending. The QR prototype formerly built as chunks 09–11 is
-superseded by the copy/paste workflow specified below. Those chunk numbers now
-describe replacement work: chunks 09 (copy window), 10 (paste/validate panel)
-11 (import API) and 12 (dashboard import and progress) are implemented locally, and 13 is
-partly implemented (chest, rings, trinkets and weapons with effect-support
-labels). Chunk 21 (a registry and generated class data for every class and spec) is partly done,
-chunk 22 has the addon collect every class (live client unverified), and chunk 23 has verified Warrior Fury and Arms, Rogue (all three trees) and Hunter (five upstream APLs). The QR code was
-removed on 2026-11-01 (last present in commit `f79ae93`).
-Settings and persistent history also remain planned. See the [dashboard guide](../dashboard/README.md),
+See the [dashboard guide](../dashboard/README.md),
 [worker contract](../worker/CONTRACT.md), and [engine build guide](../worker/README.md).
 
 For the task-by-task build order and completion checks, see [implementation chunks](IMPLEMENTATION_CHUNKS.md).

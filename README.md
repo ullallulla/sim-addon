@@ -9,39 +9,16 @@ Copy the selected text, paste it into the local dashboard, and select
 **Import & simulate** to run WoWSims Forever locally on Linux or Windows.
 The dashboard updates progress and results automatically.
 
-Specification revised 2026-10-30: copy/paste replaces QR screenshots; the QR
-prototype was removed on 2026-11-01 (last present in commit `f79ae93`). The
-copy/paste workflow is implemented locally end to end: the addon opens a copy window
-on a Sim click (chunk 09), the dashboard validates the pasted export (chunk 10) and
-imports it through `POST /api/v1/imports` with in-memory deduplication (chunk 11),
-**Import & simulate** runs a real comparison with live progress (chunk 12), and chunk 13
-(partly done) compares chest armor, rings, trinkets and one-handed or, on Arms builds, two-handed weapons in every legal slot,
-labeling results whose item effects the engine does not simulate.
-It has not been tried in the real Forever client, which is not released yet.
+Status: the whole copy/paste workflow, from a Sim click to a ranked result, runs locally on Linux against the real WoWSims Forever engine for Warrior, Rogue and Hunter;
+it has not been tried in the real Forever client (not released) or on native Windows. The [status table](docs/IMPLEMENTATION_CHUNKS.md#status-at-a-glance) says where every chunk stands.
 
 See the [project plan](docs/PROJECT_PLAN.md) for scope, architecture, milestones, engine updates, and validation.
 
 The [implementation chunks](docs/IMPLEMENTATION_CHUNKS.md) break that plan into focused tasks with dependencies and completion checks.
 
-Status: chunks 01–05 implemented. The service validates addon exports, runs
-native Warrior jobs, and compares chest, ring, trinket and one-handed weapon
-candidates through a verified WoWSims Forever worker. A local dashboard imports the saved comparison fixture
-and shows live progress, DPS, differences, sampling uncertainty, and engine
-revision. Chunk 06's [manual addon exporter](addon/README.md) is implemented
-locally; live Forever validation remains pending. Chunk 07 adds numeric Warrior
-inputs and a [strict export adapter](worker/EXPORT.md), verified against the real
-Linux engine using saved fixtures. Unsupported Legacy effects remain explicit.
-Chunk 08 adds a [Sim loot button](addon/ROLLS.md), cached roll links, and
-immutable requests captured on Sim clicks. Need, Greed and Pass never start sims.
-The button layout still requires live Forever validation. The former QR screenshot
-chunks 09–11 were removed; revised chunks 09–12 implement copy/paste instead (09–12 are done locally, 13 partly). Releases reach friends through signed packages in a private GitHub repository (see
-[docs/RELEASING.md](docs/RELEASING.md) and [docs/FRIENDS.md](docs/FRIENDS.md)); the live-game and Windows checks
-are listed, not run, in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md). Chunks 21 and 22 (every class and spec) are partly done: the addon collects talents,
-professions and weapon skills for all nine classes (live client unverified), and a spec
-registry with generated talent and equip-rule data covers all nine, with Warrior Fury and
-Arms, Rogue (assassination, combat, subtlety) and Hunter (five upstream APLs) verified (chunk 23).
-The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a
-Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
+Releases reach friends through signed packages in a private GitHub repository (see [docs/RELEASING.md](docs/RELEASING.md) and [docs/FRIENDS.md](docs/FRIENDS.md)). The
+live-game and Windows checks are listed, not run, in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md), and what is left to do is in [docs/TODO_LATER.md](docs/TODO_LATER.md).
+The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 
 ## Build and check the engine
 

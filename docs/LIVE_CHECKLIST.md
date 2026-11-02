@@ -52,6 +52,6 @@ ready; time from pressing Import & simulate to the job leaving the queue; and si
 
 ## D. Results
 
-Tested game builds: none yet. Validated configurations: Warrior Fury and Arms against the pinned engine,
+Tested game builds: none yet. Validated configurations: Warrior Fury and Arms, Rogue (three trees) and Hunter (five APLs) against the pinned engine,
 with synthetic exports built from upstream data (not captures from the live client). Remaining
 limitations are listed in the README and in each chunk's status.
