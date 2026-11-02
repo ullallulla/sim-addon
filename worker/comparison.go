@@ -223,10 +223,15 @@ func jsonInt(object map[string]any, name string) int {
 	return int(value)
 }
 
+// A rotation may hold item-swap actions (the Protection APL's Shield Wall swap) without any swap set being
+// configured; only a configured swap set changes the gear, so the rotation is not searched.
 func containsSwap(value any) bool {
 	switch value := value.(type) {
 	case map[string]any:
 		for key, child := range value {
+			if key == "rotation" {
+				continue
+			}
 			if key == "itemSwap" || key == "activeItemSwapSet" || (key == "enableItemSwap" && child == true) || containsSwap(child) {
 				return true
 			}
@@ -319,28 +324,86 @@ func compareResults(baseline, candidate *Result) (*DPSDifference, *protocol.Erro
 			return nil, problem("comparison_result_invalid", "Comparison metrics must be finite and nonnegative.")
 		}
 	}
-	delta := candidate.DPS - baseline.DPS
-	// Shared seeds can correlate runs, but the CLI supplies no paired samples.
-	// Cauchy-Schwarz bounds SE(delta) by SE(baseline)+SE(candidate), regardless
-	// of that correlation. This is an approximate normal, conservative interval.
-	bound := (baseline.DPSStdev + candidate.DPSStdev) / math.Sqrt(float64(baseline.Iterations))
+	return compareMetric(baseline.DPS, baseline.DPSStdev, candidate.DPS, candidate.DPSStdev, baseline.Iterations, false)
+}
+
+// compareMetric compares one metric of two runs. Shared seeds can correlate runs, but the CLI supplies
+// no paired samples, so Cauchy-Schwarz bounds SE(delta) by SE(baseline)+SE(candidate), regardless of that
+// correlation: an approximate normal, conservative interval. "upgrade" always means the candidate is better
+// at this metric: more of it, or less of it when lowerIsBetter (damage taken). The absolute difference
+// keeps its sign (candidate minus baseline), so a damage-taken upgrade has a negative number.
+func compareMetric(baseline, baselineStdev, candidate, candidateStdev float64, iterations int, lowerIsBetter bool) (*DPSDifference, *protocol.Error) {
+	delta := candidate - baseline
+	bound := (baselineStdev + candidateStdev) / math.Sqrt(float64(iterations))
 	interval := Interval{Lower: delta - 1.96*bound, Upper: delta + 1.96*bound}
 	if !finite(bound) || !finite(interval.Lower) || !finite(interval.Upper) {
 		return nil, problem("comparison_result_invalid", "Comparison uncertainty overflowed.")
 	}
 	result := &DPSDifference{Absolute: delta, Outcome: "inconclusive", Uncertainty: DifferenceUncertainty{
 		Method: "conservative_normal_bound", StandardErrorUpperBound: bound, ConfidenceLevel: 0.95, ConfidenceInterval: interval}}
-	if baseline.DPS > 0 {
-		percentage := delta / baseline.DPS * 100
+	if baseline > 0 {
+		percentage := delta / baseline * 100
 		if !finite(percentage) {
 			return nil, problem("comparison_result_invalid", "Percentage difference overflowed.")
 		}
 		result.Percentage = &percentage
 	}
-	if interval.Lower > 0 {
+	better, worse := interval.Lower > 0, interval.Upper < 0
+	if lowerIsBetter {
+		better, worse = worse, better
+	}
+	if better {
 		result.Outcome = "upgrade"
-	} else if interval.Upper < 0 {
+	} else if worse {
 		result.Outcome = "downgrade"
 	}
 	return result, nil
+}
+
+// TankDifferences are a tank candidate's three differences: threat, damage taken and DPS, each with
+// its own uncertainty and outcome. Overall is the plain reading of the three:
+//   - "better": at least one is an upgrade and none a downgrade;
+//   - "worse": at least one is a downgrade and none an upgrade;
+//   - "trade-off": some are upgrades and some downgrades;
+//   - "inconclusive": none differs beyond the noise.
+type TankDifferences struct {
+	TPS     DPSDifference `json:"tps"`
+	DTPS    DPSDifference `json:"dtps"`
+	DPS     DPSDifference `json:"dps"`
+	Overall string        `json:"overall"`
+}
+
+func compareTank(baseline, candidate *Result, dps DPSDifference) (*TankDifferences, *protocol.Error) {
+	if baseline.Tank == nil || candidate.Tank == nil {
+		return nil, nil
+	}
+	threat, err := compareMetric(baseline.Tank.TPS, baseline.Tank.TPSStdev, candidate.Tank.TPS, candidate.Tank.TPSStdev, baseline.Iterations, false)
+	if err != nil {
+		return nil, err
+	}
+	taken, err := compareMetric(baseline.Tank.DTPS, baseline.Tank.DTPSStdev, candidate.Tank.DTPS, candidate.Tank.DTPSStdev, baseline.Iterations, true)
+	if err != nil {
+		return nil, err
+	}
+	differences := &TankDifferences{TPS: *threat, DTPS: *taken, DPS: dps}
+	better, worse := 0, 0
+	for _, outcome := range []string{threat.Outcome, taken.Outcome, dps.Outcome} {
+		switch outcome {
+		case "upgrade":
+			better++
+		case "downgrade":
+			worse++
+		}
+	}
+	switch {
+	case better > 0 && worse > 0:
+		differences.Overall = "trade-off"
+	case better > 0:
+		differences.Overall = "better"
+	case worse > 0:
+		differences.Overall = "worse"
+	default:
+		differences.Overall = "inconclusive"
+	}
+	return differences, nil
 }

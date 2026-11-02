@@ -23,6 +23,8 @@ type RunOptions struct {
 	// Ammo overrides a Hunter's ammunition with one of the engine's arrows (a gun's shot has
 	// no table, and the engine gives guns arrow damage). Empty keeps what the game reported.
 	Ammo string `json:"ammo,omitempty"`
+	// InFrontOfTarget puts the player in front of the boss, which changes what it can parry and block.
+	InFrontOfTarget bool `json:"in_front_of_target,omitempty"`
 }
 
 // buffGroups ties each list to the native message that defines its names and to the
@@ -40,7 +42,7 @@ func (o *RunOptions) lists() map[string]*[]string {
 
 // IsZero reports whether the options change nothing.
 func (o *RunOptions) IsZero() bool {
-	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
+	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && !o.InFrontOfTarget && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
 }
 
 // Normalize validates the options against the pinned engine schema and returns them
@@ -62,7 +64,7 @@ func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Er
 	if o.Ammo != "" && !slices.Contains(arrowNames, o.Ammo) {
 		return nil, bad(fmt.Sprintf("%q is not an arrow the engine has.", o.Ammo))
 	}
-	cleaned := &RunOptions{DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo}
+	cleaned := &RunOptions{DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget}
 	targets := cleaned.lists()
 	for _, group := range buffGroups {
 		known, err := schema.BoolFields(engineRevision, group.Message)
@@ -100,6 +102,9 @@ func (o *RunOptions) apply(input map[string]any) {
 		input["simOptions"].(map[string]any)["iterations"] = o.Iterations
 	}
 	raid := input["raid"].(map[string]any)
+	if o.InFrontOfTarget {
+		raid["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)["inFrontOfTarget"] = true
+	}
 	if o.Ammo != "" {
 		// Only a Hunter has ammunition; for anyone else the choice is ignored.
 		if player := raid["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any); player["hunter"] != nil {
@@ -157,6 +162,15 @@ var upstreamFullBuffs = &RunOptions{
 		"insectSwarm", "scorpidSting"},
 }
 
+// upstreamFullTankBuffs is the same set with the individual blessings upstream's tank suites use
+// (FullTankIndividualBuffs): Salvation is left out, because it cuts a tank's threat.
+var upstreamFullTankBuffs = &RunOptions{
+	RaidBuffs:       upstreamFullBuffs.RaidBuffs,
+	PartyBuffs:      upstreamFullBuffs.PartyBuffs,
+	IndividualBuffs: []string{"greaterBlessingOfKings", "greaterBlessingOfWisdom", "greaterBlessingOfMight", "greaterBlessingOfLight", "thorns"},
+	Debuffs:         upstreamFullBuffs.Debuffs,
+}
+
 // RunOptionChoices describes the available switches for the dashboard.
 func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
 	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, Groups: map[string][]string{}, Arrows: append([]string(nil), arrowNames...)}
@@ -171,6 +185,13 @@ func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
 	if failure != nil {
 		return nil, failure
 	}
-	choices.Packages = []OptionPackage{{Name: "Engine test suite buffs", Description: "The buffs and debuffs the WoWSims test suite calls FullBuffs (valued ones such as Battle Shout rank are left out).", Options: full}}
+	fullTank, failure := upstreamFullTankBuffs.Normalize(engineRevision)
+	if failure != nil {
+		return nil, failure
+	}
+	choices.Packages = []OptionPackage{
+		{Name: "Engine test suite buffs", Description: "The buffs and debuffs the WoWSims test suite calls FullBuffs (valued ones such as Battle Shout rank are left out).", Options: full},
+		{Name: "Engine test suite buffs for a tank", Description: "The same, with the blessings its tank suites use: no Blessing of Salvation, which cuts a tank's threat.", Options: fullTank},
+	}
 	return choices, nil
 }

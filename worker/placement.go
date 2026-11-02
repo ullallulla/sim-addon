@@ -43,11 +43,13 @@ type PlacementComparison struct {
 
 // PlacementVariant is one result: the candidate in one position.
 type PlacementVariant struct {
-	Placement   string         `json:"placement"`
-	Replaces    []ComparedItem `json:"replaces"`
-	Result      *Result        `json:"result"`
-	Difference  DPSDifference  `json:"difference"`
-	EffectNotes []EffectNote   `json:"effect_notes"`
+	Placement  string         `json:"placement"`
+	Replaces   []ComparedItem `json:"replaces"`
+	Result     *Result        `json:"result"`
+	Difference DPSDifference  `json:"difference"`
+	// Tank carries threat and damage taken differences for a tank; absent for every other spec.
+	Tank        *TankDifferences `json:"tank,omitempty"`
+	EffectNotes []EffectNote     `json:"effect_notes"`
 }
 
 type PlacementResult struct {
@@ -108,7 +110,7 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 	if !gear.class.CanWieldWeapon(candidate.WeaponType, twoHanded) {
 		return nil, false, problem("invalid_candidate", "This class cannot wield this weapon type"+map[bool]string{true: " in two hands", false: ""}[twoHanded]+".")
 	}
-	if gear.rules.WeaponSkill(candidate.WeaponType, twoHanded) == "" && candidate.WeaponType != "WeaponTypeOffHand" {
+	if gear.rules.WeaponSkill(candidate.WeaponType, twoHanded) == "" && !wornNotWielded(candidate.WeaponType) {
 		return nil, false, problem("unsupported_candidate", "This weapon type has no weapon skill the engine models for the validated rotation.")
 	}
 	// The rotation runs with whatever is held, so the candidate is placed by what
@@ -458,12 +460,19 @@ func (r *Runner) ComparePlacements(ctx context.Context, request *PlacementCompar
 		if notes == nil {
 			notes = []EffectNote{}
 		}
+		tank, err := compareTank(baseline, run, *difference)
+		if err != nil {
+			return nil, err
+		}
 		if len(notes) > 0 {
 			// A missing effect makes either direction unsupported.
 			difference.Outcome = "unverified"
+			if tank != nil {
+				tank.Overall = "unverified"
+			}
 		}
 		result.Variants = append(result.Variants, PlacementVariant{Placement: variant.placement, Replaces: variant.replaces,
-			Result: run, Difference: *difference, EffectNotes: notes})
+			Result: run, Difference: *difference, Tank: tank, EffectNotes: notes})
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, contextError(err)
@@ -501,4 +510,10 @@ func ammoNote(gear *baselineGear, candidate catalogItem, replaced map[string]any
 // weapon skill to ask for.
 func isRelic(rangedType string) bool {
 	return rangedType == "RangedWeaponTypeIdol" || rangedType == "RangedWeaponTypeLibram" || rangedType == "RangedWeaponTypeTotem"
+}
+
+// wornNotWielded reports whether an off-hand item is worn rather than swung: a holdable (an orb, a tome)
+// or a shield. It has no weapon skill to ask for.
+func wornNotWielded(weaponType string) bool {
+	return weaponType == "WeaponTypeOffHand" || weaponType == "WeaponTypeShield"
 }

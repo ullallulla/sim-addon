@@ -201,8 +201,8 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			}
 			if skill := capabilities.WeaponSkill(row.WeaponType, twoHanded); skill != "" {
 				requiredSkills[skill] = true
-			} else if row.WeaponType != "WeaponTypeOffHand" {
-				// An off-hand holdable (an orb, a tome) is worn, not wielded: it has no weapon skill.
+			} else if !wornNotWielded(row.WeaponType) {
+				// An off-hand holdable (an orb, a tome) or a shield is worn, not wielded: it has no weapon skill.
 				return nil, exportProblem(path, "Unsupported weapon type.")
 			}
 		}
@@ -272,7 +272,12 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		// Upstream's own tests set a 100 ms reaction time; a template that records one keeps it.
 		player["reactionTimeMs"] = reaction
 	}
+	templateRaid := input["raid"].(map[string]any)
 	input["raid"] = map[string]any{"parties": []any{map[string]any{"players": []any{player}}}}
+	if tanks, ok := templateRaid["tanks"]; ok {
+		// A tank's raid names it as the tank, which is who the boss hits.
+		input["raid"].(map[string]any)["tanks"] = tanks
+	}
 	nativeProfessions := 0
 	for _, profession := range c.Professions {
 		if profession.ID == jewelcraftingSkillLine && profession.Rank >= 1 && profession.Rank <= 300 {

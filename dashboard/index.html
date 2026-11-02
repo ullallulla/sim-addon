@@ -56,6 +56,9 @@
             <option value="demo_shadow_brand">Warlock: demonology, Shadow Brand</option>
             <option value="destro">Warlock: destruction</option>
           </optgroup>
+          <optgroup label="Tank (upstream APL)">
+            <option value="protection">Protection Warrior</option>
+          </optgroup>
           <optgroup label="Rogue (one rotation for all three trees)">
             <option value="assassination">Assassination (the Rogue APL)</option>
             <option value="combat">Combat (the Rogue APL)</option>
@@ -76,6 +79,7 @@
           <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric" placeholder="100">
           <label for="opt-ammo" class="field-label">Hunter ammunition (a gun's shot has no table in the engine, which gives guns arrow damage: pick the equivalent arrow)</label>
           <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
+          <label class="field-label"><input id="opt-front" type="checkbox"> Standing in front of the boss (tanks usually do; upstream's tests and page leave it off)</label>
           <div class="actions">
             <button id="opt-package" type="button" class="secondary" disabled>Use the engine test suite's buffs</button>
             <button id="opt-clear" type="button" class="secondary">Clear all</button>
@@ -146,9 +150,10 @@
           <p id="placement-summary"></p>
           <table id="placement-table">
             <caption class="muted">One row per legal placement of the candidate. Rows are never ranked: close results stay inconclusive.</caption>
-            <thead><tr><th scope="col">Placement</th><th scope="col">Replaces</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Outcome</th></tr></thead>
+            <thead id="placement-head"><tr><th scope="col">Placement</th><th scope="col">Replaces</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Outcome</th></tr></thead>
             <tbody id="placement-rows"></tbody>
           </table>
+          <p id="tank-reading" class="muted" hidden>Threat (TPS): higher is better. Damage taken (DTPS): lower is better. Each is judged on its own, with its own uncertainty. Overall: <em>better</em> when at least one clearly improves and none worsens; <em>worse</em> when at least one clearly worsens and none improves; <em>trade-off</em> when some improve and others worsen; <em>inconclusive</em> when none differs beyond the noise.</p>
           <ul id="placement-notes" class="muted"></ul>
           <section id="ability-breakdown" hidden>
             <h3>Where the difference comes from</h3>

@@ -198,8 +198,33 @@ function renderBreakdown(result) {
   draw();
 }
 
+// A tank's table shows threat and damage taken beside DPS, each judged on its own: the engine's TPS and
+// DTPS, with "upgrade" meaning more threat but less damage taken. The plain overall word is the worker's.
+const TANK_HEAD = ["Placement", "Replaces", "DPS", "Threat (TPS)", "Damage taken (DTPS)", "Overall"];
+const PLAIN_HEAD = ["Placement", "Replaces", "DPS", "Difference", "Outcome"];
+const overallNames = { better: "Better", worse: "Worse", "trade-off": "Trade-off", inconclusive: "Inconclusive", unverified: "Not verified — an item's effect is not simulated" };
+
+function setHead(names) {
+  const row = document.createElement("tr");
+  for (const name of names) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = name;
+    row.append(th);
+  }
+  byId("placement-head").replaceChildren(row);
+}
+
+function tankMetric(value, difference) {
+  const percent = difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`;
+  return `${number(value)} (${signed(difference.absolute)}, ${percent}) · ${outcomeNames[difference.outcome] || difference.outcome}`;
+}
+
 function renderPlacements(job) {
   const result = job.placements;
+  const tank = result.variants.some((variant) => variant.tank);
+  setHead(tank ? TANK_HEAD : PLAIN_HEAD);
+  byId("tank-reading").hidden = !tank;
   byId("placement-summary").textContent = `${result.candidate.name} · baseline ${number(result.baseline.dps)} DPS`;
   const rows = byId("placement-rows");
   rows.replaceChildren();
@@ -209,6 +234,14 @@ function renderPlacements(job) {
     cell(row, placementNames[variant.placement] || variant.placement);
     cell(row, variant.replaces.length ? variant.replaces.map((item) => item.name).join(", ") : "Nothing (empty slot)");
     cell(row, number(variant.result.dps));
+    if (variant.tank) {
+      cell(row, tankMetric(variant.result.tank.tps, variant.tank.tps));
+      cell(row, tankMetric(variant.result.tank.dtps, variant.tank.dtps));
+      cell(row, overallNames[variant.tank.overall] || variant.tank.overall);
+      rows.append(row);
+      variant.effect_notes.forEach((note) => notes.add(effectNoteText(note)));
+      continue;
+    }
     const difference = variant.difference;
     cell(row, `${signed(difference.absolute)} (${difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`}) · 95% interval ${signed(difference.uncertainty.confidence_interval.lower)} to ${signed(difference.uncertainty.confidence_interval.upper)}`);
     cell(row, outcomeNames[difference.outcome] || difference.outcome);
@@ -409,6 +442,7 @@ function readOptions() {
   if (Number.isInteger(duration) && duration > 0) options.duration_seconds = duration;
   if (Number.isInteger(iterations) && iterations > 0) options.iterations = iterations;
   if (byId("opt-ammo").value) options.ammo = byId("opt-ammo").value;
+  if (byId("opt-front").checked) options.in_front_of_target = true;
   for (const [group] of OPTION_GROUPS) {
     const names = [...document.querySelectorAll(`#opt-groups input[data-group="${group}"]:checked`)].map((box) => box.value);
     if (names.length) options[group] = names;
@@ -419,6 +453,7 @@ function readOptions() {
 function writeOptions(options) {
   byId("opt-duration").value = options?.duration_seconds || "";
   byId("opt-iterations").value = options?.iterations || "";
+  byId("opt-front").checked = Boolean(options?.in_front_of_target);
   byId("opt-ammo").value = [...byId("opt-ammo").options].some((option) => option.value === options?.ammo) ? options.ammo : "";
   document.querySelectorAll("#opt-groups input[data-group]").forEach((box) => {
     box.checked = Boolean(options?.[box.dataset.group]?.includes(box.value));
@@ -435,6 +470,7 @@ function summarizeOptions(options) {
   if (options.duration_seconds) parts.push(`${options.duration_seconds} s fight`);
   if (options.iterations) parts.push(`${options.iterations} iterations`);
   if (options.ammo) parts.push(`${words(options.ammo)} ammunition`);
+  if (options.in_front_of_target) parts.push("in front of the boss");
   const buffs = OPTION_GROUPS.reduce((total, [group]) => total + (options[group]?.length || 0), 0);
   if (buffs) parts.push(`${buffs} buffs and debuffs`);
   return parts.join(", ");
@@ -485,9 +521,12 @@ function initializeOptions() {
   byId("opt-duration").addEventListener("input", saveOptions);
   byId("opt-iterations").addEventListener("input", saveOptions);
   byId("opt-ammo").addEventListener("change", saveOptions);
+  byId("opt-front").addEventListener("change", saveOptions);
   byId("opt-clear").addEventListener("click", () => { writeOptions(null); saveOptions(); });
   byId("opt-package").addEventListener("click", () => {
-    const preset = optionChoices?.packages?.[0]?.options;
+    // A tank's set leaves out Salvation, which cuts threat.
+    const tank = TANK_ROTATIONS.includes(byId("rotation").value);
+    const preset = optionChoices?.packages?.[tank ? 1 : 0]?.options;
     if (!preset) return;
     const current = readOptions() || {};
     writeOptions({ ...preset, duration_seconds: current.duration_seconds, iterations: current.iterations });
@@ -736,7 +775,9 @@ function referencePreset() { return `${byId("rotation").value}-reference-v1`; }
 // Rogue poisons are consumables, so a Rogue has no unbuffed preset.
 const ROTATIONS_WITHOUT_UNBUFFED = ["assassination", "combat", "subtlety"];
 // The references that include an explosive, which only an Engineering 300 character has.
-const ROTATIONS_NEEDING_ENGINEERING = ["aff_wrack", "fury", "arms", "default", "clean_weave", "melee", "turret", "turret_hawk"];
+// Tank rotations: their results carry threat and damage taken, and their buff set leaves out Salvation.
+const TANK_ROTATIONS = ["protection", "feral_bear"];
+const ROTATIONS_NEEDING_ENGINEERING = ["protection", "aff_wrack", "fury", "arms", "default", "clean_weave", "melee", "turret", "turret_hawk"];
 
 function syncPresetToRotation() {
   const select = byId("preset");

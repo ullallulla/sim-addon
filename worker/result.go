@@ -41,8 +41,10 @@ type Result struct {
 	Uncertainty    Uncertainty `json:"uncertainty"`
 	// Abilities break the DPS down by source, largest first.
 	Abilities []Ability `json:"abilities,omitempty"`
-	ElapsedMS int64     `json:"elapsed_ms"`
-	Artifacts Artifacts `json:"artifacts"`
+	// Tank carries a tank's threat and damage taken; absent for every other spec.
+	Tank      *TankMetrics `json:"tank,omitempty"`
+	ElapsedMS int64        `json:"elapsed_ms"`
+	Artifacts Artifacts    `json:"artifacts"`
 }
 
 func readResult(data []byte, expected *validatedJob) (*Result, error) {
@@ -57,8 +59,10 @@ func readResult(data []byte, expected *validatedJob) (*Result, error) {
 			DPS     *distribution `json:"dps"`
 			Parties []struct {
 				Players []struct {
-					Name string        `json:"name"`
-					DPS  *distribution `json:"dps"`
+					Name   string        `json:"name"`
+					DPS    *distribution `json:"dps"`
+					Threat *distribution `json:"threat"`
+					DTPS   *distribution `json:"dtps"`
 				} `json:"players"`
 			} `json:"parties"`
 		} `json:"raidMetrics"`
@@ -96,9 +100,26 @@ func readResult(data []byte, expected *validatedJob) (*Result, error) {
 	if !finite(standardError) || !finite(interval.Lower) || !finite(interval.Upper) {
 		return nil, fmt.Errorf("Result uncertainty is not finite.")
 	}
-	return &Result{Status: "complete", WorkerVersion: Version, RequestID: expected.job.RequestID,
+	var tank *TankMetrics
+	if expected.tank {
+		if player.Threat == nil || player.Threat.Average == nil || player.Threat.Stdev == nil || player.DTPS == nil || player.DTPS.Average == nil || player.DTPS.Stdev == nil ||
+			!finite(*player.Threat.Average) || !finite(*player.Threat.Stdev) || !finite(*player.DTPS.Average) || !finite(*player.DTPS.Stdev) {
+			return nil, fmt.Errorf("Result is missing the tank's threat or damage taken.")
+		}
+		tank = &TankMetrics{TPS: *player.Threat.Average, TPSStdev: *player.Threat.Stdev, DTPS: *player.DTPS.Average, DTPSStdev: *player.DTPS.Stdev}
+	}
+	return &Result{Status: "complete", Tank: tank, WorkerVersion: Version, RequestID: expected.job.RequestID,
 		EngineRevision: expected.job.EngineRevision, CharacterLevel: expected.job.CharacterLevel,
 		Player: player.Name, Iterations: native.Iterations, DPS: average, DPSStdev: stdev,
 		Uncertainty: Uncertainty{Method: "normal_approximation", StandardError: standardError, ConfidenceLevel: 0.95,
 			ConfidenceInterval: interval}}, nil
+}
+
+// TankMetrics are what a tank is judged on besides DPS: threat generated per second (more is better)
+// and damage taken per second (less is better), from the same run.
+type TankMetrics struct {
+	TPS       float64 `json:"tps"`
+	TPSStdev  float64 `json:"tps_stdev"`
+	DTPS      float64 `json:"dtps"`
+	DTPSStdev float64 `json:"dtps_stdev"`
 }

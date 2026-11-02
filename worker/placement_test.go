@@ -290,7 +290,6 @@ func TestWeaponCandidatesAreRefusedUnlessTheRotationAndSkillsAreValidated(t *tes
 		code   string
 	}{
 		{"two-handed, skill not reported", 900033, []string{"Swords"}, "candidate_not_equippable"},
-		{"shield", 900034, []string{"Swords"}, "unsupported_candidate"},
 		{"skill not reported", 900035, []string{"Swords"}, "candidate_not_equippable"},
 		{"no skills at all", 900030, nil, "candidate_not_equippable"},
 	} {
@@ -300,6 +299,18 @@ func TestWeaponCandidatesAreRefusedUnlessTheRotationAndSkillsAreValidated(t *tes
 	}
 	if _, err := runner.preparePlacements(weaponRequest(t, 900035, "Swords", "Daggers")); err != nil {
 		t.Fatalf("a reported skill must be accepted: %v", err)
+	}
+}
+
+// A shield is worn in the off hand and needs no weapon skill.
+func TestShieldsGoInTheOffHandWithoutASkill(t *testing.T) {
+	runner := weaponRunner(t)
+	prepared, err := runner.preparePlacements(weaponRequest(t, 900034))
+	if err != nil {
+		t.Fatalf("a shield must be compared: %v", err)
+	}
+	if len(prepared.variants) != 1 || prepared.variants[0].placement != "off_hand" {
+		t.Fatalf("a shield goes in the off hand only: %+v", prepared.variants)
 	}
 }
 

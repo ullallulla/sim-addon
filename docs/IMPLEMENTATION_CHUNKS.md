@@ -24,7 +24,7 @@ QR/screenshot transfer that once held chunk numbers 09 to 11 was replaced by cop
 | 10 Dashboard paste panel | Done locally | Headless browser | Forever copy/paste |
 | 11 Import API and deduplication | Done locally | End to end with the engine | none |
 | 12 Import and progress in the dashboard | Done locally | Headless browser, real engine | Forever workflow |
-| 13 Rings, trinkets, weapons | Done for chest armor, rings, trinkets, one-handed and two-handed weapons, off-hand holdables, and ranged weapons; shields and non-chest armor are refused | Real engine | Forever client |
+| 13 Rings, trinkets, weapons | Done for chest armor, rings, trinkets, one-handed and two-handed weapons, off-hand holdables, shields, and ranged weapons and relics; non-chest armor is refused | Real engine | Forever client |
 | 14 Persistence | Done | Real binary | none |
 | 15 Limits and baseline cache | Done | Real engine | none |
 | 16-17 Engine updates | Replaced by a lighter design: an engine bump is a signed release installed with `needsim update` | Local fake release server | Real GitHub flow |
@@ -35,7 +35,7 @@ QR/screenshot transfer that once held chunk numbers 09 to 11 was replaced by cop
 | 22 Addon collectors for every class | Done locally | Lua fixtures for all nine classes | Forever client |
 | 23 Melee and ranged physical DPS | Partly: Warrior Fury and Arms, Rogue (3 trees), Hunter (5 APLs) verified. Left: Retribution Paladin, Enhancement Shaman, Feral Cat Druid | Real engine, upstream recorded results where they exist | Forever client |
 | 24 Caster DPS | Partly: Mage (five upstream APLs), Balance Druid and Warlock (five upstream builds) verified; wands, off-hand holdables and relics accepted. Left: Shadow Priest and Elemental Shaman (rotations live in upstream build files, accepted unchanged by the user) | Real engine, upstream recorded results | Wand skill line ID, the race IDs of Forever's new races |
-| 25 Tanks and healers | Not started; waiting on the metric decision | n/a | n/a |
+| 25 Tanks and healers | Partly: Protection Warrior verified, judged on DPS, threat and damage taken (user decision). Left: Protection Paladin, Feral Bear Druid, and the healers (their metric is still open) | Real engine, upstream recorded dps, tps and dtps | Forever client |
 
 ### Changes made after the chunks
 
@@ -849,3 +849,22 @@ upstream's own `go test` of two of the suites passes against its files. The conv
 Matching them turned up the 35% execute threshold (see its section) and showed that upstream's own gear sets list some items that can roll a random suffix without one (the preraid wand), which a real link never does, so the converter refuses such a link and the test export gives them a suffix.
 
 **Every Warlock result says the demon, sacrifice, armor, curse and shards are the build's, not read from the game**: the export does not carry the demon out, the armor aura, the assigned curse or the shards. Reading the demon from the pet (as for a Hunter) and the shards from the bags is the obvious next step and is not done.
+
+## Protection Warrior and the tank result (2026-11-02)
+
+**Decision (user, 2026-11-02): a tank is judged on DPS, TPS and DTPS**, each shown with its own difference and uncertainty; the plain overall word is ours (rule below).
+Protection Warrior offers upstream's one APL (`default`) as the rotation `protection`, pinned in `warrior-protection.v1.provenance.json` with gear `prebis`, `DefaultProtectionTalents`, the tank `DefaultConsumables`, Orc, Engineering and
+Blacksmithing, `raid.tanks` naming the player, Defensive Stance with queue delay 250 and the stance snapshot, and the usual 100 ms reaction time, 50 ms channel clip delay and 35% execute threshold. Both presets exist; the reference holds an explosive, so it needs Engineering 300.
+Evidence (Linux): all three recorded numbers (dps, tps and dtps) reproduce to five decimals for six lines (Orc prebis 246.81213 / 591.81949 / 373.33748 no buffs and 499.64438 / 1102.27703 / 248.76784 full buffs; Human prebis; Orc p1_bis), with upstream's tank buff set,
+which has no Salvation. The converted hand-built export matches the reference exactly on DPS, TPS and DTPS, and a real shield runs through the whole path.
+
+- **Result shape.** A tank result adds `tank` (threat and damage taken per second with their spreads) and each placement adds `tank` differences (`tps`, `dtps`, `dps`, `overall`); every other result is unchanged, and `difference` and its outcomes still mean DPS. In the tank
+  differences "upgrade" always means better at that metric: more threat, **less damage taken** (so its number is negative); a test asserts the direction. `overall` is `better` (at least one upgrade, no downgrade), `worse` (at least one downgrade, no upgrade), `trade-off` (both) or `inconclusive`;
+  the dashboard prints that rule beside the table, and an item with an unmodeled effect is `unverified` as elsewhere.
+- **Shields** (`INVTYPE_SHIELD`) are worn in the off hand with no weapon skill, like holdables; a plain enchant does not fit one and a shield enchant fits only one (the engine's rule).
+- **The converter copies `raid.tanks`** from the template, so the boss hits the player. **Standing in front of the boss** is a run option (dashboard checkbox), off by default: upstream's settings generator never sets it and its page leaves it a toggle. It changes the result a lot (the reference goes from 246.8 DPS and 373.3 DTPS to 206.8 and 401.3), and every tank result says it is off unless set.
+- **The tank buff set** (`Engine test suite buffs for a tank`) leaves out Blessing of Salvation; the dashboard offers it for tank rotations.
+- **A guard fixed.** The comparison builder refused any native input containing an `itemSwap` key, but the Protection APL has item-swap actions (a dual-wield Shield Wall swap) with no swap set configured. Only a configured swap set changes the gear, so the rotation is no longer searched.
+- **Assumptions said in every Protection result:** Defensive Stance with upstream's tank settings (queue delay 250, stance snapshot); the boss is upstream's standard level-63 target and the only thing hitting the tank; the tank is not in front unless set. The T2 Battle Shout bonus is left to the engine (it applies when the set is worn); upstream's preset assumes it.
+
+Not covered: Protection Paladin and Feral Bear (each needs its own check against its recorded numbers), healers (their metric is undecided), TMI and chance of death (in the result, not used), threat or damage-taken ability breakdowns (the breakdown still shows DPS), tanking more than one target, and dual-wield tanking.

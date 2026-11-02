@@ -70,6 +70,8 @@ type validatedJob struct {
 	native     []byte
 	player     string
 	iterations int
+	// tank marks a tanking spec, whose results also carry threat and damage taken.
+	tank bool
 }
 
 func ReadJob(reader io.Reader) (*Job, *protocol.Error) {
@@ -153,7 +155,7 @@ func validateJob(job *Job) (*validatedJob, *protocol.Error) {
 	}
 	copy := *job
 	copy.Input = append(json.RawMessage(nil), normalized...)
-	return &validatedJob{job: copy, native: normalized, player: player.Name, iterations: options.Iterations}, nil
+	return &validatedJob{job: copy, native: normalized, player: player.Name, iterations: options.Iterations, tank: spec.Tank}, nil
 }
 
 func problem(code, message string) *protocol.Error {

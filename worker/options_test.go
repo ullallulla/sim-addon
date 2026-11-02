@@ -180,3 +180,22 @@ func TestAmmoOptionNamesOnlyTheEnginesArrows(t *testing.T) {
 		}
 	}
 }
+
+// A tank's buff set leaves out Salvation, which cuts threat; the plain set keeps it.
+func TestTankBuffPackageLeavesOutSalvation(t *testing.T) {
+	choices, failure := RunOptionChoices(pinnedRevision(t))
+	if failure != nil || len(choices.Packages) != 2 {
+		t.Fatalf("%+v %+v", choices, failure)
+	}
+	has := func(options *RunOptions) bool {
+		for _, name := range options.IndividualBuffs {
+			if name == "greaterBlessingOfSalvation" {
+				return true
+			}
+		}
+		return false
+	}
+	if !has(choices.Packages[0].Options) || has(choices.Packages[1].Options) || len(choices.Packages[1].Options.IndividualBuffs) != 5 {
+		t.Fatalf("plain %v, tank %v", choices.Packages[0].Options.IndividualBuffs, choices.Packages[1].Options.IndividualBuffs)
+	}
+}

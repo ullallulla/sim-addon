@@ -40,7 +40,7 @@ Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID
 
 ## Decisions I am waiting on
 
-- Chunk 25: which metric tanks and healers compare (my suggestion: threat + effective health for tanks,
+- Chunk 25: which metric healers compare (tanks are decided: DPS, TPS and DTPS) (my suggestion: threat + effective health for tanks,
   healing output + mana for healers, with the page saying what each number measures).
 - Which spec comes next (Rogue and Hunter are done): other specs need decisions on Hunter quiver, Shaman imbues, etc.
   (classified in `addon/README.md`).

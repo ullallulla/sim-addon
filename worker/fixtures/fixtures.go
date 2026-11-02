@@ -123,3 +123,8 @@ func Warlock(build string) string {
 	}
 	return ""
 }
+
+//go:embed warrior-protection.v1.json
+var warriorProtection string
+
+func WarriorProtection() string { return warriorProtection }

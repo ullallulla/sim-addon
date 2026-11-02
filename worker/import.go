@@ -7,7 +7,7 @@ import "needsim/protocol"
 var importLocations = map[string]bool{
 	"INVTYPE_CHEST": true, "INVTYPE_ROBE": true, "INVTYPE_FINGER": true, "INVTYPE_TRINKET": true,
 	"INVTYPE_WEAPON": true, "INVTYPE_WEAPONMAINHAND": true, "INVTYPE_WEAPONOFFHAND": true, "INVTYPE_2HWEAPON": true,
-	"INVTYPE_RANGED": true, "INVTYPE_RANGEDRIGHT": true, "INVTYPE_THROWN": true, "INVTYPE_HOLDABLE": true, "INVTYPE_RELIC": true,
+	"INVTYPE_RANGED": true, "INVTYPE_RANGEDRIGHT": true, "INVTYPE_THROWN": true, "INVTYPE_HOLDABLE": true, "INVTYPE_RELIC": true, "INVTYPE_SHIELD": true,
 }
 
 // ComparisonFromExport turns a complete addon export into the exact comparison
@@ -25,7 +25,7 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 		return nil, err
 	}
 	if location := request.Candidate.EquipLocation; !importLocations[location] {
-		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "Only chest armor, rings, trinkets, weapons, off-hand holdables, ranged weapons and relics can be compared.",
+		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "Only chest armor, rings, trinkets, weapons, off-hand holdables and shields, ranged weapons and relics can be compared.",
 			Issues: []protocol.Issue{{Path: "candidate.equip_location", Message: "Expected a chest, finger, trinket, weapon or ranged location, found " + location + "."}}}
 	}
 	spec, err := convertItem(request.Candidate.Item, "candidate.item")

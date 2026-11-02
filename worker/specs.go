@@ -43,7 +43,10 @@ type specDefinition struct {
 	// ExplosiveNeedsNoEngineering marks a reference whose explosive upstream runs without Engineering
 	// (its own suite uses Enchanting and Tailoring); every other explosive is taken to be an Engineering item.
 	ExplosiveNeedsNoEngineering bool
-	CheckCharacter              func(c protocol.Character) *protocol.Error
+	// Tank marks a tanking spec: its results carry threat and damage taken beside DPS, and the
+	// reference raid names the player as its tank.
+	Tank           bool
+	CheckCharacter func(c protocol.Character) *protocol.Error
 	// Assumptions words what a run takes for granted about this character (what the
 	// engine cannot model or the export cannot say); they are shown with every result.
 	Assumptions func(c protocol.Character, options *RunOptions, catalog *itemCatalog) []string
@@ -174,7 +177,10 @@ var specs = []specDefinition{
 		Verified: true, Template: fixtures.WarriorFury, BuildOptions: warriorOptions,
 		Presets:         []preset{{Name: "fury-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
 		ValidateOptions: validateWarriorOptions, CheckCharacter: checkWarriorCharacter},
-	{Class: "WARRIOR", Name: "protection", EngineClass: "ClassWarrior", EngineSpec: "SpecProtectionWarrior", PlayerField: "protectionWarrior", Trees: []int{2}, Chunk: "25"},
+	{Class: "WARRIOR", Name: "protection", EngineClass: "ClassWarrior", EngineSpec: "SpecProtectionWarrior", PlayerField: "protectionWarrior", Trees: []int{2}, Chunk: "25",
+		Verified: true, Template: fixtures.WarriorProtection, BuildOptions: protectionWarriorOptions, Tank: true,
+		Presets:         []preset{{Name: "protection-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
+		ValidateOptions: validateProtectionWarriorOptions, CheckCharacter: checkWarriorCharacter, Assumptions: protectionWarriorAssumptions},
 }
 
 // rogueOptions builds the Rogue options block. The engine has no learned class
