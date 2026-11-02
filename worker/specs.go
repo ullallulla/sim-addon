@@ -40,7 +40,10 @@ type specDefinition struct {
 	ValidateOptions func(player map[string]json.RawMessage) *protocol.Error
 	// CheckCharacter refuses an export that lacks a learned choice this class's
 	// options need. Nil when the class collects none.
-	CheckCharacter func(c protocol.Character) *protocol.Error
+	// ExplosiveNeedsNoEngineering marks a reference whose explosive upstream runs without Engineering
+	// (its own suite uses Enchanting and Tailoring); every other explosive is taken to be an Engineering item.
+	ExplosiveNeedsNoEngineering bool
+	CheckCharacter              func(c protocol.Character) *protocol.Error
 	// Assumptions words what a run takes for granted about this character (what the
 	// engine cannot model or the export cannot say); they are shown with every result.
 	Assumptions func(c protocol.Character, options *RunOptions, catalog *itemCatalog) []string
@@ -73,7 +76,10 @@ func (s specDefinition) presetNames() []string {
 func (s specDefinition) Key() string { return strings.ToLower(s.Class) + "/" + s.Name }
 
 var specs = []specDefinition{
-	{Class: "DRUID", Name: "balance", EngineClass: "ClassDruid", EngineSpec: "SpecBalanceDruid", PlayerField: "balanceDruid", Trees: []int{0}, Chunk: "24"},
+	{Class: "DRUID", Name: "balance", EngineClass: "ClassDruid", EngineSpec: "SpecBalanceDruid", PlayerField: "balanceDruid", Trees: []int{0}, Chunk: "24",
+		Verified: true, Template: fixtures.DruidBalance, BuildOptions: balanceDruidOptions, ExplosiveNeedsNoEngineering: true,
+		Presets:         []preset{{Name: "balance-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
+		ValidateOptions: validateBalanceDruidOptions, Assumptions: balanceDruidAssumptions},
 	{Class: "DRUID", Name: "feral_cat", EngineClass: "ClassDruid", EngineSpec: "SpecFeralCatDruid", PlayerField: "feralCatDruid", Trees: []int{1}, Chunk: "23"},
 	{Class: "DRUID", Name: "feral_bear", EngineClass: "ClassDruid", EngineSpec: "SpecFeralBearDruid", PlayerField: "feralBearDruid", Trees: []int{1}, Chunk: "25"},
 	{Class: "DRUID", Name: "restoration", EngineClass: "ClassDruid", EngineSpec: "SpecRestorationDruid", PlayerField: "restorationDruid", Trees: []int{2}, Chunk: "25"},

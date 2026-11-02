@@ -64,6 +64,7 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		"mage ffb":                              {fixtures.Mage("ffb"), 824.89022},
 		"mage deepFire":                         {fixtures.Mage("deepFire"), 903.78778},
 		"mage frost":                            {fixtures.Mage("frost"), 641.63276},
+		"balance druid (Night Elf, p1)":         {fixtures.DruidBalance(), 846.75194},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(tt.fixture), &job); err != nil {

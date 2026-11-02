@@ -211,12 +211,12 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 				return nil, exportProblem(path, "The class cannot use this ranged weapon type.")
 			}
 			skill := capabilities.RangedSkill(row.RangedType)
-			if skill == "" {
+			if skill == "" && !isRelic(row.RangedType) {
 				return nil, exportProblem(path, "Unsupported ranged weapon type.")
 			}
 			// The client's skill line ID for Wands is not known yet, so the rank cannot be asked for; the
 			// engine's full-skill default applies and the result says so (wandAssumption).
-			if skill != "Wands" {
+			if skill != "" && skill != "Wands" {
 				requiredSkills[skill] = true
 			}
 		}
@@ -290,7 +290,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	if selected.Consumables {
 		player["consumables"] = presetPlayer["consumables"]
 		// Reference consumables that include an explosive are an Engineering item.
-		if consumables, _ := presetPlayer["consumables"].(map[string]any); consumables["explosiveId"] != nil {
+		if consumables, _ := presetPlayer["consumables"].(map[string]any); consumables["explosiveId"] != nil && !spec.ExplosiveNeedsNoEngineering {
 			engineering := false
 			for _, profession := range c.Professions {
 				if profession.ID == 202 && profession.Rank == 300 {

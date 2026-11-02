@@ -1,0 +1,14 @@
+{
+  "fixture_sha256": "fa8c470a967c2ba78a600fb72a59ec05bd285e9cf9b17108fe39e5bee5aaf8cd",
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "source_files": {
+    "ui/specs/druid/balance/gear_sets/p1.gear.json": "c11c31eab1f499861b6fa4fc20a4459596146131d1e3e1105d6b39e5f6d78e48",
+    "ui/specs/druid/balance/apls/default.apl.json": "ab3b127f433322b498fd0b477351f34ab094411f5f27f6529d6c60217b90ae7c",
+    "sim/druid/balance/balance_test.go": "ad7ecdb82a4e58f364921a45d964f26417f9596336b8ffb6473694683c9ca0b3"
+  },
+  "talents_source": "sim/druid/balance/balance_test.go (DefaultTalents, the Moonkin preset)",
+  "target_source": "sim/core/test_utils.go",
+  "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's primary), gear p1, DefaultTalents, the default APL, empty DruidOptions, upstream's DefaultConsumables, Enchanting and Tailoring, a 20 yard start, a 100 ms reaction time and a 50 ms channel clip delay (as upstream's settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
+  "upstream_check": "At 20 iterations, 60 s, 20 yards, the native job gave 527.64163 with no consumables or buffs and 846.75194 with upstream's full buffs plus the suite's consumables (Night Elf, p1), and 515.73719 / 832.33258 as a Tauren, and 421.60377 / 698.01346 on the prebis gear: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/druid/balance/TestBalance.results.",
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs"
+}

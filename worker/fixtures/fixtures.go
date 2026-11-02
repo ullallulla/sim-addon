@@ -86,3 +86,8 @@ func Mage(apl string) string {
 	}
 	return ""
 }
+
+//go:embed druid-balance.v1.json
+var druidBalance string
+
+func DruidBalance() string { return druidBalance }

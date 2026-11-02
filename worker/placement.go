@@ -92,8 +92,8 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 		if !gear.class.CanUseRanged(candidate.RangedType) {
 			return nil, false, problem("invalid_candidate", "This class cannot use this ranged weapon type.")
 		}
-		if gear.rules.RangedSkill(candidate.RangedType) == "" {
-			return nil, false, problem("unsupported_candidate", "This ranged item has no weapon skill the engine models (relics are not supported yet).")
+		if gear.rules.RangedSkill(candidate.RangedType) == "" && !isRelic(candidate.RangedType) {
+			return nil, false, problem("unsupported_candidate", "This ranged item has no weapon skill the engine models.")
 		}
 		return []int{rangedIndex}, false, nil
 	}
@@ -495,4 +495,10 @@ func ammoNote(gear *baselineGear, candidate catalogItem, replaced map[string]any
 		return nil
 	}
 	return &EffectNote{ItemID: candidate.ID, Name: candidate.Name, Role: "candidate", Status: AmmoUnverified}
+}
+
+// isRelic reports whether a ranged-slot item is a relic (an idol, libram or totem): worn, with no
+// weapon skill to ask for.
+func isRelic(rangedType string) bool {
+	return rangedType == "RangedWeaponTypeIdol" || rangedType == "RangedWeaponTypeLibram" || rangedType == "RangedWeaponTypeTotem"
 }
