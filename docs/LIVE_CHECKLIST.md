@@ -44,6 +44,7 @@ workflow and the measurements.
    `needsim.exe update --check`, `update`, then start `needsim.exe` again: it must run the new version
    (`needsim.exe version`), and `update --rollback` must return to the old one. On Windows the starting
    program runs the active version as a child process, which has only been reasoned about, never run.
+   *Done 2026-11-02 on Windows 11 against a local stand-in for the GitHub API (throwaway signing key, versions 0.1.0 and 0.2.0): `update --check` verified the signature; `update` installed 0.2.0 and the launcher then ran it as a child process (service reported 0.2.0, engine ready); `update` is refused while the service runs; `--rollback` returned to 0.1.0. Findings: after a rollback `update` cannot go forward to the same version again ("version 0.2.0 is already installed"); killing only the launcher in Task Manager leaves the child service running. Real GitHub was not tried.*
 7. Ctrl+C in the terminal stops the service cleanly (the job it was running shows as canceled, not stuck).
 8. The saved update token file is plain text (Windows does not apply the 0600 mode); check where it lives
    and that your friends have been told.
