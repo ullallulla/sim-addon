@@ -1,5 +1,5 @@
 {
-  "fixture_sha256": "eb63646388585ccf6624320cf55e58874cca9ea5a5c3b9a2e22f70320d8172ef",
+  "fixture_sha256": "4c2f1a5084775a0aaf58d642bac7159e61a3ccff5f677294595b2f13c46343bc",
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "source_files": {
     "assets/database/db.bin": "60e4606fa15203a5ccb5381a2c65059ce843514349884f1e3a051f0dd6443f48",
@@ -11,5 +11,6 @@
   "talents_source": "sim/warrior/dps/dps_test.go",
   "target_source": "sim/core/test_utils.go",
   "settings": "100 iterations, seed 101, isTest concurrency, 60-second fixed fight, no external buffs/debuffs",
-  "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (530.06997); before, the reference ran with no reaction delay."
+  "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (530.06997); before, the reference ran with no reaction delay.",
+  "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it)."
 }

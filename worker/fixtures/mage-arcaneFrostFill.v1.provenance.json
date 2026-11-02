@@ -1,5 +1,5 @@
 {
-  "fixture_sha256": "7bc9210abb007ee7a02b3b9b64ad09b30402c45d2aaf4d90ccc283abd49758fa",
+  "fixture_sha256": "ca328c4cb055d2f4e2d5a50c62ba51da5187a6059620e1caea3f6fd91c859f3c",
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "source_files": {
     "ui/specs/mage/dps/gear_sets/p1Arcane.gear.json": "f2f52c044b72799a6bedb3811a2a606a964fd2df74cef911cb27600afcdaa668",
@@ -12,5 +12,6 @@
   "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear p1Arcane, the arcaneFrostFill APL and its talents, Mage Armor, upstream's DefaultConsumables, Engineering and Tailoring, a 100 ms reaction time and 50 ms channel clip delay (as upstream's settings generator sets them) and a 0 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "upstream_check": "At 20 iterations, 60 s, Gnome, Default options, 0 yards: the native job with no consumables or buffs gave 542.60723 DPS and with upstream's full buffs plus the suite's consumables 882.28958 DPS, both identical to the NoBuffs and FullBuffs ShortSingleTarget lines for this APL in sim/mage/TestArcane.results (upstream's own test passes against them).",
   "note": "channelClipDelayMs 50 matters: without it the Arcane, Fire and Frost builds miss upstream's recorded numbers by a few DPS (their channelled spells); FFB has none.",
-  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs"
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
+  "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it)."
 }

@@ -52,7 +52,8 @@
             ],
             "swingSpeed": 2
           }
-        ]
+        ],
+        "executeProportion35": 0.35
       },
       "raid": {
         "parties": [

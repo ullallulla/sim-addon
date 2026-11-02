@@ -831,3 +831,9 @@ and Tailoring, a 20 yard start, 100 ms reaction time and 50 ms channel clip dela
 - Every result says Innervate is assumed to be cast on the druid itself, since the export carries no gifted target.
 
 Not covered: Feral Cat and Bear, Restoration, forms other than what the APL does, Innervate targets, and the Forever races beyond Night Elf and Tauren (Druid's other race is Troll in the original eight; not tried).
+
+## Execute-phase threshold (2026-11-02)
+
+Upstream's encounter always sets `executeProportion35` (0.35) beside the 20% threshold; the shipped templates had only the 20% one. Rogue, Hunter, Mage, Druid and the Warrior references never use a 35% execute phase, so their numbers
+did not move, but the Warlock Demonology APLs do: their no-buffs lines (480.45959 and 431.47584) match only with it, while the full-buffs runs (which set it) always matched. Every template, saved baseline and the legacy chest fixture now carries
+`executeProportion35: 0.35`, and the provenance hashes and golden files were regenerated. Without this a real run of any APL that tests the 35% phase would have differed from upstream's.

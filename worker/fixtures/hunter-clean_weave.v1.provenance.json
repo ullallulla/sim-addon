@@ -1,5 +1,5 @@
 {
-  "fixture_sha256": "eeadc0100bb8b644af1728f932a3cb31fccf06d78ad68aae21e9bb127ec0edd2",
+  "fixture_sha256": "0a09a3b511d2d12a59595906550559e60d3754ace2e1cddca26b3d35c6cbb306",
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "source_files": {
     "ui/specs/hunter/dps/gear_sets/p1.gear.json": "fc01d6eaf13ea9bbb4e9cadc73ff8d0b5ef926cdfaf5a0e8e342e005adb5e07e",
@@ -10,5 +10,6 @@
   "target_source": "sim/core/test_utils.go",
   "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear p1, DefaultMMTalents, the clean_weave APL, upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables, Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "upstream_check": "At 20 iterations, no consumables, 60 s, the native job gave 371.6043 DPS, identical to the Orc p1 DefaultTalents NoBuffs 12-yard ShortSingleTarget line for this APL in sim/hunter/TestHunter.results.",
-  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs"
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
+  "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it)."
 }

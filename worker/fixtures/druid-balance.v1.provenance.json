@@ -1,5 +1,5 @@
 {
-  "fixture_sha256": "fa8c470a967c2ba78a600fb72a59ec05bd285e9cf9b17108fe39e5bee5aaf8cd",
+  "fixture_sha256": "1ca7f145df3f81ec00f01bae7ad4cbd7ac68659a4539a72cf0f8c6aad791acb6",
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "source_files": {
     "ui/specs/druid/balance/gear_sets/p1.gear.json": "c11c31eab1f499861b6fa4fc20a4459596146131d1e3e1105d6b39e5f6d78e48",
@@ -10,5 +10,6 @@
   "target_source": "sim/core/test_utils.go",
   "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's primary), gear p1, DefaultTalents, the default APL, empty DruidOptions, upstream's DefaultConsumables, Enchanting and Tailoring, a 20 yard start, a 100 ms reaction time and a 50 ms channel clip delay (as upstream's settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "upstream_check": "At 20 iterations, 60 s, 20 yards, the native job gave 527.64163 with no consumables or buffs and 846.75194 with upstream's full buffs plus the suite's consumables (Night Elf, p1), and 515.73719 / 832.33258 as a Tauren, and 421.60377 / 698.01346 on the prebis gear: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/druid/balance/TestBalance.results.",
-  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs"
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
+  "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it)."
 }

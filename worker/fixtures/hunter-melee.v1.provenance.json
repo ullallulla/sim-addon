@@ -1,5 +1,5 @@
 {
-  "fixture_sha256": "8744c196b5a86ae355151be3f3d5b39f1e1acc8cf8c46ad5e170de50b4f33d94",
+  "fixture_sha256": "3b6a84b73a9618cb79356ca4b3f540974a47859049f9ae7ac8c0859067101542",
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "source_files": {
     "ui/specs/hunter/dps/gear_sets/p1_melee.gear.json": "02bf4b0dfc4c0bd693a42425ac464d3747bd9f6350180f234ce093c9a352501d",
@@ -11,5 +11,6 @@
   "target_source": "sim/core/test_utils.go",
   "recipe": "The Hunter reference fixture with the melee APL swapped in and the rest taken from upstream's own 'SV Melee' build in ui/specs/hunter/dps/presets.ts: P1 Dual Wield gear (p1_melee), SurvivalMeleeTalents, a Raptor pet out the whole fight, a 5 yard start and the DualWieldConsumables (both weapons sharpened). Pet training (Faster Attack II, Cobra Reflexes, Pet Aggression 5 in the UI preset) is left untrained, as for every Hunter export. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
   "upstream_check": "No recorded upstream run uses this build (TestHunter.results covers default and clean_weave only); it is upstream's own UI preset, run unchanged.",
-  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs"
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
+  "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it)."
 }
