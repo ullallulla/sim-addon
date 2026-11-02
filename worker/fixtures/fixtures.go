@@ -128,3 +128,8 @@ func Warlock(build string) string {
 var warriorProtection string
 
 func WarriorProtection() string { return warriorProtection }
+
+//go:embed paladin-protection.v1.json
+var paladinProtection string
+
+func PaladinProtection() string { return paladinProtection }

@@ -35,7 +35,7 @@ QR/screenshot transfer that once held chunk numbers 09 to 11 was replaced by cop
 | 22 Addon collectors for every class | Done locally | Lua fixtures for all nine classes | Forever client |
 | 23 Melee and ranged physical DPS | Partly: Warrior Fury and Arms, Rogue (3 trees), Hunter (5 APLs) verified. Left: Retribution Paladin, Enhancement Shaman, Feral Cat Druid | Real engine, upstream recorded results where they exist | Forever client |
 | 24 Caster DPS | Partly: Mage (five upstream APLs), Balance Druid and Warlock (five upstream builds) verified; wands, off-hand holdables and relics accepted. Left: Shadow Priest and Elemental Shaman (rotations live in upstream build files, accepted unchanged by the user) | Real engine, upstream recorded results | Wand skill line ID, the race IDs of Forever's new races |
-| 25 Tanks and healers | Partly: Protection Warrior verified, judged on DPS, threat and damage taken (user decision). Left: Protection Paladin, Feral Bear Druid, and the healers (their metric is still open) | Real engine, upstream recorded dps, tps and dtps | Forever client |
+| 25 Tanks and healers | Partly: Protection Warrior and Protection Paladin verified, judged on DPS, threat and damage taken (user decision). Left: Feral Bear Druid, and the healers (their metric is still open) | Real engine, upstream recorded dps, tps and dtps | Forever client |
 
 ### Changes made after the chunks
 
@@ -868,3 +868,16 @@ which has no Salvation. The converted hand-built export matches the reference ex
 - **Assumptions said in every Protection result:** Defensive Stance with upstream's tank settings (queue delay 250, stance snapshot); the boss is upstream's standard level-63 target and the only thing hitting the tank; the tank is not in front unless set. The T2 Battle Shout bonus is left to the engine (it applies when the set is worn); upstream's preset assumes it.
 
 Not covered: Protection Paladin and Feral Bear (each needs its own check against its recorded numbers), healers (their metric is undecided), TMI and chance of death (in the result, not used), threat or damage-taken ability breakdowns (the breakdown still shows DPS), tanking more than one target, and dual-wield tanking.
+
+## Protection Paladin (2026-11-02)
+
+Protection Paladin offers upstream's one APL (`default`) as the rotation `protection_paladin` (the name differs from the Warrior's `protection` so the dashboard can tell their references apart), pinned in `paladin-protection.v1.provenance.json` with gear `default`,
+`DefaultProtectionTalents`, empty `PaladinOptions`, upstream's `DefaultConsumables` (a Demonic Rune only, so no Engineering is needed), Undead (the suite's primary; Forever has Horde paladins), Engineering and Enchanting, a 5 yard start and `raid.tanks`.
+It is judged on DPS, TPS and DTPS like the Warrior. Evidence (Linux): all four recorded lines reproduce on all three numbers to five decimals (Undead 250.67022 / 434.22178 / 534.80277 no buffs and 419.87796 / 692.94833 / 316.38213 full buffs; Human 245.3601 / 430.31811 / 540.83824 and
+410.8429 / 686.7962 / 316.16776), and the converted hand-built Undead export matches the reference exactly; a real libram runs in the ranged slot (and comes out `unverified`, since its effect is not simulated).
+
+**The player's name changes this spec's result.** The first attempt missed every line by about 1% (248.51437 against 250.67022). Dumping the request upstream's own generator builds (a throwaway test run in the cached source, removed afterwards) and changing one field at a time showed
+the cause: upstream's test player has no name, ours has one, and for this spec the name shifts the engine's random streams (the other specs reproduced to five decimals with names). Our worker requires a named player, so a named job is statistically equivalent but not bit-identical
+to the recorded lines; the test that checks them runs the engine directly without the name, and the parity check lays the converted name over the reference. Within one comparison the baseline and every placement share the player's name, so differences are not affected.
+
+Every Protection Paladin result says the boss is upstream's standard target and the tank is not in front unless set; the Warrior's Defensive Stance line does not apply. Not covered: seals, auras and blessings beyond what the APL does, Feral Bear Druid and the healers.
