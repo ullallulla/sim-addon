@@ -41,7 +41,7 @@ Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID
 ## Decisions I am waiting on
 
 - Healers: nothing to decide. WoWSims Forever marks all four healer specs as a gear planner with no simulation planned, so they will not be added.
-- Enhancement Shaman is done with an assumed Windfury imbue; a dashboard choice of imbue is not built.
+- Enhancement Shaman: nothing to decide. The weapon imbue defaults to Windfury and is a dashboard choice. Check in the live client whether the imbue can be read from the game.
 
 ## Not built (say if you want any of these)
 
