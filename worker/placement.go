@@ -81,7 +81,7 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 	if candidate.Type != "ItemTypeWeapon" {
 		indexes, supported := placementIndexes[candidate.Type]
 		if !supported {
-			return nil, false, problem("unsupported_candidate", "This item type cannot be compared yet; chest armor, rings, trinkets and one-handed weapons are supported.")
+			return nil, false, problem("unsupported_candidate", "This item type cannot be compared yet; chest armor, rings, trinkets and weapons are supported.")
 		}
 		return indexes, candidate.Type == "ItemTypeFinger" || candidate.Type == "ItemTypeTrinket", nil
 	}

@@ -143,7 +143,7 @@ async function realWorkflow() {
   await enabled(page);
   await submit.click();
   shown = await importOutcome(page);
-  assert.match(shown.error, /Not supported yet: Only chest armor, rings, trinkets and one-handed weapons/);
+  assert.match(shown.error, /Not supported yet: Only chest armor, rings, trinkets and weapons/);
   assert.equal((await latest(page)).id, firstID);
   assert.equal(await field.inputValue(), ring.replaceAll("\r\n", "\n"), "the draft survives a refusal");
 
@@ -213,18 +213,18 @@ async function realWorkflow() {
   // An Arms export needs the Arms rotation: under Fury it is refused with the reason,
   // and under Arms a two-handed candidate is compared in the main hand only.
   const armsExport = (id) => { const copy = structuredClone(armsReference); copy.request_id = id; return JSON.stringify(copy, null, 2); };
-  await field.fill(armsExport("arms-under-fury-1"));
+  await field.fill(armsExport("arms-real-1"));
   await enabled(page);
   await submit.click();
   shown = await importOutcome(page);
-  assert.match(shown.error + shown.issues.join(" "), /Mortal Strike|talents look like/);
+  assert.match(shown.error, /Choose a rotation and simulation preset/, "a rotation mix-up must not read as 'not supported'");
+  assert.match(await page.locator("#import-error").textContent(), /look like Arms, not Fury; select the Arms rotation/);
   await page.locator("#rotation").selectOption("arms");
   assert.equal(await page.locator("#preset").inputValue(), "unbuffed-v1");
   await page.locator("#preset").selectOption({ label: "Reference consumables: needs Engineering 300" });
   assert.equal(await page.locator("#preset").inputValue(), "arms-reference-v1", "the reference preset follows the rotation");
   await page.locator("#preset").selectOption("unbuffed-v1");
-  await field.fill(armsExport("arms-real-1"));
-  await field.press("Control+Enter");
+  await field.press("Control+Enter"); // the same request ID as the refused attempt: the refusal recorded nothing
   await page.waitForFunction(() => document.getElementById("state").dataset.state === "complete" && document.getElementById("request-id").textContent === "arms-real-1", null, { timeout: 90_000 });
   assert.equal(await page.locator("#placement-rows tr").count(), 1);
   assert.match(await page.locator("#placement-rows").textContent(), /Main hand[\s\S]*Arcanite Reaper/);

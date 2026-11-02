@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "NeedSim placement comparison v2",
-  "description": "Compare one candidate item in every legal position of a complete native baseline. The candidate names no slot: chest armor, rings, trinkets and one-handed weapons follow from the item. Item legality and native input are validated by the pinned engine schema and database.",
+  "description": "Compare one candidate item in every legal position of a complete native baseline. The candidate names no slot: chest armor, rings, trinkets and weapons (one-handed on dual-wield builds, two-handed on Arms builds) follow from the item. Item legality and native input are validated by the pinned engine schema and database.",
   "type": "object",
   "additionalProperties": false,
   "required": ["comparison_version", "request_id", "baseline", "candidate"],

@@ -162,7 +162,8 @@ not contain them. They are optional otherwise.
 | Plate chest armor | `chest` |
 | Ring | `finger1`, `finger2` |
 | Trinket | `trinket1`, `trinket2` |
-| One-handed weapon (axe, dagger, fist weapon, mace, sword) | `main_hand` and/or `off_hand`, by the item's hand type |
+| One-handed weapon (axe, dagger, fist weapon, mace, sword), Fury builds | `main_hand` and/or `off_hand`, by the item's hand type |
+| Two-handed weapon (axe, mace, sword, polearm, staff), Arms builds | `main_hand` only; the off hand stays empty |
 
 The baseline runs once, then each placement once, under one worker reservation and
 the same deadline as version 1 (about 0.5 s per run on the reference machine, so a

@@ -40,6 +40,10 @@ by the shared transport decoder. Required worker settings are:
 - Worker version 1, the pinned engine revision, and character level 60.
 - One named DPS Warrior in one party, with a known race, explicit equipment,
   an explicit APL rotation, and Warrior class options in Battle or Berserker Stance.
+- The talent string must identify exactly one verified specialization: a `dpsWarrior` job
+  needs Bloodthirst (Fury) or Mortal Strike (Arms) and not both. A job with neither is
+  refused with `unsupported_character`, as it would otherwise run a rotation built for
+  talents it does not have. (Before Arms was verified such jobs were accepted.)
 - Player and encounter `apiVersion` matching the pinned schema version, currently 2.
 - One level-60–63 target and a fixed 1–600 second encounter.
 - 3–100,000 iterations and an explicit nonzero signed 64-bit `randomSeed`.

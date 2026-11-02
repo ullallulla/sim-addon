@@ -164,7 +164,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			case twoHanded && row.HandType != "HandTypeTwoHand":
 				return nil, exportProblem(path, "The "+spec.Name+" rotation needs a two-handed weapon.")
 			case !twoHanded && row.HandType != "HandTypeOneHand" && row.HandType != "HandTypeMainHand" && row.HandType != "HandTypeOffHand":
-				return nil, exportProblem(path, "Only the validated dual-wield Fury configuration is supported.")
+				return nil, exportProblem(path, "Only the validated dual-wield (Fury) loadout is supported by this rotation.")
 			}
 			if !class.CanWieldWeapon(row.WeaponType, twoHanded) {
 				return nil, exportProblem(path, "The class cannot wield this weapon type.")
@@ -362,6 +362,11 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 		}
 	}
 	if spec.Requires != nil && ranks[spec.Requires.Tree][required] != 1 {
+		// A build that plainly belongs to another verified spec of the class is a
+		// rotation mix-up, not an unsupported character: say which one to select.
+		if looks := specsByTalents(spec.Class, points); len(looks) == 1 && looks[0].Verified && looks[0].Name != spec.Name {
+			return "", problem("unsupported_export_settings", fmt.Sprintf("These talents look like %s, not %s; select the %s rotation.", titleCase(looks[0].Name), titleCase(spec.Name), titleCase(looks[0].Name)))
+		}
 		return "", exportProblem("character.talents", fmt.Sprintf("The validated %s rotation requires %s; the talents look like %s.", spec.Name, spec.Requires.Name, describeSpecs(spec.Class, points)))
 	}
 	return strings.TrimRight(strings.Join(parts, "-"), "-"), nil

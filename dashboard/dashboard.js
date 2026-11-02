@@ -378,7 +378,7 @@ function describeServerError(status, error, text) {
     case "unsupported_armor_candidate":
       return ["Not supported yet: only ordinary Warrior plate chest armor can be compared.", detail];
     case "import_conflict":
-      return ["This request was imported earlier with different content or settings. Switch back to the preset it used, or click Sim in WoW again for a new request.", detail];
+      return ["This request was imported earlier with different content or settings. Switch back to the rotation and preset it used, or click Sim in WoW again for a new request.", detail];
     case "invalid_query":
       return ["The page sent an invalid request. Reload the page and try again.", detail];
     default:

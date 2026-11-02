@@ -11,7 +11,7 @@ acceptance remains pending. The QR prototype formerly built as chunks 09–11 is
 superseded by the copy/paste workflow specified below. Those chunk numbers now
 describe replacement work: chunks 09 (copy window), 10 (paste/validate panel)
 11 (import API) and 12 (dashboard import and progress) are implemented locally, and 13 is
-partly implemented (chest, rings, trinkets and one-handed weapons with effect-support
+partly implemented (chest, rings, trinkets and weapons with effect-support
 labels). Chunk 21 (a registry and generated class data for every class and spec) is partly done,
 and chunk 23 has verified Warrior Fury and Arms. The QR code was
 removed on 2026-11-01 (last present in commit `f79ae93`).

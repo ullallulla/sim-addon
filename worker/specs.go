@@ -200,7 +200,12 @@ func resolveSpec(class, rotation string) (specDefinition, *protocol.Error) {
 	return specDefinition{}, problem("unsupported_export_settings", fmt.Sprintf("Select a rotation explicitly for this class: %s. Only fury and arms are verified so far.", strings.Join(names, ", ")))
 }
 
-func titleCase(class string) string { return class[:1] + strings.ToLower(class[1:]) }
+// titleCase renders a class token or spec name for a message: "WARRIOR" and
+// "feral_cat" become "Warrior" and "Feral cat".
+func titleCase(name string) string {
+	name = strings.ReplaceAll(strings.ToLower(name), "_", " ")
+	return strings.ToUpper(name[:1]) + name[1:]
+}
 
 // specsByTalents lists every recognized spec of the class whose talent tree
 // holds the most points. A tie, or an empty build, identifies none: callers must

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestEveryClassHasSpecsAndOnlyFuryIsVerified(t *testing.T) {
+func TestEveryClassHasSpecsAndOnlyFuryAndArmsAreVerified(t *testing.T) {
 	classes := map[string]int{}
 	verified := 0
 	for _, spec := range specs {
@@ -110,10 +110,17 @@ func TestNativeJobsOfUnverifiedSpecsAreRefused(t *testing.T) {
 	}
 }
 
-func TestArmsRotationOnAFuryBuildIsRefusedWithAReason(t *testing.T) {
+func TestARotationMixUpSaysWhichRotationToSelect(t *testing.T) {
+	// A Fury build under the Arms rotation, and an Arms build under Fury: both are
+	// settings mistakes with a plain remedy, not unsupported characters.
 	runner, request := importRunner(t)
 	_, err := runner.ConvertExport(request, ExportSettings{Rotation: "arms", Preset: "unbuffed-v1"})
-	if err == nil || err.Code != "unsupported_export" || !strings.Contains(err.Issues[0].Message, "requires Mortal Strike") || !strings.Contains(err.Issues[0].Message, "fury") {
-		t.Fatalf("an Arms rotation must not run on a Fury build: %+v", err)
+	if err == nil || err.Code != "unsupported_export_settings" || !strings.Contains(err.Message, "look like Fury, not Arms; select the Fury rotation") {
+		t.Fatalf("a Fury build under Arms must say to select Fury: %+v", err)
+	}
+	armsRunner, armsRequest := armsRunner(t)
+	_, err = armsRunner.ConvertExport(armsRequest, ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"})
+	if err == nil || err.Code != "unsupported_export_settings" || !strings.Contains(err.Message, "look like Arms, not Fury; select the Arms rotation") {
+		t.Fatalf("an Arms build under Fury must say to select Arms: %+v", err)
 	}
 }

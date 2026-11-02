@@ -306,7 +306,7 @@ This is the first complete copy/paste workflow. Test it in the actual Forever cl
 
 **Status:** **partially implemented**: chest armor, rings, trinkets and one-handed
 weapons are done and verified against the pinned engine (Linux); two-handed weapons,
-shields and the Arms configuration are **not done**. The live Forever workflow is still
+shields and off-hand holdables are **not done** (two-handed weapons arrived with Warrior Arms in chunk 23). The live Forever workflow is still
 blocked until the game is released. Imports now
 produce [version 2 placement comparisons](../worker/COMPARISON.md#placement-comparisons-v2-chunk-13):
 one baseline run plus one run per legal placement of chest armor, rings (`finger1`,
@@ -438,7 +438,7 @@ rank 7), snapshot completeness, or a loot candidate, so those remain ours.
 **Status:** **partially implemented** (2026-11-02). Done: a spec registry
 ([`worker/specs.go`](../worker/specs.go)) naming every recognized spec of all nine classes
 with its native player field, engine spec, talent tree and the chunk that will verify it;
-only Warrior Fury is `Verified`. Export conversion resolves the class and the explicit
+only Warrior Fury was `Verified` here (Arms joined in chunk 23). Export conversion resolves the class and the explicit
 rotation through it, and refuses a recognized-but-unverified spec ("Mage fire is recognized
 but not verified yet (planned in chunk 24)") or an unknown name. Spec detection
 (`specsByTalents`) returns candidates, never an answer: ties identify nothing, and Feral
@@ -462,8 +462,8 @@ classes are identical. Such differences are exactly why conversion stays keyed b
 ID against the pinned trees: a string built from another commit's table would be misread.
 
 Not done, deliberately: the protocol keeps its Warrior-only `warrior` options block and
-version 1 (chunk 22 adds what other classes need), the Fury preset builder and its
-weapon-skill and consumable choices are still written for Fury, and no other spec has an
+version 1 (chunk 22 adds what other classes need), the Fury preset builder (moved behind the registry in chunk 23) was still
+written for Fury when this chunk landed, and no other spec had an
 options converter, rotation or reference run (chunks 23–25). The race table still holds
 the eight classic races; the engine's class tables also list two Skyborne races whose
 Forever client IDs are unknown, so they are refused. The v2 chest rule now follows the
