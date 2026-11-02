@@ -39,10 +39,12 @@ func TestResolveSpecNeverChoosesSilently(t *testing.T) {
 		}
 	}
 	for _, tt := range []struct{ class, rotation, code, contains string }{
-		{"PRIEST", "healer", "unsupported_character", "Priest is recognized but not verified yet"},
-		{"PRIEST", "shadow", "unsupported_character", "Priest is recognized but not verified yet (planned in chunk 24, 25)"},
+		{"PRIEST", "shadow", "unsupported_character", "Priest is recognized but not verified yet (planned in chunk 24)"},
+		{"PRIEST", "holy_discipline", "unsupported_export_settings", "only a gear planner in WoWSims Forever"},
+		{"PALADIN", "holy", "unsupported_export_settings", "no simulation is planned"},
+		{"DRUID", "restoration", "unsupported_export_settings", "only a gear planner"},
+		{"SHAMAN", "restoration", "unsupported_export_settings", "only a gear planner"},
 		{"MAGE", "fire", "unsupported_export_settings", "Verified for this class: arcaneFrostFill, arcaneFireFill, ffb, deepFire, frost"},
-		{"PRIEST", "holy_discipline", "unsupported_character", "chunk 24, 25"},
 		{"WARRIOR", "", "unsupported_export_settings", "Verified for this class: arms, fury, protection"},
 		{"ROGUE", "", "unsupported_export_settings", "Verified for this class: assassination, combat, subtlety"},
 		{"PRIEST", "fury", "unsupported_character", "Only level-60 Druid balance, feral_bear; Hunter clean_weave, default, melee, turret, turret_hawk; Mage arcaneFireFill, arcaneFrostFill, deepFire, ffb, frost; Paladin protection_paladin; Rogue assassination, combat, subtlety; Warlock aff_wrack, demo_fire_brand, demo_shadow_brand, destro, sm_ruin; Warrior arms, fury, protection"},

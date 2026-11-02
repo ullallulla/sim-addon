@@ -40,8 +40,7 @@ Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID
 
 ## Decisions I am waiting on
 
-- Chunk 25: which metric healers compare (tanks are decided: DPS, TPS and DTPS). My suggestion: healing output and mana, with the page
-  saying what each number measures.
+- Healers: nothing to decide. WoWSims Forever marks all four healer specs as a gear planner with no simulation planned, so they will not be added.
 - Which spec comes next: Shadow Priest and Elemental Shaman (rotations in upstream build files), Protection Paladin and Feral Bear, Retribution
   Paladin, Feral Cat Druid; Enhancement Shaman has no upstream APL and needs a decision on imbues.
 

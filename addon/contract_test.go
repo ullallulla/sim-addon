@@ -205,7 +205,7 @@ func TestEveryClassExportsAndTheWorkerNamesWhatIsNotVerifiedYet(t *testing.T) {
 	runner := &worker.Runner{}
 	for class, want := range map[string]string{
 		"WARRIOR": "", "PALADIN": "", "HUNTER": "", "ROGUE": "",
-		"PRIEST": "chunk 24, 25", "SHAMAN": "chunk 23, 24, 25", "MAGE": "", "WARLOCK": "", "DRUID": "",
+		"PRIEST": "chunk 24", "SHAMAN": "chunk 23, 24", "MAGE": "", "WARLOCK": "", "DRUID": "",
 	} {
 		data, err := exec.Command(lua, "tests/run.lua", "--export-class", class).Output()
 		if err != nil {

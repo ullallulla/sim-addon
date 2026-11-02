@@ -41,9 +41,14 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 	}
 	comparison := &PlacementComparison{ComparisonVersion: PlacementComparisonVersion, RequestID: request.RequestID, Baseline: job,
 		Candidate: PlacementCandidate{ItemID: request.Candidate.Item.ID, RandomSuffix: spec["randomSuffix"]}, Faction: request.Character.Faction}
-	if spec, failure := resolveSpec(request.Character.Class, settings.Rotation); failure == nil && spec.Assumptions != nil {
-		catalog, _ := r.loadCatalog()
-		comparison.Assumptions = spec.Assumptions(request.Character, settings.Options, catalog)
+	if spec, failure := resolveSpec(request.Character.Class, settings.Rotation); failure == nil {
+		if spec.Assumptions != nil {
+			catalog, _ := r.loadCatalog()
+			comparison.Assumptions = spec.Assumptions(request.Character, settings.Options, catalog)
+		}
+		if note := upstreamStatusNote(spec); note != "" {
+			comparison.Assumptions = append(comparison.Assumptions, note)
+		}
 	}
 	for _, profession := range request.Character.Professions {
 		if profession.Rank == 300 {

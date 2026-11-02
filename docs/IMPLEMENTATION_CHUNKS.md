@@ -35,7 +35,7 @@ QR/screenshot transfer that once held chunk numbers 09 to 11 was replaced by cop
 | 22 Addon collectors for every class | Done locally | Lua fixtures for all nine classes | Forever client |
 | 23 Melee and ranged physical DPS | Partly: Warrior Fury and Arms, Rogue (3 trees), Hunter (5 APLs) verified. Left: Retribution Paladin, Enhancement Shaman, Feral Cat Druid | Real engine, upstream recorded results where they exist | Forever client |
 | 24 Caster DPS | Partly: Mage (five upstream APLs), Balance Druid and Warlock (five upstream builds) verified; wands, off-hand holdables and relics accepted. Left: Shadow Priest and Elemental Shaman (rotations live in upstream build files, accepted unchanged by the user) | Real engine, upstream recorded results | Wand skill line ID, the race IDs of Forever's new races |
-| 25 Tanks and healers | Partly: Protection Warrior, Protection Paladin and Feral Bear Druid verified, judged on DPS, threat and damage taken (user decision). Left: the healers (their metric is still open) | Real engine, upstream recorded dps, tps and dtps | Forever client |
+| 25 Tanks and healers | Tanks done: Protection Warrior, Protection Paladin and Feral Bear Druid verified, judged on DPS, threat and damage taken (user decision). **Healers are not planned:** WoWSims Forever lists all four healer specs as a gear planner only, with no simulation planned. Feral Bear is marked a work in progress upstream | Real engine, upstream recorded dps, tps and dtps | Forever client | Real engine, upstream recorded dps, tps and dtps | Forever client |
 
 ### Changes made after the chunks
 
@@ -674,11 +674,10 @@ verification. Their ranged slot holds wands and relics. **Mage, Balance Druid an
 
 ### 25. Tanks and healers
 
-Protection Warrior, Protection Paladin, Feral Bear Druid, and the healing specs (Holy and
-Discipline Priest, Holy Paladin, Restoration Druid and Shaman). Their results are not
-DPS: tanks need threat and survivability, healers need healing output and mana. **Open
-decision before starting:** which metric each role compares, and how the dashboard words a
-verdict that is not "more DPS". Results for these specs must say what they measure.
+Protection Warrior, Protection Paladin and Feral Bear Druid are done (judged on DPS, threat and damage taken; see their sections at the end).
+**The healing specs (Holy and Discipline Priest, Holy Paladin, Restoration Druid and Shaman) will not be done:** WoWSims Forever's own UI labels all four
+"a GEAR PLANNER only. Gear, enchants, talents and the enchants optimizer work. There's no simulation planned for this spec" (checked in the pinned source,
+`ui/sim/player/specs`; the engine holds some healing code and recorded results, but upstream does not offer a healing sim), so there is nothing to compare against and the metric question is moot.
 
 **Depends on:** 23.
 
@@ -894,3 +893,17 @@ exactly and a real ring runs through the whole path.
 - Real gear note: the default main hand is a two-handed mace, so the export must report the Two-Handed Maces skill.
 
 Not covered: Feral Cat, forms and form-shifting behaviour beyond what the APL does, Innervate, and the healers.
+
+## Healers are not planned upstream; upstream statuses (2026-11-02)
+
+Checked after the user noted the WoWSims site says healer sims are not planned. In the pinned source every spec has a launch status (`ui/sim/player/specs/*.ts`) with English wording in `assets/locales/en/translation.json`:
+
+| Status | Specs | Upstream wording |
+|---|---|---|
+| Alpha | Balance Druid, Feral Cat Druid, Hunter, Mage, Protection Paladin, Retribution Paladin, Shadow Priest, Rogue, Elemental Shaman, Enhancement Shaman, Warlock, Fury/Arms Warrior, Protection Warrior | "Bugs are expected" |
+| **Unlaunched** | **Feral Bear Druid** | "A WORK IN PROGRESS. It is not fully developed and should not be used for general purposes." |
+| **Gear planner** | Restoration Druid, Holy Paladin, Healer (Holy/Discipline) Priest, Restoration Shaman | "A GEAR PLANNER only... There's no simulation planned for this spec." |
+
+- The four healer specs are therefore refused with that reason (`unsupported_export_settings`, "has only a gear planner in WoWSims Forever") instead of "planned in chunk 25", and chunk 25 no longer lists them.
+- **Feral Bear Druid is a work in progress upstream.** It is verified here against upstream's recorded numbers, but upstream itself says not to rely on it, and every Feral Bear result now says so.
+- **Every verified result now carries upstream's status line** ("WoWSims Forever marks this spec's sim ALPHA: bugs are expected." or the work-in-progress wording), so the page does not look more certain than the engine's authors are. A Go test keeps the registry's statuses equal to the pinned source.

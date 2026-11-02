@@ -537,7 +537,7 @@ func TestHunterAssumptionsAreShownWithTheResult(t *testing.T) {
 	runner, request = hunterRunner(t)
 	runner.catalog.items[900090] = catalogItem{ID: 900090, Name: "Test Ring", Type: "ItemTypeFinger", HasScaling: true}
 	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900090, Link: "item:900090:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_FINGER"}
-	if comparison, failure := runner.ComparisonFromExport(request, hunterSettings("default")); failure != nil || len(comparison.Assumptions) != 0 {
+	if comparison, failure := runner.ComparisonFromExport(request, hunterSettings("default")); failure != nil || len(withoutStatus(comparison.Assumptions)) != 0 {
 		t.Fatalf("nothing to assume: %+v %+v", comparison, failure)
 	}
 }
@@ -580,8 +580,9 @@ func TestRealShotIsSimulatedAsAnArrowAndCanBeChosen(t *testing.T) {
 	if shot.Baseline.DPS != arrows.Baseline.DPS {
 		t.Fatalf("shot is the engine's usual arrow, so %.3f should equal %.3f", shot.Baseline.DPS, arrows.Baseline.DPS)
 	}
-	if rough.Baseline.DPS >= shot.Baseline.DPS || len(arrows.Assumptions) != 0 || len(shot.Assumptions) != 1 || len(rough.Assumptions) != 1 ||
-		!strings.Contains(shot.Assumptions[0], "Thorium Headed Arrow") || !strings.Contains(rough.Assumptions[0], "Rough Arrow") {
+	arrowsSaid, shotSaid, roughSaid := withoutStatus(arrows.Assumptions), withoutStatus(shot.Assumptions), withoutStatus(rough.Assumptions)
+	if rough.Baseline.DPS >= shot.Baseline.DPS || len(arrowsSaid) != 0 || len(shotSaid) != 1 || len(roughSaid) != 1 ||
+		!strings.Contains(shotSaid[0], "Thorium Headed Arrow") || !strings.Contains(roughSaid[0], "Rough Arrow") {
 		t.Fatalf("arrows %.1f %v; shot %.1f %v; chosen Rough Arrow %.1f %v", arrows.Baseline.DPS, arrows.Assumptions, shot.Baseline.DPS, shot.Assumptions, rough.Baseline.DPS, rough.Assumptions)
 	}
 	t.Logf("arrows %.1f; shot as the usual arrow %.1f; shot set to Rough Arrow %.1f", arrows.Baseline.DPS, shot.Baseline.DPS, rough.Baseline.DPS)
@@ -672,4 +673,15 @@ func TestRealPetTrainingChangesTheSimulation(t *testing.T) {
 		t.Fatalf("training changed nothing (%.3f both ways): check the option names", trained)
 	}
 	t.Logf("untrained Raptor %.1f DPS; Cobra Reflexes, Pet Aggression 5 and Faster Attack II %.1f", untrained, trained)
+}
+
+// withoutStatus drops the upstream-status line every verified spec's result carries, leaving what is particular to the character.
+func withoutStatus(assumptions []string) []string {
+	var kept []string
+	for _, line := range assumptions {
+		if !strings.HasPrefix(line, "WoWSims Forever marks this spec") {
+			kept = append(kept, line)
+		}
+	}
+	return kept
 }

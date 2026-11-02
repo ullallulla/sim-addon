@@ -76,6 +76,37 @@ func (s specDefinition) presetNames() []string {
 	return names
 }
 
+// upstreamStatus is how WoWSims Forever itself labels each spec's sim at the pinned revision
+// (ui/sim/player/specs, a Go test keeps this equal to it): "alpha" (bugs are expected), "unlaunched" (a work
+// in progress that should not be used for general purposes) or "gear_planner" (gear, enchants and talents only:
+// upstream says no simulation is planned, which is the case for every healer).
+var upstreamStatus = map[string]string{
+	"SpecBalanceDruid": "alpha", "SpecFeralCatDruid": "alpha", "SpecFeralBearDruid": "unlaunched", "SpecRestorationDruid": "gear_planner",
+	"SpecHunter": "alpha", "SpecMage": "alpha",
+	"SpecHolyPaladin": "gear_planner", "SpecProtectionPaladin": "alpha", "SpecRetributionPaladin": "alpha",
+	"SpecDpsPriest": "alpha", "SpecHealerPriest": "gear_planner",
+	"SpecRogue": "alpha", "SpecElementalShaman": "alpha", "SpecEnhancementShaman": "alpha", "SpecRestorationShaman": "gear_planner",
+	"SpecWarlock": "alpha", "SpecDpsWarrior": "alpha", "SpecProtectionWarrior": "alpha",
+}
+
+// UpstreamStatus is the spec's status in WoWSims Forever's own UI.
+func (s specDefinition) UpstreamStatus() string { return upstreamStatus[s.EngineSpec] }
+
+// GearPlannerOnly reports a spec upstream offers only as a gear planner, with no simulation planned (the healers).
+func (s specDefinition) GearPlannerOnly() bool { return s.UpstreamStatus() == "gear_planner" }
+
+// upstreamStatusNote words the status for a result, in the engine's own terms; alpha is said too, because
+// "bugs are expected" is true of every spec here.
+func upstreamStatusNote(s specDefinition) string {
+	switch s.UpstreamStatus() {
+	case "alpha":
+		return "WoWSims Forever marks this spec's sim ALPHA: bugs are expected."
+	case "unlaunched":
+		return "WoWSims Forever marks this spec's sim a WORK IN PROGRESS: it is not fully developed and should not be used for general purposes."
+	}
+	return ""
+}
+
 func (s specDefinition) Key() string { return strings.ToLower(s.Class) + "/" + s.Name }
 
 var specs = []specDefinition{
@@ -257,13 +288,24 @@ func resolveSpec(class, rotation string) (specDefinition, *protocol.Error) {
 	if len(candidates) == 0 {
 		return specDefinition{}, problem("unsupported_character", "The class is not one the engine simulates.")
 	}
+	for _, spec := range candidates {
+		if spec.Name == rotation && spec.GearPlannerOnly() {
+			return specDefinition{}, problem("unsupported_export_settings", fmt.Sprintf("%s %s has only a gear planner in WoWSims Forever: upstream says no simulation is planned for it, so there is nothing to simulate.", titleCase(class), spec.Name))
+		}
+	}
 	verified := false
 	chunks := map[string]bool{}
 	for _, spec := range candidates {
 		verified = verified || spec.Verified
+		if spec.GearPlannerOnly() {
+			continue
+		}
 		if spec.Chunk != "" {
 			chunks[spec.Chunk] = true
 		}
+	}
+	if !verified && len(chunks) == 0 {
+		return specDefinition{}, problem("unsupported_character", fmt.Sprintf("%s has only a gear planner in WoWSims Forever: its own page says no simulation is planned for it, so there is nothing to simulate. Only level-60 %s can be simulated today.", titleCase(class), verifiedSummary()))
 	}
 	if !verified {
 		// A class with no verified spec has no rotation the user could choose.
