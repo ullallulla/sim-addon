@@ -28,3 +28,27 @@ func validateElementalShamanOptions(player map[string]json.RawMessage) *protocol
 func elementalShamanAssumptions(protocol.Character, *RunOptions, *itemCatalog) []string {
 	return []string{"No weapon imbue and no shield proc rate are set, as in upstream's suite; the shaman's totems are whatever the rotation casts."}
 }
+
+// An Enhancement Shaman's one learned choice is the main-hand weapon imbue, which an export does not carry and which
+// moves DPS a great deal. The reference uses upstream's primary option set, Windfury Weapon, and says so.
+func enhancementShamanOptions(protocol.Character) map[string]any {
+	return map[string]any{"options": map[string]any{"classOptions": map[string]any{"imbueMh": "WindfuryWeapon"}}}
+}
+
+func validateEnhancementShamanOptions(player map[string]json.RawMessage) *protocol.Error {
+	var options struct {
+		Options *struct {
+			ClassOptions *struct {
+				ImbueMh string `json:"imbueMh"`
+			} `json:"classOptions"`
+		} `json:"options"`
+	}
+	if json.Unmarshal(player["enhancementShaman"], &options) != nil || options.Options == nil || options.Options.ClassOptions == nil || options.Options.ClassOptions.ImbueMh == "" {
+		return problem("invalid_native_input", "Enhancement Shaman options.classOptions.imbueMh must be present.")
+	}
+	return nil
+}
+
+func enhancementShamanAssumptions(protocol.Character, *RunOptions, *itemCatalog) []string {
+	return []string{"The main-hand weapon imbue is assumed to be Windfury Weapon, upstream's primary option set; your actual imbue is not read from the game and Flametongue, Frostbrand or Rockbiter score very differently in upstream's own runs."}
+}

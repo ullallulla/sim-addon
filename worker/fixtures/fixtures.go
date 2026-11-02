@@ -182,3 +182,8 @@ func Retribution(rotation string) string {
 var druidFeralCat string
 
 func DruidFeralCat() string { return druidFeralCat }
+
+//go:embed shaman-enhancement_testing.v1.json
+var shamanEnhancementTesting string
+
+func ShamanEnhancement() string { return shamanEnhancementTesting }

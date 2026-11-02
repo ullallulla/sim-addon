@@ -41,7 +41,7 @@ Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID
 ## Decisions I am waiting on
 
 - Healers: nothing to decide. WoWSims Forever marks all four healer specs as a gear planner with no simulation planned, so they will not be added.
-- Enhancement Shaman is the only spec left: it has no upstream APL (so under the rule that rotations come from upstream APLs it needs a decision: wait for one, or use the engine's built-in rotation), and it needs a decision on imbues.
+- Enhancement Shaman is done with an assumed Windfury imbue; a dashboard choice of imbue is not built.
 
 ## Not built (say if you want any of these)
 
