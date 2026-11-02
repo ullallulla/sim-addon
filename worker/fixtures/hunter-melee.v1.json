@@ -58,7 +58,7 @@
             {
               "apiVersion": 2,
               "class": "ClassHunter",
-              "distanceFromTarget": 12,
+              "distanceFromTarget": 5,
               "equipment": {
                 "items": [
                   {
@@ -112,10 +112,13 @@
                     "id": 19120
                   },
                   {
-                    "id": 250619,
-                    "enchant": 2646
+                    "id": 12798,
+                    "enchant": 2564
                   },
-                  {},
+                  {
+                    "id": 12783,
+                    "enchant": 2564
+                  },
                   {
                     "id": 22347,
                     "enchant": 2523
@@ -521,30 +524,37 @@
                   }
                 ]
               },
-              "talentsString": "-3053552511523051-5",
+              "talentsString": "53200005021-005003-5502000300500221",
               "hunter": {
                 "options": {
                   "classOptions": {
                     "ammo": "ThoriumHeadedArrow",
                     "quiverBonus": "AncientSinewWrappedLamina",
-                    "petType": "PetNone"
+                    "petType": "Raptor",
+                    "petUptime": 1
                   }
                 }
               },
               "reactionTimeMs": 250,
               "consumables": {
+                "flaskId": 274274,
                 "elixirIds": [
                   13452,
                   250341
                 ],
                 "foodId": 250072,
+                "resourcePotId": 13444,
                 "offensivePotId": 250943,
                 "conjuredId": 12662,
                 "explosiveId": 18588,
+                "mhImbueId": 18262,
+                "ohImbueId": 18262,
                 "extraIds": [
                   10646,
-                  10309,
-                  10310
+                  10310,
+                  12460,
+                  12217,
+                  8412
                 ]
               }
             }

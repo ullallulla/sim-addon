@@ -571,8 +571,11 @@ checksum in its own `hunter-<apl>.v1.provenance.json` with `p1` gear, upstream's
 `DefaultConsumables`, Orc, Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (copied from the template by the
 converter, like Rogue's). Evidence (Linux): `default` and `clean_weave` reproduce the DPS upstream recorded in
 `sim/hunter/TestHunter.results` (371.6043, 20 iterations, no buffs); `melee`, `turret` and `turret_hawk` have **no recorded upstream
-run** (they are upstream's own UI preset APLs, run unchanged). The converted export (hand-built from `p1`, see below) matches each
-reference job exactly. Ammunition, quiver and pet are **read from the client** (user decision 2026-11-02): the addon sends the ammo-slot
+run** (they are upstream's own UI preset APLs, run unchanged). The `melee` reference follows upstream's own "SV Melee" build
+(`presets.ts`): P1 Dual Wield gear, the Survival melee talents, a Raptor pet, a 5 yard start and both weapons sharpened (429 DPS,
+against 211 when it was wrongly run on the ranged P1 gear at 12 yards). The melee APL is a melee-weapon rotation, two one-handers or a two-hander,
+and the converter places no restriction on that. The converted export (hand-built from `p1`, see below) matches each
+reference job exactly once the export's own gear, talents and hunter options are laid over it. Ammunition, quiver and pet are **read from the client** (user decision 2026-11-02): the addon sends the ammo-slot
 item, the four bag-slot items and the summoned pet's family name; the worker maps arrows and quivers by item ID (the fastest quiver
 applies), maps English pet family names, and **refuses** what the engine does not model (bullets, a localized family name) instead of
 simulating it as none. A pet is assumed out the whole fight (`petUptime` 1); Cobra Reflexes, Pet Aggression and attack-speed passives

@@ -1,14 +1,15 @@
 {
-  "fixture_sha256": "771192b1420f8371a35c1a163172706330ace4264e4630fbe1e8080ff9294fff",
+  "fixture_sha256": "8744c196b5a86ae355151be3f3d5b39f1e1acc8cf8c46ad5e170de50b4f33d94",
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "source_files": {
-    "ui/specs/hunter/dps/gear_sets/p1.gear.json": "fc01d6eaf13ea9bbb4e9cadc73ff8d0b5ef926cdfaf5a0e8e342e005adb5e07e",
+    "ui/specs/hunter/dps/gear_sets/p1_melee.gear.json": "02bf4b0dfc4c0bd693a42425ac464d3747bd9f6350180f234ce093c9a352501d",
     "ui/specs/hunter/dps/apls/melee.apl.json": "e8a49db29634785d31aee76d269cfb01f3b2e56ddcd7c5adc326165a8a448431",
+    "ui/specs/hunter/dps/presets.ts": "2402bd2bbed8e8685bedd230194c9fda1dc69cb1108fd040f1aece8ec28ef0d5",
     "sim/hunter/hunter_test.go": "393353339deaf4d813bab5204a898092f85e4d11f88e1c8d5446af5c4b5c4036"
   },
-  "talents_source": "sim/hunter/hunter_test.go (DefaultMMTalents)",
+  "talents_source": "ui/specs/hunter/dps/presets.ts (SurvivalMeleeTalents)",
   "target_source": "sim/core/test_utils.go",
-  "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear p1, DefaultMMTalents, the melee APL, upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables, Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
-  "upstream_check": "No recorded upstream run uses this APL file (TestHunter.results covers default and clean_weave only); it is upstream's own UI preset APL, run unchanged.",
+  "recipe": "The Hunter reference fixture with the melee APL swapped in and the rest taken from upstream's own 'SV Melee' build in ui/specs/hunter/dps/presets.ts: P1 Dual Wield gear (p1_melee), SurvivalMeleeTalents, a Raptor pet out the whole fight, a 5 yard start and the DualWieldConsumables (both weapons sharpened). Pet training (Faster Attack II, Cobra Reflexes, Pet Aggression 5 in the UI preset) is left untrained, as for every Hunter export. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
+  "upstream_check": "No recorded upstream run uses this build (TestHunter.results covers default and clean_weave only); it is upstream's own UI preset, run unchanged.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs"
 }

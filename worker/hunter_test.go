@@ -198,9 +198,11 @@ func TestHunterExportConvertsToEachUpstreamRotation(t *testing.T) {
 		var talents string
 		_ = json.Unmarshal(got["talentsString"], &talents)
 		if talents != "-3053552511523051-5" {
-			t.Fatalf("%s: talents %q differ from upstream's DefaultMMTalents", apl, talents)
+			t.Fatalf("%s: talents %q differ from the export's (upstream's DefaultMMTalents)", apl, talents)
 		}
-		for _, field := range []string{"rotation", "consumables", "reactionTimeMs", "distanceFromTarget", "hunter"} {
+		// What the template owns: the APL, the consumables and the start. Gear, talents and
+		// the ammunition, quiver and pet come from the export.
+		for _, field := range []string{"rotation", "consumables", "reactionTimeMs", "distanceFromTarget"} {
 			var a, b bytes.Buffer
 			_ = json.Compact(&a, got[field])
 			_ = json.Compact(&b, want[field])
@@ -310,9 +312,8 @@ func TestHunterExportNativeInputIsUnchanged(t *testing.T) {
 }
 
 // With the real catalog, every upstream APL runs the converted export to the same result
-// as its reference job (whose second ring is swapped for the export's, since the p1 ring
-// carries a random suffix that an export cannot, and its main-hand enchant is dropped because
-// the converter supports only the enchants it can verify).
+// as its reference job once the export's own gear, talents and hunter options are laid over it
+// (the p1 ring carries a random suffix and its main-hand an enchant that an export cannot).
 func TestRealHunterExportMatchesEachReferenceJob(t *testing.T) {
 	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
 	if cache == "" {
@@ -334,9 +335,14 @@ func TestRealHunterExportMatchesEachReferenceJob(t *testing.T) {
 		var input map[string]any
 		_ = json.Unmarshal(reference.Input, &input)
 		player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
-		items := player["equipment"].(map[string]any)["items"].([]any)
-		items[11] = map[string]any{"id": 21189}
-		items[14] = map[string]any{"id": 250619} // the converter does not yet support this weapon enchant
+		// Gear, talents and hunter options belong to the export; the reference keeps the rest
+		// (APL, consumables, race, professions, start, reaction time).
+		converted := nativePlayerFields(t, job.Input)
+		for _, field := range []string{"equipment", "talentsString", "hunter", "weaponSkills"} {
+			var value any
+			_ = json.Unmarshal(converted[field], &value)
+			player[field] = value
+		}
 		reference.Input, _ = json.Marshal(input)
 		want, failure := runner.Run(ctx, &reference)
 		if failure != nil {
