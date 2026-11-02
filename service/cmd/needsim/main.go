@@ -29,7 +29,7 @@ var version = "dev"
 const usage = `NeedSim local service
 
 Usage:
-  needsim serve [-listen 127.0.0.1:7331] [-allow-network [-allow-host NAMES]] [-no-engine] [-engine-cache <directory>] [-simulation-timeout 30s]
+  needsim serve [-listen 127.0.0.1:7331] [-no-engine] [-engine-cache <directory>] [-simulation-timeout 30s]
   needsim validate <request.json|->
   needsim engine build [-target linux/amd64|windows/amd64]
   needsim engine smoke
@@ -37,8 +37,7 @@ Usage:
   needsim compare [-timeout 30s] <comparison.json|->
   needsim convert -rotation fury -preset fury-reference-v1|unbuffed-v1 [-engine-cache <directory>] <export.json|->
   needsim update [--check] [--rollback] [--repo OWNER/REPO --token TOKEN]
-  needsim service token
-  needsim service unit [-system -user NAME] [-allow-network [-allow-host NAMES]] [-listen ADDR]
+  needsim service unit [-system -user NAME] [-listen 127.0.0.1:7331]
   needsim version
 
 serve exposes the dashboard, health, validation, simulations and comparisons on loopback.
@@ -105,9 +104,6 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case "compare":
 		return runWorkerOperation("compare", args[1:], stdin, stdout, stderr)
 	case "service":
-		if len(args) > 1 && args[1] == "token" {
-			return runServiceToken(args[2:], stdout, stderr)
-		}
 		return runService(args[1:], stdout, stderr)
 	case "convert":
 		return runConvert(args[1:], stdin, stdout, stderr)
@@ -127,8 +123,6 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	threads := flags.Int("threads", worker.DefaultThreads, fmt.Sprintf("CPU threads one simulation may use (1–%d)", worker.MaxThreads))
 	queueSize := flags.Int("queue-size", httpapi.DefaultQueueSize, "comparisons that may wait behind the running one before new ones are refused")
 	dataDir := flags.String("data-dir", store.DefaultDir(), "directory for the database of imports and results; one service owns it at a time")
-	allowNetwork := flags.Bool("allow-network", false, "let other machines on your local network use the dashboard: -listen may then be a private IP or 0.0.0.0, and an access token is required")
-	allowHost := flags.String("allow-host", "", "comma-separated host names (for example homeserver,homeserver.local) the service answers to over the network; IP addresses on your network always work")
 	noUpdateCheck := flags.Bool("no-update-check", false, "never look for newer releases (a daily check runs only when an update source is saved)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -140,15 +134,10 @@ func serve(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "serve takes no positional arguments")
 		return 2
 	}
-	validate := validateListenAddress
-	if *allowNetwork {
-		validate = validateNetworkListenAddress
-	}
-	if err := validate(*address); err != nil {
+	if err := validateListenAddress(*address); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	networked := listensBeyondLoopback(*address)
 	if *simulationTimeout < time.Millisecond || *simulationTimeout > worker.MaxTimeout {
 		fmt.Fprintln(stderr, "simulation-timeout must be between 1ms and 1m")
 		return 2
@@ -174,14 +163,6 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	defer history.Close()
 	defer waitFor(&running, 10*time.Second)
 	options := httpapi.Options{Context: ctx, Store: history, Running: &running, QueueSize: *queueSize}
-	if networked {
-		token, err := accessToken(*dataDir)
-		if err != nil {
-			fmt.Fprintln(stderr, "Cannot create the access token:", err)
-			return 1
-		}
-		options.AccessToken, options.AllowedHosts = token, splitHosts(*allowHost)
-	}
 	if !*noUpdateCheck {
 		running := version
 		if environment, err := realUpdateEnvironment(); err == nil {
@@ -218,11 +199,6 @@ func serve(args []string, stdout, stderr io.Writer) int {
 		state = "worker ready: " + options.Worker.Info().EngineRevision
 	}
 	fmt.Fprintf(stdout, "NeedSim %s listening at http://%s (%s)\n", version, listener.Addr(), state)
-	if networked {
-		_, port, _ := net.SplitHostPort(listener.Addr().String())
-		fmt.Fprintf(stdout, "Other machines on this network can use it. Open http://<this machine's IP or allowed name>:%s/?token=%s once on each browser.\n", port, options.AccessToken)
-		fmt.Fprintln(stdout, "The connection is plain HTTP: anyone who can watch your network traffic can read the token. Do not expose this port to the internet.")
-	}
 	select {
 	case err := <-done:
 		if !errors.Is(err, http.ErrServerClosed) {

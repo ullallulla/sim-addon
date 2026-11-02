@@ -25,20 +25,8 @@ zip that contains the service, the prebuilt engine and the addon, and update it 
 - **Start at boot is opt-in and only for a server.** NeedSim never registers itself to start at login or boot. On a home
   server (Linux with systemd), `needsim service unit` prints a unit file (`-system -user NAME` for a system unit that
   starts at boot; without them a user unit, which with `loginctl enable-linger` also starts at boot). It installs and
-  enables nothing; the printed instructions say where to save it. Not tried on a real systemd machine.
-- **Using it from another machine on your network is opt-in too.** By default the service listens on loopback only.
-  `needsim serve -allow-network -listen 0.0.0.0:7331` (or a private IP such as 192.168.1.10:7331; a public IP is
-  refused) serves your local network, and `needsim service unit -allow-network` writes that into the unit. Then:
-  - an access token is created in the data folder (`access-token`, mode 0600) and printed at start; `needsim service token`
-    prints it again. Open `http://SERVER-IP:7331/?token=TOKEN` once in each browser: it stores the token in a cookie
-    (HttpOnly, SameSite Strict) and redirects to a clean address. Scripts send `Authorization: Bearer TOKEN`.
-  - every request needs the token, including the API and the live updates;
-  - the address you type must be an IP on your network, or a name you gave with `-allow-host homeserver,homeserver.local`
-    (names are checked because a name can be pointed at the service by an attacker's DNS; IP addresses cannot);
-  - the connection is plain HTTP, so anyone who can watch your network can read the token: keep it on a trusted home
-    network and never forward the port from your router. On Ubuntu, `sudo ufw allow from 192.168.1.0/24 to any port 7331`
-    opens it for your network only. An SSH tunnel remains the safer way.
-  Tested against the real network address on Linux; not tried with a second machine or from Windows.
+  enables nothing; the printed instructions say where to save it. The service stays on loopback, so use an SSH tunnel to
+  reach the dashboard from another machine. Not tried on a real systemd machine; Windows and macOS have no equivalent.
 - The data folder (history, results, the saved token) is separate and survives updates.
 
 ## One-time setup

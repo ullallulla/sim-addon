@@ -975,7 +975,3 @@ A running service looks for a newer signed release ten seconds after starting an
 Tested with the fake release server: a newer release is reported, the current one is not, a release signed by another key is an error and not an update, offline is a recorded error without the token, nothing is requested without a saved source, and a cross-origin check is refused. Real GitHub and the dashboard in a browser were not tried.
 
 `needsim service unit` (2026-11-02) prints a systemd unit for starting at boot on a home server; nothing starts at login or boot unless the person saves and enables it. Output is tested; a real systemd machine was not.
-
-## Local network access (2026-11-02)
-
-`serve -allow-network` lets other machines on the local network use the dashboard: the listen address may be a private IP or 0.0.0.0 (a public IP is refused), every request then needs a generated access token (cookie from the `?token=` link, or a Bearer header), and the Host must be a private IP or a name from `-allow-host`. Loopback behaves as before. Tested: token and cookie handling, host rules, cross-origin refusal, the unit file output, and a real run on this machine's LAN address with curl (401 without the token, 200 with it, 403 for an unlisted host name). Not tried from a second machine.

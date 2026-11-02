@@ -3,7 +3,6 @@ package httpapi
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"mime"
 	"net"
@@ -62,13 +61,6 @@ type EngineState struct {
 }
 
 type Options struct {
-	// AccessToken, if set, is required on every request: a person opens /?token=... once, which stores it in a cookie, and
-	// scripts send "Authorization: Bearer ...". It is set when the service listens beyond loopback.
-	AccessToken string
-	// AllowedHosts are extra host names (without a port) the service answers to, for use on a local network.
-	// Private IP addresses are always allowed as the Host; a name is not, because a name can be pointed at the
-	// service by an attacker's DNS (rebinding), an IP address cannot.
-	AllowedHosts []string
 	// Update, if set, adds the update state to the status panel.
 	Update      UpdateChecker
 	Worker      Simulator
@@ -325,8 +317,8 @@ func NewHandler(version string, options Options) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		if !hostAllowed(r.Host, options) {
-			writeError(w, http.StatusForbidden, "forbidden", "Host must be localhost, an IP address on this network, or a name given with -allow-host.")
+		if !isLocalHost(r.Host) {
+			writeError(w, http.StatusForbidden, "forbidden", "Host must be localhost or a loopback IP address.")
 			return
 		}
 		if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
@@ -341,58 +333,8 @@ func NewHandler(version string, options Options) http.Handler {
 				return
 			}
 		}
-		if options.AccessToken != "" && !authorize(w, r, options.AccessToken) {
-			return
-		}
 		mux.ServeHTTP(w, r)
 	})
-}
-
-const tokenCookie = "needsim_token"
-
-// authorize admits a request carrying the access token. Opening /?token=... stores it and redirects to a clean URL.
-func authorize(w http.ResponseWriter, r *http.Request, token string) bool {
-	matches := func(got string) bool { return subtle.ConstantTimeCompare([]byte(got), []byte(token)) == 1 }
-	if r.Method == http.MethodGet && r.URL.Path == "/" && matches(r.URL.Query().Get("token")) {
-		http.SetCookie(w, &http.Cookie{Name: tokenCookie, Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 365 * 24 * 3600})
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return false
-	}
-	if cookie, err := r.Cookie(tokenCookie); err == nil && matches(cookie.Value) {
-		return true
-	}
-	if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && matches(bearer) {
-		return true
-	}
-	if strings.Contains(r.Header.Get("Accept"), "text/html") {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = w.Write([]byte("<!doctype html><title>NeedSim</title><p>This NeedSim needs its access link. Open the link printed when the service started (it ends in ?token=...), or read it with: needsim service token"))
-		return false
-	}
-	writeError(w, http.StatusUnauthorized, "unauthorized", "This service needs its access token.")
-	return false
-}
-
-// hostAllowed accepts localhost, any IP address that is private or loopback (an IP cannot be rebound by DNS), and
-// the names the person allowed.
-func hostAllowed(host string, options Options) bool {
-	if isLocalHost(host) {
-		return true
-	}
-	if name, _, err := net.SplitHostPort(host); err == nil {
-		host = name
-	}
-	host = strings.Trim(host, "[]")
-	if ip := net.ParseIP(host); ip != nil {
-		return ip.IsPrivate() || ip.IsLinkLocalUnicast()
-	}
-	for _, allowed := range options.AllowedHosts {
-		if strings.EqualFold(host, allowed) {
-			return true
-		}
-	}
-	return false
 }
 
 // workGate admits one native simulation or comparison at a time.
