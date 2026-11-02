@@ -46,3 +46,16 @@ func processAlive(pid int) bool {
 	}
 	return process.Signal(syscall.Signal(0)) == nil
 }
+
+// InUse reports whether another live service owns dir, and which process.
+func InUse(dir string) (int, bool) {
+	data, err := os.ReadFile(filepath.Join(dir, ".lock"))
+	if err != nil {
+		return 0, false
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(data)))
+	if err != nil || pid == os.Getpid() || !processAlive(pid) {
+		return 0, false
+	}
+	return pid, true
+}

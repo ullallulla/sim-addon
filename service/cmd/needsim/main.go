@@ -35,6 +35,7 @@ Usage:
   needsim simulate [-timeout 30s] <worker-job.json|->
   needsim compare [-timeout 30s] <comparison.json|->
   needsim convert -rotation fury -preset fury-reference-v1|unbuffed-v1 [-engine-cache <directory>] <export.json|->
+  needsim update [--check] [--rollback] [--repo OWNER/REPO --token TOKEN]
   needsim version
 
 serve exposes the dashboard, health, validation, simulations and comparisons on loopback.
@@ -43,6 +44,7 @@ Use - to read a request from standard input.
 `
 
 func main() {
+	launchActiveVersion()
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
@@ -89,6 +91,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 0
 	case "serve":
 		return serve(args[1:], stdout, stderr)
+	case "update":
+		return runUpdate(args[1:], stdout, stderr)
+	case "release":
+		return runRelease(args[1:], stdout, stderr)
 	case "engine":
 		return runEngine(args[1:], stdout, stderr)
 	case "simulate":
@@ -107,7 +113,7 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	address := flags.String("listen", "127.0.0.1:7331", "loopback IP address and port")
-	cache := flags.String("engine-cache", engine.DefaultCacheDir, "cache containing the built native engine")
+	cache := flags.String("engine-cache", engine.InstalledCacheDir(), "cache containing the built native engine (default: the engines folder next to the executable, else .cache/engines)")
 	simulationTimeout := flags.Duration("simulation-timeout", worker.DefaultTimeout, "total simulation/comparison execution deadline (1ms–1m)")
 	noEngine := flags.Bool("no-engine", false, "run export validation without connecting a worker")
 	threads := flags.Int("threads", worker.DefaultThreads, fmt.Sprintf("CPU threads one simulation may use (1–%d)", worker.MaxThreads))

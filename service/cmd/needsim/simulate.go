@@ -24,7 +24,7 @@ func runSimulate(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 func runWorkerOperation(operation string, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet(operation, flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	cache := flags.String("engine-cache", engine.DefaultCacheDir, "cache containing the built native engine")
+	cache := flags.String("engine-cache", engine.InstalledCacheDir(), "cache containing the built native engine")
 	timeout := flags.Duration("timeout", worker.DefaultTimeout, "total execution deadline (1ms–1m)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {

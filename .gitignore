@@ -3,3 +3,7 @@
 /.cache/
 *.test
 coverage.out
+
+# Release signing keys never belong in the repository.
+*.key
+release.key

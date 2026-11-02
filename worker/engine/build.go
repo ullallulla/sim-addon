@@ -261,8 +261,11 @@ func readManifest(p paths, lock Lock, target string) (*Manifest, error) {
 	if err := json.Unmarshal(data, &m); err != nil {
 		return nil, fmt.Errorf("decode engine manifest: %w", err)
 	}
+	// The manifest's own paths are where the build happened. An installed copy may
+	// have moved, so identity rests on the revision, the lock's checksums and the
+	// binary's checksum, and the paths are replaced with the ones in use.
 	if m.FormatVersion != 1 || m.Repository != lock.Repository || m.Revision != lock.Revision || m.Target != target ||
-		m.BinaryPath != p.binary || m.SourcePath != p.source || m.ProtobufGeneratorVersion != lock.ProtobufGeneratorVersion ||
+		m.ProtobufGeneratorVersion != lock.ProtobufGeneratorVersion ||
 		len(m.BuildTags) != 1 || m.BuildTags[0] != "with_db" || len(m.InputSHA256) != len(lock.Files) {
 		return nil, fmt.Errorf("engine manifest does not match the pinned build")
 	}
@@ -278,6 +281,7 @@ func readManifest(p paths, lock Lock, target string) (*Manifest, error) {
 	if digest != m.BinarySHA256 {
 		return nil, fmt.Errorf("engine executable checksum mismatch")
 	}
+	m.BinaryPath, m.SourcePath = p.binary, p.source
 	return &m, nil
 }
 
@@ -367,4 +371,21 @@ func recordRegisteredEffects(ctx context.Context, options BuildOptions, log io.W
 	if _, err := EnsureRegisteredEffects(ctx, options, log); err != nil {
 		fmt.Fprintln(log, "Warning: item effect support will be reported as unknown:", err)
 	}
+}
+
+// InstalledCacheDir is the default engine location for running the service. A
+// packaged install carries its engine in an "engines" folder next to the
+// executable, found whatever the working directory is; a development checkout
+// uses the build cache relative to the working directory.
+func InstalledCacheDir() string {
+	if executable, err := os.Executable(); err == nil {
+		if resolved, err := filepath.EvalSymlinks(executable); err == nil {
+			executable = resolved
+		}
+		beside := filepath.Join(filepath.Dir(executable), "engines")
+		if info, err := os.Stat(beside); err == nil && info.IsDir() {
+			return beside
+		}
+	}
+	return DefaultCacheDir
 }
