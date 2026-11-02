@@ -93,6 +93,18 @@ type HunterOptions struct {
 	AmmoItemID *int    `json:"ammo_item_id"`
 	BagItemIDs []int   `json:"bag_item_ids"`
 	PetFamily  *string `json:"pet_family"`
+	// PetTraining is what Beast Training taught the summoned pet. Absent, the pet is simulated
+	// untrained and the result says so.
+	PetTraining *PetTraining `json:"pet_training,omitempty"`
+}
+
+// PetTraining is read from the pet's spell book: whether Cobra Reflexes is taught, the
+// highest Pet Aggression rank (0 for none) and the spell ID of the Faster or Slower Attack
+// passive the tamed creature carries (0 for none).
+type PetTraining struct {
+	CobraReflexes      *bool `json:"cobra_reflexes"`
+	PetAggression      *int  `json:"pet_aggression"`
+	AttackSpeedSpellID *int  `json:"attack_speed_spell_id"`
 }
 
 // Learned character choices are distinct from the selected simulation preset.

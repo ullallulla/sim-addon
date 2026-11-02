@@ -35,6 +35,12 @@ function NS.ClassOptions.WARRIOR(character, read, absent)
     else absent("character.warrior.has_battle_shout_rank_7") end
 end
 
+-- The spells a pet's training is read from; the IDs are the engine's (worker/hunter.go keeps the
+-- same lists, and a Go test requires them to match).
+NS.PET_COBRA_REFLEXES = 25077
+NS.PET_AGGRESSION_SPELLS = { 6311, 6314, 6315, 6316, 6317 }
+NS.PET_ATTACK_SPEED_SPELLS = { 1263099, 1263100, 1263102, 1263104, 1263107, 1263109, 1263110, 1263113, 1263114 }
+
 -- A Hunter's ammunition, quiver and pet are character state the engine's options need.
 -- The ammo is the item in the ammo slot (0) and the quiver is whichever of the four bag
 -- slots holds one (inventory slots 20-23): the addon reports the item IDs and the worker
@@ -63,6 +69,27 @@ function NS.ClassOptions.HUNTER(character, read, absent)
         local family = read("UnitCreatureFamily", "pet")
         if family and type(family[1]) == "string" and family[1] ~= "" then options.pet_family = family[1]
         else absent("character.hunter.pet_family"); complete = false end
+        -- What Beast Training taught the pet, from its spell book. The spell bank argument is the
+        -- retail enum when the client has it and the classic pet flag otherwise: unverified live.
+        local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Pet or true
+        local function petKnows(spellID)
+            local known = read("C_SpellBook.IsSpellKnown", spellID, bank)
+            if known and type(known[1]) == "boolean" then return known[1] end
+            absent("character.hunter.pet_training")
+            complete = false
+        end
+        local cobra = petKnows(NS.PET_COBRA_REFLEXES)
+        local aggression = 0
+        for rank, spellID in ipairs(NS.PET_AGGRESSION_SPELLS) do
+            if petKnows(spellID) then aggression = rank end
+        end
+        local speed = 0
+        for _, spellID in ipairs(NS.PET_ATTACK_SPEED_SPELLS) do
+            if speed == 0 and petKnows(spellID) then speed = spellID end
+        end
+        if complete then
+            options.pet_training = { cobra_reflexes = cobra, pet_aggression = aggression, attack_speed_spell_id = speed }
+        end
     else options.pet_family = "" end
     if complete then character.hunter = options end
 end

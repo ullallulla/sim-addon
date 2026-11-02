@@ -187,6 +187,17 @@ func (r *Request) Validate() *Error {
 				add(fmt.Sprintf("character.hunter.bag_item_ids[%d]", i), "Must be an item ID, or 0.")
 			}
 		}
+		if training := h.PetTraining; training != nil {
+			if training.CobraReflexes == nil {
+				add("character.hunter.pet_training.cobra_reflexes", "Must be an explicit boolean.")
+			}
+			if training.PetAggression == nil || *training.PetAggression < 0 || *training.PetAggression > 5 {
+				add("character.hunter.pet_training.pet_aggression", "Must be a rank from 0 to 5.")
+			}
+			if training.AttackSpeedSpellID == nil || *training.AttackSpeedSpellID < 0 {
+				add("character.hunter.pet_training.attack_speed_spell_id", "Must be a spell ID, or 0 for none.")
+			}
+		}
 		if h.PetFamily == nil || len(*h.PetFamily) > 64 {
 			add("character.hunter.pet_family", "Must be a family name of at most 64 characters, or \"\" for no pet.")
 		}

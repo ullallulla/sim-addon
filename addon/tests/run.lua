@@ -127,6 +127,13 @@ test("a Hunter reports its ammunition, bags and pet, and is incomplete when it c
     local hunter = collect(ns).character.hunter
     equal(hunter.ammo_item_id, 18042); equal(hunter.bag_item_ids[2], 18714); equal(#hunter.bag_item_ids, 4)
     equal(hunter.pet_family, "Wind Serpent")
+    -- An untrained pet reports zeros; a trained one reports what its spell book holds.
+    equal(hunter.pet_training.cobra_reflexes, false); equal(hunter.pet_training.pet_aggression, 0); equal(hunter.pet_training.attack_speed_spell_id, 0)
+    state.petSpells = { [25077] = true, [6311] = true, [6314] = true, [6315] = true, [1263100] = true, [1263102] = true }
+    local trained = collect(ns).character.hunter.pet_training
+    equal(trained.cobra_reflexes, true); equal(trained.pet_aggression, 3)
+    equal(trained.attack_speed_spell_id, 1263100) -- the first passive the pet carries
+    state.petSpells = nil
     state.pet = nil
     equal(collect(ns).character.hunter.pet_family, "")
     local ns2 = setup(); _G.UnitClass = function() return "HUNTER", "HUNTER", 1 end

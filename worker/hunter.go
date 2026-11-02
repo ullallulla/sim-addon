@@ -3,6 +3,7 @@ package worker
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 
 	"needsim/protocol"
@@ -47,6 +48,33 @@ var petFamilies = map[string]string{
 	"tallstrider": "Tallstrider", "turtle": "Turtle", "wind serpent": "WindSerpent", "wolf": "Wolf",
 }
 
+// The spells a pet's training is read from, by the ID the engine's spell data gives them
+// (sim/hunter/spell_data_auto_gen.go). The addon reads the same IDs; a Go test keeps the lists equal.
+const cobraReflexesSpell = 25077
+
+var petAggressionSpells = []int{6311, 6314, 6315, 6316, 6317} // ranks 1 to 5
+
+// petAttackSpeedSpells maps the Faster or Slower Attack passive a creature carries to the engine's option.
+var petAttackSpeedSpells = []struct {
+	ID   int
+	Name string
+}{
+	{1263099, "FasterAttackI"}, {1263100, "FasterAttackII"}, {1263102, "FasterAttackIII"}, {1263104, "FasterAttackIV"},
+	{1263107, "FasterAttackV"}, {1263109, "FasterAttackVI"}, {1263110, "FasterAttackVII"},
+	{1263113, "SlowerAttackII"}, {1263114, "SlowerAttackIII"},
+}
+
+// PetTrainingSpellIDs lists every spell ID the addon reads for a pet's training, sorted.
+func PetTrainingSpellIDs() []int {
+	ids := []int{cobraReflexesSpell}
+	ids = append(ids, petAggressionSpells...)
+	for _, spell := range petAttackSpeedSpells {
+		ids = append(ids, spell.ID)
+	}
+	sort.Ints(ids)
+	return ids
+}
+
 // hunterClassOptions converts the reported ammunition, bags and pet. A pet is assumed
 // to be out for the whole fight (petUptime 1); its training (Cobra Reflexes, Pet
 // Aggression, attack-speed passives) is not collected and stays at the engine's untrained default.
@@ -77,6 +105,20 @@ quiverFound:
 			return nil, exportProblem("character.hunter.pet_family", "The pet family \""+*h.PetFamily+"\" is not one of the engine's English family names; a localized client name cannot be matched.")
 		}
 		options["petType"], options["petUptime"] = name, 1
+		if training := h.PetTraining; training != nil {
+			options["cobraReflexes"], options["petAggression"] = *training.CobraReflexes, *training.PetAggression
+			if id := *training.AttackSpeedSpellID; id != 0 {
+				found := false
+				for _, spell := range petAttackSpeedSpells {
+					if spell.ID == id {
+						options["petAttackSpeed"], found = spell.Name, true
+					}
+				}
+				if !found {
+					return nil, exportProblem("character.hunter.pet_training.attack_speed_spell_id", "This is not an attack-speed passive the engine models.")
+				}
+			}
+		}
 	}
 	return options, nil
 }
@@ -95,9 +137,23 @@ func hunterAssumptions(c protocol.Character, options *RunOptions) []string {
 		notes = append(notes, fmt.Sprintf("The ammunition (item %d) is not one the engine knows (guns fire shot; its table has arrows only), so it is simulated as %s, the engine's usual choice, which it gives to guns as well. If your shot is a different tier, pick the equivalent arrow under Fight and buffs.", *h.AmmoItemID, words(defaultArrow)))
 	}
 	if strings.TrimSpace(*h.PetFamily) != "" {
-		notes = append(notes, "The pet is assumed to be out for the whole fight and untrained (no Cobra Reflexes, Pet Aggression or attack-speed passives), so its damage may be understated.")
+		if training := h.PetTraining; training != nil {
+			notes = append(notes, fmt.Sprintf("The pet is assumed to be out for the whole fight. Its training was read from its spell book (unverified in the live client): Cobra Reflexes %s, Pet Aggression rank %d, %s.",
+				map[bool]string{true: "taught", false: "not taught"}[*training.CobraReflexes], *training.PetAggression, attackSpeedPassiveText(*training.AttackSpeedSpellID)))
+		} else {
+			notes = append(notes, "The pet is assumed to be out for the whole fight and untrained (no Cobra Reflexes, Pet Aggression or attack-speed passives), so its damage may be understated.")
+		}
 	}
 	return notes
+}
+
+func attackSpeedPassiveText(id int) string {
+	for _, spell := range petAttackSpeedSpells {
+		if spell.ID == id {
+			return "the " + words(spell.Name) + " passive"
+		}
+	}
+	return "no attack-speed passive"
 }
 
 // words turns "ThoriumHeadedArrow" into "Thorium Headed Arrow".

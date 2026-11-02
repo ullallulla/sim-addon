@@ -586,3 +586,90 @@ func TestRealShotIsSimulatedAsAnArrowAndCanBeChosen(t *testing.T) {
 	}
 	t.Logf("arrows %.1f; shot as the usual arrow %.1f; shot set to Rough Arrow %.1f", arrows.Baseline.DPS, shot.Baseline.DPS, rough.Baseline.DPS)
 }
+
+// What Beast Training taught the pet goes to the engine; an untrained or unreported pet stays untrained and says so.
+func TestPetTrainingIsConvertedAndSaidInTheResult(t *testing.T) {
+	cat := "Cat"
+	yes, no := true, false
+	three, zero, passive, unknown := 3, 0, 1263100, 77
+	for name, tt := range map[string]struct {
+		training *protocol.PetTraining
+		want     map[string]any
+		refused  bool
+		said     string
+	}{
+		"not reported":       {nil, map[string]any{"petType": "Cat"}, false, "untrained"},
+		"trained":            {&protocol.PetTraining{CobraReflexes: &yes, PetAggression: &three, AttackSpeedSpellID: &passive}, map[string]any{"cobraReflexes": true, "petAggression": 3, "petAttackSpeed": "FasterAttackII"}, false, "Faster Attack II"},
+		"taught nothing":     {&protocol.PetTraining{CobraReflexes: &no, PetAggression: &zero, AttackSpeedSpellID: &zero}, map[string]any{"cobraReflexes": false, "petAggression": 0}, false, "no attack-speed passive"},
+		"an unknown passive": {&protocol.PetTraining{CobraReflexes: &no, PetAggression: &zero, AttackSpeedSpellID: &unknown}, nil, true, ""},
+	} {
+		request := hunterExportRequest(t)
+		request.Character.Hunter.PetFamily = &cat
+		request.Character.Hunter.PetTraining = tt.training
+		options, failure := hunterClassOptions(request.Character)
+		if tt.refused {
+			if failure == nil || failure.Issues[0].Path != "character.hunter.pet_training.attack_speed_spell_id" {
+				t.Fatalf("%s: %+v", name, failure)
+			}
+			continue
+		}
+		if failure != nil {
+			t.Fatalf("%s: %+v", name, failure)
+		}
+		for key, want := range tt.want {
+			if options[key] != want {
+				t.Fatalf("%s: %s = %v, want %v", name, key, options[key], want)
+			}
+		}
+		if _, present := options["petAttackSpeed"]; tt.training != nil && *tt.training.AttackSpeedSpellID == 0 && present {
+			t.Fatalf("%s: no passive must send no attack speed", name)
+		}
+		said := strings.Join(hunterAssumptions(request.Character, nil), " ")
+		if !strings.Contains(said, tt.said) {
+			t.Fatalf("%s: assumptions %q lack %q", name, said, tt.said)
+		}
+	}
+	// A pet-less Hunter ignores any training.
+	request := hunterExportRequest(t)
+	request.Character.Hunter.PetTraining = &protocol.PetTraining{CobraReflexes: &yes, PetAggression: &three, AttackSpeedSpellID: &zero}
+	options, _ := hunterClassOptions(request.Character)
+	if _, present := options["cobraReflexes"]; present || options["petType"] != "PetNone" {
+		t.Fatalf("no pet, no training: %+v", options)
+	}
+}
+
+// Trained pets deal different damage in the engine.
+func TestRealPetTrainingChangesTheSimulation(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to run pet training through the engine")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	yes, five, passive := true, 5, 1263100
+	run := func(training *protocol.PetTraining) float64 {
+		request := hunterExportRequest(t)
+		family := "Raptor"
+		request.Character.Hunter.PetFamily = &family
+		request.Character.Hunter.PetTraining = training
+		job, failure := runner.ConvertExport(request, hunterSettings("default"))
+		if failure != nil {
+			t.Fatalf("%v %+v", failure, failure.Issues)
+		}
+		result, failure := runner.Run(ctx, job)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		return result.DPS
+	}
+	untrained := run(nil)
+	trained := run(&protocol.PetTraining{CobraReflexes: &yes, PetAggression: &five, AttackSpeedSpellID: &passive})
+	if trained == untrained {
+		t.Fatalf("training changed nothing (%.3f both ways): check the option names", trained)
+	}
+	t.Logf("untrained Raptor %.1f DPS; Cobra Reflexes, Pet Aggression 5 and Faster Attack II %.1f", untrained, trained)
+}

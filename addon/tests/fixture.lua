@@ -33,7 +33,10 @@ return function(saved, configure)
 	_G.GetProfessions = function() return 1, 2 end
 	_G.GetProfessionInfo = function(index) return "Beruf", 1, 300, 300, 0, 0, index == 1 and 202 or 164 end
 	_G.C_SkillInfo = { GetSkillLineInfoByID = function(id) return "Waffe", false, false, 300, 0, 5, 300 end }
-	_G.C_SpellBook = { IsSpellKnown = function(id) assert(id == 25289); return false end }
+	_G.C_SpellBook = { IsSpellKnown = function(id, bank)
+		if bank == nil then assert(id == 25289); return false end
+		return state.petSpells ~= nil and state.petSpells[id] == true
+	end }
 
     _G.NeedSimDB = saved
     _G.WOW_PROJECT_ID, _G.WOW_PROJECT_MAINLINE = 1, 1

@@ -735,3 +735,14 @@ engine's usual arrow, **Thorium Headed**, and not as no ammunition. A new dashbo
 lets the person pick the tier their shot matches; it replaces whatever the game reported and is said in the result. We hold no shot damage values, so the default is not
 matched to the shot's own tier (the pinned data lacks them and Wowhead's pages could not be read), and the result says so. Evidence (Linux, real engine): shot as
 the default arrow gives the same DPS as Thorium Headed Arrows (the run is identical), and choosing Rough Arrow lowers it.
+
+## Pet training (2026-11-02)
+
+A Hunter's pet training is now read from the game instead of assumed untrained. When a pet is out, the addon asks the pet's spell book (`C_SpellBook.IsSpellKnown` with the pet bank) about
+the spells the engine's data names: Cobra Reflexes (25077), the five Pet Aggression ranks (6311, 6314-6317) and the nine Faster or Slower Attack passives a creature carries (1263099-1263114).
+It reports `pet_training`: Cobra Reflexes taught or not, the highest Aggression rank (0-5) and the first attack-speed passive found (0 for none). The worker passes them as
+`cobraReflexes`, `petAggression` and `petAttackSpeed`, refuses a passive it does not know, and ignores training for a Hunter without a pet. The lists are written twice (addon and
+worker) and a Go test requires them equal. Without `pet_training` (an older export) the pet stays untrained and the result says so; with it, the result says the training was read from the
+spell book and is unverified in the live client. Evidence (Linux, real engine): a Raptor with Cobra Reflexes, Aggression 5 and Faster Attack II gives 469.3 DPS against 458.2 untrained. The bank argument
+(`Enum.SpellBookSpellBank.Pet`, else the classic `true`), whether passives show in the pet's spell book at all, and the spell IDs as the client learns them are all unverified until the live checklist. Not covered:
+the pet's own level and happiness, its talents, and which abilities it casts (Growl, Dash and Cower are the engine's concern).

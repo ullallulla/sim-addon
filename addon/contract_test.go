@@ -236,6 +236,34 @@ func TestEveryClassExportsAndTheWorkerNamesWhatIsNotVerifiedYet(t *testing.T) {
 	}
 }
 
+// The addon reads a pet's training from the same spell IDs the worker maps to the engine's options.
+func TestAddonAndWorkerAgreeOnPetTrainingSpellIDs(t *testing.T) {
+	source, err := os.ReadFile("NeedSim/Character.lua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var addon []int
+	for _, name := range []string{"PET_COBRA_REFLEXES", "PET_AGGRESSION_SPELLS", "PET_ATTACK_SPEED_SPELLS"} {
+		match := regexp.MustCompile(`NS\.` + name + `\s*=\s*\{?([^}\n]*)\}?`).FindSubmatch(source)
+		if match == nil {
+			t.Fatalf("the addon's %s was not found", name)
+		}
+		for _, field := range strings.Split(string(match[1]), ",") {
+			if field = strings.TrimSpace(field); field != "" {
+				id, err := strconv.Atoi(field)
+				if err != nil {
+					t.Fatalf("%s: %v", name, err)
+				}
+				addon = append(addon, id)
+			}
+		}
+	}
+	sort.Ints(addon)
+	if !reflect.DeepEqual(addon, worker.PetTrainingSpellIDs()) {
+		t.Fatalf("addon pet spells %v differ from the worker's %v", addon, worker.PetTrainingSpellIDs())
+	}
+}
+
 // The addon and the worker keep separate lists of client weapon SkillLine IDs; a
 // skill the addon cannot read would be refused as missing, and one the worker does
 // not know would be refused as unknown.
