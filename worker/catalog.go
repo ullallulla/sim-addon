@@ -286,7 +286,8 @@ const (
 	SuffixUnverified = "suffix_unverified"
 	// AmmoUnverified marks a Hunter's ranged weapon changing between arrow weapons (bow,
 	// crossbow) and another kind: the engine applies the one ammunition the export reports
-	// whatever the weapon, so the result may credit ammunition the new weapon could not fire.
+	// whatever the weapon (by design: a gun is taken to fire arrows too), so the result may credit
+	// ammunition damage the new weapon would not really have.
 	AmmoUnverified = "ammo_unverified"
 )
 

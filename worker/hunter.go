@@ -79,7 +79,7 @@ func hunterAssumptions(c protocol.Character) []string {
 	}
 	var notes []string
 	if _, modeled := arrowsByItemID[*h.AmmoItemID]; *h.AmmoItemID != 0 && !modeled {
-		notes = append(notes, fmt.Sprintf("The ammunition (item %d) is not modeled: the engine has arrows only (no shot for guns), so the run uses no ammunition and every DPS here is lower by the ammunition's damage.", *h.AmmoItemID))
+		notes = append(notes, fmt.Sprintf("The ammunition (item %d) is not modeled: the engine models arrows only (it gives a gun the same ammunition damage as a bow, but has no table for shot), so the run uses no ammunition and every DPS here is lower by the ammunition's damage.", *h.AmmoItemID))
 	}
 	if strings.TrimSpace(*h.PetFamily) != "" {
 		notes = append(notes, "The pet is assumed to be out for the whole fight and untrained (no Cobra Reflexes, Pet Aggression or attack-speed passives), so its damage may be understated.")

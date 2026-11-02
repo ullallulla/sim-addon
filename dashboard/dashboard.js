@@ -113,7 +113,7 @@ function effectNoteText(note) {
   const role = note.role === "candidate" ? "the candidate" : "the replaced item";
   const what = note.enchant_id ? "enchant" : "effect";
   if (note.status === "ammo_unverified") {
-    return `${note.name} (${role}): this takes different ammunition than the weapon worn, but the run keeps the ammunition you have; the engine does not check that it fits, so ammunition may be credited that this weapon could not fire.`;
+    return `${note.name} (${role}): this takes different ammunition than the weapon worn (a gun fires shot, a bow arrows), but the engine gives every ranged weapon the same ammunition damage, so the run keeps the damage of the ammunition you have; make sure it matches what this weapon would really fire.`;
   }
   if (note.status === "suffix_unverified") {
     return `${note.name} (${role}): its random suffix was read from the item link as the engine's own suffix ID; no real Forever link has confirmed that yet.`;
