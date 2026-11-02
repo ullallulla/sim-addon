@@ -1,5 +1,5 @@
 {
-  "fixture_sha256": "8ffadf10f491ef4d4a746e72003bdaa71b6b06542cef8b9026a2dea50ef7c3e7",
+  "fixture_sha256": "d8cc756ca0742ddfb788ca8d68ab50d880afe8e1c8306556af888dc6c3f0fd43",
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "source_files": {
     "ui/specs/warrior/dps/gear_sets/p1_arms.gear.json": "85656960fdb96f7e0503d880bcede7b0ad68e0fb242844b8a235417c9f07093b",
@@ -10,5 +10,6 @@
   "target_source": "sim/core/test_utils.go",
   "recipe": "The Fury reference fixture with gear p1_arms, the arms APL and DefaultArmsTalents substituted, as the upstream dpsWarriorSuite does for its Arms combination; every other setting (options, consumables, target, encounter, iterations, seed) is unchanged.",
   "note": "The upstream test applies DefaultConsumables, including ohImbueId 12404, to Arms although its off hand is empty; kept verbatim so the fixture matches an upstream run.",
-  "settings": "100 iterations, seed 101, isTest concurrency, 60-second fixed fight, no external buffs/debuffs"
+  "settings": "100 iterations, seed 101, isTest concurrency, 60-second fixed fight, no external buffs/debuffs",
+  "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (530.06997); before, the reference ran with no reaction delay."
 }

@@ -2110,7 +2110,8 @@
                   "skill": "WeaponSkillFistWeapons",
                   "value": 300
                 }
-              ]
+              ],
+              "reactionTimeMs": 100
             }
           ]
         }

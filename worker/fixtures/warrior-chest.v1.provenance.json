@@ -1,11 +1,12 @@
 {
-  "fixture_sha256": "26a77ead9f7a03dd3eef44726df6526cc295a5ac31bcb7fb7d60ebb6e30c8fdf",
+  "fixture_sha256": "590ff3dc6cf3cb8010372f1c1ae0be19b98c6ab150361262b36786ffb3aae524",
   "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
   "baseline_fixture": "warrior-fury.v1.json",
-  "baseline_fixture_sha256": "99cbb842e1f5d5fa2cebd6d6a255dcbc1f87dc417596ea99b6758472874d395e",
+  "baseline_fixture_sha256": "eb63646388585ccf6624320cf55e58874cca9ea5a5c3b9a2e22f70320d8172ef",
   "changes": [
     "Increase iterations from 100 to 1000 for both variants.",
-    "Replace native chest index 4: Dark Iron Plate (11604) with unenchanted Enchanted Thorium Breastplate (12618)."
+    "Replace native chest index 4: Dark Iron Plate (11604) with unenchanted Enchanted Thorium Breastplate (12618).",
+    "reactionTimeMs 100 added to the baseline, as in the Fury reference (2026-11-02)."
   ],
   "database_source": "Pinned upstream assets/database/db.bin + leftover_db.bin",
   "database_sha256": {

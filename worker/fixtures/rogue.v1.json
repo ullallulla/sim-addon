@@ -63,8 +63,8 @@
                 "foodId": 250072,
                 "offensivePotId": 250943,
                 "conjuredId": 7676,
-                "mhImbueId": 8928,
-                "ohImbueId": 8985
+                "mhWeaponImbueId": 8928,
+                "ohWeaponImbueId": 8985
               },
               "distanceFromTarget": 0,
               "equipment": {

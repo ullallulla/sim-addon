@@ -788,3 +788,16 @@ worker) and a Go test requires them equal. Without `pet_training` (an older expo
 spell book and is unverified in the live client. Evidence (Linux, real engine): a Raptor with Cobra Reflexes, Aggression 5 and Faster Attack II gives 469.3 DPS against 458.2 untrained. The bank argument
 (`Enum.SpellBookSpellBank.Pet`, else the classic `true`), whether passives show in the pet's spell book at all, and the spell IDs as the client learns them are all unverified until the live checklist. Not covered:
 the pet's own level and happiness, its talents, and which abilities it casts (Growl, Dash and Cower are the engine's concern).
+
+## Full-buffs check of the reference consumables (2026-11-02)
+
+Every upstream result matched earlier was a no-buffs line, so no preset's consumables had been compared with upstream's. Building upstream's own full-buffs job by hand
+(`FullRaidBuffs`, `FullPartyBuffs`, `FullIndividualBuffs`, `FullDebuffs` from `sim/core/test_utils.go`, including the valued entries, plus each template's consumables, 20 iterations, 60 s) now
+matches the recorded `FullBuffs` ShortSingleTarget line exactly for **Rogue** (688.41395) and **Hunter** (785.00794) and for **Warrior Arms** (530.06997). Two corrections came out of it:
+
+- The Rogue fixture put the poisons in `mhImbueId` and `ohImbueId` (the stone and oil fields); upstream uses `mhWeaponImbueId` and `ohWeaponImbueId`, described in the proto as "the poison, firestone,
+  spellstone or Scroll of Imbue on each hand, beside its stone or oil". The engine gave the same result either way (358.83), but the fixture now uses upstream's fields.
+- The Warrior Fury and Arms templates had no `reactionTimeMs`, while upstream's settings generator sets 100 ms (Rogue and Hunter templates already carried theirs). Arms matched only once it was added, so both
+  Warrior templates now carry 100 ms and their golden files, saved baselines and the legacy chest fixture were regenerated with it. Warrior numbers move slightly as a result.
+
+Warrior Fury has no recorded full-buffs line for its own gear set (upstream's Warrior suite runs `p1_arms`), so its consumables rest on the Arms match.

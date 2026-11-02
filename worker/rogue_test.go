@@ -410,7 +410,7 @@ func TestRoguePoisonsChangeTheEngineResult(t *testing.T) {
 		}
 		return result.DPS
 	}
-	with, without := run(), run("mhImbueId", "ohImbueId")
+	with, without := run(), run("mhWeaponImbueId", "ohWeaponImbueId")
 	if with == without {
 		t.Fatalf("the poisons changed nothing (%.3f both ways): check the consumable field names", with)
 	}
