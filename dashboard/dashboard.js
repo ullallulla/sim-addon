@@ -103,7 +103,7 @@ function renderJob(job) {
   byId("summary-path").textContent = result.artifacts.summary;
 }
 
-const placementNames = { chest: "Chest", finger1: "Finger 1", finger2: "Finger 2", trinket1: "Trinket 1", trinket2: "Trinket 2", main_hand: "Main hand", off_hand: "Off hand" };
+const placementNames = { chest: "Chest", finger1: "Finger 1", finger2: "Finger 2", trinket1: "Trinket 1", trinket2: "Trinket 2", main_hand: "Main hand", off_hand: "Off hand", ranged: "Ranged slot" };
 const outcomeNames = {
   upgrade: "Upgrade", downgrade: "Downgrade", inconclusive: "Inconclusive — interval includes zero",
   unverified: "Not verified — an item's effect is not simulated",
@@ -112,6 +112,9 @@ const outcomeNames = {
 function effectNoteText(note) {
   const role = note.role === "candidate" ? "the candidate" : "the replaced item";
   const what = note.enchant_id ? "enchant" : "effect";
+  if (note.status === "ammo_unverified") {
+    return `${note.name} (${role}): this is a different kind of ranged weapon than the one worn, but the run keeps the ammunition you have; the engine does not check that it fits, so ammunition may be credited that this weapon could not fire.`;
+  }
   if (note.status === "suffix_unverified") {
     return `${note.name} (${role}): its random suffix was read from the item link as the engine's own suffix ID; no real Forever link has confirmed that yet.`;
   }

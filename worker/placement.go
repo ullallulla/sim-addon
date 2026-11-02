@@ -69,6 +69,7 @@ type PlacementResult struct {
 const (
 	mainHandIndex = 14
 	offHandIndex  = 15
+	rangedIndex   = 16
 )
 
 // placementIndexes maps a catalog item type to the native positions it can
@@ -77,12 +78,22 @@ var placementIndexes = map[string][]int{
 	"ItemTypeChest":   {chestIndex},
 	"ItemTypeFinger":  {10, 11},
 	"ItemTypeTrinket": {12, 13},
+	"ItemTypeRanged":  {rangedIndex},
 }
 
 // candidateIndexes returns the native positions the candidate can occupy and
 // whether those positions are interchangeable (two rings), so that placements
 // producing the same set of items can be merged.
 func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int, symmetric bool, failure *protocol.Error) {
+	if candidate.Type == "ItemTypeRanged" {
+		if !gear.class.CanUseRanged(candidate.RangedType) {
+			return nil, false, problem("invalid_candidate", "This class cannot use this ranged weapon type.")
+		}
+		if gear.rules.RangedSkill(candidate.RangedType) == "" {
+			return nil, false, problem("unsupported_candidate", "This ranged item has no weapon skill the engine models (wands and relics are not supported yet).")
+		}
+		return []int{rangedIndex}, false, nil
+	}
 	if candidate.Type != "ItemTypeWeapon" {
 		indexes, supported := placementIndexes[candidate.Type]
 		if !supported {
@@ -223,7 +234,14 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 		}
 	}
 
-	if skill := gear.rules.WeaponSkill(candidate.WeaponType, candidate.HandType == "HandTypeTwoHand"); candidate.Type == "ItemTypeWeapon" && !baselineWeaponSkills(gear.input)["WeaponSkill"+skill] {
+	skill := ""
+	switch candidate.Type {
+	case "ItemTypeWeapon":
+		skill = gear.rules.WeaponSkill(candidate.WeaponType, candidate.HandType == "HandTypeTwoHand")
+	case "ItemTypeRanged":
+		skill = gear.rules.RangedSkill(candidate.RangedType)
+	}
+	if skill != "" && !baselineWeaponSkills(gear.input)["WeaponSkill"+skill] {
 		return nil, problem("candidate_not_equippable", "The character reports no base skill for "+skill+"; the export must include every weapon skill compared, and a missing one is never assumed to be 300.")
 	}
 	// A candidate identical to what is already worn changes nothing, and two
@@ -296,6 +314,9 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 			}
 		}
 		if note := catalog.effectNote(candidate, "candidate"); note != nil {
+			variant.notes = append(variant.notes, *note)
+		}
+		if note := ammoNote(gear, candidate, old); note != nil {
 			variant.notes = append(variant.notes, *note)
 		}
 		if note := catalog.suffixNote(candidate, request.Candidate.RandomSuffix, "candidate"); note != nil {
@@ -448,4 +469,18 @@ func (r *Runner) ComparePlacements(ctx context.Context, request *PlacementCompar
 		return nil, problem("worker_io_error", err.Error())
 	}
 	return result, nil
+}
+
+// ammoNote labels a Hunter's ranged weapon swapping to another weapon type. The engine adds the
+// reported ammunition's damage to any ranged weapon, so a gun compared on a bow user's arrows
+// would be credited with arrows. Nothing is changed in the run; the result says so.
+func ammoNote(gear *baselineGear, candidate catalogItem, replaced map[string]any) *EffectNote {
+	if candidate.Type != "ItemTypeRanged" || gear.spec.PlayerField != "hunter" {
+		return nil
+	}
+	current := gear.catalog.items[jsonInt(replaced, "id")]
+	if current.RangedType == candidate.RangedType {
+		return nil
+	}
+	return &EffectNote{ItemID: candidate.ID, Name: candidate.Name, Role: "candidate", Status: AmmoUnverified}
 }

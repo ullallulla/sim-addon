@@ -323,8 +323,8 @@ registered effects (from the CLI's own registration path) and results involving 
 unsimulated effect or unverified set are labeled `unverified` instead of given a
 verdict. Candidate enchant policy: candidates are compared as dropped, unenchanted.
 
-**Not done, deliberately:** shields, off-hand holdables, ranged slots and non-chest armor are
-refused. Two-handed weapons were added with Warrior Arms in chunk 23. Only Linux has been exercised; the
+**Not done, deliberately:** shields, off-hand holdables and non-chest armor are
+refused. Two-handed weapons were added with Warrior Arms in chunk 23, and ranged weapons later (see below). Only Linux has been exercised; the
 reference fixtures here are the saved Fury export plus engine-gated tests
 (`NEEDSIM_ENGINE_CACHE`), not a hand-built corpus for every equipment rule.
 
@@ -708,3 +708,14 @@ consumables table (display only, not checksum-pinned). Auto attacks are worded f
 change have no breakdown and the section stays hidden. Not covered: threat, healing and damage taken (the same result holds them; tanks and healers need
 them in chunk 25), buff and aura uptimes, resource use, per-ability crit rates (the engine's `hits` may exclude crits; raw counts are shown instead), a browser test of the
 table (its logic was exercised with a stub DOM), and the noise in single-ability differences at 100 iterations.
+
+## Ranged-slot candidates (2026-11-02)
+
+A dropped bow, gun, crossbow or thrown weapon (`INVTYPE_RANGED`, `INVTYPE_RANGEDRIGHT`, `INVTYPE_THROWN`) is compared in the ranged slot, one placement
+(`ranged`). It must be a ranged type the class can use (the engine's class rules), have a weapon skill the engine models, and the export must report that
+skill's base rank (a missing one is never assumed 300). As with every candidate, it arrives bare: the worn weapon's scope or other enchant is dropped with it. Wands and relics
+(librams, idols, totems) are refused: wand skill IDs are unknown until the live client and relics have no weapon skill; both belong to the caster chunk. A Hunter changing
+ranged weapon type (for example crossbow to gun) gets an `ammo_unverified` note on the result: the engine adds the reported ammunition's damage to any ranged weapon, so it may
+credit arrows a gun could not fire; nothing is changed in the run. Evidence (Linux, real engine): a real Heavy Crossbow, Hornwood Recurve Bow and Ornate Blunderbuss
+run against the Hunter export, in the ranged slot, with ability breakdowns; only the type changes carry the note. Not covered: bullets and bolts as ammunition (the
+converter models only arrows, so a gun user's bullets are refused at export), and which ammunition a crossbow takes in Forever.

@@ -409,3 +409,110 @@ func TestRealHunterRingComparisonRunsAndPetChangesTheResult(t *testing.T) {
 	}
 	t.Logf("no pet %.3f, with a Cat %.3f", result.Baseline.DPS, petResult.DPS)
 }
+
+// A dropped bow, gun or crossbow goes to the ranged slot; the class, the skill and the ammunition
+// are what limit it.
+func TestRangedCandidatesGoToTheRangedSlotAndAreChecked(t *testing.T) {
+	add := func(w *Runner, id int, rangedType string) {
+		w.catalog.items[id] = catalogItem{ID: id, Name: "Test " + rangedType, Type: "ItemTypeRanged", RangedType: rangedType, HasScaling: true}
+	}
+	for name, tt := range map[string]struct {
+		rangedType string
+		location   string
+		failure    string
+		ammoNote   bool
+	}{
+		"the same type as the worn bow":    {"RangedWeaponTypeBow", "INVTYPE_RANGED", "", false},
+		"a gun in place of the bow":        {"RangedWeaponTypeGun", "INVTYPE_RANGEDRIGHT", "", true},
+		"a crossbow in place of the bow":   {"RangedWeaponTypeCrossbow", "INVTYPE_RANGEDRIGHT", "", true},
+		"a thrown weapon (not a Hunter's)": {"RangedWeaponTypeThrown", "INVTYPE_THROWN", "invalid_candidate", false},
+		"a wand (not a Hunter's)":          {"RangedWeaponTypeWand", "INVTYPE_RANGEDRIGHT", "invalid_candidate", false},
+	} {
+		runner, request := hunterRunner(t)
+		add(runner, 900080, tt.rangedType)
+		request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900080, Link: "item:900080:0:0:0:0:0:0:0:60"}, EquipLocation: tt.location}
+		comparison, failure := runner.ComparisonFromExport(request, hunterSettings("default"))
+		if tt.failure != "" {
+			if failure == nil || failure.Code != tt.failure {
+				t.Fatalf("%s: expected %s, got %+v", name, tt.failure, failure)
+			}
+			continue
+		}
+		if failure != nil {
+			t.Fatalf("%s: %v %+v", name, failure, failure.Issues)
+		}
+		prepared, failure := runner.preparePlacements(comparison)
+		if failure != nil || len(prepared.variants) != 1 || prepared.variants[0].placement != "ranged" {
+			t.Fatalf("%s: %+v %v", name, prepared, failure)
+		}
+		labelled := false
+		for _, note := range prepared.variants[0].notes {
+			labelled = labelled || note.Status == AmmoUnverified
+		}
+		if labelled != tt.ammoNote {
+			t.Fatalf("%s: ammunition note %v, want %v", name, labelled, tt.ammoNote)
+		}
+		if ids := nativeItemIDs(t, prepared.variants[0].job.native); ids[rangedIndex] != 900080 {
+			t.Fatalf("%s: the ranged slot holds %d", name, ids[rangedIndex])
+		}
+	}
+	// A skill the export did not report is never assumed to be 300.
+	runner, request := hunterRunner(t)
+	add(runner, 900081, "RangedWeaponTypeGun")
+	kept := request.Character.WeaponSkills[:0]
+	for _, skill := range request.Character.WeaponSkills {
+		if skill.ID != 46 {
+			kept = append(kept, skill)
+		}
+	}
+	request.Character.WeaponSkills = kept
+	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900081, Link: "item:900081:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_RANGEDRIGHT"}
+	if _, failure := runner.ComparisonFromExport(request, hunterSettings("default")); failure == nil || failure.Code != "candidate_not_equippable" {
+		t.Fatalf("a gun without the Guns skill must be refused: %+v", failure)
+	}
+}
+
+// Real ranged weapons from the pinned database, through the whole path and the engine.
+func TestRealRangedCandidatesRunInTheRangedSlot(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to simulate ranged weapon comparisons")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for _, tt := range []struct {
+		id       int
+		location string
+		ammoNote bool
+	}{
+		{15809, "INVTYPE_RANGEDRIGHT", false}, // Heavy Crossbow, like the worn crossbow
+		{2506, "INVTYPE_RANGED", true},        // Hornwood Recurve Bow
+		{2509, "INVTYPE_RANGEDRIGHT", true},   // Ornate Blunderbuss
+	} {
+		request := hunterExportRequest(t)
+		request.Candidate = protocol.Candidate{Item: protocol.Item{ID: tt.id, Link: "item:" + itoa(tt.id) + ":0:0:0:0:0:0:0:60"}, EquipLocation: tt.location}
+		comparison, failure := runner.ComparisonFromExport(request, hunterSettings("default"))
+		if failure != nil {
+			t.Fatalf("%d: %v %+v", tt.id, failure, failure.Issues)
+		}
+		result, failure := runner.ComparePlacements(ctx, comparison)
+		if failure != nil {
+			t.Fatalf("%d: %+v", tt.id, failure)
+		}
+		if len(result.Variants) != 1 || result.Variants[0].Placement != "ranged" || result.Variants[0].Result.DPS <= 0 || len(result.Variants[0].Result.Abilities) == 0 {
+			t.Fatalf("%d: %+v", tt.id, result.Variants)
+		}
+		labelled := false
+		for _, note := range result.Variants[0].EffectNotes {
+			labelled = labelled || note.Status == AmmoUnverified
+		}
+		if labelled != tt.ammoNote {
+			t.Fatalf("%d: ammunition note %v, want %v", tt.id, labelled, tt.ammoNote)
+		}
+		t.Logf("%s: %.1f vs baseline %.1f (%s)", result.Candidate.Name, result.Variants[0].Result.DPS, result.Baseline.DPS, result.Variants[0].Difference.Outcome)
+	}
+}
