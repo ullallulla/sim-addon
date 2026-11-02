@@ -125,7 +125,7 @@ quiverFound:
 
 // hunterAssumptions lists what a Hunter's run takes for granted, shown with every result.
 // The ammunition the person picked on the dashboard replaces whatever the game reported.
-func hunterAssumptions(c protocol.Character, options *RunOptions) []string {
+func hunterAssumptions(c protocol.Character, options *RunOptions, _ *itemCatalog) []string {
 	h := c.Hunter
 	if h == nil || h.AmmoItemID == nil || h.PetFamily == nil {
 		return nil

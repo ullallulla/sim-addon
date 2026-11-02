@@ -624,7 +624,7 @@ func TestPetTrainingIsConvertedAndSaidInTheResult(t *testing.T) {
 		if _, present := options["petAttackSpeed"]; tt.training != nil && *tt.training.AttackSpeedSpellID == 0 && present {
 			t.Fatalf("%s: no passive must send no attack speed", name)
 		}
-		said := strings.Join(hunterAssumptions(request.Character, nil), " ")
+		said := strings.Join(hunterAssumptions(request.Character, nil, nil), " ")
 		if !strings.Contains(said, tt.said) {
 			t.Fatalf("%s: assumptions %q lack %q", name, said, tt.said)
 		}

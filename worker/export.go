@@ -201,7 +201,8 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			}
 			if skill := capabilities.WeaponSkill(row.WeaponType, twoHanded); skill != "" {
 				requiredSkills[skill] = true
-			} else {
+			} else if row.WeaponType != "WeaponTypeOffHand" {
+				// An off-hand holdable (an orb, a tome) is worn, not wielded: it has no weapon skill.
 				return nil, exportProblem(path, "Unsupported weapon type.")
 			}
 		}
@@ -213,7 +214,11 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			if skill == "" {
 				return nil, exportProblem(path, "Unsupported ranged weapon type.")
 			}
-			requiredSkills[skill] = true
+			// The client's skill line ID for Wands is not known yet, so the rank cannot be asked for; the
+			// engine's full-skill default applies and the result says so (wandAssumption).
+			if skill != "Wands" {
+				requiredSkills[skill] = true
+			}
 		}
 		items[index] = itemSpec
 	}
@@ -258,6 +263,10 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	if distance, ok := presetPlayer["distanceFromTarget"]; ok {
 		// A Hunter's reference starts 12 yards out, as upstream's tests do.
 		player["distanceFromTarget"] = distance
+	}
+	if delay, ok := presetPlayer["channelClipDelayMs"]; ok {
+		// Upstream's tests clip channelled spells after 50 ms; it only matters for casters.
+		player["channelClipDelayMs"] = delay
 	}
 	if reaction, ok := presetPlayer["reactionTimeMs"]; ok {
 		// Upstream's own tests set a 100 ms reaction time; a template that records one keeps it.

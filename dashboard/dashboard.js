@@ -621,7 +621,7 @@ function describeServerError(status, error, text) {
     case "unsupported_export_settings":
       return ["Choose a rotation and simulation preset.", detail];
     case "unsupported_character":
-      return ["Not supported yet: this class or specialization cannot be simulated yet (only level-60 Warrior, Rogue and Hunter so far).", detail];
+      return ["Not supported yet: this class or specialization cannot be simulated yet (only level-60 Warrior, Rogue, Hunter and Mage so far).", detail];
     case "unsupported_client":
       return ["Not supported yet: this game client build is not recognised.", detail];
     case "invalid_armor_candidate":
@@ -735,6 +735,8 @@ function referencePreset() { return `${byId("rotation").value}-reference-v1`; }
 
 // Rogue poisons are consumables, so a Rogue has no unbuffed preset.
 const ROTATIONS_WITHOUT_UNBUFFED = ["assassination", "combat", "subtlety"];
+// The references that include an explosive, which only an Engineering 300 character has.
+const ROTATIONS_NEEDING_ENGINEERING = ["fury", "arms", "default", "clean_weave", "melee", "turret", "turret_hawk"];
 
 function syncPresetToRotation() {
   const select = byId("preset");
@@ -744,7 +746,8 @@ function syncPresetToRotation() {
   const rogue = ROTATIONS_WITHOUT_UNBUFFED.includes(rotation);
   if (option) {
     option.value = referencePreset();
-    option.textContent = rogue ? "Reference consumables and poisons" : "Reference consumables: needs Engineering 300";
+    option.textContent = rogue ? "Reference consumables and poisons"
+      : ROTATIONS_NEEDING_ENGINEERING.includes(rotation) ? "Reference consumables: needs Engineering 300" : "Reference consumables";
   }
   if (unbuffed) {
     unbuffed.hidden = unbuffed.disabled = rogue;

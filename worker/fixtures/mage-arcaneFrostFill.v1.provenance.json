@@ -1,0 +1,16 @@
+{
+  "fixture_sha256": "7bc9210abb007ee7a02b3b9b64ad09b30402c45d2aaf4d90ccc283abd49758fa",
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "source_files": {
+    "ui/specs/mage/dps/gear_sets/p1Arcane.gear.json": "f2f52c044b72799a6bedb3811a2a606a964fd2df74cef911cb27600afcdaa668",
+    "ui/specs/mage/dps/apls/arcaneFrostFill.apl.json": "29a56d2830371f9ad4bd4bc859ee93d99f8960fe07c145af8116a8f2e7529e5b",
+    "sim/mage/mage_test.go": "d28b345f8d44f64132ed466f59858f360cfb3f712c5e6084c8c9a9b71d4e7cd8",
+    "ui/specs/mage/dps/presets.ts": "043ed02c10bafc6af57cf3b2bcd2ca7b21fb35da38c013529f021564e0c3acb5"
+  },
+  "talents_source": "sim/mage/mage_test.go (ArcaneTalents)",
+  "target_source": "sim/core/test_utils.go",
+  "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear p1Arcane, the arcaneFrostFill APL and its talents, Mage Armor, upstream's DefaultConsumables, Engineering and Tailoring, a 100 ms reaction time and 50 ms channel clip delay (as upstream's settings generator sets them) and a 0 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
+  "upstream_check": "At 20 iterations, 60 s, Gnome, Default options, 0 yards: the native job with no consumables or buffs gave 542.60723 DPS and with upstream's full buffs plus the suite's consumables 882.28958 DPS, both identical to the NoBuffs and FullBuffs ShortSingleTarget lines for this APL in sim/mage/TestArcane.results (upstream's own test passes against them).",
+  "note": "channelClipDelayMs 50 matters: without it the Arcane, Fire and Frost builds miss upstream's recorded numbers by a few DPS (their channelled spells); FFB has none.",
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs"
+}

@@ -54,3 +54,35 @@ func Hunter(apl string) string {
 	}
 	return ""
 }
+
+//go:embed mage-arcaneFrostFill.v1.json
+var mageArcaneFrostFill string
+
+//go:embed mage-arcaneFireFill.v1.json
+var mageArcaneFireFill string
+
+//go:embed mage-ffb.v1.json
+var mageFFB string
+
+//go:embed mage-deepFire.v1.json
+var mageDeepFire string
+
+//go:embed mage-frost.v1.json
+var mageFrost string
+
+// Mage returns the reference job of one of upstream's Mage APLs, by APL name.
+func Mage(apl string) string {
+	switch apl {
+	case "arcaneFrostFill":
+		return mageArcaneFrostFill
+	case "arcaneFireFill":
+		return mageArcaneFireFill
+	case "ffb":
+		return mageFFB
+	case "deepFire":
+		return mageDeepFire
+	case "frost":
+		return mageFrost
+	}
+	return ""
+}

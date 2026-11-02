@@ -43,7 +43,7 @@ type specDefinition struct {
 	CheckCharacter func(c protocol.Character) *protocol.Error
 	// Assumptions words what a run takes for granted about this character (what the
 	// engine cannot model or the export cannot say); they are shown with every result.
-	Assumptions func(c protocol.Character, options *RunOptions) []string
+	Assumptions func(c protocol.Character, options *RunOptions, catalog *itemCatalog) []string
 }
 
 // preset is a named simulation preset. Consumables presets copy the template's
@@ -97,9 +97,26 @@ var specs = []specDefinition{
 		Verified: true, Template: func() string { return fixtures.Hunter("turret_hawk") }, BuildOptions: hunterOptions,
 		Presets:         []preset{{Name: "turret_hawk-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
 		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter, Assumptions: hunterAssumptions},
-	{Class: "MAGE", Name: "arcane", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{0}, Chunk: "24"},
-	{Class: "MAGE", Name: "fire", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{1}, Chunk: "24"},
-	{Class: "MAGE", Name: "frost", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{2}, Chunk: "24"},
+	{Class: "MAGE", Name: "arcaneFrostFill", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{0, 1, 2}, Chunk: "24",
+		Verified: true, Template: func() string { return fixtures.Mage("arcaneFrostFill") }, BuildOptions: mageOptions,
+		Presets:         []preset{{Name: "arcaneFrostFill-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
+		ValidateOptions: validateMageOptions, Assumptions: mageAssumptions},
+	{Class: "MAGE", Name: "arcaneFireFill", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{0, 1, 2}, Chunk: "24",
+		Verified: true, Template: func() string { return fixtures.Mage("arcaneFireFill") }, BuildOptions: mageOptions,
+		Presets:         []preset{{Name: "arcaneFireFill-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
+		ValidateOptions: validateMageOptions, Assumptions: mageAssumptions},
+	{Class: "MAGE", Name: "ffb", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{0, 1, 2}, Chunk: "24",
+		Verified: true, Template: func() string { return fixtures.Mage("ffb") }, BuildOptions: mageOptions,
+		Presets:         []preset{{Name: "ffb-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
+		ValidateOptions: validateMageOptions, Assumptions: mageAssumptions},
+	{Class: "MAGE", Name: "deepFire", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{0, 1, 2}, Chunk: "24",
+		Verified: true, Template: func() string { return fixtures.Mage("deepFire") }, BuildOptions: mageOptions,
+		Presets:         []preset{{Name: "deepFire-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
+		ValidateOptions: validateMageOptions, Assumptions: mageAssumptions},
+	{Class: "MAGE", Name: "frost", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{0, 1, 2}, Chunk: "24",
+		Verified: true, Template: func() string { return fixtures.Mage("frost") }, BuildOptions: mageOptions,
+		Presets:         []preset{{Name: "frost-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
+		ValidateOptions: validateMageOptions, Assumptions: mageAssumptions},
 	{Class: "PALADIN", Name: "holy", EngineClass: "ClassPaladin", EngineSpec: "SpecHolyPaladin", PlayerField: "holyPaladin", Trees: []int{0}, Chunk: "25"},
 	{Class: "PALADIN", Name: "protection", EngineClass: "ClassPaladin", EngineSpec: "SpecProtectionPaladin", PlayerField: "protectionPaladin", Trees: []int{1}, Chunk: "25"},
 	{Class: "PALADIN", Name: "retribution", EngineClass: "ClassPaladin", EngineSpec: "SpecRetributionPaladin", PlayerField: "retributionPaladin", Trees: []int{2}, Chunk: "23"},

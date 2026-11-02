@@ -93,7 +93,7 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 			return nil, false, problem("invalid_candidate", "This class cannot use this ranged weapon type.")
 		}
 		if gear.rules.RangedSkill(candidate.RangedType) == "" {
-			return nil, false, problem("unsupported_candidate", "This ranged item has no weapon skill the engine models (wands and relics are not supported yet).")
+			return nil, false, problem("unsupported_candidate", "This ranged item has no weapon skill the engine models (relics are not supported yet).")
 		}
 		return []int{rangedIndex}, false, nil
 	}
@@ -108,7 +108,7 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 	if !gear.class.CanWieldWeapon(candidate.WeaponType, twoHanded) {
 		return nil, false, problem("invalid_candidate", "This class cannot wield this weapon type"+map[bool]string{true: " in two hands", false: ""}[twoHanded]+".")
 	}
-	if gear.rules.WeaponSkill(candidate.WeaponType, twoHanded) == "" {
+	if gear.rules.WeaponSkill(candidate.WeaponType, twoHanded) == "" && candidate.WeaponType != "WeaponTypeOffHand" {
 		return nil, false, problem("unsupported_candidate", "This weapon type has no weapon skill the engine models for the validated rotation.")
 	}
 	// The rotation runs with whatever is held, so the candidate is placed by what
@@ -244,7 +244,8 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 	case "ItemTypeRanged":
 		skill = gear.rules.RangedSkill(candidate.RangedType)
 	}
-	if skill != "" && !baselineWeaponSkills(gear.input)["WeaponSkill"+skill] {
+	// Wands are the one skill that cannot be asked for: the client's skill line ID is not known yet.
+	if skill != "" && skill != "Wands" && !baselineWeaponSkills(gear.input)["WeaponSkill"+skill] {
 		return nil, problem("candidate_not_equippable", "The character reports no base skill for "+skill+"; the export must include every weapon skill compared, and a missing one is never assumed to be 300.")
 	}
 	// A candidate identical to what is already worn changes nothing, and two
