@@ -338,6 +338,24 @@ Original description: Enumerate both ring/trinket slots and legal main/off-hand 
 
 Add SQLite persistence for imported requests, session/request deduplication, job status, input snapshots, and results. Recover accepted requests at startup and mark or retry interrupted work according to a documented policy.
 
+**Status:** **implemented locally and verified with the real binary** (2026-11-02). The store
+([`service/store`](../service/store/store.go)) keeps jobs, import identities, the pasted export and the
+prepared comparison in SQLite (pure Go `modernc.org/sqlite` v1.40.1, WAL, one connection, a schema-version
+table for later migrations; `go.mod`'s `go` line did not move and the Windows cross-build still passes). The
+database is the record: an import's identity and queued job are written in one transaction before the job
+starts, every state change updates the row, and deduplication, `/latest` and event replay read it. The data
+directory (`-data-dir`, default the user's application-data folder) is owned by one service at a time and a
+crashed owner's lock is taken over. **Failure policy:** at startup, queued and running jobs are marked failed
+`interrupted` and nothing is rerun; an identical re-paste after `interrupted` or `simulation_canceled` runs
+again under the same identity, while changed content stays a conflict and engine errors or timeouts are
+returned, not retried. Shutdown waits for running jobs to record their final state before the database closes.
+Retention keeps the newest 100 finished jobs (never an unfinished one), matched to the worker's retained
+comparison folders (now three runs per comparison); results of pruned runs may name artifact folders that no
+longer exist. Verified: a restart test, a crash test (a hard kill mid-job, then restart, `interrupted`, retry
+and completion) and a second service refused on the same directory, with the real engine. Dependency licenses
+(`modernc.org/sqlite` and its libc, memory and mathutil modules are BSD-3-Clause; SQLite itself is public
+domain) still need their notices in the packages (chunk 19).
+
 **Done:** restarting the service does not rerun completed requests, lose completed comparisons, or leave interrupted jobs appearing to run forever. Pasting an already accepted export after restart returns its existing job/result, and conflicting content is rejected.
 
 **Depends on:** 11, 12.

@@ -1,6 +1,7 @@
 // Optional end-to-end browser check of the copy/paste workflow: paste an export,
 // Import & simulate, and watch a real comparison run in the pinned engine.
-// Needs a FRESHLY started service WITH a built engine (`needsim serve`) and
+// Needs a FRESHLY started service WITH a built engine and an empty data directory
+// (`needsim serve -data-dir "$(mktemp -d)"`) and
 // Playwright installed separately (see dashboard/README.md). A finished job left
 // by an earlier run would be restored by the page and change what is asserted.
 import assert from "node:assert/strict";

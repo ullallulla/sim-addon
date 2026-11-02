@@ -207,9 +207,13 @@ func TestDashboardJobLifecycleAndReplay(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		nextJob(t, replay)
 	}
-	old, _ := jobStream(t, server.URL, job.ID, "")
-	if old.StatusCode != 404 {
-		t.Fatal("old job retained as history")
+	// Finished jobs stay in history: an older job's stream replays its final event and closes.
+	old, oldStream := jobStream(t, server.URL, job.ID, "")
+	if old.StatusCode != 200 || nextJob(t, oldStream).State != "complete" {
+		t.Fatalf("an older finished job must be replayable from history: %d", old.StatusCode)
+	}
+	if missing, _ := jobStream(t, server.URL, "no-such-job", ""); missing.StatusCode != 404 {
+		t.Fatal("an unknown job must be 404")
 	}
 }
 

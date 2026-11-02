@@ -311,20 +311,22 @@ func TestEarlierImportIsStillAnsweredAfterNewerOnes(t *testing.T) {
 func TestOldestIdentityIsForgottenAtTheRetentionLimit(t *testing.T) {
 	simulator := fastSimulator()
 	server := dashboardServer(t, simulator)
+	total := httpapi.RetainedJobs + 1
 	var ids []string
-	for i := 0; i < 33; i++ {
-		outcome := postImport(t, server.URL, importQuery, exportBody(t, withRequestID(fmt.Sprintf("request-%02d", i))))
+	for i := 0; i < total; i++ {
+		outcome := postImport(t, server.URL, importQuery, exportBody(t, withRequestID(fmt.Sprintf("request-%03d", i))))
 		if outcome.status != 202 {
 			t.Fatalf("import %d: %+v %+v", i, outcome, outcome.failure)
 		}
 		ids = append(ids, outcome.response.Job.ID)
 		waitTerminal(t, server.URL)
 	}
-	if recent := postImport(t, server.URL, importQuery, exportBody(t, withRequestID("request-32"))); recent.status != 200 || recent.response.Job.ID != ids[32] {
+	last := total - 1
+	if recent := postImport(t, server.URL, importQuery, exportBody(t, withRequestID(fmt.Sprintf("request-%03d", last)))); recent.status != 200 || recent.response.Job.ID != ids[last] {
 		t.Fatalf("a recent identity was forgotten: %+v", recent)
 	}
-	if oldest := postImport(t, server.URL, importQuery, exportBody(t, withRequestID("request-00"))); oldest.status != 202 || oldest.response.Job.ID == ids[0] {
-		t.Fatalf("the evicted identity must start a new job: %+v", oldest)
+	if oldest := postImport(t, server.URL, importQuery, exportBody(t, withRequestID("request-000"))); oldest.status != 202 || oldest.response.Job.ID == ids[0] {
+		t.Fatalf("the pruned identity must start a new job: %+v", oldest)
 	}
 }
 

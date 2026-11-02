@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"needsim/protocol"
+	"needsim/service/store"
 	"needsim/worker"
 )
 
@@ -48,10 +49,15 @@ type comparisonJobs struct {
 	ctx     context.Context
 	options Options
 	gate    workGate
-	// In-memory import identities (bounded); durable deduplication is chunk 14.
-	imports     map[importKey]*importEntry
-	importOrder []importKey
+	// store is the record of every job and import identity; latest and its
+	// events only stream progress for the job that is running.
+	store   *store.Store
+	running *sync.WaitGroup
 }
+
+// RetainedJobs matches the worker's retained comparison folders, so a stored
+// result rarely points at artifacts that have already been pruned.
+const RetainedJobs = 100
 
 func (jobs *comparisonJobs) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/comparison-jobs", jobs.submit)
@@ -75,20 +81,88 @@ func (w jobWork) requestID() string {
 	return w.compare.RequestID
 }
 
-func (jobs *comparisonJobs) enqueueLocked(work jobWork, info *ImportInfo) (ComparisonJob, *protocol.Error) {
+// persistence says how a job is recorded: imports carry an identity, the export
+// they came from and its fingerprint.
+type persistence struct {
+	key         *store.ImportKey
+	fingerprint string
+	export      []byte
+}
+
+func storedJob(job ComparisonJob) (store.Job, error) {
+	data, err := json.Marshal(job)
+	if err != nil {
+		return store.Job{}, err
+	}
+	row := store.Job{ID: job.ID, RequestID: job.RequestID, State: job.State, QueuedAt: job.QueuedAt, JSON: data}
+	if job.Error != nil {
+		row.ErrorCode = job.Error.Code
+	}
+	return row, nil
+}
+
+// enqueueLocked admits one job under the single-active-job rule and records it,
+// with its identity, before it starts, so a crash right after acceptance leaves
+// something to recover. jobs.mu must be held. A refusal records nothing. If the
+// identity already exists the stored import is returned and nothing runs.
+func (jobs *comparisonJobs) enqueueLocked(work jobWork, info *ImportInfo, saved persistence) (ComparisonJob, *store.Existing, *protocol.Error) {
 	if jobs.latest != nil && !jobs.latest.events[len(jobs.latest.events)-1].terminal() {
-		return ComparisonJob{}, &protocol.Error{Code: "worker_busy", Message: "A dashboard comparison is already queued or running."}
+		return ComparisonJob{}, nil, &protocol.Error{Code: "worker_busy", Message: "A dashboard comparison is already queued or running."}
 	}
 	if !jobs.gate.tryAcquire() {
-		return ComparisonJob{}, errWorkerBusy
+		return ComparisonJob{}, nil, errWorkerBusy
 	}
 	job := ComparisonJob{ID: rand.Text(), RequestID: work.requestID(), State: "queued", Sequence: 1, QueuedAt: time.Now().UTC(), Import: info}
+	row, err := storedJob(job)
+	var comparison []byte
+	if err == nil {
+		if work.placements != nil {
+			comparison, err = json.Marshal(work.placements)
+		} else {
+			comparison, err = json.Marshal(work.compare)
+		}
+	}
+	var existing *store.Existing
+	if err == nil {
+		existing, err = jobs.store.CreateJob(context.Background(), row, store.Inputs{Export: saved.export, Comparison: comparison}, saved.key, saved.fingerprint)
+	}
+	if err != nil {
+		jobs.gate.release()
+		return ComparisonJob{}, nil, &protocol.Error{Code: "store_error", Message: "The comparison could not be recorded: " + err.Error()}
+	}
+	if existing != nil {
+		jobs.gate.release()
+		return ComparisonJob{}, existing, nil
+	}
 	record := &jobRecord{events: []ComparisonJob{job}, changed: make(chan struct{})}
 	jobs.latest = record
 	// The response and progress connection may close without canceling a job.
 	// Service shutdown and the worker deadline still cancel the native processes.
+	jobs.running.Add(1)
 	go jobs.run(record, work)
-	return job, nil
+	return job, nil, nil
+}
+
+// recoverInterrupted marks every job a previous process left queued or running
+// as failed with the retryable code "interrupted". Nothing is rerun at startup:
+// re-importing the same export starts a new attempt under the same identity.
+func (jobs *comparisonJobs) recoverInterrupted() {
+	stale, err := jobs.store.Unfinished(context.Background())
+	if err != nil {
+		return
+	}
+	for _, row := range stale {
+		var job ComparisonJob
+		if json.Unmarshal(row.JSON, &job) != nil {
+			job = ComparisonJob{ID: row.ID, RequestID: row.RequestID, QueuedAt: row.QueuedAt}
+		}
+		completed := time.Now().UTC()
+		job.State, job.Sequence, job.CompletedAt = "failed", 3, &completed
+		job.Error = &protocol.Error{Code: "interrupted", Message: "The service stopped before this comparison finished. Import the same export again to retry it."}
+		if updated, err := storedJob(job); err == nil {
+			_ = jobs.store.UpdateJob(context.Background(), updated)
+		}
+	}
 }
 
 func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
@@ -115,7 +189,7 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jobs.mu.Lock()
-	job, busy := jobs.enqueueLocked(jobWork{compare: request}, nil)
+	job, _, busy := jobs.enqueueLocked(jobWork{compare: request}, nil, persistence{})
 	jobs.mu.Unlock()
 	if busy != nil {
 		writeWorkerError(w, busy)
@@ -126,6 +200,7 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (jobs *comparisonJobs) run(record *jobRecord, work jobWork) {
+	defer jobs.running.Done()
 	jobs.mu.Lock()
 	job := record.events[0]
 	started := time.Now().UTC()
@@ -188,6 +263,12 @@ func completeResult(result *worker.ComparisonResult, placements *worker.Placemen
 // a slow browser; stream readers replay the bounded event list on reconnect.
 func (jobs *comparisonJobs) publish(record *jobRecord, job ComparisonJob) {
 	job.Sequence = len(record.events) + 1
+	if row, err := storedJob(job); err == nil {
+		_ = jobs.store.UpdateJob(context.Background(), row)
+	}
+	if job.terminal() {
+		_, _ = jobs.store.Prune(context.Background(), RetainedJobs)
+	}
 	record.events = append(record.events, job)
 	close(record.changed)
 	record.changed = make(chan struct{})
@@ -197,13 +278,20 @@ func (jobs *comparisonJobs) getLatest(w http.ResponseWriter, r *http.Request) {
 	if !jobMethod(w, r, http.MethodGet) {
 		return
 	}
-	jobs.mu.Lock()
 	var job *ComparisonJob
-	if jobs.latest != nil {
-		value := jobs.latest.events[len(jobs.latest.events)-1]
-		job = &value
-	}
+	jobs.mu.Lock()
+	row, err := jobs.store.Latest(r.Context())
 	jobs.mu.Unlock()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "store_error", "The latest comparison could not be read: "+err.Error())
+		return
+	}
+	if row != nil {
+		var stored ComparisonJob
+		if json.Unmarshal(row.JSON, &stored) == nil {
+			job = &stored
+		}
+	}
 	writeJSON(w, http.StatusOK, struct {
 		Job *ComparisonJob `json:"job"`
 	}{job})
@@ -215,12 +303,12 @@ func (jobs *comparisonJobs) events(w http.ResponseWriter, r *http.Request) {
 	}
 	jobs.mu.Lock()
 	record := jobs.latest
-	if record == nil || record.events[0].ID != r.PathValue("id") {
-		jobs.mu.Unlock()
-		writeError(w, http.StatusNotFound, "job_not_found", "This job is no longer retained. Import a fixture to start a new comparison.")
+	live := record != nil && record.events[0].ID == r.PathValue("id")
+	jobs.mu.Unlock()
+	if !live {
+		jobs.replayStored(w, r)
 		return
 	}
-	jobs.mu.Unlock()
 	after := 0
 	if value := r.Header.Get("Last-Event-ID"); value != "" {
 		var err error
@@ -283,4 +371,31 @@ func jobMethod(w http.ResponseWriter, r *http.Request, method string) bool {
 	w.Header().Set("Allow", method)
 	writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use "+method+" for this endpoint.")
 	return false
+}
+
+// replayStored answers an event stream for a job this process is not running: a
+// finished job from before a restart gets its final event and a closed stream.
+func (jobs *comparisonJobs) replayStored(w http.ResponseWriter, r *http.Request) {
+	row, err := jobs.store.Get(r.Context(), r.PathValue("id"))
+	var job ComparisonJob
+	if err != nil || row == nil || json.Unmarshal(row.JSON, &job) != nil || !job.terminal() {
+		writeError(w, http.StatusNotFound, "job_not_found", "This job is no longer retained. Import a fixture to start a new comparison.")
+		return
+	}
+	after := 0
+	if value := r.Header.Get("Last-Event-ID"); value != "" {
+		if after, err = strconv.Atoi(value); err != nil || after < 0 || after > 3 {
+			writeError(w, http.StatusBadRequest, "invalid_event_id", "Last-Event-ID must be a job sequence between 0 and 3.")
+			return
+		}
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("X-Accel-Buffering", "no")
+	if job.Sequence > after {
+		data, err := json.Marshal(job)
+		if err != nil {
+			return
+		}
+		fmt.Fprintf(w, "id: %d\nevent: job\ndata: %s\n\n", job.Sequence, data)
+	}
 }

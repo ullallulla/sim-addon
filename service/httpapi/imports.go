@@ -8,19 +8,9 @@ import (
 	"net/http"
 
 	"needsim/protocol"
+	"needsim/service/store"
 	"needsim/worker"
 )
-
-// maxRetainedImports bounds the in-memory identity table. When full, the oldest
-// (always finished) identity is forgotten, so resubmitting it starts a new job.
-const maxRetainedImports = 32
-
-type importKey struct{ session, request string }
-
-type importEntry struct {
-	fingerprint string
-	record      *jobRecord
-}
 
 // ImportInfo is the identity a job retains: which export, settings and engine
 // produced it. Fingerprint is a SHA-256 of the canonical export plus settings.
@@ -124,20 +114,37 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	engine := jobs.options.Worker.Info()
-	key := importKey{request.SessionID, request.RequestID}
 	info := &ImportInfo{SessionID: request.SessionID, RequestID: request.RequestID, CharacterID: request.Character.ID,
 		CapturedAt: request.CapturedAt, CandidateItemID: request.Candidate.Item.ID, Rotation: settings.Rotation, Preset: settings.Preset,
 		Fingerprint: fp, AdapterVersion: worker.AdapterVersion, EngineRevision: engine.EngineRevision, EngineSHA256: engine.EngineSHA256}
 
+	exportJSON, _ := json.Marshal(request)
+	key := store.ImportKey{Session: request.SessionID, Request: request.RequestID}
 	jobs.mu.Lock()
-	// Identity is checked before the busy rule, so a duplicate of the running job
-	// is answered with that job rather than refused.
-	if existing, found := jobs.imports[key]; found {
-		snapshot := existing.record.events[len(existing.record.events)-1]
+	// The stored identity is checked before the busy rule, so a duplicate of the
+	// running job is answered with that job rather than refused.
+	existing, lookupErr := jobs.store.FindImport(r.Context(), key)
+	if lookupErr != nil {
 		jobs.mu.Unlock()
-		if existing.fingerprint != fp {
+		writeError(w, http.StatusInternalServerError, "store_error", "The import identity could not be read: "+lookupErr.Error())
+		return
+	}
+	var job ComparisonJob
+	var busy *protocol.Error
+	if existing == nil || existing.Retryable(fp) {
+		// Retryable failures are replaced by the new attempt inside the same transaction.
+		job, existing, busy = jobs.enqueueLocked(jobWork{placements: comparison}, info, persistence{key: &key, fingerprint: fp, export: exportJSON})
+	}
+	jobs.mu.Unlock()
+	if existing != nil {
+		if existing.Fingerprint != fp {
 			writeWorkerError(w, &protocol.Error{Code: "import_conflict", Message: "A different export or different settings were already imported with this session and request ID. " +
 				"Click Sim again in WoW for a new request."})
+			return
+		}
+		var snapshot ComparisonJob
+		if json.Unmarshal(existing.Job.JSON, &snapshot) != nil {
+			writeError(w, http.StatusInternalServerError, "store_error", "The stored job could not be read.")
 			return
 		}
 		if !snapshot.terminal() {
@@ -146,19 +153,6 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 		writeJSON(w, http.StatusOK, ImportResponse{Job: snapshot, Duplicate: true})
 		return
 	}
-	job, busy := jobs.enqueueLocked(jobWork{placements: comparison}, info)
-	if busy == nil {
-		if jobs.imports == nil {
-			jobs.imports = make(map[importKey]*importEntry)
-		}
-		jobs.imports[key] = &importEntry{fingerprint: fp, record: jobs.latest}
-		jobs.importOrder = append(jobs.importOrder, key)
-		for len(jobs.importOrder) > maxRetainedImports {
-			delete(jobs.imports, jobs.importOrder[0])
-			jobs.importOrder = jobs.importOrder[1:]
-		}
-	}
-	jobs.mu.Unlock()
 	if busy != nil {
 		writeWorkerError(w, busy)
 		return

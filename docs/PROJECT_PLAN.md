@@ -102,7 +102,7 @@ Use the existing versioned v1 JSON document as the export text. Preserve session
 - The service parses and validates one complete JSON document, checks engine support, and combines it with the selected simulation settings. Only a complete, supported request may enter the comparison queue. Keep `/api/v1/validate` validation-only; use a separate import action for job creation.
 - Accept surrounding whitespace, preserve JSON string contents, and reject truncated/malformed text, multiple documents, oversized input, unsupported versions, and incomplete snapshots with readable errors. Keep the pasted text on failure so it can be corrected or replaced.
 - On acceptance, show the imported candidate, character/snapshot identity, capture time, request/job IDs, and automatic progress/results. Missing workers and busy/full queues produce visible retry guidance without losing the text.
-- Deduplicate by session/request identity. Repeated submission of the same export returns the existing job/result; different content with the same identity is rejected. Durable deduplication follows in chunk 14. Transport validation alone never establishes engine support.
+- Deduplicate by session/request identity. Repeated submission of the same export returns the existing job/result; different content with the same identity is rejected. Deduplication is durable (SQLite, chunk 14). Transport validation alone never establishes engine support.
 
 No screenshot location or filesystem watcher is required for this workflow. The QR commands, automatic capture, screenshot receiver and QR-only dependencies were removed on 2026-11-01; they remain in git history (last present in commit `f79ae93`).
 

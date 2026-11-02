@@ -12,11 +12,13 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"sync"
 	"syscall"
 	"time"
 
 	"needsim/protocol"
 	"needsim/service/httpapi"
+	"needsim/service/store"
 	"needsim/worker"
 	"needsim/worker/engine"
 )
@@ -108,6 +110,7 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	cache := flags.String("engine-cache", engine.DefaultCacheDir, "cache containing the built native engine")
 	simulationTimeout := flags.Duration("simulation-timeout", worker.DefaultTimeout, "total simulation/comparison execution deadline (1ms–1m)")
 	noEngine := flags.Bool("no-engine", false, "run export validation without connecting a worker")
+	dataDir := flags.String("data-dir", store.DefaultDir(), "directory for the database of imports and results; one service owns it at a time")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -128,7 +131,17 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	options := httpapi.Options{Context: ctx}
+	history, err := store.Open(*dataDir)
+	if err != nil {
+		fmt.Fprintln(stderr, "Cannot open the data directory:", err)
+		return 1
+	}
+	var running sync.WaitGroup
+	// Jobs record their final state when the service stops, so wait for them before
+	// the database closes. Deferred first, it runs last.
+	defer history.Close()
+	defer waitFor(&running, 10*time.Second)
+	options := httpapi.Options{Context: ctx, Store: history, Running: &running}
 	if !*noEngine {
 		runner, err := worker.New(ctx, worker.Config{CacheDir: *cache, Timeout: *simulationTimeout})
 		if err != nil {
@@ -172,6 +185,17 @@ func serve(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	return 0
+}
+
+// waitFor waits for the group, but not forever: a job that ignores cancellation
+// must not keep the service from exiting.
+func waitFor(group *sync.WaitGroup, limit time.Duration) {
+	done := make(chan struct{})
+	go func() { group.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(limit):
+	}
 }
 
 func validateListenAddress(address string) error {

@@ -100,11 +100,22 @@ adapter version, and the engine revision and checksum that ran it (the export it
 is not repeated in events). Identity is session ID + request ID. Duplicates are
 answered before the busy rule, so resubmitting the running export returns that job.
 
-Deduplication is in memory only: the newest 32 identities are kept, so an evicted or
-restarted one starts a new job (durable deduplication is chunk 14). A *failed* job is
-returned like any other; a new Sim click (new request ID) is the retry. Only the
-latest job has a progress stream, so a finished duplicate is rendered from the
-response, and `/comparison-jobs/latest` need not point at it.
+Deduplication is durable (chunk 14). Jobs, import identities, the pasted export and the
+prepared comparison are kept in a SQLite database in the data directory (`-data-dir`,
+default the user's application-data folder: `~/.local/share/needsim`, or
+`%LocalAppData%\needsim` on Windows). One service owns a directory at a time; a lock left
+by a crashed service is taken over. The newest 100 finished jobs are retained, which matches
+the worker's retained comparison folders, and a queued or running job is never pruned.
+Restarting the service does not rerun a completed request: pasting the same export returns
+the stored job and result, and different content under the same identity is a conflict.
+
+*Failure policy.* A failed job is returned like any other, except when the service itself
+caused the failure. At startup any job still recorded as queued or running is marked failed
+with the code `interrupted` (nothing is rerun automatically), and a re-import of the **same**
+export after `interrupted` or `simulation_canceled` starts a new attempt under the same
+identity. Engine errors and timeouts are not retried, since the same input would fail again.
+Finished jobs can be replayed from history: their event stream sends the final event and
+closes. `/comparison-jobs/latest` returns the most recently queued job.
 
 ## Import from WoW (paste and validate)
 
@@ -156,7 +167,9 @@ the real page:
 # panel only, no engine needed: serve -no-engine
 PLAYWRIGHT_MODULE="$PWD/.cache/dashboard-test/node_modules/playwright/index.mjs" \
   node scripts/import-smoke.mjs http://127.0.0.1:7331
-# whole workflow against a FRESH `serve` with a built engine
+# whole workflow against a FRESH `serve` with a built engine and an EMPTY data directory
+# (the page restores the latest stored job, so a used directory changes what is asserted):
+#   go run ./service/cmd/needsim serve -data-dir "$(mktemp -d)"
 PLAYWRIGHT_MODULE="$PWD/.cache/dashboard-test/node_modules/playwright/index.mjs" \
   node scripts/workflow-smoke.mjs http://127.0.0.1:7331
 ```

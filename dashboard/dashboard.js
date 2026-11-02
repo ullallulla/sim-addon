@@ -43,7 +43,7 @@ function renderJob(job) {
   busy = job.state === "queued" || job.state === "running";
   updateButton();
   // Canceled is a failed job stopped by shutdown or the time limit; show it as its own state.
-  const canceled = job.state === "failed" && job.error?.code === "simulation_canceled";
+  const canceled = job.state === "failed" && (job.error?.code === "simulation_canceled" || job.error?.code === "interrupted");
   const inconclusive = job.state === "complete" && (job.result?.difference?.outcome === "inconclusive" ||
     (job.placements && job.placements.variants.every((variant) => variant.difference.outcome === "inconclusive")));
   byId("state").textContent = canceled ? "Canceled" : inconclusive ? "Inconclusive" : job.state[0].toUpperCase() + job.state.slice(1);
@@ -62,7 +62,7 @@ function renderJob(job) {
     running: "Running the baseline and each placement with identical simulation settings…",
     complete: "All simulations completed successfully.",
     failed: canceled
-      ? (imported ? "The comparison was canceled (the service stopped or the time limit passed). Click Sim in WoW again for a new request to retry." : "The comparison was canceled. You can import the fixture again to retry.")
+      ? (imported ? "The comparison was canceled (the service stopped or the time limit passed). Import the same export again to retry it." : "The comparison was canceled. You can import the fixture again to retry.")
       : (imported ? "The comparison failed. This request keeps this result; click Sim in WoW again for a new request to retry." : "The comparison failed. You can import the fixture again to retry."),
   }[job.state];
   showImportDetails(job.import);

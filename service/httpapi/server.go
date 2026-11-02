@@ -9,10 +9,12 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"needsim/dashboard"
 	"needsim/protocol"
+	"needsim/service/store"
 	"needsim/worker"
 	"needsim/worker/fixtures"
 )
@@ -32,6 +34,12 @@ type Options struct {
 	WorkerError *protocol.Error
 	// Context owns asynchronous jobs; cancel it when the service stops.
 	Context context.Context
+	// Store keeps jobs, results and import identities across restarts. Nil means
+	// a private in-memory store, which is lost when the handler is.
+	Store *store.Store
+	// Running, if set, counts running job goroutines so the caller can wait for
+	// them to record their final state before closing the store.
+	Running *sync.WaitGroup
 }
 
 const requestReadTimeout = 15 * time.Second
@@ -81,7 +89,18 @@ func NewHandler(version string, options Options) http.Handler {
 	// One gate covers every endpoint that starts native work, so a dashboard job
 	// is never accepted and then fails because a direct request holds the worker.
 	gate := make(workGate, 1)
-	jobs := &comparisonJobs{ctx: options.Context, options: options, gate: gate}
+	if options.Store == nil {
+		memory, err := store.Open("")
+		if err != nil {
+			panic(err) // an in-memory database cannot fail to open
+		}
+		options.Store = memory
+	}
+	if options.Running == nil {
+		options.Running = new(sync.WaitGroup)
+	}
+	jobs := &comparisonJobs{ctx: options.Context, options: options, gate: gate, store: options.Store, running: options.Running}
+	jobs.recoverInterrupted()
 	jobs.register(mux)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {

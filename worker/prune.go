@@ -7,12 +7,12 @@ import (
 	"strings"
 )
 
-// A comparison creates two runs, so runs keep twice as many directories as
+// A comparison creates up to three runs (a baseline and two placements), so runs keep three times as many directories as
 // comparisons. Direct simulations also create runs, so a comparison's run
 // directories can be pruned earlier than its own comparison.json/summary.json.
 const (
 	retainedComparisons = 100
-	retainedRuns        = 2 * retainedComparisons
+	retainedRuns        = 3 * retainedComparisons
 )
 
 // pruneArtifacts removes the oldest prefix-named directories beyond keep. Call

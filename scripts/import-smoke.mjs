@@ -1,5 +1,5 @@
 // Optional browser check of the "Import from WoW" paste panel against an already
-// running service. It needs no engine: start the service with `serve -no-engine`.
+// running service. It needs no engine: start the service with `serve -no-engine -data-dir "$(mktemp -d)"`.
 // Install Playwright separately (see dashboard/README.md).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
