@@ -16,22 +16,24 @@ import (
 )
 
 type catalogItem struct {
-	ID                 int
-	Name               string
-	Type               string
-	ArmorType          string
-	Classes            []int
-	HasScaling         bool
-	HasSet             bool
-	HasEffects         bool
-	HasRandomSuffix    bool
-	WeaponType         string
-	HandType           string
-	RangedType         string
-	Unique             bool
-	LimitCategory      int
-	RequiredProfession string
-	Faction            int
+	ID              int
+	Name            string
+	Type            string
+	ArmorType       string
+	Classes         []int
+	HasScaling      bool
+	HasSet          bool
+	HasEffects      bool
+	HasRandomSuffix bool
+	// RandomSuffixOptions are the suffix IDs the engine database allows on the item.
+	RandomSuffixOptions []int
+	WeaponType          string
+	HandType            string
+	RangedType          string
+	Unique              bool
+	LimitCategory       int
+	RequiredProfession  string
+	Faction             int
 }
 
 type catalogEnchant struct {
@@ -52,7 +54,18 @@ type catalogEnchant struct {
 	HasEffects bool
 }
 
+// int32List reads a repeated integer field.
+func int32List(list protoreflect.List) []int {
+	values := make([]int, list.Len())
+	for i := range values {
+		values[i] = int(list.Get(i).Int())
+	}
+	return values
+}
+
 type itemCatalog struct {
+	// suffixNames names the engine's random suffixes by ID, for notes.
+	suffixNames   map[int]string
 	items         map[int]catalogItem
 	chestEnchants map[int]bool
 	enchants      map[int][]catalogEnchant
@@ -131,8 +144,16 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 			RequiredProfession: enumField(item, "required_profession"), Faction: int(intField(item, "faction_restriction")),
 			HasSet:          intField(item, "set_id") != 0 || item.Get(fields.ByName("set_name")).String() != "",
 			HasEffects:      item.Get(fields.ByName("item_effects")).List().Len() != 0,
-			HasRandomSuffix: item.Get(fields.ByName("random_suffix_options")).List().Len() != 0,
-			HasScaling:      scaling.Has(protoreflect.ValueOfInt32(0).MapKey())}
+			HasRandomSuffix: item.Get(fields.ByName("random_suffix_options")).List().Len() != 0, RandomSuffixOptions: int32List(item.Get(fields.ByName("random_suffix_options")).List()),
+			HasScaling: scaling.Has(protoreflect.ValueOfInt32(0).MapKey())}
+	}
+	if c.suffixNames == nil {
+		c.suffixNames = map[int]string{}
+	}
+	suffixes := database.Get(database.Descriptor().Fields().ByName("random_suffixes")).List()
+	for i := 0; i < suffixes.Len(); i++ {
+		suffix := suffixes.Get(i).Message()
+		c.suffixNames[int(intField(suffix, "id"))] = suffix.Get(suffix.Descriptor().Fields().ByName("name")).String()
 	}
 	enchants := database.Get(database.Descriptor().Fields().ByName("enchants")).List()
 	for i := 0; i < enchants.Len(); i++ {
@@ -259,16 +280,22 @@ const (
 	EffectNotSimulated = "not_simulated" // the engine has no handler: the result omits the effect
 	EffectUnknown      = "unknown"       // the engine build did not record which effects it models
 	SetUnverified      = "set_unverified"
+	// SuffixUnverified marks a random suffix read from an item link as the engine's own
+	// ID. It is checked against the item's allowed suffixes, but no real Forever link
+	// has confirmed that the game's number is the engine's.
+	SuffixUnverified = "suffix_unverified"
 )
 
 // EffectNote explains why an item's contribution may be understated.
 type EffectNote struct {
 	ItemID int `json:"item_id"`
 	// EnchantID is set when the note concerns the item's enchant, not the item.
-	EnchantID int    `json:"enchant_id,omitempty"`
-	Name      string `json:"name"`
-	Role      string `json:"role"`
-	Status    string `json:"status"`
+	EnchantID int `json:"enchant_id,omitempty"`
+	// RandomSuffixID is set when the note concerns the item's random suffix.
+	RandomSuffixID int    `json:"random_suffix_id,omitempty"`
+	Name           string `json:"name"`
+	Role           string `json:"role"`
+	Status         string `json:"status"`
 }
 
 // effectNote returns nil when everything the item does is simulated or
@@ -288,6 +315,18 @@ func (c *itemCatalog) effectNote(item catalogItem, role string) *EffectNote {
 		return nil
 	}
 	return &EffectNote{ItemID: item.ID, Name: item.Name, Role: role, Status: status}
+}
+
+// suffixNote labels a random suffix taken from a link as unverified.
+func (c *itemCatalog) suffixNote(item catalogItem, suffixID int, role string) *EffectNote {
+	if suffixID == 0 {
+		return nil
+	}
+	name := item.Name
+	if suffix := c.suffixNames[suffixID]; suffix != "" {
+		name += " " + suffix
+	}
+	return &EffectNote{ItemID: item.ID, RandomSuffixID: suffixID, Name: name, Role: role, Status: SuffixUnverified}
 }
 
 // enchantNote reports an enchant whose effect the engine does not simulate.

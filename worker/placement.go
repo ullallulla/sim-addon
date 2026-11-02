@@ -23,6 +23,8 @@ const PlacementComparisonVersion = 2
 // the item itself, so the request never names a slot.
 type PlacementCandidate struct {
 	ItemID int `json:"item_id"`
+	// RandomSuffix is the suffix the dropped item rolled, as the engine's ID; 0 for none.
+	RandomSuffix int `json:"random_suffix,omitempty"`
 }
 
 // PlacementComparison is the version 2 request. Faction and Professions carry
@@ -204,8 +206,9 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 	if candidate.Type == "ItemTypeChest" && !gear.class.CanWearArmor(candidate.ArmorType) {
 		return nil, problem("invalid_candidate", "This class cannot wear that armor type.")
 	}
-	if candidate.HasRandomSuffix {
-		return nil, problem("unsupported_candidate", "Random-suffix items are not supported: the suffix is not part of the engine item.")
+	if failure := checkSuffix(candidate, request.Candidate.RandomSuffix, "candidate.item"); failure != nil {
+		failure.Code = "unsupported_candidate"
+		return nil, failure
 	}
 	if (candidate.Faction == 1 && request.Faction != "alliance") || (candidate.Faction == 2 && request.Faction != "horde") {
 		return nil, problem("candidate_not_equippable", "The item's faction restriction is not satisfied by the character's faction.")
@@ -231,7 +234,7 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 	for _, index := range indexes {
 		old := gear.items[index].(map[string]any)
 		oldID := jsonInt(old, "id")
-		if oldID == candidate.ID {
+		if oldID == candidate.ID && jsonInt(old, "randomSuffix") == request.Candidate.RandomSuffix {
 			skipped = "an identical item is already equipped there"
 			continue
 		}
@@ -248,6 +251,9 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 		}
 		replaced := cloneEquipment(gear.items)
 		replaced[index] = map[string]any{"id": candidate.ID}
+		if request.Candidate.RandomSuffix != 0 {
+			replaced[index].(map[string]any)["randomSuffix"] = request.Candidate.RandomSuffix
+		}
 		var emptied map[string]any
 		if candidate.Type == "ItemTypeWeapon" && candidate.HandType == "HandTypeTwoHand" {
 			if held := gear.items[offHandIndex].(map[string]any); jsonInt(held, "id") != 0 {
@@ -275,6 +281,9 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 			if note := catalog.enchantNote(row, jsonInt(old, "enchant"), "displaced"); note != nil {
 				variant.notes = append(variant.notes, *note)
 			}
+			if note := catalog.suffixNote(row, jsonInt(old, "randomSuffix"), "displaced"); note != nil {
+				variant.notes = append(variant.notes, *note)
+			}
 		}
 		if emptied != nil {
 			row := catalog.items[jsonInt(emptied, "id")]
@@ -287,6 +296,9 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 			}
 		}
 		if note := catalog.effectNote(candidate, "candidate"); note != nil {
+			variant.notes = append(variant.notes, *note)
+		}
+		if note := catalog.suffixNote(candidate, request.Candidate.RandomSuffix, "candidate"); note != nil {
 			variant.notes = append(variant.notes, *note)
 		}
 		variants = append(variants, variant)
@@ -330,12 +342,12 @@ func equipRule(gear *baselineGear, candidate catalogItem, replacedIndex int) str
 func layoutSignature(items []any, indexes []int, replaced, candidateID int) string {
 	var parts []string
 	for _, index := range indexes {
-		id, enchant := candidateID, 0
+		id, enchant, suffix := candidateID, 0, 0
 		if index != replaced {
 			entry := items[index].(map[string]any)
-			id, enchant = jsonInt(entry, "id"), jsonInt(entry, "enchant")
+			id, enchant, suffix = jsonInt(entry, "id"), jsonInt(entry, "enchant"), jsonInt(entry, "randomSuffix")
 		}
-		parts = append(parts, fmt.Sprintf("%d:%d", id, enchant))
+		parts = append(parts, fmt.Sprintf("%d:%d:%d", id, enchant, suffix))
 	}
 	sort.Strings(parts)
 	return fmt.Sprint(parts)

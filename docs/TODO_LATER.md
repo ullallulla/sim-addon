@@ -36,7 +36,7 @@ and `docs/IMPLEMENTATION_CHUNKS.md` labeled "Wine". Delete those lines if you wo
 
 Run the rest of `docs/LIVE_CHECKLIST.md` and the addon's own checklist in `addon/README.md` and `addon/ROLLS.md`:
 the addon in the real client, real loot rolls, the full-payload copy/paste, and the measurements in section C.
-Also check the Hunter collector in the client: ammo in slot 0, quivers in bag slots 20-23, `UnitExists`/`UnitCreatureFamily("pet")` (English name?), and that a pet really is out all fight. Also find the client SkillLine ID for Wands (priest, mage and warlock wand skill is not collected until then).
+Also check that an item link's random suffix number is the engine's suffix ID (the 87 IDs 12718-13199 in the engine database; labelled `suffix_unverified` until then), and check the Hunter collector in the client: ammo in slot 0, quivers in bag slots 20-23, `UnitExists`/`UnitCreatureFamily("pet")` (English name?), and that a pet really is out all fight. Also find the client SkillLine ID for Wands (priest, mage and warlock wand skill is not collected until then).
 
 ## Decisions I am waiting on
 

@@ -112,6 +112,9 @@ const outcomeNames = {
 function effectNoteText(note) {
   const role = note.role === "candidate" ? "the candidate" : "the replaced item";
   const what = note.enchant_id ? "enchant" : "effect";
+  if (note.status === "suffix_unverified") {
+    return `${note.name} (${role}): its random suffix was read from the item link as the engine's own suffix ID; no real Forever link has confirmed that yet.`;
+  }
   const owner = note.enchant_id ? `${note.name}'s enchant` : note.name;
   return {
     not_simulated: `${owner} (${role}): the engine has no model for this ${what}, so the result leaves it out.`,

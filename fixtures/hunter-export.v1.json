@@ -128,10 +128,10 @@
    "finger2": {
     "status": "equipped",
     "item": {
-     "id": 21189,
-     "link": "item:21189:0:0:0:0:0:0:0:60",
+     "id": 11990,
+     "link": "item:11990:0:0:0:0:0:12728:0:60",
      "enchant_id": 0,
-     "random_suffix_id": 0
+     "random_suffix_id": 12728
     }
    },
    "trinket1": {

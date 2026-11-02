@@ -165,6 +165,9 @@ func hunterRunner(t *testing.T) (*Runner, *protocol.Request) {
 		if slot == protocol.Ranged {
 			row.RangedType = "RangedWeaponTypeBow"
 		}
+		if entry.Item.RandomSuffixID != nil && *entry.Item.RandomSuffixID != 0 {
+			row.HasRandomSuffix, row.RandomSuffixOptions = true, []int{*entry.Item.RandomSuffixID, *entry.Item.RandomSuffixID + 1}
+		}
 		runner.catalog.items[entry.Item.ID] = row
 		if entry.Item.EnchantID != nil && *entry.Item.EnchantID != 0 {
 			id := *entry.Item.EnchantID

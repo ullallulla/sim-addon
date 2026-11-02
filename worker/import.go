@@ -39,7 +39,7 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 		return nil, err
 	}
 	comparison := &PlacementComparison{ComparisonVersion: PlacementComparisonVersion, RequestID: request.RequestID, Baseline: job,
-		Candidate: PlacementCandidate{ItemID: request.Candidate.Item.ID}, Faction: request.Character.Faction}
+		Candidate: PlacementCandidate{ItemID: request.Candidate.Item.ID, RandomSuffix: spec["randomSuffix"]}, Faction: request.Character.Faction}
 	for _, profession := range request.Character.Professions {
 		if profession.Rank == 300 {
 			comparison.Professions = append(comparison.Professions, profession.ID)

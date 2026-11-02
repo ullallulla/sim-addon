@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -137,9 +138,6 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			return nil, exportProblem(path, "The class cannot wear this armor type.")
 		}
 		// Reference items with suffix tables were exercised by the pinned native fixture.
-		if row.HasRandomSuffix && !referenceItems[row.ID] {
-			return nil, exportProblem(path, "Random-suffix items are not supported: the suffix is not part of the engine item.")
-		}
 		if (row.Faction == 1 && c.Faction != "alliance") || (row.Faction == 2 && c.Faction != "horde") {
 			return nil, exportProblem(path, "Item faction restriction is not satisfied.")
 		}
@@ -161,6 +159,9 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		itemSpec, err := convertItem(*entry.Item, path)
 		if err != nil {
 			return nil, err
+		}
+		if failure := checkSuffix(row, itemSpec["randomSuffix"], path); failure != nil {
+			return nil, failure
 		}
 		if itemSpec["enchant"] != 0 {
 			allowed := false
@@ -403,8 +404,8 @@ func convertItem(item protocol.Item, path string) (map[string]int, *protocol.Err
 		// Field 9 is the viewer's specialization ID on Mainline-family links; it
 		// does not change item stats. Provisional until a real Forever link is
 		// captured (docs/REVIEW_2026-11-01.md, finding 1).
-		if i != 0 && i != 1 && i != 7 && i != 8 && i != 9 && number != 0 {
-			return nil, exportProblem(path, "Random variants, gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+		if i != 0 && i != 1 && i != 6 && i != 7 && i != 8 && i != 9 && number != 0 {
+			return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
 		}
 	}
 	if values[0] != item.ID || values[1] < 0 || (len(values) > 8 && values[8] != 0 && values[8] != 60) {
@@ -413,5 +414,27 @@ func convertItem(item protocol.Item, path string) (map[string]int, *protocol.Err
 	if item.EnchantID != nil && *item.EnchantID != values[1] || item.RandomSuffixID != nil && *item.RandomSuffixID != values[6] {
 		return nil, exportProblem(path, "Parsed item metadata disagrees with the full link.")
 	}
-	return map[string]int{"id": item.ID, "enchant": values[1]}, nil
+	if values[6] < 0 {
+		return nil, exportProblem(path, "A negative random suffix is not an engine suffix ID; the link's suffix cannot be matched.")
+	}
+	spec := map[string]int{"id": item.ID, "enchant": values[1]}
+	if values[6] != 0 {
+		spec["randomSuffix"] = values[6]
+	}
+	return spec, nil
+}
+
+// checkSuffix applies the one rule a random suffix needs: it must be one the engine
+// database allows on this item. The engine panics on an unknown suffix and would
+// quietly simulate the plain item for a missing one, so neither reaches it. The link's
+// number is read as the engine's own ID, as the official exporter sends it; that is
+// unverified against a real Forever link and every use of it is labelled so.
+func checkSuffix(row catalogItem, suffix int, path string) *protocol.Error {
+	switch {
+	case suffix != 0 && !slices.Contains(row.RandomSuffixOptions, suffix):
+		return exportProblem(path, "The link's random suffix is not one the engine database allows on this item (its value is read as the engine's own suffix ID).")
+	case suffix == 0 && row.HasRandomSuffix && !referenceItems[row.ID]:
+		return exportProblem(path, "This item has random suffixes but its link carries none, so its stats would be left out.")
+	}
+	return nil
 }

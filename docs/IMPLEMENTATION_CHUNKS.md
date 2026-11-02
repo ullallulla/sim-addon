@@ -580,7 +580,7 @@ item, the four bag-slot items and the summoned pet's family name; the worker map
 applies), maps English pet family names, and **refuses** what the engine does not model (bullets, a localized family name) instead of
 simulating it as none. A pet is assumed out the whole fight (`petUptime` 1); Cobra Reflexes, Pet Aggression and attack-speed passives
 are not collected and stay untrained. The slot numbers and calls are unverified until the live checklist. Both presets exist. Not
-covered: the converter does not support `p1`'s random-suffix ring, so the test export swaps it (its main-hand two-hand enchant 2646 is supported since the enchant-kind change below); a
+covered: the converter does not support `p1`'s random-suffix ring (supported since the suffix change below, so the test export carries it) and its main-hand two-hand enchant 2646 (supported since the enchant-kind change below); a
 Cat pet lowered DPS in our run (450.9 vs 461.7), which is the engine's result and has not been investigated.
 
 **Rogue** (assassination, combat, subtlety) uses upstream's one `default.apl.json`, pinned by checksum in
@@ -667,3 +667,16 @@ a two-hander, staff enchants a staff, shield and off-hand enchants exactly shiel
 gun, and anything else must not sit on a ranged item (a wand is allowed). Still refused: enchants that need a profession, enchants
 restricted to another class, and an enchant that does not fit its item. `p1`'s main-hand 2646 now converts, and the Hunter export
 matches its reference to the last digit with it. Suffixes are unchanged and still refused.
+
+## Random suffixes (2026-11-02)
+
+Items with a random suffix ("of Agility") are now accepted. The link's suffix field is read as the engine's own suffix ID, exactly as the
+official WoWSims exporter sends it (`random_suffix` straight from the link), and goes to the engine as `randomSuffix`. The converter
+accepts it only if the engine database lists it among the item's `random_suffix_options` (87 suffixes in the pinned database, IDs 12718-13199)
+and refuses a negative or impossible suffix, or a suffixed item whose link carries none, because the engine **panics** on an unknown suffix
+(`No random suffix with id`) and would simulate a plain item for a missing one. Dropped items carry their suffix into the comparison
+(`random_suffix` on the candidate); the same item with another suffix is a different item. Every suffix used in a comparison, on the candidate or
+on the displaced item, is labelled `suffix_unverified`: **no real Forever link has confirmed that the game's suffix number is the engine's**, which
+is the official exporter's assumption too. Evidence: a Hunter export carrying the real p1 ring (Selenium Loop of Agility, 12728) converts and matches
+the reference; two different suffixes on the same ring simulate to different DPS (467.5 vs 468.5). Live check: compare a real in-game link's suffix to the
+engine's table (`docs/TODO_LATER.md`).
