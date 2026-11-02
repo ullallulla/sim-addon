@@ -190,7 +190,10 @@ var specs = []specDefinition{
 		// No unbuffed preset: the poisons are consumables and would be dropped silently.
 		Presets:         []preset{{Name: "subtlety-reference-v1", Consumables: true}},
 		ValidateOptions: validateRogueOptions},
-	{Class: "SHAMAN", Name: "elemental", EngineClass: "ClassShaman", EngineSpec: "SpecElementalShaman", PlayerField: "elementalShaman", Trees: []int{0}, Chunk: "24"},
+	{Class: "SHAMAN", Name: "elemental", EngineClass: "ClassShaman", EngineSpec: "SpecElementalShaman", PlayerField: "elementalShaman", Trees: []int{0}, Chunk: "24",
+		Verified: true, Template: fixtures.ShamanElemental, BuildOptions: elementalShamanOptions,
+		Presets:         []preset{{Name: "elemental-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
+		ValidateOptions: validateElementalShamanOptions, Assumptions: elementalShamanAssumptions},
 	{Class: "SHAMAN", Name: "enhancement", EngineClass: "ClassShaman", EngineSpec: "SpecEnhancementShaman", PlayerField: "enhancementShaman", Trees: []int{1}, Chunk: "23"},
 	{Class: "SHAMAN", Name: "restoration", EngineClass: "ClassShaman", EngineSpec: "SpecRestorationShaman", PlayerField: "restorationShaman", Trees: []int{2}, Chunk: "25"},
 	{Class: "WARLOCK", Name: "aff_wrack", EngineClass: "ClassWarlock", EngineSpec: "SpecWarlock", PlayerField: "warlock", Trees: []int{0, 1, 2}, Chunk: "24",

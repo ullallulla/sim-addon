@@ -1,0 +1,408 @@
+{
+ "protocol_version": 1,
+ "request_id": "elemental-export-001",
+ "session_id": "export-elemental-session",
+ "addon_version": "0.1.0-dev",
+ "client": {
+  "product": "wow_forever",
+  "version": "1.60.1",
+  "build": 69893,
+  "interface": 16001
+ },
+ "captured_at": "2026-10-29T12:00:00Z",
+ "trigger": {
+  "type": "sim",
+  "roll_id": 1
+ },
+ "snapshot": {
+  "complete": true,
+  "missing_fields": [],
+  "unsupported_features": []
+ },
+ "character": {
+  "id": "Elemental-Reference",
+  "class": "SHAMAN",
+  "race_id": 3,
+  "faction": "alliance",
+  "level": 60,
+  "equipment": {
+   "head": {
+    "status": "equipped",
+    "item": {
+     "id": 252604,
+     "link": "item:252604:1509:0:0:0:0:0:0:60",
+     "enchant_id": 1509,
+     "random_suffix_id": 0
+    }
+   },
+   "neck": {
+    "status": "equipped",
+    "item": {
+     "id": 23125,
+     "link": "item:23125:8218:0:0:0:0:0:0:60",
+     "enchant_id": 8218,
+     "random_suffix_id": 0
+    }
+   },
+   "shoulder": {
+    "status": "equipped",
+    "item": {
+     "id": 19050,
+     "link": "item:19050:0:0:0:0:0:0:0:60",
+     "enchant_id": 0,
+     "random_suffix_id": 0
+    }
+   },
+   "back": {
+    "status": "equipped",
+    "item": {
+     "id": 279270,
+     "link": "item:279270:2621:0:0:0:0:0:0:60",
+     "enchant_id": 2621,
+     "random_suffix_id": 0
+    }
+   },
+   "chest": {
+    "status": "equipped",
+    "item": {
+     "id": 10143,
+     "link": "item:10143:1893:0:0:0:0:12734:0:60",
+     "enchant_id": 1893,
+     "random_suffix_id": 12734
+    }
+   },
+   "wrist": {
+    "status": "equipped",
+    "item": {
+     "id": 10248,
+     "link": "item:10248:1901:0:0:0:0:12734:0:60",
+     "enchant_id": 1901,
+     "random_suffix_id": 12734
+    }
+   },
+   "hands": {
+    "status": "equipped",
+    "item": {
+     "id": 17721,
+     "link": "item:17721:8213:0:0:0:0:0:0:60",
+     "enchant_id": 8213,
+     "random_suffix_id": 0
+    }
+   },
+   "waist": {
+    "status": "equipped",
+    "item": {
+     "id": 20047,
+     "link": "item:20047:0:0:0:0:0:0:0:60",
+     "enchant_id": 0,
+     "random_suffix_id": 0
+    }
+   },
+   "legs": {
+    "status": "equipped",
+    "item": {
+     "id": 252486,
+     "link": "item:252486:1509:0:0:0:0:0:0:60",
+     "enchant_id": 1509,
+     "random_suffix_id": 0
+    }
+   },
+   "feet": {
+    "status": "equipped",
+    "item": {
+     "id": 254129,
+     "link": "item:254129:8492:0:0:0:0:0:0:60",
+     "enchant_id": 8492,
+     "random_suffix_id": 0
+    }
+   },
+   "finger1": {
+    "status": "equipped",
+    "item": {
+     "id": 272407,
+     "link": "item:272407:0:0:0:0:0:0:0:60",
+     "enchant_id": 0,
+     "random_suffix_id": 0
+    }
+   },
+   "finger2": {
+    "status": "equipped",
+    "item": {
+     "id": 19147,
+     "link": "item:19147:0:0:0:0:0:0:0:60",
+     "enchant_id": 0,
+     "random_suffix_id": 0
+    }
+   },
+   "trinket1": {
+    "status": "equipped",
+    "item": {
+     "id": 272438,
+     "link": "item:272438:0:0:0:0:0:0:0:60",
+     "enchant_id": 0,
+     "random_suffix_id": 0
+    }
+   },
+   "trinket2": {
+    "status": "equipped",
+    "item": {
+     "id": 270225,
+     "link": "item:270225:0:0:0:0:0:0:0:60",
+     "enchant_id": 0,
+     "random_suffix_id": 0
+    }
+   },
+   "main_hand": {
+    "status": "equipped",
+    "item": {
+     "id": 22688,
+     "link": "item:22688:8217:0:0:0:0:0:0:60",
+     "enchant_id": 8217,
+     "random_suffix_id": 0
+    }
+   },
+   "off_hand": {
+    "status": "equipped",
+    "item": {
+     "id": 15968,
+     "link": "item:15968:0:0:0:0:0:0:0:60",
+     "enchant_id": 0,
+     "random_suffix_id": 0
+    }
+   },
+   "ranged": {
+    "status": "equipped",
+    "item": {
+     "id": 23199,
+     "link": "item:23199:0:0:0:0:0:0:0:60",
+     "enchant_id": 0,
+     "random_suffix_id": 0
+    }
+   },
+   "shirt": {
+    "status": "empty"
+   },
+   "tabard": {
+    "status": "empty"
+   }
+  },
+  "talents": [
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334234,
+    "definition_id": 134234,
+    "spell_id": 16039,
+    "rank": 5
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334233,
+    "definition_id": 134233,
+    "spell_id": 16035,
+    "rank": 5
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334232,
+    "definition_id": 134232,
+    "spell_id": 16578,
+    "rank": 3
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334231,
+    "definition_id": 134231,
+    "spell_id": 16038,
+    "rank": 3
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334229,
+    "definition_id": 134229,
+    "spell_id": 16164,
+    "rank": 1
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334225,
+    "definition_id": 134225,
+    "spell_id": 16086,
+    "rank": 2
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334224,
+    "definition_id": 134224,
+    "spell_id": 29062,
+    "rank": 3
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334221,
+    "definition_id": 134221,
+    "spell_id": 408490,
+    "rank": 1
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334220,
+    "definition_id": 134220,
+    "spell_id": 408438,
+    "rank": 3
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334227,
+    "definition_id": 134227,
+    "spell_id": 16089,
+    "rank": 5
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334219,
+    "definition_id": 134219,
+    "spell_id": 16166,
+    "rank": 1
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334214,
+    "definition_id": 134214,
+    "spell_id": 16255,
+    "rank": 5
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334217,
+    "definition_id": 134217,
+    "spell_id": 17485,
+    "rank": 3
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334213,
+    "definition_id": 134213,
+    "spell_id": 16262,
+    "rank": 2
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334210,
+    "definition_id": 134210,
+    "spell_id": 1223030,
+    "rank": 1
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334190,
+    "definition_id": 134190,
+    "spell_id": 16179,
+    "rank": 5
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 334195,
+    "definition_id": 134195,
+    "spell_id": 1223033,
+    "rank": 3
+   }
+  ],
+  "professions": [
+   {
+    "id": 165,
+    "rank": 300
+   },
+   {
+    "id": 333,
+    "rank": 300
+   }
+  ],
+  "weapon_skills": [
+   {
+    "id": 43,
+    "rank": 300
+   },
+   {
+    "id": 44,
+    "rank": 300
+   },
+   {
+    "id": 45,
+    "rank": 300
+   },
+   {
+    "id": 46,
+    "rank": 300
+   },
+   {
+    "id": 54,
+    "rank": 300
+   },
+   {
+    "id": 55,
+    "rank": 300
+   },
+   {
+    "id": 136,
+    "rank": 300
+   },
+   {
+    "id": 160,
+    "rank": 300
+   },
+   {
+    "id": 172,
+    "rank": 300
+   },
+   {
+    "id": 173,
+    "rank": 300
+   },
+   {
+    "id": 176,
+    "rank": 300
+   },
+   {
+    "id": 226,
+    "rank": 300
+   },
+   {
+    "id": 229,
+    "rank": 300
+   },
+   {
+    "id": 473,
+    "rank": 300
+   }
+  ],
+  "warrior": {
+   "has_battle_shout_rank_7": false
+  }
+ },
+ "candidate": {
+  "item": {
+   "id": 21189,
+   "link": "item:21189:0:0:0:0:0:0:0:60",
+   "enchant_id": 0,
+   "random_suffix_id": 0
+  },
+  "equip_location": "INVTYPE_FINGER"
+ }
+}

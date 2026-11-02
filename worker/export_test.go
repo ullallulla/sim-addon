@@ -149,7 +149,7 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 	}{
 		{"incomplete", func(r *protocol.Request, _ *Runner) { r.Snapshot.Complete = false }, "incomplete_snapshot"},
 		{"level", func(r *protocol.Request, _ *Runner) { r.Character.Level = 59 }, "unsupported_character"},
-		{"class", func(r *protocol.Request, _ *Runner) { r.Character.Class = "SHAMAN" }, "unsupported_character"},
+		{"rotation of another class", func(r *protocol.Request, _ *Runner) { r.Character.Class = "MAGE" }, "unsupported_export_settings"},
 		{"client", func(r *protocol.Request, _ *Runner) { r.Client.Interface = 120001 }, "unsupported_client"},
 		{"race", func(r *protocol.Request, _ *Runner) { r.Character.RaceID = 10 }, "unsupported_export"},
 		{"faction", func(r *protocol.Request, _ *Runner) { r.Character.Faction = "alliance" }, "unsupported_export"},

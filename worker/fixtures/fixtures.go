@@ -155,3 +155,8 @@ func PaladinProtection() string { return paladinProtection }
 var druidFeralBear string
 
 func DruidFeralBear() string { return druidFeralBear }
+
+//go:embed shaman-elemental_testing.v1.json
+var shamanElementalTesting string
+
+func ShamanElemental() string { return shamanElementalTesting }

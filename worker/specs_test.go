@@ -11,7 +11,7 @@ import (
 func TestEveryClassHasSpecsAndOnlyChunk23SpecsAreVerified(t *testing.T) {
 	classes := map[string]int{}
 	verified := 0
-	verifiedKeys := map[string]bool{"warrior/fury": true, "warrior/arms": true, "rogue/assassination": true, "rogue/combat": true, "rogue/subtlety": true, "hunter/default": true, "hunter/clean_weave": true, "hunter/melee": true, "hunter/turret": true, "hunter/turret_hawk": true, "mage/arcaneFrostFill": true, "mage/arcaneFireFill": true, "mage/ffb": true, "mage/deepFire": true, "mage/frost": true, "druid/balance": true, "warrior/protection": true, "priest/shadow_testing": true, "priest/smite_testing": true, "paladin/protection_paladin": true, "druid/feral_bear": true, "warlock/aff_wrack": true, "warlock/demo_fire_brand": true, "warlock/demo_shadow_brand": true, "warlock/destro": true, "warlock/sm_ruin": true}
+	verifiedKeys := map[string]bool{"warrior/fury": true, "warrior/arms": true, "rogue/assassination": true, "rogue/combat": true, "rogue/subtlety": true, "hunter/default": true, "hunter/clean_weave": true, "hunter/melee": true, "hunter/turret": true, "hunter/turret_hawk": true, "mage/arcaneFrostFill": true, "mage/arcaneFireFill": true, "mage/ffb": true, "mage/deepFire": true, "mage/frost": true, "druid/balance": true, "warrior/protection": true, "priest/shadow_testing": true, "priest/smite_testing": true, "shaman/elemental": true, "paladin/protection_paladin": true, "druid/feral_bear": true, "warlock/aff_wrack": true, "warlock/demo_fire_brand": true, "warlock/demo_shadow_brand": true, "warlock/destro": true, "warlock/sm_ruin": true}
 	for _, spec := range specs {
 		classes[spec.Class]++
 		if spec.Verified {
@@ -26,7 +26,7 @@ func TestEveryClassHasSpecsAndOnlyChunk23SpecsAreVerified(t *testing.T) {
 			t.Fatalf("%s is unverified with no chunk planned", spec.Key())
 		}
 	}
-	if len(classes) != 9 || verified != 26 {
+	if len(classes) != 9 || verified != 27 {
 		t.Fatalf("classes %v, verified %d", classes, verified)
 	}
 }
@@ -39,7 +39,7 @@ func TestResolveSpecNeverChoosesSilently(t *testing.T) {
 		}
 	}
 	for _, tt := range []struct{ class, rotation, code, contains string }{
-		{"SHAMAN", "elemental", "unsupported_character", "Shaman is recognized but not verified yet (planned in chunk 23, 24)"},
+		{"SHAMAN", "enhancement", "unsupported_export_settings", "is recognized but not verified yet (planned in chunk 23)"},
 		{"PRIEST", "holy_discipline", "unsupported_export_settings", "only a gear planner in WoWSims Forever"},
 		{"PALADIN", "holy", "unsupported_export_settings", "no simulation is planned"},
 		{"DRUID", "restoration", "unsupported_export_settings", "only a gear planner"},
@@ -47,7 +47,6 @@ func TestResolveSpecNeverChoosesSilently(t *testing.T) {
 		{"MAGE", "fire", "unsupported_export_settings", "Verified for this class: arcaneFrostFill, arcaneFireFill, ffb, deepFire, frost"},
 		{"WARRIOR", "", "unsupported_export_settings", "Verified for this class: arms, fury, protection"},
 		{"ROGUE", "", "unsupported_export_settings", "Verified for this class: assassination, combat, subtlety"},
-		{"SHAMAN", "fury", "unsupported_character", "Only level-60 Druid balance, feral_bear; Hunter clean_weave, default, melee, turret, turret_hawk; Mage arcaneFireFill, arcaneFrostFill, deepFire, ffb, frost; Paladin protection_paladin; Priest shadow_testing, smite_testing; Rogue assassination, combat, subtlety; Warlock aff_wrack, demo_fire_brand, demo_shadow_brand, destro, sm_ruin; Warrior arms, fury, protection"},
 		{"DEATHKNIGHT", "unholy", "unsupported_character", "not one the engine"},
 	} {
 		_, err := resolveSpec(tt.class, tt.rotation)
