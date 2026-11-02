@@ -152,3 +152,30 @@ func TestReferenceRollProducesACompleteSimRequest(t *testing.T) {
 		t.Fatalf("unexpected reference roll: trigger %+v candidate %+v snapshot %+v", request.Trigger, request.Candidate, request.Snapshot)
 	}
 }
+
+// The Warrior export is the contract the class-generalization refactor must not
+// change: the Lua output is compared byte for byte with saved copies. Regenerate
+// deliberately (lua5.1 tests/run.lua --reference > tests/golden/reference.json, and
+// likewise --reference-roll and --export) and review the diff.
+func TestLuaWarriorOutputIsUnchanged(t *testing.T) {
+	var lua string
+	for _, name := range []string{"lua5.1", "luajit", "lua"} {
+		if path, err := exec.LookPath(name); err == nil {
+			lua = path
+			break
+		}
+	}
+	if lua == "" {
+		t.Skip("Lua not installed")
+	}
+	for flag, golden := range map[string]string{"--reference": "reference.json", "--reference-roll": "reference-roll.json", "--export": "export.json"} {
+		got, err := exec.Command(lua, "tests/run.lua", flag).Output()
+		if err != nil {
+			t.Fatalf("%s: %v", flag, err)
+		}
+		want, err := os.ReadFile(filepath.Join("tests", "golden", golden))
+		if err != nil || !bytes.Equal(got, want) {
+			t.Fatalf("%s output changed from tests/golden/%s", flag, golden)
+		}
+	}
+}
