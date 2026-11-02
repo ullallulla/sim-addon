@@ -241,8 +241,9 @@ func TestHunterAmmunitionQuiverAndPetAreConvertedOrRefusedOutright(t *testing.T)
 			map[string]any{"ammo": "ThoriumHeadedArrow", "quiverBonus": "QuickdrawQuiver", "petType": "PetNone"}, ""},
 		"a pet is out for the whole fight": {func(h *protocol.HunterOptions) { h.PetFamily = text("Wind Serpent") },
 			map[string]any{"ammo": "ThoriumHeadedArrow", "quiverBonus": "AncientSinewWrappedLamina", "petType": "WindSerpent", "petUptime": 1}, ""},
-		"bullets are not modeled": {func(h *protocol.HunterOptions) { h.AmmoItemID = num(11284) }, nil, "character.hunter.ammo_item_id"},
-		"a localized pet family":  {func(h *protocol.HunterOptions) { h.PetFamily = text("Wolf (de)") }, nil, "character.hunter.pet_family"},
+		"a gun's shot is simulated as no ammunition": {func(h *protocol.HunterOptions) { h.AmmoItemID = num(2516) }, // Light Shot
+			map[string]any{"ammo": "AmmoNone", "quiverBonus": "AncientSinewWrappedLamina", "petType": "PetNone"}, ""},
+		"a localized pet family": {func(h *protocol.HunterOptions) { h.PetFamily = text("Wolf (de)") }, nil, "character.hunter.pet_family"},
 	} {
 		request := hunterExportRequest(t)
 		tt.change(request.Character.Hunter)
@@ -515,4 +516,66 @@ func TestRealRangedCandidatesRunInTheRangedSlot(t *testing.T) {
 		}
 		t.Logf("%s: %.1f vs baseline %.1f (%s)", result.Candidate.Name, result.Variants[0].Result.DPS, result.Baseline.DPS, result.Variants[0].Difference.Outcome)
 	}
+}
+
+// What a Hunter's run takes for granted is said with every result, not left silent.
+func TestHunterAssumptionsAreShownWithTheResult(t *testing.T) {
+	runner, request := hunterRunner(t)
+	shot, family := 2516, "Cat"
+	request.Character.Hunter.AmmoItemID, request.Character.Hunter.PetFamily = &shot, &family
+	runner.catalog.items[900090] = catalogItem{ID: 900090, Name: "Test Ring", Type: "ItemTypeFinger", HasScaling: true}
+	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900090, Link: "item:900090:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_FINGER"}
+	comparison, failure := runner.ComparisonFromExport(request, hunterSettings("default"))
+	if failure != nil {
+		t.Fatalf("shot must be accepted: %v %+v", failure, failure.Issues)
+	}
+	text := strings.Join(comparison.Assumptions, "\n")
+	if !strings.Contains(text, "item 2516") || !strings.Contains(text, "arrows only") || !strings.Contains(text, "out for the whole fight") {
+		t.Fatalf("the shot and the pet must both be said: %q", text)
+	}
+	// Arrows and no pet leave nothing to say.
+	runner, request = hunterRunner(t)
+	runner.catalog.items[900090] = catalogItem{ID: 900090, Name: "Test Ring", Type: "ItemTypeFinger", HasScaling: true}
+	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900090, Link: "item:900090:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_FINGER"}
+	if comparison, failure := runner.ComparisonFromExport(request, hunterSettings("default")); failure != nil || len(comparison.Assumptions) != 0 {
+		t.Fatalf("nothing to assume: %+v %+v", comparison, failure)
+	}
+}
+
+// Shot is simulated as no ammunition, which costs the ammunition's damage, and the result says so.
+func TestRealShotCostsAmmunitionDamageAndIsSaidInTheResult(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to run the shot check")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	request := hunterExportRequest(t)
+	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 19325, Link: "item:19325:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_FINGER"}
+	arrows, failure := runner.ComparisonFromExport(request, hunterSettings("default"))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	shot := 2516
+	request.Character.Hunter.AmmoItemID = &shot
+	shotComparison, failure := runner.ComparisonFromExport(request, hunterSettings("default"))
+	if failure != nil {
+		t.Fatalf("shot was refused: %v %+v", failure, failure.Issues)
+	}
+	withArrows, failure := runner.ComparePlacements(ctx, arrows)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	withShot, failure := runner.ComparePlacements(ctx, shotComparison)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	if withShot.Baseline.DPS >= withArrows.Baseline.DPS || len(withShot.Assumptions) == 0 || len(withArrows.Assumptions) != 0 {
+		t.Fatalf("arrows %.1f (%v) against shot %.1f (%v)", withArrows.Baseline.DPS, withArrows.Assumptions, withShot.Baseline.DPS, withShot.Assumptions)
+	}
+	t.Logf("with Thorium Headed Arrows %.1f DPS; with shot simulated as no ammunition %.1f. Said: %s", withArrows.Baseline.DPS, withShot.Baseline.DPS, withShot.Assumptions[0])
 }

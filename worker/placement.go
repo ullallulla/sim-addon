@@ -37,6 +37,8 @@ type PlacementComparison struct {
 	Candidate         PlacementCandidate `json:"candidate"`
 	Faction           string             `json:"faction,omitempty"`
 	Professions       []int              `json:"professions,omitempty"`
+	// Assumptions are what the run takes for granted about the character; they are carried to the result.
+	Assumptions []string `json:"assumptions,omitempty"`
 }
 
 // PlacementVariant is one result: the candidate in one position.
@@ -56,6 +58,7 @@ type PlacementResult struct {
 	EngineRevision    string       `json:"engine_revision"`
 	EngineSHA256      string       `json:"engine_sha256"`
 	CandidatePolicy   string       `json:"candidate_policy"`
+	Assumptions       []string     `json:"assumptions,omitempty"`
 	Candidate         ComparedItem `json:"candidate"`
 	Baseline          *Result      `json:"baseline"`
 	// BaselineCached is true when an identical baseline run was reused: same
@@ -439,7 +442,7 @@ func (r *Runner) ComparePlacements(ctx context.Context, request *PlacementCompar
 	}
 	result := &PlacementResult{BaselineCached: cached, Status: "complete", ComparisonVersion: PlacementComparisonVersion, RequestID: prepared.request.RequestID,
 		ComparisonID: filepath.Base(directory), EngineRevision: r.manifest.Revision, EngineSHA256: r.manifest.BinarySHA256,
-		CandidatePolicy: "as_dropped_unenchanted", Candidate: prepared.candidate, Baseline: baseline, Artifacts: artifacts,
+		CandidatePolicy: "as_dropped_unenchanted", Assumptions: prepared.request.Assumptions, Candidate: prepared.candidate, Baseline: baseline, Artifacts: artifacts,
 		Variants: make([]PlacementVariant, 0, len(prepared.variants))}
 	for _, variant := range prepared.variants {
 		run, err := r.execute(ctx, variant.job)

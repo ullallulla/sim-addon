@@ -2,6 +2,7 @@ package worker
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"needsim/protocol"
@@ -11,8 +12,8 @@ import (
 // The engine's generated ammunition and quiver tables (sim/hunter/ammo_auto_gen.go)
 // are the source of these item IDs; a changed table fails the pinned-source tests.
 
-// arrowsByItemID are the arrows the engine models. Bullets and other ammunition are
-// not modeled, so they are refused rather than simulated as no ammunition.
+// arrowsByItemID are the arrows the engine models. Any other ammunition (a gun's shot, for
+// example) is not modeled: it is simulated as no ammunition and the result says so.
 var arrowsByItemID = map[int]string{
 	274387: "SwiftfeatherArrow", 18042: "ThoriumHeadedArrow", 19316: "IceThreadedArrow", 10579: "ExplosiveArrow",
 	11285: "JaggedArrow", 3464: "FeatheredArrow", 3030: "RazorArrow", 2515: "SharpArrow", 2512: "RoughArrow",
@@ -47,11 +48,9 @@ func hunterClassOptions(c protocol.Character) (map[string]any, *protocol.Error) 
 	}
 	options := map[string]any{"ammo": "AmmoNone", "quiverBonus": "QuiverNone", "petType": "PetNone"}
 	if *h.AmmoItemID != 0 {
-		name, ok := arrowsByItemID[*h.AmmoItemID]
-		if !ok {
-			return nil, exportProblem("character.hunter.ammo_item_id", "This ammunition is not modeled by the engine (only arrows are); it is not simulated as if there were none.")
+		if name, ok := arrowsByItemID[*h.AmmoItemID]; ok {
+			options["ammo"] = name
 		}
-		options["ammo"] = name
 	}
 	for _, quiver := range quiversByItemID {
 		for _, bag := range h.BagItemIDs {
@@ -70,6 +69,22 @@ quiverFound:
 		options["petType"], options["petUptime"] = name, 1
 	}
 	return options, nil
+}
+
+// hunterAssumptions lists what a Hunter's run takes for granted, shown with every result.
+func hunterAssumptions(c protocol.Character) []string {
+	h := c.Hunter
+	if h == nil || h.AmmoItemID == nil || h.PetFamily == nil {
+		return nil
+	}
+	var notes []string
+	if _, modeled := arrowsByItemID[*h.AmmoItemID]; *h.AmmoItemID != 0 && !modeled {
+		notes = append(notes, fmt.Sprintf("The ammunition (item %d) is not modeled: the engine has arrows only (no shot for guns), so the run uses no ammunition and every DPS here is lower by the ammunition's damage.", *h.AmmoItemID))
+	}
+	if strings.TrimSpace(*h.PetFamily) != "" {
+		notes = append(notes, "The pet is assumed to be out for the whole fight and untrained (no Cobra Reflexes, Pet Aggression or attack-speed passives), so its damage may be understated.")
+	}
+	return notes
 }
 
 func hunterOptions(c protocol.Character) map[string]any {

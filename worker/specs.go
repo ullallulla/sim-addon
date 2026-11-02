@@ -41,6 +41,9 @@ type specDefinition struct {
 	// CheckCharacter refuses an export that lacks a learned choice this class's
 	// options need. Nil when the class collects none.
 	CheckCharacter func(c protocol.Character) *protocol.Error
+	// Assumptions words what a run takes for granted about this character (what the
+	// engine cannot model or the export cannot say); they are shown with every result.
+	Assumptions func(c protocol.Character) []string
 }
 
 // preset is a named simulation preset. Consumables presets copy the template's
@@ -77,23 +80,23 @@ var specs = []specDefinition{
 	{Class: "HUNTER", Name: "default", EngineClass: "ClassHunter", EngineSpec: "SpecHunter", PlayerField: "hunter", Trees: []int{0, 1, 2}, Chunk: "23",
 		Verified: true, Template: func() string { return fixtures.Hunter("default") }, BuildOptions: hunterOptions,
 		Presets:         []preset{{Name: "default-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
-		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter},
+		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter, Assumptions: hunterAssumptions},
 	{Class: "HUNTER", Name: "clean_weave", EngineClass: "ClassHunter", EngineSpec: "SpecHunter", PlayerField: "hunter", Trees: []int{0, 1, 2}, Chunk: "23",
 		Verified: true, Template: func() string { return fixtures.Hunter("clean_weave") }, BuildOptions: hunterOptions,
 		Presets:         []preset{{Name: "clean_weave-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
-		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter},
+		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter, Assumptions: hunterAssumptions},
 	{Class: "HUNTER", Name: "melee", EngineClass: "ClassHunter", EngineSpec: "SpecHunter", PlayerField: "hunter", Trees: []int{0, 1, 2}, Chunk: "23",
 		Verified: true, Template: func() string { return fixtures.Hunter("melee") }, BuildOptions: hunterOptions,
 		Presets:         []preset{{Name: "melee-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
-		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter},
+		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter, Assumptions: hunterAssumptions},
 	{Class: "HUNTER", Name: "turret", EngineClass: "ClassHunter", EngineSpec: "SpecHunter", PlayerField: "hunter", Trees: []int{0, 1, 2}, Chunk: "23",
 		Verified: true, Template: func() string { return fixtures.Hunter("turret") }, BuildOptions: hunterOptions,
 		Presets:         []preset{{Name: "turret-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
-		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter},
+		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter, Assumptions: hunterAssumptions},
 	{Class: "HUNTER", Name: "turret_hawk", EngineClass: "ClassHunter", EngineSpec: "SpecHunter", PlayerField: "hunter", Trees: []int{0, 1, 2}, Chunk: "23",
 		Verified: true, Template: func() string { return fixtures.Hunter("turret_hawk") }, BuildOptions: hunterOptions,
 		Presets:         []preset{{Name: "turret_hawk-reference-v1", Consumables: true}, {Name: "unbuffed-v1"}},
-		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter},
+		ValidateOptions: validateHunterOptions, CheckCharacter: checkHunterCharacter, Assumptions: hunterAssumptions},
 	{Class: "MAGE", Name: "arcane", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{0}, Chunk: "24"},
 	{Class: "MAGE", Name: "fire", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{1}, Chunk: "24"},
 	{Class: "MAGE", Name: "frost", EngineClass: "ClassMage", EngineSpec: "SpecMage", PlayerField: "mage", Trees: []int{2}, Chunk: "24"},

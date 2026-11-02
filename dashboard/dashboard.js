@@ -203,7 +203,7 @@ function renderPlacements(job) {
   byId("placement-summary").textContent = `${result.candidate.name} · baseline ${number(result.baseline.dps)} DPS`;
   const rows = byId("placement-rows");
   rows.replaceChildren();
-  const notes = new Set();
+  const notes = new Set(result.assumptions || []);
   for (const variant of result.variants) {
     const row = document.createElement("tr");
     cell(row, placementNames[variant.placement] || variant.placement);

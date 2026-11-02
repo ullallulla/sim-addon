@@ -577,8 +577,8 @@ against 211 when it was wrongly run on the ranged P1 gear at 12 yards). The mele
 and the converter places no restriction on that. The converted export (hand-built from `p1`, see below) matches each
 reference job exactly once the export's own gear, talents and hunter options are laid over it. Ammunition, quiver and pet are **read from the client** (user decision 2026-11-02): the addon sends the ammo-slot
 item, the four bag-slot items and the summoned pet's family name; the worker maps arrows and quivers by item ID (the fastest quiver
-applies), maps English pet family names, and **refuses** what the engine does not model (bullets, a localized family name) instead of
-simulating it as none. A pet is assumed out the whole fight (`petUptime` 1); Cobra Reflexes, Pet Aggression and attack-speed passives
+applies), maps English pet family names, and **refuses** a localized family name it cannot match. Ammunition the engine does not model (a gun's
+shot, e.g. Light Shot, item 2516) is simulated as no ammunition and **said in the result** (see "Run assumptions" below). A pet is assumed out the whole fight (`petUptime` 1); Cobra Reflexes, Pet Aggression and attack-speed passives
 are not collected and stay untrained. The slot numbers and calls are unverified until the live checklist. Both presets exist. Not
 covered: the converter does not support `p1`'s random-suffix ring (supported since the suffix change below, so the test export carries it) and its main-hand two-hand enchant 2646 (supported since the enchant-kind change below); a
 Cat pet lowered DPS in our run (450.9 vs 461.7), which is the engine's result and has not been investigated.
@@ -716,6 +716,13 @@ A dropped bow, gun, crossbow or thrown weapon (`INVTYPE_RANGED`, `INVTYPE_RANGED
 skill's base rank (a missing one is never assumed 300). As with every candidate, it arrives bare: the worn weapon's scope or other enchant is dropped with it. Wands and relics
 (librams, idols, totems) are refused: wand skill IDs are unknown until the live client and relics have no weapon skill; both belong to the caster chunk. A Hunter changing
 between an arrow weapon (bow or crossbow; crossbows take arrows in Forever, per the user) and another kind such as a gun gets an `ammo_unverified` note on the result: the engine adds the reported ammunition's damage to any ranged weapon, so it may
-credit arrows a gun could not fire; nothing is changed in the run. Evidence (Linux, real engine): a real Heavy Crossbow, Hornwood Recurve Bow and Ornate Blunderbuss
-run against the Hunter export, in the ranged slot, with ability breakdowns; only the crossbow-to-gun style change carries the note. Not covered: bullets as ammunition (the
-converter models only arrows, so a gun user's bullets are refused at export), and what a gun takes in Forever.
+credit arrows a gun could not fire (guns fire shot, per the user); nothing is changed in the run. Evidence (Linux, real engine): a real Heavy Crossbow, Hornwood Recurve Bow and Ornate Blunderbuss
+run against the Hunter export, in the ranged slot, with ability breakdowns; only the crossbow-to-gun style change carries the note. Not covered: shot as ammunition (the engine has arrows only).
+
+## Run assumptions (2026-11-02)
+
+Each result now carries `assumptions`: what the run takes for granted about the character that the engine cannot model or the export cannot say. They are listed with the
+other notes under the placement table. For a Hunter they are: ammunition the engine does not know is simulated as no ammunition, so every DPS is lower by its
+damage (a gun's shot, e.g. Light Shot, item 2516, because the engine has arrows only: 450.6 against 468.5 DPS for the same Hunter on arrows); and a pet is assumed out for the whole fight and untrained
+(no Cobra Reflexes, Pet Aggression or attack-speed passives). Arrows and no pet say nothing. This replaces the earlier refusal of unmodeled ammunition, in line with passing items to
+the engine and labelling what it leaves out. The mechanism is per specialization (`Assumptions` on the spec), so other specs can state theirs.
