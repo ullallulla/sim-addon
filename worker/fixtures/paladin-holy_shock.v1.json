@@ -1,0 +1,1110 @@
+{
+  "character_level": 60,
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "input": {
+    "encounter": {
+      "apiVersion": 2,
+      "duration": 60,
+      "durationVariation": 0,
+      "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
+      "targets": [
+        {
+          "canCrush": true,
+          "damageSpread": 0.5,
+          "level": 63,
+          "minBaseDamage": 2601,
+          "mobType": "MobTypeMechanical",
+          "parryHaste": true,
+          "stats": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            320,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3731
+          ],
+          "swingSpeed": 2
+        }
+      ]
+    },
+    "raid": {
+      "parties": [
+        {
+          "players": [
+            {
+              "apiVersion": 2,
+              "channelClipDelayMs": 50,
+              "class": "ClassPaladin",
+              "consumables": {
+                "conjuredId": 12662,
+                "elixirIds": [
+                  8423,
+                  250338,
+                  13452,
+                  250337,
+                  250351,
+                  250329,
+                  13454,
+                  250341,
+                  12460
+                ],
+                "extraIds": [
+                  8410,
+                  10646,
+                  12217,
+                  18269
+                ],
+                "flaskId": 13512,
+                "foodId": 13933,
+                "mhImbueId": 20749,
+                "offensivePotId": 250937
+              },
+              "distanceFromTarget": 25,
+              "equipment": {
+                "items": [
+                  {
+                    "id": 16686
+                  },
+                  {
+                    "enchant": 8218,
+                    "id": 15856
+                  },
+                  {
+                    "id": 16729
+                  },
+                  {
+                    "enchant": 849,
+                    "id": 18510
+                  },
+                  {
+                    "enchant": 1891,
+                    "id": 16666
+                  },
+                  {
+                    "enchant": 2566,
+                    "id": 16722
+                  },
+                  {
+                    "enchant": 2617,
+                    "id": 16672
+                  },
+                  {
+                    "id": 16723
+                  },
+                  {
+                    "enchant": 8492,
+                    "id": 16687
+                  },
+                  {
+                    "enchant": 8492,
+                    "id": 16682
+                  },
+                  {
+                    "id": 272407
+                  },
+                  {
+                    "id": 272406
+                  },
+                  {
+                    "id": 270225
+                  },
+                  {
+                    "id": 272437
+                  },
+                  {
+                    "enchant": 8211,
+                    "id": 9449
+                  },
+                  {},
+                  {
+                    "id": 272435
+                  }
+                ]
+              },
+              "name": "NeedSim Retribution Paladin reference",
+              "profession1": "Engineering",
+              "profession2": "Blacksmithing",
+              "race": "RaceUndead",
+              "reactionTimeMs": 100,
+              "retributionPaladin": {
+                "options": {
+                  "classOptions": {}
+                }
+              },
+              "rotation": {
+                "groups": [
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "rank": 5,
+                              "spellId": 10301
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Activate assigned aura"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "rank": 6,
+                              "spellId": 20308
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Cast assigned judgement"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "variableRef": {
+                                    "name": "Has assigned judgement"
+                                  }
+                                },
+                                {
+                                  "not": {
+                                    "val": {
+                                      "sequenceIsComplete": {
+                                        "sequenceName": "move to melee"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "sequence": {
+                            "actions": [
+                              {
+                                "move": {
+                                  "rangeFromTarget": {
+                                    "variableRef": {
+                                      "name": "Melee range"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "waitUntil": {
+                                  "condition": {
+                                    "spellInRange": {
+                                      "spellId": {
+                                        "spellId": 20271
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "castSpell": {
+                                  "spellId": {
+                                    "spellId": 20271
+                                  }
+                                }
+                              },
+                              {
+                                "castSpell": {
+                                  "spellId": {
+                                    "rank": 8,
+                                    "spellId": 20293
+                                  }
+                                }
+                              },
+                              {
+                                "waitUntil": {
+                                  "condition": {
+                                    "spellInRange": {
+                                      "spellId": {
+                                        "rank": 8,
+                                        "spellId": 10333
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "name": "move to melee"
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "not": {
+                                    "val": {
+                                      "variableRef": {
+                                        "name": "Has assigned judgement"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "not": {
+                                    "val": {
+                                      "sequenceIsComplete": {
+                                        "sequenceName": "move to melee 2"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "sequence": {
+                            "actions": [
+                              {
+                                "move": {
+                                  "rangeFromTarget": {
+                                    "variableRef": {
+                                      "name": "Melee range"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "waitUntil": {
+                                  "condition": {
+                                    "spellInRange": {
+                                      "spellId": {
+                                        "rank": 5,
+                                        "spellId": 20924
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "castSpell": {
+                                  "spellId": {
+                                    "rank": 5,
+                                    "spellId": 20924
+                                  }
+                                }
+                              },
+                              {
+                                "waitUntil": {
+                                  "condition": {
+                                    "spellInRange": {
+                                      "spellId": {
+                                        "rank": 8,
+                                        "spellId": 10333
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "name": "move to melee 2"
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Move to melee"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "condition": {
+                            "variableRef": {
+                              "name": "Should swap from MCP"
+                            }
+                          },
+                          "itemSwap": {
+                            "swapSet": "Swap1"
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "condition": {
+                            "variableRef": {
+                              "name": "Should swap to MCP"
+                            }
+                          },
+                          "itemSwap": {
+                            "swapSet": "Main"
+                          }
+                        }
+                      }
+                    ],
+                    "name": "MCP swap"
+                  }
+                ],
+                "prepullActions": [
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "Activate assigned aura"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-20s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "move": {
+                        "rangeFromTarget": {
+                          "variableRef": {
+                            "name": "Pull range"
+                          }
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-20s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 20293
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "variableRef": {
+                              "name": "Has assigned judgement"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-1.5s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "variableRef": {
+                          "name": "Has assigned judgement"
+                        }
+                      },
+                      "groupReference": {
+                        "groupName": "Cast assigned judgement"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-1.5s"
+                      }
+                    }
+                  }
+                ],
+                "priorityList": [
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "Move to melee"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "autocastOtherCooldowns": {},
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "currentTime": {}
+                          },
+                          "op": "OpGe",
+                          "rhs": {
+                            "variableRef": {
+                              "name": "Delay Major CDs"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "MCP swap"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 20271
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 5,
+                          "spellId": 20924
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 1311595
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "auraIsInactive": {
+                                "auraId": {
+                                  "spellId": 1311599
+                                },
+                                "includeReactionTime": true,
+                                "sourceUnit": {
+                                  "type": "CurrentTarget"
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "autoTimeSinceLast": {
+                                    "autoType": "AnyAuto"
+                                  }
+                                },
+                                "op": "OpLt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "0.2s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentMana": {}
+                                },
+                                "op": "OpGe",
+                                "rhs": {
+                                  "math": {
+                                    "lhs": {
+                                      "spellCurrentCost": {
+                                        "spellId": {
+                                          "rank": 3,
+                                          "spellId": 1311595
+                                        }
+                                      }
+                                    },
+                                    "op": "OpAdd",
+                                    "rhs": {
+                                      "spellCurrentCost": {
+                                        "spellId": {
+                                          "rank": 4,
+                                          "spellId": 25902
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 20293
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Should refresh SoR"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 10333
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 20216
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "spellIsReady": {
+                                "spellId": {
+                                  "rank": 4,
+                                  "spellId": 25902
+                                }
+                              }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "variableRef": {
+                                      "name": "Consecrated Ground check"
+                                    }
+                                  },
+                                  {
+                                    "variableRef": {
+                                      "name": "Light's Vigil check"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 25902
+                        }
+                      },
+                      "condition": {
+                        "or": {
+                          "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Consecrated Ground check"
+                              }
+                            },
+                            {
+                              "variableRef": {
+                                "name": "Light's Vigil check"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 24239
+                        }
+                      },
+                      "condition": {
+                        "or": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "spellCastTime": {
+                                    "spellId": {
+                                      "rank": 3,
+                                      "spellId": 24239
+                                    }
+                                  }
+                                },
+                                "op": "OpEq",
+                                "rhs": {
+                                  "const": {
+                                    "val": "0s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "autoTimeSinceLast": {
+                                    "autoType": "MainHandAuto"
+                                  }
+                                },
+                                "op": "OpLt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "0.2s"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 6,
+                          "spellId": 10314
+                        }
+                      }
+                    }
+                  }
+                ],
+                "type": "TypeAPL",
+                "valueVariables": [
+                  {
+                    "name": "Has assigned judgement",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Delay Major CDs",
+                    "value": {
+                      "const": {
+                        "val": "0s"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Pull range",
+                    "value": {
+                      "const": {
+                        "val": "25"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Melee range",
+                    "value": {
+                      "const": {
+                        "val": "5"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Should swap",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 9449
+                              }
+                            }
+                          },
+                          {
+                            "auraIsInactive": {
+                              "auraId": {
+                                "spellId": 13494
+                              },
+                              "includeReactionTime": true
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeSinceLast": {
+                                  "autoType": "MainHandAuto"
+                                }
+                              },
+                              "op": "OpLe",
+                              "rhs": {
+                                "const": {
+                                  "val": "0.1s"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Should swap from MCP",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "Should swap"
+                            }
+                          },
+                          {
+                            "activeItemSwapSet": {
+                              "swapSet": "Main"
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "spellTimeToReady": {
+                                  "spellId": {
+                                    "itemId": 9449
+                                  }
+                                }
+                              },
+                              "op": "OpGt",
+                              "rhs": {
+                                "const": {
+                                  "val": "40s"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Should swap to MCP",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "Should swap"
+                            }
+                          },
+                          {
+                            "activeItemSwapSet": {
+                              "swapSet": "Swap1"
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "spellTimeToReady": {
+                                  "spellId": {
+                                    "itemId": 9449
+                                  }
+                                }
+                              },
+                              "op": "OpLe",
+                              "rhs": {
+                                "const": {
+                                  "val": "32s"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "remainingTime": {}
+                              },
+                              "op": "OpGt",
+                              "rhs": {
+                                "const": {
+                                  "val": "35s"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Should refresh SoR",
+                    "value": {
+                      "or": {
+                        "vals": [
+                          {
+                            "auraIsInactive": {
+                              "auraId": {
+                                "rank": 8,
+                                "spellId": 20293
+                              }
+                            }
+                          },
+                          {
+                            "and": {
+                              "vals": [
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "auraRemainingTime": {
+                                        "auraId": {
+                                          "rank": 8,
+                                          "spellId": 20293
+                                        }
+                                      }
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "10s"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "spellTimeToReady": {
+                                        "spellId": {
+                                          "rank": 5,
+                                          "spellId": 20924
+                                        }
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "spellGcdHastedDuration": {
+                                        "spellId": {
+                                          "rank": 8,
+                                          "spellId": 20293
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "spellTimeToReady": {
+                                        "spellId": {
+                                          "rank": 4,
+                                          "spellId": 25902
+                                        }
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "spellGcdHastedDuration": {
+                                        "spellId": {
+                                          "rank": 8,
+                                          "spellId": 20293
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "spellTimeToReady": {
+                                        "spellId": {
+                                          "rank": 8,
+                                          "spellId": 10333
+                                        }
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "spellGcdHastedDuration": {
+                                        "spellId": {
+                                          "rank": 8,
+                                          "spellId": 20293
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "or": {
+                                    "vals": [
+                                      {
+                                        "and": {
+                                          "vals": [
+                                            {
+                                              "not": {
+                                                "val": {
+                                                  "targetIsMobType": {
+                                                    "mobType": "MobTypeUndead"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "not": {
+                                                "val": {
+                                                  "targetIsMobType": {
+                                                    "mobType": "MobTypeDemon"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "spellTimeToReady": {
+                                              "spellId": {
+                                                "rank": 6,
+                                                "spellId": 10314
+                                              }
+                                            }
+                                          },
+                                          "op": "OpGe",
+                                          "rhs": {
+                                            "spellGcdHastedDuration": {
+                                              "spellId": {
+                                                "rank": 8,
+                                                "spellId": 20293
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Consecrated Ground check",
+                    "value": {
+                      "or": {
+                        "vals": [
+                          {
+                            "not": {
+                              "val": {
+                                "talentIsKnown": {
+                                  "talentId": {
+                                    "rank": 1,
+                                    "spellId": 1310905
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "auraIsActive": {
+                              "auraId": {
+                                "spellId": 1280353
+                              },
+                              "sourceUnit": {
+                                "type": "CurrentTarget"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Light's Vigil check",
+                    "value": {
+                      "or": {
+                        "vals": [
+                          {
+                            "not": {
+                              "val": {
+                                "talentIsKnown": {
+                                  "talentId": {
+                                    "rank": 1,
+                                    "spellId": 1310911
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "auraIsActive": {
+                              "auraId": {
+                                "spellId": 1311599
+                              },
+                              "sourceUnit": {
+                                "type": "CurrentTarget"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "talentsString": "550030032101012--052252300012303"
+            }
+          ]
+        }
+      ]
+    },
+    "simOptions": {
+      "isTest": true,
+      "iterations": 100,
+      "randomSeed": "101"
+    },
+    "type": "SimTypeIndividual"
+  },
+  "request_id": "paladin-holy-shock-reference-v1",
+  "worker_version": 1
+}

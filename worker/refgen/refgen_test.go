@@ -161,7 +161,7 @@ func TestEveryRecipeIsNamedOnceAndHasItsGearAndRotationOrBuild(t *testing.T) {
 			t.Errorf("%s: the player constants are not JSON", recipe.Name)
 		}
 	}
-	if len(seen) != 25 {
+	if len(seen) != 27 {
 		t.Errorf("%d recipes", len(seen))
 	}
 }

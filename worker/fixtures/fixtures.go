@@ -160,3 +160,20 @@ func DruidFeralBear() string { return druidFeralBear }
 var shamanElementalTesting string
 
 func ShamanElemental() string { return shamanElementalTesting }
+
+//go:embed paladin-retribution.v1.json
+var paladinRetribution string
+
+//go:embed paladin-holy_shock.v1.json
+var paladinHolyShock string
+
+// Retribution returns the reference job of one of upstream's Retribution APLs, by rotation name.
+func Retribution(rotation string) string {
+	switch rotation {
+	case "retribution":
+		return paladinRetribution
+	case "holy_shock":
+		return paladinHolyShock
+	}
+	return ""
+}

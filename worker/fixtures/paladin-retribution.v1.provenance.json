@@ -1,0 +1,17 @@
+{
+  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "fixture_sha256": "8cfeab6cab81628080ae14fb7ca586b4aead961674f65fa0d0d516470e7d4025",
+  "source_files": {
+    "sim/core/test_utils.go": "0feb20ad4897865e1e43da94cea0a0978cf7915fa000bd5b98303e9471c98511",
+    "sim/paladin/retribution/retribution_test.go": "521faba9d37a0c429a52c8e3bb26f9450b9f4ced42159496576e030d6bfcfa79",
+    "ui/specs/paladin/retribution/apls/default.apl.json": "99231e6959bae5339854c0137d8aafde5fbb33805c261a5fa0f0026ca59ac763",
+    "ui/specs/paladin/retribution/gear_sets/default.gear.json": "3d006fca2105fa821f7116e835759a3e34f642d48ee9ec9ff64dca4f89f68a96"
+  },
+  "talents_source": "sim/paladin/retribution/retribution_test.go (TwistOfLightTalents)",
+  "target_source": "sim/core/test_utils.go",
+  "recipe": "The Fury reference fixture with the Paladin class, Undead race (the suite's primary), the default APL (Twist of Light) with its gear set, TwistOfLightTalents, empty PaladinOptions, upstream's DefaultConsumables, Engineering and Blacksmithing, a 25 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). Shipped at 100 iterations.",
+  "upstream_check": "At 20 iterations, 60 s, 25 yards, with no consumables or buffs the native job gave 350.21332 DPS as an Undead and with upstream's full buffs plus the suite's consumables 820.01881, identical to the NoBuffs and FullBuffs ShortSingleTarget lines for Undead (and Human) in sim/paladin/retribution/TestRetribution.results (the Default suite).",
+  "note": "Two-handed weapon build.",
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
+  "name_note": "For a Paladin the player's name changes the engine's random streams (seen first on the Protection Paladin), so upstream's unnamed lines are reproduced bit for bit only by running the engine without the name; a named job is statistically equivalent."
+}
