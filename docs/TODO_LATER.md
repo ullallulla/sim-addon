@@ -66,7 +66,11 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 - Import & simulate stays enabled while a comparison runs; a second import shows "1 comparison is ahead of this one";
 - when the first one finishes while the second is shown, it appears under the progress with its verdict and an
   Open button; opening it shows its result, and "Show the comparison in progress" goes back to the second;
-- the layout of the new note, the queue line and the two buttons on a phone-width window.
+- the layout of the new note, the queue line and the two buttons on a phone-width window;
+- the rotation and preset menus, now loaded from the service (`GET /api/v1/rotations`): they fill in on page load with
+  all 31 rotations in their groups, Enhancement Shaman's reference preset says "needs Engineering 300", a Rogue rotation
+  offers only "Reference consumables and poisons", and picking a reference preset then another rotation keeps a
+  reference preset; with the service stopped, the menu says rotations are unavailable and fills in once it is back.
 
 ## First real engine bump
 
