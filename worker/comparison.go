@@ -34,6 +34,9 @@ type ComparedItem struct {
 	ItemID  int    `json:"item_id"`
 	Name    string `json:"name"`
 	Enchant int    `json:"enchant"`
+	// Quality ("rare", "epic", ...) lets the dashboard show the name in the game's quality colour; results saved
+	// before it existed have none.
+	Quality string `json:"quality,omitempty"`
 }
 
 // DifferenceUncertainty says how sure a difference is. Method "paired_normal" pairs the
@@ -229,8 +232,8 @@ func (r *Runner) prepareComparison(request *Comparison) (*preparedComparison, *p
 	snapshot := *request
 	snapshot.Baseline = &baseline.job
 	return &preparedComparison{request: snapshot, baseline: baseline, candidate: validatedCandidate,
-		baselineItem:  ComparedItem{ItemID: old.ID, Name: old.Name, Enchant: enchant},
-		candidateItem: ComparedItem{ItemID: candidate.ID, Name: candidate.Name}}, nil
+		baselineItem:  ComparedItem{ItemID: old.ID, Name: old.Name, Enchant: enchant, Quality: old.Quality},
+		candidateItem: ComparedItem{ItemID: candidate.ID, Name: candidate.Name, Quality: candidate.Quality}}, nil
 }
 
 func jsonInt(object map[string]any, name string) int {

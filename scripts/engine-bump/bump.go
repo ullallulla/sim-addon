@@ -108,7 +108,7 @@ var planSteps = []string{
 	"pin the revision and its input checksums in " + defaultLockPath,
 	"build the engine (needsim engine build)",
 	"preview what the new source changes (reference-fixtures)",
-	"regenerate the schema, talent mapping and class rules",
+	"regenerate the schema, talent mapping, class rules and item qualities",
 	"rewrite the reference fixtures",
 	"regenerate the golden files",
 	"run every test against the new engine",
@@ -211,7 +211,7 @@ func (b *bump) perform() int {
 	}
 	// 6. Generators.
 	for _, generator := range []struct{ name, dir string }{
-		{"worker-schema", "worker/schema"}, {"talent-mapping", "worker/mapping"}, {"class-capabilities", "worker/classes"},
+		{"worker-schema", "worker/schema"}, {"talent-mapping", "worker/mapping"}, {"class-capabilities", "worker/classes"}, {"item-quality", "worker/items"},
 	} {
 		out, err := b.run.Run(".", nil, "go", "run", "./scripts/"+generator.name, "-cache-dir", cache)
 		if !b.record("regenerate "+generator.name, "", out, err) {

@@ -531,17 +531,19 @@ func (jobs *comparisonJobs) replayStored(w http.ResponseWriter, r *http.Request)
 // HistoryEntry is one line of the job history: enough to recognise a comparison and
 // its verdicts; the full job is fetched when it is opened.
 type HistoryEntry struct {
-	ID          string           `json:"id"`
-	RequestID   string           `json:"request_id"`
-	State       string           `json:"state"`
-	QueuedAt    time.Time        `json:"queued_at"`
-	CompletedAt *time.Time       `json:"completed_at,omitempty"`
-	Candidate   string           `json:"candidate,omitempty"`
-	CandidateID int              `json:"candidate_item_id,omitempty"`
-	Rotation    string           `json:"rotation,omitempty"`
-	Preset      string           `json:"preset,omitempty"`
-	ErrorCode   string           `json:"error_code,omitempty"`
-	Verdicts    []HistoryVerdict `json:"verdicts,omitempty"`
+	ID          string     `json:"id"`
+	RequestID   string     `json:"request_id"`
+	State       string     `json:"state"`
+	QueuedAt    time.Time  `json:"queued_at"`
+	CompletedAt *time.Time `json:"completed_at,omitempty"`
+	Candidate   string     `json:"candidate,omitempty"`
+	// CandidateQuality is the candidate's item quality ("epic"), for its colour; empty for results saved before it.
+	CandidateQuality string           `json:"candidate_quality,omitempty"`
+	CandidateID      int              `json:"candidate_item_id,omitempty"`
+	Rotation         string           `json:"rotation,omitempty"`
+	Preset           string           `json:"preset,omitempty"`
+	ErrorCode        string           `json:"error_code,omitempty"`
+	Verdicts         []HistoryVerdict `json:"verdicts,omitempty"`
 }
 
 type HistoryVerdict struct {
@@ -579,7 +581,7 @@ func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
 			entry.CandidateID, entry.Rotation, entry.Preset = job.Import.CandidateItemID, job.Import.Rotation, job.Import.Preset
 		}
 		if job.Placements != nil {
-			entry.Candidate = job.Placements.Candidate.Name
+			entry.Candidate, entry.CandidateQuality = job.Placements.Candidate.Name, job.Placements.Candidate.Quality
 			for _, variant := range job.Placements.Variants {
 				entry.Verdicts = append(entry.Verdicts, HistoryVerdict{Placement: variant.Placement, Outcome: variant.Difference.Outcome, Absolute: variant.Difference.Absolute})
 			}

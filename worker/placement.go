@@ -296,7 +296,7 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 		variant := preparedVariant{placement: string(exportSlots[index]), job: validated, replaces: []ComparedItem{}}
 		if oldID != 0 {
 			row := catalog.items[oldID]
-			variant.replaces = append(variant.replaces, ComparedItem{ItemID: oldID, Name: row.Name, Enchant: jsonInt(old, "enchant")})
+			variant.replaces = append(variant.replaces, ComparedItem{ItemID: oldID, Name: row.Name, Enchant: jsonInt(old, "enchant"), Quality: row.Quality})
 			if note := catalog.effectNote(row, "displaced"); note != nil {
 				variant.notes = append(variant.notes, *note)
 			}
@@ -311,7 +311,7 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 		}
 		if emptied != nil {
 			row := catalog.items[jsonInt(emptied, "id")]
-			variant.replaces = append(variant.replaces, ComparedItem{ItemID: row.ID, Name: row.Name, Enchant: jsonInt(emptied, "enchant")})
+			variant.replaces = append(variant.replaces, ComparedItem{ItemID: row.ID, Name: row.Name, Enchant: jsonInt(emptied, "enchant"), Quality: row.Quality})
 			if note := catalog.effectNote(row, "displaced"); note != nil {
 				variant.notes = append(variant.notes, *note)
 			}
@@ -340,7 +340,7 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 	snapshot := *request
 	snapshot.Baseline = &baseline.job
 	return &preparedPlacements{request: snapshot, baseline: baseline, variants: variants,
-		candidate: ComparedItem{ItemID: candidate.ID, Name: candidate.Name}}, nil
+		candidate: ComparedItem{ItemID: candidate.ID, Name: candidate.Name, Quality: candidate.Quality}}, nil
 }
 
 // equipRule applies the game's unique and limit-category rules against

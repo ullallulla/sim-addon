@@ -84,7 +84,7 @@ zip that contains the service, the prebuilt engine and the addon, and update it 
 Treat an engine bump as a new release. **`go run ./scripts/engine-bump -revision <40-hex commit>` does steps 1 to 6 below for you**
 (`-plan` lists them without running anything). It needs a clean git tree, works on a new branch `engine-bump-<revision>`, and never
 discards anything: it fetches the new source, pins the revision and the input checksums in the lock (editing the file in place), builds
-the engine, previews the fixture changes, regenerates the schema, talent mapping, class rules, fixtures and golden files, runs every
+the engine, previews the fixture changes, regenerates the schema, talent mapping, class rules, item quality table, fixtures and golden files, runs every
 test, and lists upstream rotations that no fixture uses. It writes a report (`<engine cache>/bump-<revision>.md`) and prints it, with a
 verdict: **routine** (exit 0: no fixture changed, every test passed, schema/talent/class data unchanged apart from the revision, no
 unused upstream rotation), **needs attention** (exit 3: it names the changed fixtures, the upstream test files to read, the recorded
@@ -105,7 +105,8 @@ clean clone takes about a minute and gives "routine". The manual steps follow fo
    The Warlock builds take their setup from the build files and need no transcription.
 4. **Write:** `go run ./scripts/reference-fixtures -write` rewrites the fixtures and the machine part of their provenance (checksums, revision). The
    descriptive provenance (the recipe, the upstream lines it matched) is kept and must be reviewed by hand.
-5. **Regenerate the other derived data:** `scripts/worker-schema`, `scripts/talent-mapping`, `scripts/class-capabilities` and the engine build's effect list;
+5. **Regenerate the other derived data:** `scripts/worker-schema`, `scripts/talent-mapping`, `scripts/class-capabilities`, `scripts/item-quality` (the item
+   quality table the dashboard colours item names by, read from upstream's UI database, which releases do not ship) and the engine build's effect list;
    regenerate the golden files with `UPDATE_GOLDEN=1 go test ./worker`; and check `ui/sim/player/specs/*.ts` statuses (a test compares them with the registry).
 6. **Run the engine-gated tests** (`NEEDSIM_ENGINE_CACHE=... go test ./...`). They are what says a fixture still reproduces the engine: every recorded
    upstream line (the DPS, and for tanks TPS and DTPS) must match to five decimals, the full-buffs lines check the consumables, and the export parity

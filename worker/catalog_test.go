@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -211,5 +212,43 @@ func TestEnchantKindsFitItemsLikeTheEngine(t *testing.T) {
 		if got := tt.e.fits(tt.item); got != tt.fit {
 			t.Errorf("%s: fits %v, want %v", tt.name, got, tt.fit)
 		}
+	}
+}
+
+// Every item the pinned engine can simulate has a quality in the generated table, so no result shows an uncoloured
+// name for lack of data; and a comparison's items carry it.
+func TestEveryCatalogItemHasAQuality(t *testing.T) {
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to read the pinned item database")
+	}
+	runner, failure := New(context.Background(), Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	catalog, failure := runner.loadCatalog()
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	var missing []int
+	for id, item := range catalog.items {
+		if item.Quality == "" {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) > 0 {
+		sort.Ints(missing)
+		t.Fatalf("%d of %d items have no quality, first %v", len(missing), len(catalog.items), missing[:min(len(missing), 10)])
+	}
+	comparison, failure := runner.ComparisonFromExport(exportRequest(t), ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	prepared, failure := runner.preparePlacements(comparison)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	if prepared.candidate.Quality == "" || len(prepared.variants) == 0 || prepared.variants[0].replaces[0].Quality == "" {
+		t.Fatalf("a comparison's items carry no quality: %+v", prepared.candidate)
 	}
 }

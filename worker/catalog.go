@@ -12,6 +12,7 @@ import (
 
 	"needsim/protocol"
 	"needsim/worker/engine"
+	itemdata "needsim/worker/items"
 	"needsim/worker/schema"
 )
 
@@ -34,6 +35,8 @@ type catalogItem struct {
 	LimitCategory       int
 	RequiredProfession  string
 	Faction             int
+	// Quality is the item's quality ("epic"), from the generated table in worker/items; "" when it is unknown.
+	Quality string
 }
 
 type catalogEnchant struct {
@@ -137,7 +140,7 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		fields := item.Descriptor().Fields()
 		scaling := item.Get(fields.ByName("scaling_options")).Map()
 		classes := classList(item)
-		c.items[id] = catalogItem{ID: id, Name: item.Get(fields.ByName("name")).String(), Type: enumField(item, "type"),
+		c.items[id] = catalogItem{ID: id, Name: item.Get(fields.ByName("name")).String(), Quality: itemdata.Quality(id), Type: enumField(item, "type"),
 			ArmorType: enumField(item, "armor_type"), Classes: classes,
 			WeaponType: enumField(item, "weapon_type"), HandType: enumField(item, "hand_type"), RangedType: enumField(item, "ranged_weapon_type"),
 			Unique: item.Get(fields.ByName("unique")).Bool(), LimitCategory: int(intField(item, "limit_category")),
