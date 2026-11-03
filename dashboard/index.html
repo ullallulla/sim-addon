@@ -27,67 +27,10 @@
       <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste your NeedSim export here" aria-describedby="import-status import-error"></textarea>
       <div class="settings">
         <label for="rotation" class="field-label">Rotation (the upstream APL that runs)</label>
-        <select id="rotation">
-          <optgroup label="Warrior">
-            <option value="fury">Fury APL</option>
-            <option value="arms">Arms APL</option>
-          </optgroup>
-          <optgroup label="Hunter (upstream APLs; ammunition, quiver and pet come from the game)">
-            <option value="default">Hunter: default (melee weave)</option>
-            <option value="clean_weave">Hunter: clean weave</option>
-            <option value="melee">Hunter: melee</option>
-            <option value="turret">Hunter: turret</option>
-            <option value="turret_hawk">Hunter: turret with Summon Hawk</option>
-          </optgroup>
-          <optgroup label="Mage (upstream APLs)">
-            <option value="arcaneFrostFill">Mage: arcane, frost fill</option>
-            <option value="arcaneFireFill">Mage: arcane, fire fill</option>
-            <option value="ffb">Mage: frostfire bolt</option>
-            <option value="deepFire">Mage: deep fire</option>
-            <option value="frost">Mage: frost</option>
-          </optgroup>
-          <optgroup label="Druid (upstream APL)">
-            <option value="balance">Balance Druid</option>
-          </optgroup>
-          <optgroup label="Retribution Paladin (upstream APLs)">
-            <option value="retribution">Retribution Paladin: Twist of Light (two-hander)</option>
-            <option value="holy_shock">Retribution Paladin: Holy Shock (its weapon swaps need a swap set)</option>
-          </optgroup>
-          <optgroup label="Shaman (upstream build)">
-            <option value="elemental">Elemental Shaman</option>
-            <option value="enhancement">Enhancement Shaman (Windfury imbue assumed)</option>
-          </optgroup>
-          <optgroup label="Shadow Priest (upstream builds; Inner Fire and the Shadowform start are the suite's)">
-            <option value="shadow_testing">Shadow Priest: shadow testing build</option>
-            <option value="smite_testing">Shadow Priest: smite testing build</option>
-          </optgroup>
-          <optgroup label="Warlock (upstream builds; the demon, curse and shards are the build's)">
-            <option value="aff_wrack">Warlock: affliction, Wrack</option>
-            <option value="sm_ruin">Warlock: affliction, Shadow Mastery and Ruin</option>
-            <option value="demo_fire_brand">Warlock: demonology, Fire Brand</option>
-            <option value="demo_shadow_brand">Warlock: demonology, Shadow Brand</option>
-            <option value="destro">Warlock: destruction</option>
-          </optgroup>
-          <optgroup label="Feral Cat Druid (upstream APL)">
-            <option value="feral_cat">Feral Cat Druid</option>
-          </optgroup>
-          <optgroup label="Tank (upstream APL)">
-            <option value="protection">Protection Warrior</option>
-            <option value="protection_paladin">Protection Paladin</option>
-            <option value="feral_bear">Feral Bear Druid</option>
-          </optgroup>
-          <optgroup label="Rogue (one rotation for all three trees)">
-            <option value="assassination">Assassination (the Rogue APL)</option>
-            <option value="combat">Combat (the Rogue APL)</option>
-            <option value="subtlety">Subtlety (the Rogue APL)</option>
-          </optgroup>
-        </select>
+        <select id="rotation" disabled><option value="">Loading rotations…</option></select>
         <p id="rotation-note" class="muted" role="status" hidden></p>
         <label for="preset" class="field-label">Simulation preset</label>
-        <select id="preset">
-          <option value="unbuffed-v1">Unbuffed: works for any character</option>
-          <option value="fury-reference-v1">Reference consumables: needs Engineering 300</option>
-        </select>
+        <select id="preset" disabled></select>
         <details id="fight-options" class="fight-options">
           <summary>Fight and buffs (optional)</summary>
           <p class="muted">Left empty, a run uses the preset's 60-second fight with no raid buffs or debuffs. What you choose here becomes part of the comparison and is shown with its result.</p>

@@ -87,21 +87,29 @@ func TestStatusPanelUsesTheStatusAPI(t *testing.T) {
 	}
 }
 
-// The page must post to the import API with explicit settings, and offer only
-// presets the adapter knows.
-func TestImportSubmissionUsesTheImportAPIWithKnownPresets(t *testing.T) {
+// The page must post to the import API with explicit settings. Its rotation and preset
+// menus come from the service's registry (GET /api/v1/rotations), so the page holds
+// no list of rotations, tanks or Engineering references to fall out of date.
+func TestImportSubmissionUsesTheImportAPIWithTheServedMenu(t *testing.T) {
 	script, html := read(t, "dashboard.js"), read(t, "index.html")
 	if !regexp.MustCompile("/api/v1/imports\\?rotation=\\$\\{encodeURIComponent\\(rotation\\)\\}&preset=\\$\\{encodeURIComponent\\(").MatchString(script) {
 		t.Fatal("dashboard.js must post to /api/v1/imports with explicit rotation and preset")
 	}
-	options := regexp.MustCompile(`<option value="([^"]+)"`).FindAllStringSubmatch(html, -1)
-	known := map[string]bool{"fury": true, "arms": true, "assassination": true, "retribution": true, "holy_shock": true, "elemental": true, "enhancement": true, "shadow_testing": true, "smite_testing": true, "aff_wrack": true, "sm_ruin": true, "demo_fire_brand": true, "demo_shadow_brand": true, "destro": true, "protection": true, "protection_paladin": true, "feral_bear": true, "feral_cat": true, "balance": true, "arcaneFrostFill": true, "arcaneFireFill": true, "ffb": true, "deepFire": true, "frost": true, "default": true, "clean_weave": true, "melee": true, "turret": true, "turret_hawk": true, "combat": true, "subtlety": true, "unbuffed-v1": true, "fury-reference-v1": true}
-	if len(options) != len(known) {
-		t.Fatalf("expected %d rotation and preset options, found %d", len(known), len(options))
+	if !strings.Contains(script, `jsonRequest("/api/v1/rotations")`) {
+		t.Fatal("dashboard.js must load its rotation menu from /api/v1/rotations")
 	}
-	for _, option := range options {
-		if !known[option[1]] {
-			t.Errorf("unknown preset option %q", option[1])
+	for _, id := range []string{"rotation", "preset"} {
+		menu := regexp.MustCompile(`<select id="` + id + `"[^>]*>([\s\S]*?)</select>`).FindStringSubmatch(html)
+		if menu == nil {
+			t.Fatalf("the page needs its #%s menu", id)
+		}
+		if options := regexp.MustCompile(`<option value="([^"]+)"`).FindAllStringSubmatch(menu[1], -1); len(options) != 0 {
+			t.Fatalf("#%s must be filled from the service, but the page lists %v", id, options)
+		}
+	}
+	for _, copied := range []string{"fury-reference-v1", "TANK_ROTATIONS", "ROTATIONS_NEEDING_ENGINEERING", "ROTATIONS_WITHOUT_UNBUFFED", `"protection_paladin"`} {
+		if strings.Contains(script, copied) {
+			t.Fatalf("dashboard.js still holds a copy of the registry: %s", copied)
 		}
 	}
 }

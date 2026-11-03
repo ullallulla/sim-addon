@@ -179,7 +179,7 @@ func TestRotationSuggestionEndpointNeedsNoEngine(t *testing.T) {
 		method, contentType, body string
 		status                    int
 	}{
-		{http.MethodGet, "", "", http.StatusMethodNotAllowed},
+		{http.MethodPut, "", "", http.StatusMethodNotAllowed},
 		{http.MethodPost, "text/plain", string(export), http.StatusUnsupportedMediaType},
 		{http.MethodPost, "application/json", "{", http.StatusBadRequest},
 		{http.MethodPost, "application/json", `{"protocol_version": 1}`, http.StatusUnprocessableEntity},
@@ -187,5 +187,31 @@ func TestRotationSuggestionEndpointNeedsNoEngine(t *testing.T) {
 		if response := send(refused.method, refused.contentType, refused.body); response.Code != refused.status {
 			t.Fatalf("%s %s %q: want %d, got %d %s", refused.method, refused.contentType, refused.body, refused.status, response.Code, response.Body.String())
 		}
+	}
+}
+
+func TestRotationMenuEndpointNeedsNoEngine(t *testing.T) {
+	request := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:7331/api/v1/rotations", nil)
+	response := httptest.NewRecorder()
+	httpapi.NewHandler("test", httpapi.Options{}).ServeHTTP(response, request) // no worker connected
+	var menu struct {
+		Groups []struct {
+			Label     string `json:"label"`
+			Rotations []struct {
+				Name    string `json:"name"`
+				Tank    bool   `json:"tank"`
+				Presets []struct {
+					Name             string `json:"name"`
+					NeedsEngineering bool   `json:"needs_engineering"`
+				} `json:"presets"`
+			} `json:"rotations"`
+		} `json:"groups"`
+	}
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &menu) != nil || len(menu.Groups) == 0 {
+		t.Fatalf("menu: %d %s", response.Code, response.Body.String())
+	}
+	first := menu.Groups[0].Rotations[0]
+	if menu.Groups[0].Label != "Warrior" || first.Name != "fury" || first.Tank || len(first.Presets) != 2 || first.Presets[0].Name != "fury-reference-v1" || !first.Presets[0].NeedsEngineering || first.Presets[1].Name != "unbuffed-v1" {
+		t.Fatalf("the menu must start with Fury and its two presets: %+v", menu.Groups[0])
 	}
 }

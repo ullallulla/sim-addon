@@ -276,12 +276,25 @@ func NewHandler(version string, options Options) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, protocol.Accepted(request))
 	})
-	// The rotations an export's class and talents point to, so the dashboard can select
-	// one. Like validation it needs no engine and queues nothing.
+	// GET is the dashboard's rotation menu: every rotation, its presets and what they
+	// need, from the spec registry. POST takes an export and returns the rotations its
+	// class and talents point to, so the dashboard can select one. Neither needs an
+	// engine or queues anything.
 	mux.HandleFunc("/api/v1/rotations", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			groups, failure := worker.RotationMenu()
+			if failure != nil {
+				writeWorkerError(w, failure)
+				return
+			}
+			writeJSON(w, http.StatusOK, struct {
+				Groups []worker.MenuGroup `json:"groups"`
+			}{groups})
+			return
+		}
 		if r.Method != http.MethodPost {
-			w.Header().Set("Allow", "POST")
-			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use POST with an addon export.")
+			w.Header().Set("Allow", "GET, POST")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use GET for the rotation menu, or POST with an addon export.")
 			return
 		}
 		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))

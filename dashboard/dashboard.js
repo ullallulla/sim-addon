@@ -874,7 +874,7 @@ function initializeOptions() {
   byId("opt-clear").addEventListener("click", () => { writeOptions(null); saveOptions(); });
   byId("opt-package").addEventListener("click", () => {
     // A tank's set leaves out Salvation, which cuts threat.
-    const tank = TANK_ROTATIONS.includes(byId("rotation").value);
+    const tank = Boolean(currentRotation()?.tank);
     const preset = optionChoices?.packages?.[tank ? 1 : 0]?.options;
     if (!preset) return;
     const current = readOptions() || {};
@@ -884,7 +884,8 @@ function initializeOptions() {
   loadOptionChoices();
 }
 
-const PRESET_KEY = "needsim.preset";
+const PRESET_KEY = "needsim.preset"; // "reference" or "unbuffed" (older pages saved a preset name)
+let lastPresetKind = false; // true when the person last chose a reference (consumables) preset
 const ROTATION_KEY = "needsim.rotation";
 let validateTimer;
 let validateSeq = 0;
@@ -901,7 +902,7 @@ const exportBytes = (text) => new TextEncoder().encode(text).length;
 const CLASS_ROTATION_KEY = "needsim.rotation.class.";
 let exportClass = null; // the class of the export the rotation was last matched to
 const titleWord = (word) => word ? word[0].toUpperCase() + word.slice(1).toLowerCase() : "";
-const rotationOption = (name) => [...byId("rotation").options].find((option) => option.value === name);
+const rotationOption = (name) => rotationMenu.has(name) ? { textContent: rotationMenu.get(name).label } : undefined;
 
 function hideRotationNote() {
   exportClass = null;
@@ -917,6 +918,7 @@ async function suggestRotation(text, sequence) {
     if (!response.ok) return; // a suggestion is a convenience: the import still says what is wrong
     suggestion = await response.json();
   } catch { return; }
+  await menuLoaded;
   if (sequence !== validateSeq) return; // the text changed while the service answered
   applySuggestion(suggestion);
 }
@@ -954,9 +956,7 @@ function applySuggestion(suggestion) {
 
 // byUser marks a choice made in the menu; an automatic one is not remembered as the person's.
 function rotationChanged(byUser) {
-  const wasReference = byId("preset").value.endsWith("-reference-v1");
-  syncPresetToRotation();
-  if (wasReference) byId("preset").value = referencePreset();
+  syncPresetToRotation(Boolean(lastPresetKind));
   try {
     localStorage.setItem(ROTATION_KEY, byId("rotation").value);
     if (byUser && exportClass) localStorage.setItem(CLASS_ROTATION_KEY + exportClass, byId("rotation").value);
@@ -1071,7 +1071,7 @@ function describeServerError(status, error, text) {
     case "no_legal_placement":
       return [`${error.message} Nothing was simulated.`, withIssues];
     case "unsupported_export":
-      if (byId("preset").value.endsWith("-reference-v1") && (error.issues || []).some((issue) => issue.path === "character.professions")) {
+      if (currentPreset()?.needs_engineering && (error.issues || []).some((issue) => issue.path === "character.professions")) {
         return ["The Reference consumables preset needs Engineering 300. Choose Unbuffed, or use a character with it. Nothing was simulated.", withIssues];
       }
       return ["Not supported yet: this character or gear cannot be simulated without losing information. Nothing was simulated.", withIssues];
@@ -1155,6 +1155,7 @@ function scheduleValidation() {
 
 // Why Import & simulate is unavailable right now, or "" when it can be used.
 function importBlocker() {
+  if (!rotationMenu.size) return "Waiting for the rotation menu from the service…";
   if (!workerReady) return "The simulation worker is unavailable (see above), so nothing can be simulated.";
   if (submitting) return "Importing…";
   if (validatedText === null || validatedText !== byId("export-text").value) return "Paste a complete export above; Import & simulate is enabled once it checks out.";
@@ -1190,31 +1191,62 @@ function showImported(text, data) {
   followJob(job); // A finished duplicate renders from this response; a running one streams.
 }
 
-// Each rotation has its own reference-consumables preset, named after it.
-function referencePreset() { return `${byId("rotation").value}-reference-v1`; }
+// The rotation and preset menus come from the service (GET /api/v1/rotations), which
+// builds them from its spec registry: which rotations exist, which are tanks, which
+// presets each offers and which of those need Engineering 300. The page holds no copy.
+const rotationMenu = new Map(); // rotation name -> { name, label, class, tank, presets }
+let menuLoaded; // settles once the menu is in the page
 
-// Rogue poisons are consumables, so a Rogue has no unbuffed preset.
-const ROTATIONS_WITHOUT_UNBUFFED = ["assassination", "combat", "subtlety"];
-// The references that include an explosive, which only an Engineering 300 character has.
-// Tank rotations: their results carry threat and damage taken, and their buff set leaves out Salvation.
-const TANK_ROTATIONS = ["protection", "protection_paladin", "feral_bear"];
-const ROTATIONS_NEEDING_ENGINEERING = ["shadow_testing", "smite_testing", "protection", "aff_wrack", "fury", "arms", "default", "clean_weave", "melee", "turret", "turret_hawk"];
+const currentRotation = () => rotationMenu.get(byId("rotation").value);
+const currentPreset = () => currentRotation()?.presets.find((preset) => preset.name === byId("preset").value);
 
-function syncPresetToRotation() {
+function menuOption(value, label) {
+  const option = document.createElement("option");
+  option.value = value;
+  option.textContent = label;
+  return option;
+}
+
+function buildRotationMenu(groups) {
+  rotationMenu.clear();
+  const optgroups = groups.map((group) => {
+    const optgroup = document.createElement("optgroup");
+    optgroup.label = group.label;
+    for (const rotation of group.rotations) {
+      rotationMenu.set(rotation.name, rotation);
+      optgroup.append(menuOption(rotation.name, rotation.label));
+    }
+    return optgroup;
+  });
+  byId("rotation").replaceChildren(...optgroups);
+  byId("rotation").disabled = byId("preset").disabled = false;
+}
+
+// Loads the menu, retrying while the service cannot be reached.
+async function loadRotationMenu() {
+  for (;;) {
+    try {
+      const data = await jsonRequest("/api/v1/rotations");
+      buildRotationMenu(data.groups);
+      return;
+    } catch {
+      byId("rotation").replaceChildren(menuOption("", "Rotations unavailable: is the service running?"));
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+  }
+}
+
+// Offers the selected rotation's presets, keeping the kind chosen before: its reference
+// (consumables) preset when preferReference, else unbuffed, else whatever it has.
+function syncPresetToRotation(preferReference) {
+  const rotation = currentRotation();
+  if (!rotation) return;
   const select = byId("preset");
-  const rotation = byId("rotation").value;
-  const option = [...select.options].find((candidate) => candidate.value.endsWith("-reference-v1"));
-  const unbuffed = [...select.options].find((candidate) => candidate.value === "unbuffed-v1");
-  const rogue = ROTATIONS_WITHOUT_UNBUFFED.includes(rotation);
-  if (option) {
-    option.value = referencePreset();
-    option.textContent = rogue ? "Reference consumables and poisons"
-      : ROTATIONS_NEEDING_ENGINEERING.includes(rotation) ? "Reference consumables: needs Engineering 300" : "Reference consumables";
-  }
-  if (unbuffed) {
-    unbuffed.hidden = unbuffed.disabled = rogue;
-    if (rogue && select.value === "unbuffed-v1" && option) select.value = option.value;
-  }
+  // Unbuffed first, as it works for any character.
+  const presets = [...rotation.presets].sort((a, b) => Number(a.consumables) - Number(b.consumables));
+  select.replaceChildren(...presets.map((preset) => menuOption(preset.name, preset.label)));
+  const wanted = rotation.presets.find((preset) => preset.consumables === preferReference) || rotation.presets[0];
+  select.value = wanted.name;
 }
 
 async function submitImport() {
@@ -1303,19 +1335,21 @@ function initializeImport() {
     field.focus();
   });
   // The rotation and preset are per-viewer conveniences; the page works without storage.
-  try {
-    const savedRotation = localStorage.getItem(ROTATION_KEY);
-    if ([...byId("rotation").options].some((option) => option.value === savedRotation)) byId("rotation").value = savedRotation;
-  } catch { /* storage may be unavailable */ }
-  syncPresetToRotation();
-  try {
-    const saved = localStorage.getItem(PRESET_KEY);
-    const wanted = saved?.endsWith("-reference-v1") ? referencePreset() : saved;
-    if ([...byId("preset").options].some((option) => option.value === wanted && !option.disabled)) byId("preset").value = wanted;
-  } catch { /* storage may be unavailable */ }
+  menuLoaded = loadRotationMenu().then(() => {
+    try {
+      const savedRotation = localStorage.getItem(ROTATION_KEY);
+      if (rotationMenu.has(savedRotation)) byId("rotation").value = savedRotation;
+      const savedPreset = localStorage.getItem(PRESET_KEY);
+      lastPresetKind = savedPreset === "reference" || Boolean(savedPreset?.endsWith("-reference-v1"));
+    } catch { /* storage may be unavailable */ }
+    syncPresetToRotation(lastPresetKind);
+    updateImportButton();
+  });
   byId("rotation").addEventListener("change", () => rotationChanged(true));
   byId("preset").addEventListener("change", () => {
-    try { localStorage.setItem(PRESET_KEY, byId("preset").value); } catch { /* ignore */ }
+    // Remembered as a kind, not a name: each rotation has its own reference preset.
+    lastPresetKind = Boolean(currentPreset()?.consumables);
+    try { localStorage.setItem(PRESET_KEY, lastPresetKind ? "reference" : "unbuffed"); } catch { /* ignore */ }
   });
   initializeOptions();
   byId("job-cancel").addEventListener("click", cancelCurrentJob);

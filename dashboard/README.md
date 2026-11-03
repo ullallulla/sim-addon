@@ -49,6 +49,7 @@ fixed request ID.
 | `GET /` | Embedded dashboard. |
 | `GET /api/v1/fixtures/warrior-chest` | Exact committed development comparison input. |
 | `POST /api/v1/comparison-jobs` | Validate a native comparison envelope; return HTTP 202 with a `queued` job and a progress `Location`. Requires `application/json`. |
+| `GET /api/v1/rotations` | The dashboard's rotation menu, built from the spec registry: `groups`, each with a `label` and `rotations` (`name`, `label`, `class`, `tank`, and `presets` with `name`, `label`, `consumables` and `needs_engineering`). Needs no engine. |
 | `POST /api/v1/rotations` | The rotations an addon export's class and talents point to: `class`, `tree_points` (points per talent tree), `rotations` (simulatable, usual choice first) and `by_talents` (false when no single tree dominates, so the whole class is listed). Needs no engine and records nothing; refusals are those of `/api/v1/validate`. |
 | `POST /api/v1/imports?rotation=…&preset=…` | Import one complete addon export (the raw v1 JSON body, up to 256 KiB) as a comparison job; see [Import API](#import-api). |
 | `GET /api/v1/comparison-jobs/latest` | `{ "job": null }` before submission; otherwise the latest job snapshot. |
@@ -165,8 +166,9 @@ its class and the talent tree most points went into (`POST /api/v1/rotations`), 
 menu says what was chosen and what else fits. A rotation picked by hand is remembered for that class and
 preferred whenever it fits a later export; one that already fits is never changed. Choose the
 **simulation preset**: *Unbuffed* works for any
-character; *Reference consumables* needs Engineering 300 for the Warrior and Hunter references (a Rogue's reference includes poisons and has no unbuffed
-preset). The optional **Fight and buffs** section sets the fight length, iterations, a Hunter's ammunition and which raid buffs and debuffs are up; left empty, a run uses
+character; *Reference consumables* is marked where its explosive needs Engineering 300 (a Rogue's reference includes poisons and has no unbuffed
+preset). Both menus, and those marks, come from the service (`GET /api/v1/rotations`), so they always match what an import accepts; the
+preset is remembered as a kind, reference or unbuffed, across rotations. The optional **Fight and buffs** section sets the fight length, iterations, a Hunter's ammunition and which raid buffs and debuffs are up; left empty, a run uses
 the preset's 60-second fight with no buffs. The choices are remembered in the browser, kept with the job, and shown with its result. Importing the same request again with
 other settings or options is refused as a conflict. Under the placement table, **Where the difference comes from** sets the current gear against the item
 in a chosen slot ability by ability, and the notes list what the run assumed.

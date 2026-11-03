@@ -294,8 +294,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	}
 	if selected.Consumables {
 		player["consumables"] = presetPlayer["consumables"]
-		// Reference consumables that include an explosive are an Engineering item.
-		if consumables, _ := presetPlayer["consumables"].(map[string]any); consumables["explosiveId"] != nil && !spec.ExplosiveNeedsNoEngineering {
+		if consumablesNeedEngineering(spec, presetPlayer) {
 			engineering := false
 			for _, profession := range c.Professions {
 				if profession.ID == 202 && profession.Rank == 300 {
