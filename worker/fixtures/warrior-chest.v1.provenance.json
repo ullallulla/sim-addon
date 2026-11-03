@@ -1,6 +1,6 @@
 {
   "baseline_fixture": "warrior-fury.v1.json",
-  "baseline_fixture_sha256": "738e44e2632cc6e37d6c2e97ab2433e20f0e985abc23ebfce069644d53714a5b",
+  "baseline_fixture_sha256": "a17f80620e3350a47d08c0ddc3d05e2a21438ffa13cb7c4f063b5b9605c65890",
   "changes": [
     "Increase iterations from 100 to 1000 for both variants.",
     "Replace native chest index 4: Dark Iron Plate (11604) with unenchanted Enchanted Thorium Breastplate (12618).",
@@ -12,6 +12,6 @@
   },
   "database_source": "Pinned upstream assets/database/db.bin + leftover_db.bin",
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
-  "fixture_sha256": "25ada4e26bfe1b544690dc244f6e4c02205e974a5a3453ada7ad201b8befddb4"
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "fixture_sha256": "07fe87b14c9868b1fe7061223e1cfd1b442931d30a039c8446975861bdfc51e2"
 }

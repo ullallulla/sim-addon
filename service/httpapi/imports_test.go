@@ -439,15 +439,15 @@ func pinnedSimulator(t *testing.T) *dashboardSimulator {
 func TestImportOptionsReachTheWorkerAreRetainedAndPartOfTheIdentity(t *testing.T) {
 	simulator := pinnedSimulator(t)
 	server := dashboardServer(t, simulator)
-	first := `{"duration_seconds":120,"raid_buffs":["windfuryTotem","arcaneBrilliance","windfuryTotem"],"debuffs":["sunderArmor"]}`
-	reordered := `{"debuffs":["sunderArmor"],"raid_buffs":["arcaneBrilliance","windfuryTotem"],"duration_seconds":120}`
+	first := `{"duration_seconds":120,"raid_buffs":["windfuryTotem","arcaneIntellect","windfuryTotem"],"debuffs":["sunderArmor"]}`
+	reordered := `{"debuffs":["sunderArmor"],"raid_buffs":["arcaneIntellect","windfuryTotem"],"duration_seconds":120}`
 	outcome := postImport(t, server.URL, importQuery+"&options="+url.QueryEscape(first), exportBody(t, nil))
 	if outcome.status != 202 {
 		t.Fatalf("options import refused: %+v %+v", outcome.status, outcome.failure)
 	}
 	got := simulator.settings.Load()
 	if got == nil || got.Options == nil || got.Options.DurationSeconds != 120 ||
-		strings.Join(got.Options.RaidBuffs, ",") != "arcaneBrilliance,windfuryTotem" || strings.Join(got.Options.Debuffs, ",") != "sunderArmor" {
+		strings.Join(got.Options.RaidBuffs, ",") != "arcaneIntellect,windfuryTotem" || strings.Join(got.Options.Debuffs, ",") != "sunderArmor" {
 		t.Fatalf("the worker did not receive the normalized options: %+v", got)
 	}
 	retained := outcome.response.Job.Import.Options

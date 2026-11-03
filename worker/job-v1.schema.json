@@ -8,7 +8,7 @@
   "properties": {
     "worker_version": {"const": 1},
     "request_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
-    "engine_revision": {"const": "f2a4871c8ffdb57bd579915d3964863bfa970b15"},
+    "engine_revision": {"const": "2990867a89b6227203113aacd6d9ee0c02c57069"},
     "character_level": {"const": 60},
     "input": {"type": "object"}
   }

@@ -17,7 +17,7 @@ import (
 	"needsim/worker/fixtures"
 )
 
-var mageRotations = []string{"arcaneFrostFill", "arcaneFireFill", "ffb", "deepFire", "frost"}
+var mageRotations = []string{"arcane", "arcaneFireFill", "ffb", "deepFire", "frost"}
 
 func TestMageReferenceFixturesProvenanceAndShape(t *testing.T) {
 	for _, apl := range mageRotations {
@@ -84,7 +84,7 @@ func TestMageReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	for apl, want := range map[string]float64{"arcaneFrostFill": 542.60723, "ffb": 477.56543, "deepFire": 602.51803, "frost": 418.2208} {
+	for apl, want := range map[string]float64{"arcane": 558.87955, "ffb": 488.16935, "deepFire": 596.26433, "frost": 525.98395} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.Mage(apl)), &job)
 		var input map[string]any
@@ -214,11 +214,11 @@ func TestMageHoldableAndWandAreAcceptedAndSaid(t *testing.T) {
 
 func TestMageExportNativeInputIsUnchanged(t *testing.T) {
 	runner, request := mageRunner(t)
-	job, failure := runner.ConvertExport(request, mageSettings("arcaneFrostFill"))
+	job, failure := runner.ConvertExport(request, mageSettings("arcane"))
 	if failure != nil {
 		t.Fatalf("%v %+v", failure, failure.Issues)
 	}
-	path := filepath.Join("fixtures", "golden", "mage-arcaneFrostFill-reference-v1.baseline.json")
+	path := filepath.Join("fixtures", "golden", "mage-arcane-reference-v1.baseline.json")
 	if os.Getenv("UPDATE_GOLDEN") != "" {
 		if err := os.WriteFile(path, job.Input, 0644); err != nil {
 			t.Fatal(err)

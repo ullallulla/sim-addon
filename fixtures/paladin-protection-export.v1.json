@@ -190,8 +190,8 @@
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335164,
-    "definition_id": 135164,
+    "node_id": 345961,
+    "definition_id": 145961,
     "spell_id": 20262,
     "rank": 5
    },
@@ -201,7 +201,15 @@
     "node_id": 334829,
     "definition_id": 134829,
     "spell_id": 20224,
-    "rank": 3
+    "rank": 5
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335234,
+    "definition_id": 135234,
+    "spell_id": 1237268,
+    "rank": 2
    },
    {
     "kind": "class",
@@ -222,26 +230,18 @@
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335161,
-    "definition_id": 135161,
-    "spell_id": 20096,
-    "rank": 3
+    "node_id": 335157,
+    "definition_id": 135157,
+    "spell_id": 1224697,
+    "rank": 2
    },
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 342627,
-    "definition_id": 142627,
-    "spell_id": 1314103,
+    "node_id": 335150,
+    "definition_id": 135150,
+    "spell_id": 1311015,
     "rank": 1
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335159,
-    "definition_id": 135159,
-    "spell_id": 20468,
-    "rank": 3
    },
    {
     "kind": "class",
@@ -249,14 +249,14 @@
     "node_id": 342626,
     "definition_id": 142626,
     "spell_id": 20150,
-    "rank": 3
+    "rank": 2
    },
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335157,
-    "definition_id": 135157,
-    "spell_id": 1224697,
+    "node_id": 335155,
+    "definition_id": 135155,
+    "spell_id": 20143,
     "rank": 2
    },
    {
@@ -270,17 +270,25 @@
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335154,
-    "definition_id": 135154,
-    "spell_id": 20196,
+    "node_id": 335159,
+    "definition_id": 135159,
+    "spell_id": 20468,
     "rank": 3
    },
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335150,
-    "definition_id": 135150,
-    "spell_id": 1311015,
+    "node_id": 335161,
+    "definition_id": 135161,
+    "spell_id": 20096,
+    "rank": 3
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335153,
+    "definition_id": 135153,
+    "spell_id": 20925,
     "rank": 1
    },
    {
@@ -302,9 +310,9 @@
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335153,
-    "definition_id": 135153,
-    "spell_id": 20925,
+    "node_id": 342627,
+    "definition_id": 142627,
+    "spell_id": 1328544,
     "rank": 1
    },
    {
@@ -321,14 +329,6 @@
     "node_id": 335235,
     "definition_id": 135235,
     "spell_id": 25956,
-    "rank": 2
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335234,
-    "definition_id": 135234,
-    "spell_id": 1237268,
     "rank": 2
    }
   ],

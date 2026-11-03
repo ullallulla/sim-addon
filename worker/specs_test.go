@@ -11,7 +11,7 @@ import (
 func TestEveryClassHasSpecsAndOnlyChunk23SpecsAreVerified(t *testing.T) {
 	classes := map[string]int{}
 	verified := 0
-	verifiedKeys := map[string]bool{"warrior/fury": true, "warrior/arms": true, "rogue/assassination": true, "rogue/combat": true, "rogue/subtlety": true, "hunter/default": true, "hunter/clean_weave": true, "hunter/melee": true, "hunter/turret": true, "hunter/turret_hawk": true, "mage/arcaneFrostFill": true, "mage/arcaneFireFill": true, "mage/ffb": true, "mage/deepFire": true, "mage/frost": true, "druid/balance": true, "warrior/protection": true, "priest/shadow_testing": true, "priest/smite_testing": true, "shaman/elemental": true, "paladin/retribution": true, "paladin/holy_shock": true, "paladin/protection_paladin": true, "druid/feral_bear": true, "druid/feral_cat": true, "shaman/enhancement": true, "warlock/aff_wrack": true, "warlock/demo_fire_brand": true, "warlock/demo_shadow_brand": true, "warlock/destro": true, "warlock/sm_ruin": true}
+	verifiedKeys := map[string]bool{"warrior/fury": true, "warrior/arms": true, "rogue/assassination": true, "rogue/combat": true, "rogue/subtlety": true, "hunter/default": true, "hunter/clean_weave": true, "hunter/melee": true, "hunter/turret": true, "hunter/turret_hawk": true, "mage/arcane": true, "mage/arcaneFireFill": true, "mage/ffb": true, "mage/deepFire": true, "mage/frost": true, "druid/balance": true, "warrior/protection": true, "priest/shadow_testing": true, "priest/smite_testing": true, "shaman/elemental": true, "paladin/retribution": true, "paladin/holy_shock": true, "paladin/protection_paladin": true, "druid/feral_bear": true, "druid/feral_cat": true, "shaman/enhancement": true, "warlock/aff_wrack": true, "warlock/demo_fire_brand": true, "warlock/demo_shadow_brand": true, "warlock/destro": true, "warlock/sm_ruin": true}
 	for _, spec := range specs {
 		classes[spec.Class]++
 		if spec.Verified {
@@ -43,7 +43,7 @@ func TestResolveSpecNeverChoosesSilently(t *testing.T) {
 		{"PALADIN", "holy", "unsupported_export_settings", "no simulation is planned"},
 		{"DRUID", "restoration", "unsupported_export_settings", "only a gear planner"},
 		{"SHAMAN", "restoration", "unsupported_export_settings", "only a gear planner"},
-		{"MAGE", "fire", "unsupported_export_settings", "Verified for this class: arcaneFrostFill, arcaneFireFill, ffb, deepFire, frost"},
+		{"MAGE", "fire", "unsupported_export_settings", "Verified for this class: arcane, arcaneFireFill, ffb, deepFire, frost"},
 		{"WARRIOR", "", "unsupported_export_settings", "Verified for this class: arms, fury, protection"},
 		{"ROGUE", "", "unsupported_export_settings", "Verified for this class: assassination, combat, subtlety"},
 		{"DEATHKNIGHT", "unholy", "unsupported_character", "not one the engine"},

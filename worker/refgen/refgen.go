@@ -74,10 +74,22 @@ func encode(value any) ([]byte, error) {
 	return buffer.Bytes(), nil
 }
 
-func readJSON(source, relative string) (map[string]any, []byte, error) {
-	data, err := os.ReadFile(filepath.Join(source, filepath.FromSlash(relative)))
-	if err != nil {
-		return nil, nil, err
+// readJSON reads an upstream JSON or SIML file as a JSON object, with the raw files it came from (a SIML file and its
+// imports, or the one JSON file) by path.
+func readJSON(source, relative, engine string) (map[string]any, map[string][]byte, error) {
+	var data []byte
+	var files map[string][]byte
+	if IsSIML(relative) {
+		var err error
+		if data, files, err = ReadSIML(engine, source, relative); err != nil {
+			return nil, nil, err
+		}
+	} else {
+		var err error
+		if data, err = os.ReadFile(filepath.Join(source, filepath.FromSlash(relative))); err != nil {
+			return nil, nil, err
+		}
+		files = map[string][]byte{relative: data}
 	}
 	value, err := decode(data)
 	if err != nil {
@@ -87,7 +99,7 @@ func readJSON(source, relative string) (map[string]any, []byte, error) {
 	if !ok {
 		return nil, nil, fmt.Errorf("%s: not a JSON object", relative)
 	}
-	return object, data, nil
+	return object, files, nil
 }
 
 func sha(data []byte) string {
@@ -95,8 +107,9 @@ func sha(data []byte) string {
 	return hex.EncodeToString(digest[:])
 }
 
-// Build produces the fixture file for a recipe and the upstream files it was built from, with their checksums.
-func Build(recipe Recipe, source, revision string) (fixture []byte, sources map[string]string, err error) {
+// Build produces the fixture file for a recipe and the upstream files it was built from, with their checksums. engine
+// is the engine binary built from source, which reads the recipe's SIML files; it may be empty when none is SIML.
+func Build(recipe Recipe, source, revision, engine string) (fixture []byte, sources map[string]string, err error) {
 	if (recipe.Rotation == "") == (recipe.Build == "") {
 		return nil, nil, fmt.Errorf("%s: set exactly one of Rotation and Build", recipe.Name)
 	}
@@ -107,11 +120,13 @@ func Build(recipe Recipe, source, revision string) (fixture []byte, sources map[
 	player := playerValue.(map[string]any)
 	sources = map[string]string{}
 	read := func(relative string) (map[string]any, error) {
-		object, data, err := readJSON(source, relative)
+		object, files, err := readJSON(source, relative, engine)
 		if err != nil {
 			return nil, err
 		}
-		sources[relative] = sha(data)
+		for path, data := range files {
+			sources[path] = sha(data)
+		}
 		return object, nil
 	}
 	if recipe.Gear != "" {
@@ -191,6 +206,7 @@ type Outcome struct {
 // Options for Run.
 type Options struct {
 	Source   string // the upstream source tree
+	Engine   string // the engine binary built from Source, which reads SIML files
 	Revision string // the revision it is, which the fixtures record
 	Dir      string // worker/fixtures
 	Write    bool
@@ -206,7 +222,7 @@ func Run(options Options) ([]Outcome, error) {
 		if options.Only != "" && options.Only != recipe.Name && !(options.Only == chestName && recipe.Name == furyName) {
 			continue
 		}
-		fixture, sources, err := Build(recipe, options.Source, options.Revision)
+		fixture, sources, err := Build(recipe, options.Source, options.Revision, options.Engine)
 		if err != nil {
 			return outcomes, err
 		}

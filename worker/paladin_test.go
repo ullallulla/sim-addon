@@ -122,8 +122,8 @@ func TestProtectionPaladinReferenceReproducesUpstreamRecordedTankMetrics(t *test
 		buffs         bool
 		dps, tps, dtp float64
 	}{
-		"no buffs":   {false, 250.67022, 434.22178, 534.80277},
-		"full buffs": {true, 419.87796, 692.94833, 316.38213},
+		"no buffs":   {false, 267.31751, 652.01786, 482.98929},
+		"full buffs": {true, 444.27019, 1037.00489, 289.49491},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.PaladinProtection()), &job)
@@ -133,7 +133,6 @@ func TestProtectionPaladinReferenceReproducesUpstreamRecordedTankMetrics(t *test
 		player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
 		if tt.buffs {
 			upstreamFullBuffsInput(input)
-			delete(player["buffs"].(map[string]any), "greaterBlessingOfSalvation")
 		} else {
 			delete(player, "consumables")
 		}

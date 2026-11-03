@@ -56,7 +56,7 @@ var rotationMenu = []menuGroup{
 		{"default", "Hunter: default (melee weave)"}, {"clean_weave", "Hunter: clean weave"}, {"melee", "Hunter: melee"},
 		{"turret", "Hunter: turret"}, {"turret_hawk", "Hunter: turret with Summon Hawk"}}},
 	{"Mage (upstream APLs)", []menuEntry{
-		{"arcaneFrostFill", "Mage: arcane, frost fill"}, {"arcaneFireFill", "Mage: arcane, fire fill"}, {"ffb", "Mage: frostfire bolt"},
+		{"arcane", "Mage: arcane"}, {"arcaneFireFill", "Mage: arcane, fire fill"}, {"ffb", "Mage: frostfire bolt"},
 		{"deepFire", "Mage: deep fire"}, {"frost", "Mage: frost"}}},
 	{"Druid (upstream APL)", []menuEntry{{"balance", "Balance Druid"}}},
 	{"Retribution Paladin (upstream APLs)", []menuEntry{

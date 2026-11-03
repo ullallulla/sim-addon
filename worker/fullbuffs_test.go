@@ -24,16 +24,20 @@ func upstreamFullBuffsInput(input map[string]any) {
 		}
 		return out
 	}
-	raidBuffs := truthy("arcaneBrilliance", "prayerOfFortitude", "prayerOfSpirit", "giftOfTheWild", "prayerOfShadowProtection", "graceOfAirTotem",
-		"strengthOfEarthTotem", "windfuryTotem", "trueshotAura", "leaderOfThePack", "moonkinAura")
-	raidBuffs["battleShout"] = 1
+	raidBuffs := truthy("arcaneIntellect", "powerWordFortitude", "prayerOfSpirit", "markOfTheWild", "shadowProtection",
+		"windfuryTotem", "trueshotAura", "leaderOfThePack", "moonkinAura")
+	for _, name := range []string{"battleShout", "graceOfAirTotem", "strengthOfEarthTotem"} {
+		raidBuffs[name] = 1
+	}
 	partyBuffs := truthy("bloodPact", "devotionAura", "retributionAura", "concentrationAura")
 	for _, name := range []string{"atieshDruid", "atieshMage", "atieshPriest", "atieshWarlock", "manaTideTotems"} {
 		partyBuffs[name] = 1
 	}
 	partyBuffs["manaSpringTotem"] = "TristateEffectImproved"
 	raid["buffs"], party["buffs"] = raidBuffs, partyBuffs
-	player["buffs"] = truthy("greaterBlessingOfKings", "greaterBlessingOfSalvation", "greaterBlessingOfWisdom", "greaterBlessingOfMight", "greaterBlessingOfLight", "thorns")
+	individual := truthy("greaterBlessingOfKings", "thorns")
+	individual["greaterBlessingOfWisdom"], individual["greaterBlessingOfMight"] = 1, 1
+	player["buffs"] = individual
 	raid["debuffs"] = truthy("judgementOfWisdom", "judgementOfLight", "judgementOfTheCrusader", "curseOfElements", "giftOfArthas", "exposeArmor", "faerieFire",
 		"sunderArmor", "curseOfRecklessness", "huntersMark", "demoralizingRoar", "thunderClap", "insectSwarm", "scorpidSting")
 	input["encounter"].(map[string]any)["executeProportion35"] = 0.35
@@ -57,19 +61,19 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		fixture string
 		dps     float64
 	}{
-		"rogue (Orc, p1_muti, default talents)": {fixtures.Rogue(), 688.41395},
-		"hunter default APL":                    {fixtures.Hunter("default"), 785.00794},
-		"warrior arms":                          {fixtures.WarriorArms(), 530.06997},
-		"mage arcaneFrostFill":                  {fixtures.Mage("arcaneFrostFill"), 882.28958},
-		"mage ffb":                              {fixtures.Mage("ffb"), 824.89022},
-		"mage deepFire":                         {fixtures.Mage("deepFire"), 903.78778},
-		"mage frost":                            {fixtures.Mage("frost"), 641.63276},
-		"balance druid (Night Elf, p1)":         {fixtures.DruidBalance(), 846.75194},
-		"warlock aff_wrack":                     {fixtures.Warlock("aff_wrack"), 598.17954},
+		"rogue (Orc, p1_muti, default talents)": {fixtures.Rogue(), 673.99581},
+		"hunter default APL":                    {fixtures.Hunter("default"), 709.07935},
+		"warrior arms":                          {fixtures.WarriorArms(), 527.02261},
+		"mage arcane":                           {fixtures.Mage("arcane"), 890.65956},
+		"mage ffb":                              {fixtures.Mage("ffb"), 836.90361},
+		"mage deepFire":                         {fixtures.Mage("deepFire"), 888.917},
+		"mage frost":                            {fixtures.Mage("frost"), 808.88656},
+		"balance druid (Night Elf, p1)":         {fixtures.DruidBalance(), 891.84846},
+		"warlock aff_wrack":                     {fixtures.Warlock("aff_wrack"), 598.40083},
 		"warlock demo_fire_brand":               {fixtures.Warlock("demo_fire_brand"), 764.29581},
 		"warlock demo_shadow_brand":             {fixtures.Warlock("demo_shadow_brand"), 747.41967},
-		"warlock destro":                        {fixtures.Warlock("destro"), 702.23574},
-		"warlock sm_ruin":                       {fixtures.Warlock("sm_ruin"), 680.25259},
+		"warlock destro":                        {fixtures.Warlock("destro"), 701.83113},
+		"warlock sm_ruin":                       {fixtures.Warlock("sm_ruin"), 681.75397},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(tt.fixture), &job); err != nil {

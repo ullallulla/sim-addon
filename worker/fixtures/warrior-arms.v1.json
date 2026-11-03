@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -942,37 +942,6 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 2457
-                        }
-                      },
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "not": {
-                                "val": {
-                                  "actionGroupUsed": {
-                                    "name": "Stance Dance ON/OFF"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "auraIsInactive": {
-                                "auraId": {
-                                  "spellId": 2457
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
                           "spellId": 21553
                         }
                       },
@@ -1096,25 +1065,8 @@
                         "and": {
                           "vals": [
                             {
-                              "not": {
-                                "val": {
-                                  "actionGroupUsed": {
-                                    "name": "Stance Dance ON/OFF"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "numberTargets": {}
-                                },
-                                "op": "OpGe",
-                                "rhs": {
-                                  "const": {
-                                    "val": "3"
-                                  }
-                                }
+                              "variableRef": {
+                                "name": "Whirlwind Weave: Ready"
                               }
                             },
                             {
@@ -1139,14 +1091,6 @@
                                   "spellId": 2458
                                 }
                               }
-                            },
-                            {
-                              "spellIsReady": {
-                                "spellId": {
-                                  "spellId": 1680,
-                                  "tag": 14
-                                }
-                              }
                             }
                           ]
                         }
@@ -1162,31 +1106,8 @@
                         }
                       },
                       "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "not": {
-                                "val": {
-                                  "actionGroupUsed": {
-                                    "name": "Stance Dance ON/OFF"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "numberTargets": {}
-                                },
-                                "op": "OpGe",
-                                "rhs": {
-                                  "const": {
-                                    "val": "3"
-                                  }
-                                }
-                              }
-                            }
-                          ]
+                        "variableRef": {
+                          "name": "Whirlwind Weave"
                         }
                       }
                     }
@@ -1468,6 +1389,46 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "spellId": 2457
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "not": {
+                                "val": {
+                                  "actionGroupUsed": {
+                                    "name": "Stance Dance ON/OFF"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "auraIsInactive": {
+                                "auraId": {
+                                  "spellId": 2457
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "variableRef": {
+                                    "name": "Whirlwind Weave: Ready"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
                           "spellId": 2458
                         }
                       },
@@ -1593,6 +1554,49 @@
                                   }
                                 }
                               }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "numberTargets": {}
+                                      },
+                                      "op": "OpLt",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "2"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "and": {
+                                      "vals": [
+                                        {
+                                          "actionGroupUsed": {
+                                            "name": "Stance Dance ON/OFF"
+                                          }
+                                        },
+                                        {
+                                          "cmp": {
+                                            "lhs": {
+                                              "numberTargets": {}
+                                            },
+                                            "op": "OpLt",
+                                            "rhs": {
+                                              "const": {
+                                                "val": "3"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
                             }
                           ]
                         }
@@ -1705,6 +1709,36 @@
                                   }
                                 }
                               }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 2458
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Whirlwind Weave: Ready"
+                              }
+                            },
+                            {
+                              "auraIsInactive": {
+                                "auraId": {
+                                  "spellId": 2458
+                                }
+                              }
+                            },
+                            {
+                              "gcdIsReady": {}
                             }
                           ]
                         }
@@ -1880,12 +1914,31 @@
                             "or": {
                               "vals": [
                                 {
-                                  "not": {
-                                    "val": {
-                                      "actionGroupUsed": {
-                                        "name": "Stance Dance ON/OFF"
+                                  "and": {
+                                    "vals": [
+                                      {
+                                        "not": {
+                                          "val": {
+                                            "actionGroupUsed": {
+                                              "name": "Stance Dance ON/OFF"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "numberTargets": {}
+                                          },
+                                          "op": "OpLt",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "2"
+                                            }
+                                          }
+                                        }
                                       }
-                                    }
+                                    ]
                                   }
                                 },
                                 {
@@ -1956,6 +2009,59 @@
                                 "const": {
                                   "val": "0s"
                                 }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Whirlwind Weave",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "not": {
+                              "val": {
+                                "actionGroupUsed": {
+                                  "name": "Stance Dance ON/OFF"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "numberTargets": {}
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "const": {
+                                  "val": "2"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Whirlwind Weave: Ready",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "Whirlwind Weave"
+                            }
+                          },
+                          {
+                            "spellIsReady": {
+                              "spellId": {
+                                "spellId": 1680,
+                                "tag": 14
                               }
                             }
                           }

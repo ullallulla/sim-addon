@@ -1,16 +1,16 @@
 {
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
-  "fixture_sha256": "4c8b13701c7d2713b0aecd1c27a40f6f1a236afa756fc08b0068c9d372ed123d",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "fixture_sha256": "f88c2a97cf5ab56fbd5a6a08fa830371d37290594aa8c1b33e47d4bfa5c866a7",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. The demon, sacrifice, armor, curse and shards are the build's, not read from the game, and every result says so.",
   "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Human), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file sm_ruin, gear preraid, a 20 yard start (the suite's), a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "0feb20ad4897865e1e43da94cea0a0978cf7915fa000bd5b98303e9471c98511",
+    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
     "sim/warlock/warlock_test.go": "86427e3422f901cc7f6d5347394a0a98cde6b774f5701811091105153b1d9a21",
-    "ui/specs/warlock/dps/builds/sm_ruin.build.json": "fbb0c9d78013b2d676164d8dcfac21c7c877ed6b30444fd6ef288c4d6cac6528",
+    "ui/specs/warlock/dps/builds/sm_ruin.build.json": "717d7465db5640c5fd03ce15be4bfaf580c3a25aaef8283a46a82ce3ce85a8c6",
     "ui/specs/warlock/dps/gear_sets/preraid.gear.json": "de758a27c1e4c295e2c2b1e1fdeae6e976172907de4e3fd4932f5e731cc12052"
   },
   "talents_source": "ui/specs/warlock/dps/builds/sm_ruin.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Human, preraid gear, 20 yards: 379.77045 with no consumables or buffs and 680.25259 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestAffliction.results (upstream's own go test passes against them)."
+  "upstream_check": "At 20 iterations, 60 s, Human, preraid gear, 20 yards: 379.77045 with no consumables or buffs and 681.75397 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestAffliction.results (upstream's own go test passes against them)."
 }

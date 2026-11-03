@@ -42,7 +42,7 @@ func TestEachExportIsSuggestedItsRotation(t *testing.T) {
 		"enhancement-export.v1.json":        {"enhancement", true},
 		"priest-export.v1.json":             {"shadow_testing", true},
 		"hunter-export.v1.json":             {"default", true},
-		"mage-export.v1.json":               {"arcaneFrostFill", false}, // every tree runs every Mage rotation
+		"mage-export.v1.json":               {"arcane", false}, // every tree runs every Mage rotation
 		"warlock-export.v1.json":            {"destro", false},
 	} {
 		suggestion, failure := SuggestRotations(readExportFixture(t, file))

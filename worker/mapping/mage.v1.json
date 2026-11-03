@@ -1,7 +1,7 @@
 {
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "source_path": "ui/sim/talents/trees/mage.json",
-  "source_sha256": "85d5359ae0faca91d88cf58dc6907cdc9eda5ec9465ffc600d221505d8352799",
+  "source_sha256": "11bfd7ced6d02d2e60acae908165e040dee72cc9c92b0eb8e06019dfb65311c4",
   "trees": [
     [
       {
@@ -21,7 +21,7 @@
       {
         "definition_id": 135332,
         "spell_id": 28574,
-        "max_rank": 2,
+        "max_rank": 3,
         "row": 0,
         "column": 2
       },

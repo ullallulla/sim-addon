@@ -193,15 +193,15 @@ func TestEncounterFeaturesRunInTheEngine(t *testing.T) {
 			t.Errorf("%s: DPS %.3f, engine run gave %.2f", name, got, want)
 		}
 	}
-	// These values were produced by running the CLI directly on the same request with the encounter changed.
-	same("the raid target preset is the default target", run(&EncounterOptions{Preset: "Default/Raid Target", Targets: []json.RawMessage{raid}}), 283.52)
-	same("movement", run(&EncounterOptions{Preset: "Default/Movement", Targets: []json.RawMessage{movement}}), 284.17)
-	same("two targets", run(&EncounterOptions{Targets: []json.RawMessage{raid, raid}}), 303.94)
-	same("dynamic adds", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Dynamic Adds", 0), presetTarget(t, "Default/Dynamic Adds", 1)}}), 300.70)
-	same("custom boss", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Custom Boss", 0)}}), 280.53)
-	same("variation", run(&EncounterOptions{DurationVariationSeconds: f(10)}), 271.72)
-	same("no execute", run(&EncounterOptions{Execute20Percent: f(0), Execute35Percent: f(0)}), 244.79)
-	if got := run(&EncounterOptions{AreaTypes: []string{"AreaTypeCavernous"}}); math.Abs(got-283.52) > 0.005 {
+	// These values were produced by running the CLI directly on the same request with the encounter changed (engine 2990867).
+	same("the raid target preset is the default target", run(&EncounterOptions{Preset: "Default/Raid Target", Targets: []json.RawMessage{raid}}), 280.41)
+	same("movement", run(&EncounterOptions{Preset: "Default/Movement", Targets: []json.RawMessage{movement}}), 280.44)
+	same("two targets", run(&EncounterOptions{Targets: []json.RawMessage{raid, raid}}), 306.96)
+	same("dynamic adds", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Dynamic Adds", 0), presetTarget(t, "Default/Dynamic Adds", 1)}}), 297.58)
+	same("custom boss", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Custom Boss", 0)}}), 276.59)
+	same("variation", run(&EncounterOptions{DurationVariationSeconds: f(10)}), 277.52)
+	same("no execute", run(&EncounterOptions{Execute20Percent: f(0), Execute35Percent: f(0)}), 243.34)
+	if got := run(&EncounterOptions{AreaTypes: []string{"AreaTypeCavernous"}}); math.Abs(got-280.41) > 0.005 {
 		t.Errorf("an area type this build does not use must not change a Fury run: %.3f", got)
 	}
 	// Ending by health: the fight lasts as long as it takes to kill the target, so it differs from the 60 s fight.

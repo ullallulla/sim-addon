@@ -29,6 +29,6 @@ func retributionAssumptions(rotation string) func(protocol.Character, *RunOption
 		if rotation != "holy_shock" {
 			return nil
 		}
-		return []string{"The Holy Shock rotation swaps weapons from an item-swap set (upstream's uses Shin Blade) that an export cannot carry, so here its swap actions do nothing; upstream's own run, with the swap set, scores about 1.4% to 2.6% higher."}
+		return []string{"The Holy Shock rotation swaps weapons from an item-swap set (upstream's uses Shin Blade) that an export cannot carry, so here its swap actions do nothing; upstream's own run, with the swap set, scores about 6% to 7% higher."}
 	}
 }

@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -385,8 +385,7 @@
                           ]
                         }
                       }
-                    },
-                    "hide": true
+                    }
                   },
                   {
                     "action": {
@@ -535,39 +534,82 @@
                   {
                     "name": "Night Elf",
                     "value": {
-                      "or": {
+                      "and": {
                         "vals": [
-                          {
-                            "cmp": {
-                              "lhs": {
-                                "currentTime": {}
-                              },
-                              "op": "OpEq",
-                              "rhs": {
-                                "const": {
-                                  "val": "3s"
-                                }
-                              }
-                            }
-                          },
-                          {
-                            "cmp": {
-                              "lhs": {
-                                "currentTime": {}
-                              },
-                              "op": "OpGe",
-                              "rhs": {
-                                "const": {
-                                  "val": "180s"
-                                }
-                              }
-                            }
-                          },
                           {
                             "spellIsKnown": {
                               "spellId": {
                                 "spellId": 1259799
                               }
+                            }
+                          },
+                          {
+                            "and": {
+                              "vals": [
+                                {
+                                  "gcdIsReady": {}
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "dotRemainingTime": {
+                                        "spellId": {
+                                          "rank": 8,
+                                          "spellId": 10894
+                                        }
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "10s"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "or": {
+                                    "vals": [
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "dotRemainingTime": {
+                                              "spellId": {
+                                                "rank": 6,
+                                                "spellId": 19280
+                                              }
+                                            }
+                                          },
+                                          "op": "OpGe",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "10s"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "spellTimeToReady": {
+                                              "spellId": {
+                                                "rank": 6,
+                                                "spellId": 19280
+                                              }
+                                            }
+                                          },
+                                          "op": "OpGe",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "8s"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
                             }
                           }
                         ]
@@ -577,39 +619,82 @@
                   {
                     "name": "Gnome",
                     "value": {
-                      "or": {
+                      "and": {
                         "vals": [
-                          {
-                            "cmp": {
-                              "lhs": {
-                                "currentTime": {}
-                              },
-                              "op": "OpEq",
-                              "rhs": {
-                                "const": {
-                                  "val": "3s"
-                                }
-                              }
-                            }
-                          },
-                          {
-                            "cmp": {
-                              "lhs": {
-                                "currentTime": {}
-                              },
-                              "op": "OpGe",
-                              "rhs": {
-                                "const": {
-                                  "val": "120s"
-                                }
-                              }
-                            }
-                          },
                           {
                             "spellIsKnown": {
                               "spellId": {
                                 "spellId": 1259823
                               }
+                            }
+                          },
+                          {
+                            "and": {
+                              "vals": [
+                                {
+                                  "gcdIsReady": {}
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "dotRemainingTime": {
+                                        "spellId": {
+                                          "rank": 8,
+                                          "spellId": 10894
+                                        }
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "8s"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "or": {
+                                    "vals": [
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "dotRemainingTime": {
+                                              "spellId": {
+                                                "rank": 6,
+                                                "spellId": 19280
+                                              }
+                                            }
+                                          },
+                                          "op": "OpGe",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "8s"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "spellTimeToReady": {
+                                              "spellId": {
+                                                "rank": 6,
+                                                "spellId": 19280
+                                              }
+                                            }
+                                          },
+                                          "op": "OpGe",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "8s"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
                             }
                           }
                         ]
@@ -660,7 +745,7 @@
                   }
                 ]
               },
-              "talentsString": "00530320103--50052201251302051"
+              "talentsString": "00530300103-3-50042201251302051"
             }
           ]
         }

@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -164,6 +164,7 @@
                                     {
                                       "spellInRange": {
                                         "spellId": {
+                                          "rank": 8,
                                           "spellId": 14287
                                         }
                                       }
@@ -173,7 +174,7 @@
                                         "vals": [
                                           {
                                             "variableRef": {
-                                              "name": "Auto Shot due"
+                                              "name": "Windup close"
                                             }
                                           },
                                           {
@@ -198,7 +199,7 @@
                             "recheckWhileMoving": true
                           }
                         },
-                        "notes": "Walk to my spot, looking again every reaction time. Stop while my Auto Shot is due here, and react to each shot before walking on."
+                        "notes": "Walk to my spot, looking again every reaction time. Stop while my Auto Shot's windup is close or running, and react to each shot before walking on."
                       },
                       {
                         "action": {
@@ -219,6 +220,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 14325
                         }
                       }
@@ -233,7 +235,8 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 25296
+                          "rank": 6,
+                          "spellId": 14322
                         }
                       }
                     },
@@ -256,6 +259,39 @@
                     "doAtValue": {
                       "const": {
                         "val": "-19s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 1310786
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Sniper Shot"
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "math": {
+                        "lhs": {
+                          "spellCastTime": {
+                            "spellId": {
+                              "rank": 3,
+                              "spellId": 1310786
+                            }
+                          }
+                        },
+                        "op": "OpMul",
+                        "rhs": {
+                          "const": {
+                            "val": "-1"
+                          }
+                        }
                       }
                     }
                   }
@@ -283,6 +319,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 14325
                         }
                       },
@@ -306,21 +343,8 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 20904
-                        }
-                      },
-                      "condition": {
-                        "variableRef": {
-                          "name": "Use Aimed Shot"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 25295
+                          "rank": 8,
+                          "spellId": 13555
                         }
                       },
                       "condition": {
@@ -328,50 +352,11 @@
                           "val": {
                             "dotIsActive": {
                               "spellId": {
-                                "spellId": 25295
+                                "rank": 8,
+                                "spellId": 13555
                               }
                             }
                           }
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1310786
-                        }
-                      },
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "variableRef": {
-                                "name": "Use Sniper Shot"
-                              }
-                            },
-                            {
-                              "or": {
-                                "vals": [
-                                  {
-                                    "auraIsActive": {
-                                      "auraId": {
-                                        "spellId": 3045
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "auraIsActive": {
-                                      "auraId": {
-                                        "spellId": 6150
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          ]
                         }
                       }
                     }
@@ -433,6 +418,7 @@
                           {
                             "castSpell": {
                               "spellId": {
+                                "rank": 4,
                                 "spellId": 1293527
                               }
                             }
@@ -440,6 +426,7 @@
                           {
                             "castSpell": {
                               "spellId": {
+                                "rank": 4,
                                 "spellId": 1293527
                               }
                             }
@@ -447,6 +434,7 @@
                           {
                             "castSpell": {
                               "spellId": {
+                                "rank": 8,
                                 "spellId": 14287
                               }
                             }
@@ -460,6 +448,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 1293527
                         }
                       },
@@ -489,6 +478,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 8,
                           "spellId": 14287
                         }
                       },
@@ -518,6 +508,21 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 6,
+                          "spellId": 20904
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Aimed Shot"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
                           "spellId": 2643
                         }
                       },
@@ -527,6 +532,22 @@
                         }
                       }
                     }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 1310786
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Sniper Shot"
+                        }
+                      }
+                    },
+                    "notes": "The least damage per second of casting, so it waits until none of the shots above is ready."
                   },
                   {
                     "action": {
@@ -584,7 +605,7 @@
                     "name": "Use Sniper Shot",
                     "value": {
                       "const": {
-                        "val": "false"
+                        "val": "true"
                       }
                     }
                   },
@@ -597,14 +618,6 @@
                     }
                   },
                   {
-                    "name": "Pull range",
-                    "value": {
-                      "const": {
-                        "val": "25"
-                      }
-                    }
-                  },
-                  {
                     "name": "Shoot spot",
                     "value": {
                       "const": {
@@ -613,38 +626,57 @@
                     }
                   },
                   {
-                    "name": "Auto Shot due",
+                    "name": "Pull range",
                     "value": {
-                      "cmp": {
-                        "lhs": {
-                          "autoTimeSinceLast": {
-                            "autoType": "RangedAuto"
-                          }
-                        },
-                        "op": "OpGe",
-                        "rhs": {
-                          "math": {
-                            "lhs": {
-                              "math": {
-                                "lhs": {
-                                  "autoSwingTime": {
-                                    "autoType": "Ranged"
-                                  }
-                                },
-                                "op": "OpSub",
-                                "rhs": {
-                                  "const": {
-                                    "val": "500ms"
+                      "const": {
+                        "val": "25"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Windup close",
+                    "value": {
+                      "or": {
+                        "vals": [
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeToNext": {
+                                  "autoType": "RangedAuto"
+                                }
+                              },
+                              "op": "OpLe",
+                              "rhs": {
+                                "inputDelay": {}
+                              }
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeToNext": {
+                                  "autoType": "RangedAuto"
+                                }
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "math": {
+                                  "lhs": {
+                                    "autoSwingTime": {
+                                      "autoType": "Ranged"
+                                    }
+                                  },
+                                  "op": "OpSub",
+                                  "rhs": {
+                                    "autoTimeSinceLast": {
+                                      "autoType": "RangedAuto"
+                                    }
                                   }
                                 }
                               }
-                            },
-                            "op": "OpSub",
-                            "rhs": {
-                              "inputDelay": {}
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   },

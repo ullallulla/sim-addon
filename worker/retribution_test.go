@@ -15,6 +15,7 @@ import (
 
 	"needsim/protocol"
 	"needsim/worker/fixtures"
+	"needsim/worker/refgen"
 )
 
 var retributionRotations = []string{"retribution", "holy_shock"}
@@ -78,7 +79,7 @@ func TestRetributionReferenceSourcesMatchThePinnedSource(t *testing.T) {
 // APL has no swap set, so the shipped reference reproduces its lines as it is. The player's name is removed for
 // these runs, as for the Protection Paladin: it shifts a Paladin's random streams. The Holy Shock suite swaps weapons from
 // a set (and a swap Wizard Oil) that an export cannot carry: the reference reproduces its lines once the test adds
-// that set, and without it the same job is a little lower, which every Holy Shock result says.
+// that set, and without it the same job is about 6% lower (7% with buffs), which every Holy Shock result says.
 func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
 	if cache == "" {
@@ -90,7 +91,7 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	swapGear, err := os.ReadFile(filepath.Join(runner.manifest.SourcePath, "ui/specs/paladin/retribution/gear_sets/holy_shock_item_swap.gear.json"))
+	swapGear, _, err := refgen.ReadSIML(runner.manifest.BinaryPath, runner.manifest.SourcePath, "ui/specs/paladin/retribution/gear_sets/holy_shock_item_swap.gear.siml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +116,7 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		if withSwap {
 			player["enableItemSwap"], player["itemSwap"] = true, swap
 			if consumables, ok := player["consumables"].(map[string]any); ok {
-				consumables["swapMhImbueId"] = 20749
+				consumables["swapMhImbueId"] = 3829 // Frost Oil, as upstream's Holy Shock suite sets it
 			}
 		}
 		// Upstream's test player has no name, and for a Paladin the name changes the random streams.
@@ -123,29 +124,34 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		dps, _, _ := runEngineUnnamed(t, runner, native)
 		return dps
 	}
-	const lightsVigil = "55003003201121251--05225030201"
 	for _, tt := range []struct {
 		rotation, race, talents string
 		buffs, swap             bool
 		dps                     float64
 	}{
-		{"retribution", "RaceUndead", "", false, false, 350.21332}, {"retribution", "RaceUndead", "", true, false, 820.01881},
-		{"retribution", "RaceHuman", "", false, false, 347.24181}, {"retribution", "RaceHuman", "", true, false, 818.84186},
-		{"holy_shock", "RaceUndead", "", false, true, 399.88921}, {"holy_shock", "RaceUndead", "", true, true, 820.79708},
-		{"holy_shock", "RaceUndead", lightsVigil, false, true, 363.49474}, {"holy_shock", "RaceUndead", lightsVigil, true, true, 762.85917},
-		{"holy_shock", "RaceHuman", "", false, true, 395.57701}, {"holy_shock", "RaceHuman", "", true, true, 819.20551},
-		{"holy_shock", "RaceHuman", lightsVigil, false, true, 360.03888}, {"holy_shock", "RaceHuman", lightsVigil, true, true, 757.78787},
+		{"retribution", "RaceUndead", "", false, false, 375.3095}, {"retribution", "RaceUndead", "", true, false, 919.28258},
+		{"retribution", "RaceHuman", "", false, false, 373.082}, {"retribution", "RaceHuman", "", true, false, 918.0758},
+		{"holy_shock", "RaceUndead", "", false, true, 423.72693}, {"holy_shock", "RaceUndead", "", true, true, 869.164},
+		{"holy_shock", "RaceHuman", "", false, true, 422.91857}, {"holy_shock", "RaceHuman", "", true, true, 863.74763},
 	} {
 		if got := run(tt.rotation, tt.race, tt.talents, tt.buffs, tt.swap); math.Abs(got-tt.dps) > 0.00001 {
 			t.Errorf("%s %s %q buffs=%v: DPS %.5f, upstream recorded %.5f", tt.rotation, tt.race, tt.talents, tt.buffs, got, tt.dps)
 		}
 	}
 	// Without the swap set the Holy Shock reference is lower, which is what the result says.
-	without, with := run("holy_shock", "RaceUndead", "", false, false), 399.88921
-	if without >= with {
-		t.Fatalf("without the swap set %.3f should be below %.3f", without, with)
+	// The Holy Shock result states the size of the gap; these bounds keep that sentence true.
+	for _, tt := range []struct {
+		buffs     bool
+		with      float64
+		low, high float64 // percent
+	}{{false, 423.72693, 5, 8}, {true, 869.164, 5, 8}} {
+		without := run("holy_shock", "RaceUndead", "", tt.buffs, false)
+		gap := 100 * (tt.with - without) / tt.with
+		if gap < tt.low || gap > tt.high {
+			t.Errorf("buffs=%v: without the swap set %.3f against upstream's %.3f is %.1f%% lower, outside the %v-%v%% the result states", tt.buffs, without, tt.with, gap, tt.low, tt.high)
+		}
+		t.Logf("Holy Shock without its swap set, buffs=%v: %.3f against upstream's %.3f (%.1f%% lower)", tt.buffs, without, tt.with, gap)
 	}
-	t.Logf("Holy Shock without its swap set: %.3f against upstream's %.3f (%.1f%% lower)", without, with, 100*(with-without)/with)
 }
 
 func retributionExportRequest(t *testing.T) *protocol.Request {

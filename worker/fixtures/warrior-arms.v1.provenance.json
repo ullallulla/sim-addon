@@ -1,15 +1,15 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
-  "fixture_sha256": "0de79e215ba7385d3bc2190308bbc87d5e40693c7a041dac66e60f11bddd37ec",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "fixture_sha256": "d72cf02846792890429d53291772869cad36455d68b35a73f32c27b25b2538ce",
   "note": "The upstream test applies DefaultConsumables, including ohImbueId 12404, to Arms although its off hand is empty; kept verbatim so the fixture matches an upstream run.",
-  "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (530.06997); before, the reference ran with no reaction delay.",
+  "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (527.02261); before, the reference ran with no reaction delay.",
   "recipe": "The Fury reference fixture with gear p1_arms, the arms APL and DefaultArmsTalents substituted, as the upstream dpsWarriorSuite does for its Arms combination; every other setting (options, consumables, target, encounter, iterations, seed) is unchanged.",
   "settings": "100 iterations, seed 101, isTest concurrency, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "0feb20ad4897865e1e43da94cea0a0978cf7915fa000bd5b98303e9471c98511",
-    "sim/warrior/dps/dps_test.go": "68889aae7d11e0f28700af29769b2b8efaaa37f52adf0c2256175fad91028d35",
-    "ui/specs/warrior/dps/apls/arms.apl.json": "f0ba33da184adb00ba020b120ecf8442bc2b2c7f693867358e07d16c65c03889",
+    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
+    "sim/warrior/dps/dps_test.go": "4037f39a65589ed0a6b95639bdaf0a2d50390608dd36c726cbcd141d76e24d2e",
+    "ui/specs/warrior/dps/apls/arms.apl.json": "8d42074049c02ea3b9c8685826f774057025be5b767219ebdeb8933a91b53ffe",
     "ui/specs/warrior/dps/gear_sets/p1_arms.gear.json": "85656960fdb96f7e0503d880bcede7b0ad68e0fb242844b8a235417c9f07093b"
   },
   "talents_source": "sim/warrior/dps/dps_test.go (DefaultArmsTalents)",

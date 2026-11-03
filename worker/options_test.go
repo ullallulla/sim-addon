@@ -4,15 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"needsim/worker/schema"
 )
 
 func TestRunOptionsAreCheckedAgainstTheEnginesOwnSwitches(t *testing.T) {
 	revision := pinnedRevision(t)
-	normalized, failure := (&RunOptions{RaidBuffs: []string{"windfuryTotem", "arcaneBrilliance", "windfuryTotem"}, Debuffs: []string{"sunderArmor"}}).Normalize(revision)
-	if failure != nil || strings.Join(normalized.RaidBuffs, ",") != "arcaneBrilliance,windfuryTotem" {
+	normalized, failure := (&RunOptions{RaidBuffs: []string{"windfuryTotem", "arcaneIntellect", "windfuryTotem"}, Debuffs: []string{"sunderArmor"}}).Normalize(revision)
+	if failure != nil || strings.Join(normalized.RaidBuffs, ",") != "arcaneIntellect,windfuryTotem" {
 		t.Fatalf("sorted and deduplicated: %+v %+v", normalized, failure)
 	}
 	if empty, failure := (&RunOptions{}).Normalize(revision); empty != nil || failure != nil {
@@ -181,21 +184,56 @@ func TestAmmoOptionNamesOnlyTheEnginesArrows(t *testing.T) {
 	}
 }
 
-// A tank's buff set leaves out Salvation, which cuts threat; the plain set keeps it.
-func TestTankBuffPackageLeavesOutSalvation(t *testing.T) {
+// Neither buff package has Salvation, which cuts a tank's threat: upstream's FullBuffs and tank buffs have been the
+// same since engine 2990867, with the totems and the blessings of Might and Wisdom as rank buffs.
+func TestBuffPackagesFollowUpstreamFullBuffs(t *testing.T) {
 	choices, failure := RunOptionChoices(pinnedRevision(t))
 	if failure != nil || len(choices.Packages) != 2 {
 		t.Fatalf("%+v %+v", choices, failure)
 	}
-	has := func(options *RunOptions) bool {
-		for _, name := range options.IndividualBuffs {
-			if name == "greaterBlessingOfSalvation" {
-				return true
+	for _, pack := range choices.Packages {
+		if got := strings.Join(pack.Options.IndividualBuffs, ","); got != "greaterBlessingOfKings,greaterBlessingOfMight,greaterBlessingOfWisdom,thorns" {
+			t.Errorf("%s: individual buffs %s", pack.Name, got)
+		}
+		if !slices.Contains(pack.Options.RaidBuffs, "graceOfAirTotem") || !slices.Contains(pack.Options.RaidBuffs, "arcaneIntellect") {
+			t.Errorf("%s: raid buffs %v", pack.Name, pack.Options.RaidBuffs)
+		}
+	}
+}
+
+// The rank buffs are int32 fields of the pinned schema (a bump that turns them back into switches, or renames them,
+// fails here), are offered as switches, and set rank 1, the trainer's top rank, as upstream's FullBuffs does.
+func TestRankBuffsAreOfferedAsSwitchesThatSetRankOne(t *testing.T) {
+	revision := pinnedRevision(t)
+	choices, failure := RunOptionChoices(revision)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for message, names := range rankBuffs {
+		numbers, err := schema.Int32Fields(revision, message)
+		if err != nil {
+			t.Fatal(err)
+		}
+		group := map[string]string{"RaidBuffs": "raid_buffs", "IndividualBuffs": "individual_buffs"}[message]
+		for name := range names {
+			if !slices.Contains(numbers, name) {
+				t.Errorf("%s.%s is not an int32 field of the pinned schema", message, name)
+			}
+			if !slices.Contains(choices.Groups[group], name) {
+				t.Errorf("%s is not offered in %s", name, group)
 			}
 		}
-		return false
 	}
-	if !has(choices.Packages[0].Options) || has(choices.Packages[1].Options) || len(choices.Packages[1].Options.IndividualBuffs) != 5 {
-		t.Fatalf("plain %v, tank %v", choices.Packages[0].Options.IndividualBuffs, choices.Packages[1].Options.IndividualBuffs)
+	options, failure := (&RunOptions{RaidBuffs: []string{"graceOfAirTotem", "windfuryTotem"}, IndividualBuffs: []string{"greaterBlessingOfMight"}}).Normalize(revision)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	player := map[string]any{}
+	input := map[string]any{"encounter": map[string]any{}, "simOptions": map[string]any{},
+		"raid": map[string]any{"parties": []any{map[string]any{"players": []any{player}}}}}
+	options.apply(input)
+	raid := input["raid"].(map[string]any)["buffs"].(map[string]any)
+	if raid["graceOfAirTotem"] != 1 || raid["windfuryTotem"] != true || player["buffs"].(map[string]any)["greaterBlessingOfMight"] != 1 {
+		t.Fatalf("raid %v, individual %v", raid, player["buffs"])
 	}
 }

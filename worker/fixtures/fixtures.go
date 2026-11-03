@@ -55,8 +55,8 @@ func Hunter(apl string) string {
 	return ""
 }
 
-//go:embed mage-arcaneFrostFill.v1.json
-var mageArcaneFrostFill string
+//go:embed mage-arcane.v1.json
+var mageArcane string
 
 //go:embed mage-arcaneFireFill.v1.json
 var mageArcaneFireFill string
@@ -73,8 +73,8 @@ var mageFrost string
 // Mage returns the reference job of one of upstream's Mage APLs, by APL name.
 func Mage(apl string) string {
 	switch apl {
-	case "arcaneFrostFill":
-		return mageArcaneFrostFill
+	case "arcane":
+		return mageArcane
 	case "arcaneFireFill":
 		return mageArcaneFireFill
 	case "ffb":

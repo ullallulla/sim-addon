@@ -75,19 +75,19 @@ func TestFeralCatReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	const hybrid = "050022-35230332121132212051-"
+	const hybrid = "050022-50230332123110121011-055"
 	for _, tt := range []struct {
 		talents string
 		options RunOptions
 		buffs   bool
 		dps     float64
 	}{
-		{"", RunOptions{}, false, 349.63189}, {"", RunOptions{}, true, 664.12327},
-		{"", RunOptions{AssumeBleedActive: true}, false, 350.7697}, {"", RunOptions{AssumeBleedActive: true}, true, 669.14377},
-		{"", RunOptions{PrepullClearcasting: true}, false, 349.63068}, {"", RunOptions{PrepullClearcasting: true}, true, 683.52798},
-		{hybrid, RunOptions{}, false, 349.36208}, {hybrid, RunOptions{}, true, 659.41172},
-		{hybrid, RunOptions{AssumeBleedActive: true}, false, 351.1695}, {hybrid, RunOptions{AssumeBleedActive: true}, true, 664.3866},
-		{hybrid, RunOptions{PrepullClearcasting: true}, false, 345.53723}, {hybrid, RunOptions{PrepullClearcasting: true}, true, 681.0111},
+		{"", RunOptions{}, false, 364.91757}, {"", RunOptions{}, true, 679.66225},
+		{"", RunOptions{AssumeBleedActive: true}, false, 365.90679}, {"", RunOptions{AssumeBleedActive: true}, true, 682.40223},
+		{"", RunOptions{PrepullClearcasting: true}, false, 356.6121}, {"", RunOptions{PrepullClearcasting: true}, true, 691.82796},
+		{hybrid, RunOptions{}, false, 329.75452}, {hybrid, RunOptions{}, true, 648.57964},
+		{hybrid, RunOptions{AssumeBleedActive: true}, false, 329.92979}, {hybrid, RunOptions{AssumeBleedActive: true}, true, 649.22643},
+		{hybrid, RunOptions{PrepullClearcasting: true}, false, 329.19715}, {hybrid, RunOptions{PrepullClearcasting: true}, true, 648.47581},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.DruidFeralCat()), &job)

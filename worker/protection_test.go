@@ -71,7 +71,7 @@ func TestProtectionWarriorReferenceSourcesMatchThePinnedSource(t *testing.T) {
 }
 
 // sim/warrior/protection records dps, tps and dtps for these setups. All three must match, not only DPS: a tank
-// is judged on the other two. Orc prebis, ShortSingleTarget, 20 iterations, with the tank buff set (no Salvation).
+// is judged on the other two. Orc prebis, ShortSingleTarget, 20 iterations, with the full buff set (upstream's tank set is now the same).
 func TestProtectionWarriorReferenceReproducesUpstreamRecordedTankMetrics(t *testing.T) {
 	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
 	if cache == "" {
@@ -87,8 +87,8 @@ func TestProtectionWarriorReferenceReproducesUpstreamRecordedTankMetrics(t *test
 		buffs         bool
 		dps, tps, dtp float64
 	}{
-		"no buffs":   {false, 246.81213, 591.81949, 373.33748},
-		"full buffs": {true, 499.64438, 1102.27703, 248.76784},
+		"no buffs":   {false, 232.66774, 547.62224, 375.13147},
+		"full buffs": {true, 474.5571, 1031.20685, 250.89035},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.WarriorProtection()), &job)
@@ -97,9 +97,6 @@ func TestProtectionWarriorReferenceReproducesUpstreamRecordedTankMetrics(t *test
 		input["simOptions"].(map[string]any)["iterations"] = 20
 		if tt.buffs {
 			upstreamFullBuffsInput(input)
-			// The tank suite uses its own individual buffs: Salvation, which cuts threat, is left out.
-			player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
-			delete(player["buffs"].(map[string]any), "greaterBlessingOfSalvation")
 		} else {
 			delete(input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any), "consumables")
 		}

@@ -439,8 +439,8 @@ func unusedRotations(source string) []string {
 			}
 		}
 	}
-	var unused []string
-	for _, pattern := range []string{"ui/specs/*/*/apls/*.apl.json", "ui/specs/*/*/builds/*.build.json"} {
+	var candidates, simlFiles []string
+	for _, pattern := range []string{"ui/specs/*/*/apls/*.apl.json", "ui/specs/*/*/builds/*.build.json", "ui/specs/*/*/apls/*.apl.siml", "ui/specs/*/*/builds/*.siml"} {
 		matches, _ := filepath.Glob(filepath.Join(source, filepath.FromSlash(pattern)))
 		for _, match := range matches {
 			relative, err := filepath.Rel(source, match)
@@ -448,9 +448,19 @@ func unusedRotations(source string) []string {
 				continue
 			}
 			relative = filepath.ToSlash(relative)
-			if !used[relative] {
-				unused = append(unused, relative)
+			candidates = append(candidates, relative)
+			if refgen.IsSIML(relative) && strings.Contains(relative, "/apls/") {
+				simlFiles = append(simlFiles, relative)
 			}
+		}
+	}
+	// A rotation file another rotation imports (Hunter's common.apl.siml) is a shared part, not a rotation. Only
+	// rotations' imports count: a build file imports the whole rotation it runs (sv_melee.siml uses melee.apl.siml).
+	imported := refgen.Imported(source, simlFiles)
+	var unused []string
+	for _, relative := range candidates {
+		if !used[relative] && !imported[relative] {
+			unused = append(unused, relative)
 		}
 	}
 	sort.Strings(unused)

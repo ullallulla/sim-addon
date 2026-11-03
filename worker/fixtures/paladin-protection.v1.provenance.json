@@ -1,16 +1,16 @@
 {
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
-  "fixture_sha256": "897a1c1f07f9303059039b28858cac3d4fdc8b3c16dcb01ca60802f5433fdd01",
-  "name_note": "For the Protection Paladin the player's name changes the result (248.51437 DPS with a name against 250.67022 without, same job otherwise): the engine's random streams depend on it for this spec. Upstream's test player has no name; our worker requires one, so a named job is statistically equivalent but not bit-identical to the recorded lines, and the test that checks them runs the engine without the name.",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "fixture_sha256": "290ac0a15b0770a6461d597130a6b42741ed109dcdacaca792d822a691121c6a",
+  "name_note": "For the Protection Paladin the player's name changes the result (248.51437 DPS with a name against 267.31751 without, same job otherwise): the engine's random streams depend on it for this spec. Upstream's test player has no name; our worker requires one, so a named job is statistically equivalent but not bit-identical to the recorded lines, and the test that checks them runs the engine without the name.",
   "recipe": "The Fury reference fixture with the Paladin class, Undead race (the suite's primary), gear default, DefaultProtectionTalents, the default APL, empty PaladinOptions, upstream's DefaultConsumables (a Demonic Rune), Engineering and Enchanting, a 5 yard start, raid.tanks naming the player, and a 100 ms reaction time, 50 ms channel clip delay and 35% execute threshold (as upstream's settings generator sets them). The player is not in front of the target. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight against the standard level-63 target, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "0feb20ad4897865e1e43da94cea0a0978cf7915fa000bd5b98303e9471c98511",
-    "sim/paladin/protection/protection_test.go": "58b346248aff2f4eb293b080b3c98a57ddff00ca33e860229ba8cdc0ef71403f",
-    "ui/specs/paladin/protection/apls/default.apl.json": "28002d1f473ae9c2dc89d560fdac6a4c4a586e9cbb4c6371cf40234beabd6815",
-    "ui/specs/paladin/protection/gear_sets/default.gear.json": "9aac826dda4d2667991587890d065d5a10f0c317b6b04d65430a3751526ee80d"
+    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
+    "sim/paladin/protection/protection_test.go": "d1c880ee3f98fa6d6760ae97bb425e6a9922b8dd097150e078d89a5600a6d11f",
+    "ui/specs/paladin/protection/apls/default.apl.siml": "af79204fb1eb1c80dcc4460aeffa95c37e65d154339f7ed091980d28cc5d4ad9",
+    "ui/specs/paladin/protection/gear_sets/default.gear.siml": "7514710b3336a7be22e416acc7e0737052df8d3a519388ec08e0ae7c769480a6"
   },
   "talents_source": "sim/paladin/protection/protection_test.go (DefaultProtectionTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, 5 yards, with the player's name removed (upstream's player is unnamed; see the name note): Undead 250.67022 DPS / 434.22178 TPS / 534.80277 DTPS with no consumables or buffs and 419.87796 / 692.94833 / 316.38213 with upstream's full buffs (tank individual set) plus consumables; Human 245.3601 / 430.31811 / 540.83824 and 410.8429 / 686.7962 / 316.16776; all identical to the dps, tps and dtps of the matching ShortSingleTarget lines in sim/paladin/protection/TestProtection.results."
+  "upstream_check": "At 20 iterations, 60 s, 5 yards, with the player's name removed (upstream's player is unnamed; see the name note): Undead 267.31751 DPS / 652.01786 TPS / 482.98929 DTPS with no consumables or buffs and 444.27019 / 1037.00489 / 289.49491 with upstream's full buffs (tank individual set) plus consumables; Human 258.9692 / 638.73157 / 485.22242 and 436.73287 / 1030.37973 / 289.91996; all identical to the dps, tps and dtps of the matching ShortSingleTarget lines in sim/paladin/protection/TestProtection.results."
 }

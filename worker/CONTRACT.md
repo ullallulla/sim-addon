@@ -13,7 +13,7 @@ version and readiness. See [build instructions](README.md) for engine setup.
 {
   "worker_version": 1,
   "request_id": "warrior-fury-reference-v1",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "character_level": 60,
   "input": {}
 }

@@ -1,9 +1,11 @@
 package refgen
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -21,7 +23,11 @@ func TestCommittedFixturesAreWhatTheToolGeneratesFromThePinnedSource(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	outcomes, err := Run(Options{Source: filepath.Join(cache, "forever", lock.Revision, "source"), Revision: lock.Revision, Dir: filepath.Join("..", "fixtures")})
+	manifest, err := engine.Installed(context.Background(), engine.BuildOptions{CacheDir: cache})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outcomes, err := Run(Options{Source: filepath.Join(cache, "forever", lock.Revision, "source"), Revision: lock.Revision, Engine: manifest.BinaryPath, Dir: filepath.Join("..", "fixtures")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +62,7 @@ func TestAChangedUpstreamFileIsReportedWhereItLanded(t *testing.T) {
 	apl := Recipe{Name: "apl", RequestID: "r", Gear: "gear.json", Rotation: "apl.json", Player: player, Sources: []string{"test.go"}}
 	build := Recipe{Name: "build", RequestID: "b", Gear: "gear.json", Build: "build.json", Tanks: true, Player: player, Sources: []string{"test.go"}}
 
-	fixture, sources, err := Build(apl, source, "rev1")
+	fixture, sources, err := Build(apl, source, "rev1", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +88,7 @@ func TestAChangedUpstreamFileIsReportedWhereItLanded(t *testing.T) {
 		t.Fatalf("fixture %s sources %v", fixture, sources)
 	}
 	// A build file brings the setup it was written for, and a tank recipe names its tank.
-	built, _, err := Build(build, source, "rev1")
+	built, _, err := Build(build, source, "rev1", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +123,7 @@ func TestAChangedUpstreamFileIsReportedWhereItLanded(t *testing.T) {
 	// A new revision with a changed rotation and a changed constant file is reported at both places.
 	write("apl.json", `{"type":"TypeAPL","priorityList":[{"action":{"castSpell":{"spellId":{"spellId":6}}}}]}`)
 	write("test.go", "package y")
-	changed, sources, err := Build(apl, source, "rev2")
+	changed, sources, err := Build(apl, source, "rev2", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,19 +138,19 @@ func TestAChangedUpstreamFileIsReportedWhereItLanded(t *testing.T) {
 		t.Fatalf("an unchanged gear set must not be reported: %s", reported)
 	}
 	// The unchanged recipe and the missing file cases.
-	if _, _, err := Build(Recipe{Name: "x", Gear: "missing.json", Rotation: "apl.json", Player: player}, source, "r"); err == nil {
+	if _, _, err := Build(Recipe{Name: "x", Gear: "missing.json", Rotation: "apl.json", Player: player}, source, "r", ""); err == nil {
 		t.Fatal("a missing upstream file must fail")
 	}
-	if _, _, err := Build(Recipe{Name: "x", Gear: "gear.json", Player: player}, source, "r"); err == nil {
+	if _, _, err := Build(Recipe{Name: "x", Gear: "gear.json", Player: player}, source, "r", ""); err == nil {
 		t.Fatal("a recipe needs a rotation or a build")
 	}
 	// A build can supply only some of its player's fields, with its own equipment when no gear file is named.
-	partial, _, err := Build(Recipe{Name: "x", RequestID: "p", Build: "build.json", BuildKeys: []string{"talentsString", "rotation"}, Player: player}, source, "r")
+	partial, _, err := Build(Recipe{Name: "x", RequestID: "p", Build: "build.json", BuildKeys: []string{"talentsString", "rotation"}, Player: player}, source, "r", "")
 	if err == nil {
 		t.Fatalf("a build without equipment must fail: %s", partial)
 	}
 	write("build2.json", `{"player":{"talentsString":"1-2","rotation":{"type":"TypeAPL"},"equipment":{"items":[{"id":9}]},"race":"RaceUndead"}}`)
-	partial, _, err = Build(Recipe{Name: "x", RequestID: "p", Build: "build2.json", BuildKeys: []string{"talentsString", "rotation"}, Player: player}, source, "r")
+	partial, _, err = Build(Recipe{Name: "x", RequestID: "p", Build: "build2.json", BuildKeys: []string{"talentsString", "rotation"}, Player: player}, source, "r", "")
 	if err != nil || !strings.Contains(string(partial), `"talentsString": "1-2"`) || !strings.Contains(string(partial), `"id": 9`) || strings.Contains(string(partial), "RaceUndead") {
 		t.Fatalf("%v %s", err, partial)
 	}
@@ -163,5 +169,45 @@ func TestEveryRecipeIsNamedOnceAndHasItsGearAndRotationOrBuild(t *testing.T) {
 	}
 	if len(seen) != 29 {
 		t.Errorf("%d recipes", len(seen))
+	}
+}
+
+// A SIML gear set or rotation is read through the engine (`siml parse -json`), and the checksums of the file and of
+// every file it imports are recorded, so a change to a shared part is reported too. Without an engine it is an error.
+func TestSIMLFilesAreReadThroughTheEngineWithTheirImports(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in engine is a shell script")
+	}
+	source := t.TempDir()
+	files := map[string]string{
+		"gear.json":            `{"items":[{"id":1}]}`,
+		"apls/rotation.siml":   "siml 1\nuse \"common.apl.siml\"\n",
+		"apls/common.apl.siml": "siml 1\n",
+	}
+	for name, text := range files {
+		path := filepath.Join(source, filepath.FromSlash(name))
+		_ = os.MkdirAll(filepath.Dir(path), 0o755)
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	engine := filepath.Join(t.TempDir(), "wowsimcli")
+	script := "#!/bin/sh\n[ \"$1 $2 $3 $4\" = \"siml parse -json apls/rotation.siml\" ] || exit 3\necho '{\"type\":\"TypeAPL\"}'\n"
+	if err := os.WriteFile(engine, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	recipe := Recipe{Name: "x", RequestID: "x", Gear: "gear.json", Rotation: "apls/rotation.siml", Player: `{"class":"ClassWarrior"}`}
+	fixture, sources, err := Build(recipe, source, "r", engine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(fixture), `"type": "TypeAPL"`) {
+		t.Fatalf("the rotation is not what the engine printed: %s", fixture)
+	}
+	if len(sources) != 3 || sources["apls/common.apl.siml"] == "" || sources["apls/rotation.siml"] == "" {
+		t.Fatalf("sources %v, want the gear, the rotation and its import", sources)
+	}
+	if _, _, err := Build(recipe, source, "r", ""); err == nil || !strings.Contains(err.Error(), "needs the engine") {
+		t.Fatalf("a SIML file without an engine: %v", err)
 	}
 }

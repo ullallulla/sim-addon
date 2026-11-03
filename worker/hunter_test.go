@@ -127,8 +127,8 @@ func TestHunterReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		if failure != nil {
 			t.Fatalf("%s: %+v", apl, failure)
 		}
-		if math.Abs(result.DPS-371.6043) > 0.0001 {
-			t.Fatalf("%s: DPS %.5f, upstream recorded 371.6043", apl, result.DPS)
+		if math.Abs(result.DPS-328.61184) > 0.0001 {
+			t.Fatalf("%s: DPS %.5f, upstream recorded 328.61184", apl, result.DPS)
 		}
 	}
 }
@@ -600,8 +600,8 @@ func TestPetTrainingIsConvertedAndSaidInTheResult(t *testing.T) {
 		said     string
 	}{
 		"not reported":       {nil, map[string]any{"petType": "Cat"}, false, "untrained"},
-		"trained":            {&protocol.PetTraining{CobraReflexes: &yes, PetAggression: &three, AttackSpeedSpellID: &passive}, map[string]any{"cobraReflexes": true, "petAggression": 3, "petAttackSpeed": "FasterAttackII"}, false, "Faster Attack II"},
-		"taught nothing":     {&protocol.PetTraining{CobraReflexes: &no, PetAggression: &zero, AttackSpeedSpellID: &zero}, map[string]any{"cobraReflexes": false, "petAggression": 0}, false, "no attack-speed passive"},
+		"trained":            {&protocol.PetTraining{CobraReflexes: &yes, PetAggression: &three, AttackSpeedSpellID: &passive}, map[string]any{"cobraReflexes": true, "petAttackSpeed": "FasterAttackII"}, false, "Pet Aggression rank 3 is not simulated"},
+		"taught nothing":     {&protocol.PetTraining{CobraReflexes: &no, PetAggression: &zero, AttackSpeedSpellID: &zero}, map[string]any{"cobraReflexes": false}, false, "no attack-speed passive"},
 		"an unknown passive": {&protocol.PetTraining{CobraReflexes: &no, PetAggression: &zero, AttackSpeedSpellID: &unknown}, nil, true, ""},
 	} {
 		request := hunterExportRequest(t)
@@ -621,6 +621,9 @@ func TestPetTrainingIsConvertedAndSaidInTheResult(t *testing.T) {
 			if options[key] != want {
 				t.Fatalf("%s: %s = %v, want %v", name, key, options[key], want)
 			}
+		}
+		if _, present := options["petAggression"]; present {
+			t.Fatalf("%s: the engine has no Pet Aggression option since 2990867", name)
 		}
 		if _, present := options["petAttackSpeed"]; tt.training != nil && *tt.training.AttackSpeedSpellID == 0 && present {
 			t.Fatalf("%s: no passive must send no attack speed", name)
@@ -672,7 +675,7 @@ func TestRealPetTrainingChangesTheSimulation(t *testing.T) {
 	if trained == untrained {
 		t.Fatalf("training changed nothing (%.3f both ways): check the option names", trained)
 	}
-	t.Logf("untrained Raptor %.1f DPS; Cobra Reflexes, Pet Aggression 5 and Faster Attack II %.1f", untrained, trained)
+	t.Logf("untrained Raptor %.1f DPS; Cobra Reflexes and Faster Attack II %.1f", untrained, trained)
 }
 
 // withoutStatus drops the upstream-status line every verified spec's result carries, leaving what is particular to the character.

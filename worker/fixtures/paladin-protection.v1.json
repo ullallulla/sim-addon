@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -169,7 +169,7 @@
                     },
                     "doAtValue": {
                       "const": {
-                        "val": "-17s"
+                        "val": "-1.5s"
                       }
                     }
                   }
@@ -195,6 +195,33 @@
                         "spellId": {
                           "spellId": 1310994
                         }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "spellTimeToReady": {
+                              "spellId": {
+                                "spellId": 20271
+                              }
+                            }
+                          },
+                          "op": "OpLe",
+                          "rhs": {
+                            "math": {
+                              "lhs": {
+                                "spellFullCooldown": {
+                                  "spellId": {
+                                    "spellId": 20271
+                                  }
+                                }
+                              },
+                              "op": "OpSub",
+                              "rhs": {
+                                "inputDelay": {}
+                              }
+                            }
+                          }
+                        }
                       }
                     }
                   },
@@ -214,7 +241,6 @@
                                 "lhs": {
                                   "auraRemainingTime": {
                                     "auraId": {
-                                      "rank": 7,
                                       "spellId": 20423
                                     }
                                   }
@@ -230,7 +256,6 @@
                             {
                               "auraIsInactive": {
                                 "auraId": {
-                                  "rank": 7,
                                   "spellId": 20423
                                 }
                               }
@@ -256,7 +281,6 @@
                                 "lhs": {
                                   "auraRemainingTime": {
                                     "auraId": {
-                                      "rank": 8,
                                       "spellId": 20293
                                     }
                                   }
@@ -272,7 +296,6 @@
                             {
                               "auraIsInactive": {
                                 "auraId": {
-                                  "rank": 8,
                                   "spellId": 20293
                                 }
                               }
@@ -309,7 +332,6 @@
                                 "val": {
                                   "talentIsKnown": {
                                     "talentId": {
-                                      "rank": 1,
                                       "spellId": 1310905
                                     }
                                   }
@@ -335,8 +357,8 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "rank": 3,
-                          "spellId": 20928
+                          "rank": 4,
+                          "spellId": 1239570
                         }
                       }
                     }
@@ -364,7 +386,7 @@
                 ],
                 "type": "TypeAPL"
               },
-              "talentsString": "50003-0530313321301531-5022"
+              "talentsString": "050050002-05302102213301531-502"
             }
           ]
         }

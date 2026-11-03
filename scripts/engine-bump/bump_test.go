@@ -86,6 +86,21 @@ func TestUnusedRotationsAreTheOnesNoRecipeNames(t *testing.T) {
 	if got != "ui/specs/mage/dps/builds/another.build.json,ui/specs/warrior/dps/apls/brand_new.apl.json" {
 		t.Fatalf("fury is used by a recipe and the others are not: %s", got)
 	}
+	// SIML: a part another rotation imports is not a rotation; a rotation only a build file imports still is.
+	for name, text := range map[string]string{
+		"ui/specs/hunter/dps/apls/new.apl.siml":    "siml 1\nuse \"shared.apl.siml\"\n",
+		"ui/specs/hunter/dps/apls/shared.apl.siml": "siml 1\n",
+		"ui/specs/hunter/dps/apls/melee2.apl.siml": "siml 1\n",
+		"ui/specs/hunter/dps/builds/melee2.siml":   "siml 1\nuse \"../apls/melee2.apl.siml\"\n",
+	} {
+		path := filepath.Join(source, filepath.FromSlash(name))
+		_ = os.MkdirAll(filepath.Dir(path), 0o755)
+		_ = os.WriteFile(path, []byte(text), 0o644)
+	}
+	got = strings.Join(unusedRotations(source), ",")
+	if strings.Contains(got, "shared.apl.siml") || !strings.Contains(got, "apls/new.apl.siml") || !strings.Contains(got, "apls/melee2.apl.siml") || !strings.Contains(got, "builds/melee2.siml") {
+		t.Fatalf("SIML rotations: %s", got)
+	}
 }
 
 // fakeRunner answers commands from a table keyed by the command line's start and records every command.

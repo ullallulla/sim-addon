@@ -57,7 +57,7 @@ This is an initial reproducible baseline, not a full settings UI or raid setup.
 The derived [Warrior mapping](mapping/warrior.v1.json) records all 52 talent
 positions, definition/spell IDs, maximum ranks, tiers and prerequisites from
 `ui/sim/talents/trees/warrior.json` at engine revision
-`f2a4871c8ffdb57bd579915d3964863bfa970b15`, with its source checksum. Talent
+`2990867a89b6227203113aacd6d9ee0c02c57069`, with its source checksum. Talent
 names are never used. Unknown definitions, mismatching spells, duplicate
 selections, illegal ranks/tiers/prerequisites, and point totals over 51 fail.
 The reference test checks the derived mapping against the pinned source.

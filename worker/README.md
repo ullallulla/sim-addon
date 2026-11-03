@@ -56,7 +56,7 @@ installation, and extraction of new game data are unnecessary for this recipe.
 ## Pin and build recipe
 
 [engine/engine.lock.json](engine/engine.lock.json) pins official upstream commit
-`f2a4871c8ffdb57bd579915d3964863bfa970b15`, the protobuf generator, the reference
+`2990867a89b6227203113aacd6d9ee0c02c57069`, the protobuf generator, the reference
 talents, and checksums of the item databases, spell-store input, gear, and APL.
 
 The builder:

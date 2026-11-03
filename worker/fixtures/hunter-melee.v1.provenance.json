@@ -1,17 +1,18 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
-  "fixture_sha256": "36a09ef5f4779075e5df02dbee79fb50d409be136ade33a644a4547a8fa79184",
-  "recipe": "The Hunter reference fixture with the melee APL swapped in and the rest taken from upstream's own 'SV Melee' build in ui/specs/hunter/dps/presets.ts: P1 Dual Wield gear (p1_melee), SurvivalMeleeTalents, a Raptor pet out the whole fight, a 5 yard start and the DualWieldConsumables (both weapons sharpened). Pet training (Faster Attack II, Cobra Reflexes, Pet Aggression 5 in the UI preset) is left untrained, as for every Hunter export. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "fixture_sha256": "4754265ef7a2b59df355d12ad5b9d2a4b38b57ded4360c26b3ec02701423912a",
+  "recipe": "The Hunter reference fixture with the melee APL swapped in and the rest taken from upstream's own 'SV Melee' build (ui/specs/hunter/dps/builds/sv_melee.siml since engine 2990867; presets.ts before): P1 Dual Wield gear (p1_melee), its talents, a Raptor pet out the whole fight, a 5 yard start and the DualWieldConsumables (both weapons sharpened). Pet training (Faster Attack II in the build) is left untrained, as for every Hunter export that does not report it; the engine has no Pet Aggression since 2990867. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "0feb20ad4897865e1e43da94cea0a0978cf7915fa000bd5b98303e9471c98511",
-    "sim/hunter/hunter_test.go": "393353339deaf4d813bab5204a898092f85e4d11f88e1c8d5446af5c4b5c4036",
-    "ui/specs/hunter/dps/apls/melee.apl.json": "e8a49db29634785d31aee76d269cfb01f3b2e56ddcd7c5adc326165a8a448431",
-    "ui/specs/hunter/dps/gear_sets/p1_melee.gear.json": "02bf4b0dfc4c0bd693a42425ac464d3747bd9f6350180f234ce093c9a352501d",
-    "ui/specs/hunter/dps/presets.ts": "2402bd2bbed8e8685bedd230194c9fda1dc69cb1108fd040f1aece8ec28ef0d5"
+    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
+    "sim/hunter/hunter_test.go": "a794e695035c2a2bf65ffbbb171840833afcc44f75cfa3fbb3d40b0a3b8267e9",
+    "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
+    "ui/specs/hunter/dps/apls/melee.apl.siml": "1091a16582ada1d0c4a78eea3a5d576b3cfe75f3ebc0bb9ea00ab44094503e14",
+    "ui/specs/hunter/dps/builds/sv_melee.siml": "137972a885809aadb44e35296dfec5d90351cdb6c8d214317cd8ffb25a998fe8",
+    "ui/specs/hunter/dps/gear_sets/p1_melee.gear.siml": "753aa4bd09b1bbfc43e818c15791abdf75b638e9695dd26466d1c61223fae266"
   },
-  "talents_source": "ui/specs/hunter/dps/presets.ts (SurvivalMeleeTalents)",
+  "talents_source": "ui/specs/hunter/dps/builds/sv_melee.siml",
   "target_source": "sim/core/test_utils.go",
   "upstream_check": "No recorded upstream run uses this build (TestHunter.results covers default and clean_weave only); it is upstream's own UI preset, run unchanged."
 }

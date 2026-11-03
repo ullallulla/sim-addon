@@ -1,0 +1,18 @@
+{
+  "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "fixture_sha256": "5ebcd529fc19157512c6a1b82895f7091ebd58b61fb9d484126c4a4f34218480",
+  "note": "channelClipDelayMs 50 matters: without it the Arcane, Fire and Frost builds miss upstream's recorded numbers by a few DPS (their channelled spells); FFB has none.",
+  "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear p1Arcane, the arcane APL (upstream's Arcane suite rotation since engine 2990867, replacing arcaneFrostFill) and its talents, Mage Armor, upstream's DefaultConsumables, Engineering and Tailoring, a 100 ms reaction time and 50 ms channel clip delay (as upstream's settings generator sets them) and a 0 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
+  "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
+  "source_files": {
+    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
+    "sim/mage/mage_test.go": "8596dbcbf66f321006c5ed6ebab4b888784b0f1c0492cc403c7a98798a4769d4",
+    "ui/specs/mage/dps/apls/arcane.apl.json": "8b910858830478e495c8d77b7678d1ad8b8ec0875b085db4cbc88e526bf9df93",
+    "ui/specs/mage/dps/gear_sets/p1Arcane.gear.json": "48a6b7ebe5bd48ef6e7a335d9c41c5cfef326daca06fd8c656543b4dc9db4ded",
+    "ui/specs/mage/dps/presets.ts": "4037c8236cdeff59cbf42585f2d367a96e0559c5597f2dc6db2c3a57432f609b"
+  },
+  "talents_source": "sim/mage/mage_test.go (ArcaneTalents)",
+  "target_source": "sim/core/test_utils.go",
+  "upstream_check": "At 20 iterations, 60 s, Gnome, Default options, 0 yards: the native job with no consumables or buffs gave 558.87955 DPS and with upstream's full buffs plus the suite's consumables 890.65956 DPS, both identical to the NoBuffs and FullBuffs ShortSingleTarget lines for this APL in sim/mage/TestArcane.results (upstream's own test passes against them)."
+}

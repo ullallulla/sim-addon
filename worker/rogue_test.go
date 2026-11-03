@@ -112,7 +112,7 @@ func TestRogueReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		dps           float64
 	}{
 		{"combat (DefaultTalents)", "005323101012-32030320201515231", 267.40712},
-		{"assassination (Asn Muti)", "00532310151501031-302303202014", 192.20553},
+		{"assassination (Asn Muti)", "00532310151501031-302303202014", 193.90836},
 		{"subtlety (Subtlety BS)", "0053031-3203-4320203300013211051", 264.8065},
 	} {
 		var job Job

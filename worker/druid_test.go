@@ -85,8 +85,8 @@ func TestBalanceDruidReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	if math.Abs(result.DPS-527.64163) > 0.00001 {
-		t.Fatalf("DPS %.5f, upstream recorded 527.64163", result.DPS)
+	if math.Abs(result.DPS-555.74552) > 0.00001 {
+		t.Fatalf("DPS %.5f, upstream recorded 555.74552", result.DPS)
 	}
 }
 
@@ -153,7 +153,7 @@ func TestBalanceDruidExportConvertsToTheUpstreamRotation(t *testing.T) {
 	}
 	var talents string
 	_ = json.Unmarshal(got["talentsString"], &talents)
-	if talents != "5232220115501351--505003" {
+	if talents != "5232220115501351--5053" {
 		t.Fatalf("talents %q differ from upstream's DefaultTalents", talents)
 	}
 }

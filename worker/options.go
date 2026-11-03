@@ -46,6 +46,33 @@ var buffGroups = []struct {
 	{"raid_buffs", "RaidBuffs"}, {"party_buffs", "PartyBuffs"}, {"individual_buffs", "IndividualBuffs"}, {"debuffs", "Debuffs"},
 }
 
+// rankBuffs are the buffs whose native field is a rank number rather than a switch (since engine 2990867): 1 is the
+// trainer's top rank, which is what upstream's FullBuffs sets, and 2 the book rank. Each is offered as a switch that sets
+// rank 1. A test keeps them int32 fields of the pinned schema, so a bump that changes them is noticed.
+var rankBuffs = map[string]map[string]bool{
+	"RaidBuffs":       {"strengthOfEarthTotem": true, "graceOfAirTotem": true},
+	"IndividualBuffs": {"greaterBlessingOfMight": true, "greaterBlessingOfWisdom": true},
+}
+
+// buffSwitches lists a buff message's switches in the pinned schema: its bool fields and its rank buffs.
+func buffSwitches(engineRevision, message string) ([]string, error) {
+	names, err := schema.BoolFields(engineRevision, message)
+	if err != nil {
+		return nil, err
+	}
+	numbers, err := schema.Int32Fields(engineRevision, message)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range numbers {
+		if rankBuffs[message][name] {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
 func (o *RunOptions) lists() map[string]*[]string {
 	return map[string]*[]string{"raid_buffs": &o.RaidBuffs, "party_buffs": &o.PartyBuffs, "individual_buffs": &o.IndividualBuffs, "debuffs": &o.Debuffs}
 }
@@ -84,7 +111,7 @@ func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Er
 	cleaned := &RunOptions{Encounter: encounter, Imbue: o.Imbue, DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
 	targets := cleaned.lists()
 	for _, group := range buffGroups {
-		known, err := schema.BoolFields(engineRevision, group.Message)
+		known, err := buffSwitches(engineRevision, group.Message)
 		if err != nil {
 			return nil, problem("worker_unavailable", "The engine schema is unavailable: "+err.Error())
 		}
@@ -155,9 +182,13 @@ func (o *RunOptions) apply(input map[string]any) {
 	player := party["players"].([]any)[0].(map[string]any)
 	place := map[string]map[string]any{"raid_buffs": nestedObject(raid, "buffs"), "party_buffs": nestedObject(party, "buffs"),
 		"individual_buffs": nestedObject(player, "buffs"), "debuffs": nestedObject(raid, "debuffs")}
-	for group, names := range o.lists() {
-		for _, name := range *names {
-			place[group][name] = true
+	for _, group := range buffGroups {
+		for _, name := range *o.lists()[group.Group] {
+			if rankBuffs[group.Message][name] {
+				place[group.Group][name] = 1
+			} else {
+				place[group.Group][name] = true
+			}
 		}
 	}
 }
@@ -199,24 +230,25 @@ type OptionPackage struct {
 }
 
 // upstreamFullBuffs is the buff set the engine's own test suite calls "FullBuffs"
-// (sim/core/test_utils.go), without its valued entries (Battle Shout rank, totem ranks).
+// (sim/core/test_utils.go), without its valued entries other than the rank buffs (Battle Shout rank, Atiesh, Mana
+// Spring and Mana Tide are left out). The totems and the blessings of Might and Wisdom are at rank 1, as upstream sets them.
 var upstreamFullBuffs = &RunOptions{
-	RaidBuffs: []string{"arcaneBrilliance", "prayerOfFortitude", "prayerOfSpirit", "giftOfTheWild", "prayerOfShadowProtection",
+	RaidBuffs: []string{"arcaneIntellect", "powerWordFortitude", "prayerOfSpirit", "markOfTheWild", "shadowProtection",
 		"graceOfAirTotem", "strengthOfEarthTotem", "windfuryTotem", "trueshotAura", "leaderOfThePack", "moonkinAura"},
-	PartyBuffs: []string{"bloodPact", "devotionAura", "retributionAura", "concentrationAura"},
-	IndividualBuffs: []string{"greaterBlessingOfKings", "greaterBlessingOfSalvation", "greaterBlessingOfWisdom",
-		"greaterBlessingOfMight", "greaterBlessingOfLight", "thorns"},
+	PartyBuffs:      []string{"bloodPact", "devotionAura", "retributionAura", "concentrationAura"},
+	IndividualBuffs: []string{"greaterBlessingOfKings", "greaterBlessingOfWisdom", "greaterBlessingOfMight", "thorns"},
 	Debuffs: []string{"judgementOfWisdom", "judgementOfLight", "judgementOfTheCrusader", "curseOfElements", "giftOfArthas",
 		"exposeArmor", "faerieFire", "sunderArmor", "curseOfRecklessness", "huntersMark", "demoralizingRoar", "thunderClap",
 		"insectSwarm", "scorpidSting"},
 }
 
-// upstreamFullTankBuffs is the same set with the individual blessings upstream's tank suites use
-// (FullTankIndividualBuffs): Salvation is left out, because it cuts a tank's threat.
+// upstreamFullTankBuffs is the set upstream's tank suites use (FullTankIndividualBuffs). Since engine 2990867 its
+// blessings are the same as FullBuffs' (neither has Salvation or Light any more), so the two packages are equal; the
+// tank package is kept so the dashboard's choice of it still means what upstream's tank suites run.
 var upstreamFullTankBuffs = &RunOptions{
 	RaidBuffs:       upstreamFullBuffs.RaidBuffs,
 	PartyBuffs:      upstreamFullBuffs.PartyBuffs,
-	IndividualBuffs: []string{"greaterBlessingOfKings", "greaterBlessingOfWisdom", "greaterBlessingOfMight", "greaterBlessingOfLight", "thorns"},
+	IndividualBuffs: upstreamFullBuffs.IndividualBuffs,
 	Debuffs:         upstreamFullBuffs.Debuffs,
 }
 
@@ -224,7 +256,7 @@ var upstreamFullTankBuffs = &RunOptions{
 func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
 	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, DefaultIterations: DefaultComparisonIterations, Groups: map[string][]string{}, Arrows: append([]string(nil), arrowNames...)}
 	for _, group := range buffGroups {
-		names, err := schema.BoolFields(engineRevision, group.Message)
+		names, err := buffSwitches(engineRevision, group.Message)
 		if err != nil {
 			return nil, problem("worker_unavailable", "The engine schema is unavailable: "+err.Error())
 		}
@@ -247,8 +279,8 @@ func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
 		return nil, failure
 	}
 	choices.Packages = []OptionPackage{
-		{Name: "Engine test suite buffs", Description: "The buffs and debuffs the WoWSims test suite calls FullBuffs (valued ones such as Battle Shout rank are left out).", Options: full},
-		{Name: "Engine test suite buffs for a tank", Description: "The same, with the blessings its tank suites use: no Blessing of Salvation, which cuts a tank's threat.", Options: fullTank},
+		{Name: "Engine test suite buffs", Description: "The buffs and debuffs the WoWSims test suite calls FullBuffs, the totems and blessings at rank 1 as it sets them (other valued ones such as Battle Shout rank are left out).", Options: full},
+		{Name: "Engine test suite buffs for a tank", Description: "The buffs its tank suites use, which are now the same as FullBuffs: no Blessing of Salvation, which cuts a tank's threat.", Options: fullTank},
 	}
 	return choices, nil
 }

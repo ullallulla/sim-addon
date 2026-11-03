@@ -96,7 +96,7 @@ clean clone takes about a minute and gives "routine". The manual steps follow fo
 1. **Pin the new revision** (`worker/engine/engine.lock.json`) and build the engine from it (`needsim engine build`). The source tree lands in
    `<engine cache>/forever/<revision>/source`.
 2. **See what the new source changes before writing anything:**
-   `go run ./scripts/reference-fixtures` (add `-source DIR -revision SHA` to look at a checkout without pinning it). It rebuilds all 22 reference
+   `go run ./scripts/reference-fixtures` (add `-source DIR -revision SHA -engine BIN` to look at a checkout without pinning it). It rebuilds all 29 reference
    fixtures and the chest comparison from the upstream gear sets, APLs and build files and prints, per fixture, whether it is *unchanged*, only
    *reformatted*, or *changed* (and where: the rotation, the gear, a consumable), plus every upstream file whose checksum differs from the one
    its provenance recorded, with a nonzero exit if anything changed. A rotation or gear edit upstream shows up here and nowhere else.
@@ -115,3 +115,21 @@ clean clone takes about a minute and gives "routine". The manual steps follow fo
 Not covered by the tool: the hand-built export fixtures in `fixtures/` (test inputs built from upstream gear sets and talent strings; if a gear set they use changed they
 still convert, they just no longer mirror upstream), and the descriptive text of the provenance files. Unchanged schema, talent and class data means a routine bump;
 changed data means the adapter needs attention before releasing.
+
+**SIML files.** Upstream writes some gear sets, rotations and build files in SIML (`.siml`, since 2990867: Hunter and both Paladin specs).
+The fixture tool reads them through the engine built from the same source (`wowsimcli siml parse -json`), never with a parser of its own, and
+records the checksum of each file a SIML file imports (Hunter's `common.apl.siml`), so a change to a shared part is reported. Run against a
+checkout that is not the pinned one, it needs that checkout's engine too: `-source DIR -revision SHA -engine BIN`. When upstream moves a spec from
+JSON to SIML, the preview stops with "no such file" for the old `.json` path: change the recipe's paths in `worker/refgen/recipes.go` to the `.siml` files.
+
+**What the first real bump (f2a4871 to 2990867, 2026-11-04) needed by hand**, beyond the steps above, so the next one can look for the same things:
+- Renamed or removed upstream rotations (Mage's `arcaneFrostFill` became `arcane`): rename the recipe, the fixture and provenance, the golden file, the
+  spec registry entry (`worker/specs.go`), the menu label (`worker/menu.go`) and the tests that name it.
+- Reworked talent trees (Druid, Paladin, Priest): the regenerated mapping makes the hand-built exports in `fixtures/` stop converting ("spell/definition
+  mismatch"). Re-expand each export's talents from its reference talent string with the new mapping (`node_id` = `definition_id` + 200000).
+- The recorded upstream numbers hard-coded in the engine-gated tests: look each one up in the old `.results` files by key and take the same key's value
+  from the new ones. A key that vanished (a removed talent set, a renamed rotation) needs reading the new suite.
+- Renamed or retyped buff fields in `proto/buffs.proto` (Arcane Brilliance became Arcane Intellect; the totems and the blessings of Might and Wisdom became
+  rank numbers): update `upstreamFullBuffs` and `rankBuffs` in `worker/options.go`.
+- Removed engine options (Hunter `petAggression`): the converter must stop sending them, or every such run fails as invalid input.
+- Numbers a test took from direct CLI runs (the encounter test): rerun the CLI on the same hand-edited requests.

@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -242,6 +242,7 @@
                                 {
                                   "spellIsKnown": {
                                     "spellId": {
+                                      "rank": 1,
                                       "spellId": 1317257
                                     }
                                   }
@@ -251,6 +252,7 @@
                                     "lhs": {
                                       "spellCurrentCost": {
                                         "spellId": {
+                                          "rank": 1,
                                           "spellId": 1317257
                                         }
                                       }
@@ -269,6 +271,7 @@
                                           {
                                             "spellTimeToReady": {
                                               "spellId": {
+                                                "rank": 1,
                                                 "spellId": 1317257
                                               }
                                             }
@@ -295,6 +298,7 @@
                                           {
                                             "spellTimeToReady": {
                                               "spellId": {
+                                                "rank": 1,
                                                 "spellId": 1317257
                                               }
                                             }
@@ -323,6 +327,7 @@
                                   {
                                     "spellTimeToReady": {
                                       "spellId": {
+                                        "rank": 1,
                                         "spellId": 1317257
                                       }
                                     }
@@ -600,6 +605,7 @@
                                     {
                                       "spellInRange": {
                                         "spellId": {
+                                          "rank": 8,
                                           "spellId": 14287
                                         }
                                       }
@@ -609,7 +615,7 @@
                                         "vals": [
                                           {
                                             "variableRef": {
-                                              "name": "Auto Shot due"
+                                              "name": "Windup close"
                                             }
                                           },
                                           {
@@ -634,7 +640,7 @@
                             "recheckWhileMoving": true
                           }
                         },
-                        "notes": "Walk to my spot, looking again every reaction time. Stop while my Auto Shot is due here, and react to each shot before walking on."
+                        "notes": "Walk to my spot, looking again every reaction time. Stop while my Auto Shot's windup is close or running, and react to each shot before walking on."
                       },
                       {
                         "action": {
@@ -655,6 +661,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 14325
                         }
                       }
@@ -669,7 +676,8 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 25296
+                          "rank": 6,
+                          "spellId": 14322
                         }
                       }
                     },
@@ -697,6 +705,63 @@
                   }
                 ],
                 "priorityList": [
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 3045
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "unitDistance": {
+                                    "sourceUnit": {
+                                      "type": "Self"
+                                    }
+                                  }
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "5"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "variableRef": {
+                                      "name": "Rapid Fire at the pull"
+                                    }
+                                  },
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "currentTime": {}
+                                      },
+                                      "op": "OpGe",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "5s"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "notes": "Rapid Fire at range: from the pull, or like the other cooldowns after the first 5 s."
+                  },
                   {
                     "action": {
                       "autocastOtherCooldowns": {},
@@ -742,6 +807,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 14325
                         }
                       },
@@ -775,6 +841,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 1,
                           "spellId": 1317257
                         }
                       }
@@ -784,6 +851,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 14271
                         }
                       }
@@ -793,6 +861,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 5,
                           "spellId": 14305
                         }
                       },
@@ -819,6 +888,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 3,
                           "spellId": 14268
                         }
                       },
@@ -830,6 +900,7 @@
                                 "val": {
                                   "spellIsKnown": {
                                     "spellId": {
+                                      "rank": 1,
                                       "spellId": 1317257
                                     }
                                   }
@@ -841,6 +912,7 @@
                                 "lhs": {
                                   "spellTimeToReady": {
                                     "spellId": {
+                                      "rank": 1,
                                       "spellId": 1317257
                                     }
                                   }
@@ -862,7 +934,8 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 25295
+                          "rank": 8,
+                          "spellId": 13555
                         }
                       },
                       "condition": {
@@ -870,7 +943,8 @@
                           "val": {
                             "dotIsActive": {
                               "spellId": {
-                                "spellId": 25295
+                                "rank": 8,
+                                "spellId": 13555
                               }
                             }
                           }
@@ -935,6 +1009,7 @@
                           {
                             "castSpell": {
                               "spellId": {
+                                "rank": 4,
                                 "spellId": 1293527
                               }
                             }
@@ -942,6 +1017,7 @@
                           {
                             "castSpell": {
                               "spellId": {
+                                "rank": 4,
                                 "spellId": 1293527
                               }
                             }
@@ -949,6 +1025,7 @@
                           {
                             "castSpell": {
                               "spellId": {
+                                "rank": 8,
                                 "spellId": 14287
                               }
                             }
@@ -962,6 +1039,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 1293527
                         }
                       },
@@ -991,6 +1069,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 8,
                           "spellId": 14287
                         }
                       },
@@ -1034,6 +1113,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 6,
                           "spellId": 20904
                         }
                       },
@@ -1055,6 +1135,7 @@
                                           "lhs": {
                                             "spellCastTime": {
                                               "spellId": {
+                                                "rank": 6,
                                                 "spellId": 20904
                                               }
                                             }
@@ -1097,6 +1178,11 @@
                       "condition": {
                         "and": {
                           "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Walk to my spot first"
+                              }
+                            },
                             {
                               "cmp": {
                                 "lhs": {
@@ -1160,6 +1246,54 @@
                     }
                   },
                   {
+                    "name": "Use Aimed Shot",
+                    "value": {
+                      "const": {
+                        "val": "false"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Multi-Shot",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Arcane Shot",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Summon Hawk",
+                    "value": {
+                      "const": {
+                        "val": "false"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Rapid Fire at the pull",
+                    "value": {
+                      "const": {
+                        "val": "false"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Walk to my spot first",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
                     "name": "Ranged range",
                     "value": {
                       "const": {
@@ -1205,25 +1339,6 @@
                     "value": {
                       "const": {
                         "val": "4s"
-                      }
-                    }
-                  },
-                  {
-                    "name": "Shoot spot",
-                    "value": {
-                      "max": {
-                        "vals": [
-                          {
-                            "variableRef": {
-                              "name": "Ranged range"
-                            }
-                          },
-                          {
-                            "const": {
-                              "val": "11.67"
-                            }
-                          }
-                        ]
                       }
                     }
                   },
@@ -1486,34 +1601,37 @@
                     }
                   },
                   {
-                    "name": "Use Aimed Shot",
+                    "name": "Not weaving yet",
                     "value": {
-                      "const": {
-                        "val": "false"
+                      "cmp": {
+                        "lhs": {
+                          "autoTimeSinceLast": {
+                            "autoType": "MainHandAuto"
+                          }
+                        },
+                        "op": "OpGt",
+                        "rhs": {
+                          "currentTime": {}
+                        }
                       }
                     }
                   },
                   {
-                    "name": "Use Multi-Shot",
+                    "name": "Shoot spot",
                     "value": {
-                      "const": {
-                        "val": "true"
-                      }
-                    }
-                  },
-                  {
-                    "name": "Use Arcane Shot",
-                    "value": {
-                      "const": {
-                        "val": "true"
-                      }
-                    }
-                  },
-                  {
-                    "name": "Use Summon Hawk",
-                    "value": {
-                      "const": {
-                        "val": "false"
+                      "max": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "Ranged range"
+                            }
+                          },
+                          {
+                            "const": {
+                              "val": "11.67"
+                            }
+                          }
+                        ]
                       }
                     }
                   },
@@ -1526,38 +1644,49 @@
                     }
                   },
                   {
-                    "name": "Auto Shot due",
+                    "name": "Windup close",
                     "value": {
-                      "cmp": {
-                        "lhs": {
-                          "autoTimeSinceLast": {
-                            "autoType": "RangedAuto"
-                          }
-                        },
-                        "op": "OpGe",
-                        "rhs": {
-                          "math": {
-                            "lhs": {
-                              "math": {
-                                "lhs": {
-                                  "autoSwingTime": {
-                                    "autoType": "Ranged"
-                                  }
-                                },
-                                "op": "OpSub",
-                                "rhs": {
-                                  "const": {
-                                    "val": "500ms"
+                      "or": {
+                        "vals": [
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeToNext": {
+                                  "autoType": "RangedAuto"
+                                }
+                              },
+                              "op": "OpLe",
+                              "rhs": {
+                                "inputDelay": {}
+                              }
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeToNext": {
+                                  "autoType": "RangedAuto"
+                                }
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "math": {
+                                  "lhs": {
+                                    "autoSwingTime": {
+                                      "autoType": "Ranged"
+                                    }
+                                  },
+                                  "op": "OpSub",
+                                  "rhs": {
+                                    "autoTimeSinceLast": {
+                                      "autoType": "RangedAuto"
+                                    }
                                   }
                                 }
                               }
-                            },
-                            "op": "OpSub",
-                            "rhs": {
-                              "inputDelay": {}
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   },
@@ -1573,22 +1702,6 @@
                         "op": "OpLt",
                         "rhs": {
                           "inputDelay": {}
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "Not weaving yet",
-                    "value": {
-                      "cmp": {
-                        "lhs": {
-                          "autoTimeSinceLast": {
-                            "autoType": "MainHandAuto"
-                          }
-                        },
-                        "op": "OpGt",
-                        "rhs": {
-                          "currentTime": {}
                         }
                       }
                     }

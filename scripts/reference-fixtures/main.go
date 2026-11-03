@@ -4,6 +4,7 @@
 //
 //	go run ./scripts/reference-fixtures                       # the pinned revision's source: should say "unchanged"
 //	go run ./scripts/reference-fixtures -source DIR -revision SHA          # a newer checkout
+//	                                    -engine BIN  # and the engine built from it, which reads upstream's SIML files
 //	go run ./scripts/reference-fixtures -source DIR -revision SHA -write   # rewrite the fixtures and provenance
 //
 // After writing, run the engine-gated tests (NEEDSIM_ENGINE_CACHE=... go test ./...): the recorded upstream lines
@@ -11,6 +12,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
@@ -28,6 +30,7 @@ func main() {
 	directory := flags.String("dir", filepath.Join("worker", "fixtures"), "fixture directory")
 	write := flags.Bool("write", false, "rewrite the fixtures and their provenance")
 	only := flags.String("only", "", "one fixture name")
+	binary := flags.String("engine", "", "engine binary built from the source, which reads its SIML files (default: the pinned build, when -source is not set)")
 	_ = flags.Parse(os.Args[1:])
 
 	lock, err := engine.Pinned()
@@ -40,8 +43,16 @@ func main() {
 	}
 	if *source == "" {
 		*source = filepath.Join(*cache, "forever", lock.Revision, "source")
+		if *binary == "" {
+			manifest, err := engine.Installed(context.Background(), engine.BuildOptions{CacheDir: *cache})
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "the pinned engine is not built (run needsim engine build):", err)
+				os.Exit(2)
+			}
+			*binary = manifest.BinaryPath
+		}
 	}
-	outcomes, err := refgen.Run(refgen.Options{Source: *source, Revision: *revision, Dir: *directory, Write: *write, Only: *only})
+	outcomes, err := refgen.Run(refgen.Options{Source: *source, Revision: *revision, Engine: *binary, Dir: *directory, Write: *write, Only: *only})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)

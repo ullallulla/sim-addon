@@ -52,6 +52,9 @@ var petFamilies = map[string]string{
 // (sim/hunter/spell_data_auto_gen.go). The addon reads the same IDs; a Go test keeps the lists equal.
 const cobraReflexesSpell = 25077
 
+// petAggressionSpells are still read by the addon, but since engine 2990867 the engine has no Pet Aggression option:
+// it found no Beast Training spell in the game files that teaches it (sim/hunter/pets.go). The rank is reported and
+// said in the result, not simulated.
 var petAggressionSpells = []int{6311, 6314, 6315, 6316, 6317} // ranks 1 to 5
 
 // petAttackSpeedSpells maps the Faster or Slower Attack passive a creature carries to the engine's option.
@@ -76,8 +79,8 @@ func PetTrainingSpellIDs() []int {
 }
 
 // hunterClassOptions converts the reported ammunition, bags and pet. A pet is assumed
-// to be out for the whole fight (petUptime 1); its training (Cobra Reflexes, Pet
-// Aggression, attack-speed passives) is not collected and stays at the engine's untrained default.
+// to be out for the whole fight (petUptime 1); its training (Cobra Reflexes, attack-speed passives) is taken from the
+// export when the addon read it, and otherwise stays at the engine's untrained default.
 func hunterClassOptions(c protocol.Character) (map[string]any, *protocol.Error) {
 	h := c.Hunter
 	if h == nil || h.AmmoItemID == nil || h.PetFamily == nil || len(h.BagItemIDs) != 4 {
@@ -106,7 +109,7 @@ quiverFound:
 		}
 		options["petType"], options["petUptime"] = name, 1
 		if training := h.PetTraining; training != nil {
-			options["cobraReflexes"], options["petAggression"] = *training.CobraReflexes, *training.PetAggression
+			options["cobraReflexes"] = *training.CobraReflexes
 			if id := *training.AttackSpeedSpellID; id != 0 {
 				found := false
 				for _, spell := range petAttackSpeedSpells {
@@ -138,10 +141,13 @@ func hunterAssumptions(c protocol.Character, options *RunOptions, _ *itemCatalog
 	}
 	if strings.TrimSpace(*h.PetFamily) != "" {
 		if training := h.PetTraining; training != nil {
-			notes = append(notes, fmt.Sprintf("The pet is assumed to be out for the whole fight. Its training was read from its spell book (unverified in the live client): Cobra Reflexes %s, Pet Aggression rank %d, %s.",
-				map[bool]string{true: "taught", false: "not taught"}[*training.CobraReflexes], *training.PetAggression, attackSpeedPassiveText(*training.AttackSpeedSpellID)))
+			notes = append(notes, fmt.Sprintf("The pet is assumed to be out for the whole fight. Its training was read from its spell book (unverified in the live client): Cobra Reflexes %s, %s.",
+				map[bool]string{true: "taught", false: "not taught"}[*training.CobraReflexes], attackSpeedPassiveText(*training.AttackSpeedSpellID)))
+			if *training.PetAggression > 0 {
+				notes = append(notes, fmt.Sprintf("The pet's Pet Aggression rank %d is not simulated: the engine finds no Beast Training spell in the game that teaches it.", *training.PetAggression))
+			}
 		} else {
-			notes = append(notes, "The pet is assumed to be out for the whole fight and untrained (no Cobra Reflexes, Pet Aggression or attack-speed passives), so its damage may be understated.")
+			notes = append(notes, "The pet is assumed to be out for the whole fight and untrained (no Cobra Reflexes or attack-speed passive), so its damage may be understated.")
 		}
 	}
 	return notes

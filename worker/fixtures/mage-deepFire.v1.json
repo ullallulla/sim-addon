@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -96,13 +96,13 @@
                     "id": 16684
                   },
                   {
-                    "id": 16685
+                    "id": 22062
                   },
                   {
-                    "id": 16687
+                    "id": 22067
                   },
                   {
-                    "id": 16682
+                    "id": 22064
                   },
                   {
                     "id": 275982
@@ -297,18 +297,72 @@
                       "condition": {
                         "cmp": {
                           "lhs": {
-                            "currentManaPercent": {}
+                            "currentMana": {}
                           },
-                          "op": "OpLe",
+                          "op": "OpLt",
                           "rhs": {
-                            "const": {
-                              "val": "10%"
+                            "spellCurrentCost": {
+                              "spellId": {
+                                "spellId": 18809
+                              }
                             }
                           }
                         }
                       },
                       "groupReference": {
                         "groupName": "Evocation"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 18809
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "auraNumStacks": {
+                                    "auraId": {
+                                      "spellId": 400625
+                                    }
+                                  }
+                                },
+                                "op": "OpEq",
+                                "rhs": {
+                                  "const": {
+                                    "val": "3"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "spellIsCasting": {
+                                    "spellId": {
+                                      "spellId": 18809
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 10199
+                        }
                       }
                     }
                   },
@@ -432,58 +486,6 @@
                               "val": "5"
                             }
                           }
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 18809
-                        }
-                      },
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "auraNumStacks": {
-                                    "auraId": {
-                                      "spellId": 400625
-                                    }
-                                  }
-                                },
-                                "op": "OpEq",
-                                "rhs": {
-                                  "const": {
-                                    "val": "3"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "not": {
-                                "val": {
-                                  "spellIsCasting": {
-                                    "spellId": {
-                                      "spellId": 18809
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 10199
                         }
                       }
                     }

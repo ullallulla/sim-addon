@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -231,27 +231,6 @@
                         "val": "0s"
                       }
                     }
-                  },
-                  {
-                    "action": {
-                      "condition": {
-                        "not": {
-                          "val": {
-                            "activeItemSwapSet": {
-                              "swapSet": "Swap1"
-                            }
-                          }
-                        }
-                      },
-                      "itemSwap": {
-                        "swapSet": "Main"
-                      }
-                    },
-                    "doAtValue": {
-                      "const": {
-                        "val": "-0.01s"
-                      }
-                    }
                   }
                 ],
                 "priorityList": [
@@ -389,7 +368,7 @@
                         }
                       }
                     },
-                    "notes": "Use Elune's Light with Berserk when available"
+                    "notes": "Use Elune's Light when available"
                   },
                   {
                     "action": {
@@ -478,12 +457,6 @@
                       }
                     },
                     "notes": "Use the selected Major Healthstone at 30% health or lower"
-                  },
-                  {
-                    "action": {
-                      "autocastOtherCooldowns": {}
-                    },
-                    "notes": "Use grenades and other available cooldowns"
                   },
                   {
                     "action": {
@@ -594,7 +567,7 @@
                       },
                       "condition": {
                         "variableRef": {
-                          "name": "Refresh five-stack Lacerate now"
+                          "name": "Five-stack Lacerate is near expiry"
                         }
                       }
                     },
@@ -623,28 +596,13 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 1235827
-                        }
-                      },
-                      "condition": {
-                        "variableRef": {
-                          "name": "Berserk needs an opening bleed"
-                        }
-                      }
-                    },
-                    "notes": "Apply a missing bleed before Primal Bite and Berserk"
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1238073
+                          "spellId": 1238070
                         }
                       },
                       "condition": {
                         "spellIsKnown": {
                           "spellId": {
-                            "spellId": 1238073
+                            "spellId": 1238070
                           }
                         }
                       }
@@ -655,46 +613,39 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 1235827
+                          "spellId": 9908
                         }
                       },
                       "condition": {
-                        "variableRef": {
-                          "name": "Build five Lacerate stacks before Berserk"
-                        }
-                      }
-                    },
-                    "notes": "Build five Lacerate stacks before Berserk when there is time"
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 417141
-                        }
-                      },
-                      "condition": {
-                        "variableRef": {
-                          "name": "Ready for Berserk after Lacerate preparation"
-                        }
-                      }
-                    },
-                    "notes": "Use Berserk after building Lacerate, unless waiting risks the next use"
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1235827
-                        }
-                      },
-                      "condition": {
-                        "not": {
-                          "val": {
-                            "variableRef": {
-                              "name": "Ready for Berserk after Lacerate preparation"
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "numberTargets": {}
+                                },
+                                "op": "OpGe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "2"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "druidBleedIsActive": {}
                             }
-                          }
+                          ]
+                        }
+                      }
+                    },
+                    "notes": "Swipe with more than one target once one bleeds, so Rend and Tear applies"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1235827
                         }
                       }
                     },
@@ -861,46 +812,6 @@
                     }
                   },
                   {
-                    "name": "Ready for Berserk after Lacerate preparation",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "spellIsKnown": {
-                              "spellId": {
-                                "spellId": 417141
-                              }
-                            }
-                          },
-                          {
-                            "spellIsReady": {
-                              "spellId": {
-                                "spellId": 417141
-                              }
-                            }
-                          },
-                          {
-                            "variableRef": {
-                              "name": "Attack-power reduction is covered"
-                            }
-                          },
-                          {
-                            "druidBleedIsActive": {}
-                          },
-                          {
-                            "not": {
-                              "val": {
-                                "variableRef": {
-                                  "name": "Build five Lacerate stacks before Berserk"
-                                }
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
                     "name": "Five-stack Lacerate is near expiry",
                     "value": {
                       "and": {
@@ -941,7 +852,7 @@
                               "val": {
                                 "spellIsKnown": {
                                   "spellId": {
-                                    "spellId": 1238073
+                                    "spellId": 1238070
                                   }
                                 }
                               }
@@ -952,7 +863,7 @@
                               "lhs": {
                                 "spellTimeToReady": {
                                   "spellId": {
-                                    "spellId": 1238073
+                                    "spellId": 1238070
                                   }
                                 }
                               },
@@ -986,7 +897,7 @@
                               "rhs": {
                                 "spellCurrentCost": {
                                   "spellId": {
-                                    "spellId": 1238073
+                                    "spellId": 1238070
                                   }
                                 }
                               }
@@ -999,40 +910,10 @@
                   {
                     "name": "Ready to use Elune's Light",
                     "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "spellIsKnown": {
-                              "spellId": {
-                                "spellId": 1259799
-                              }
-                            }
-                          },
-                          {
-                            "or": {
-                              "vals": [
-                                {
-                                  "auraIsActive": {
-                                    "auraId": {
-                                      "spellId": 417141
-                                    }
-                                  }
-                                },
-                                {
-                                  "not": {
-                                    "val": {
-                                      "spellIsKnown": {
-                                        "spellId": {
-                                          "spellId": 417141
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              ]
-                            }
-                          }
-                        ]
+                      "spellIsKnown": {
+                        "spellId": {
+                          "spellId": 1259799
+                        }
                       }
                     }
                   },
@@ -1063,14 +944,14 @@
                                             {
                                               "spellIsKnown": {
                                                 "spellId": {
-                                                  "spellId": 1238073
+                                                  "spellId": 1238070
                                                 }
                                               }
                                             },
                                             {
                                               "spellIsReady": {
                                                 "spellId": {
-                                                  "spellId": 1238073
+                                                  "spellId": 1238070
                                                 }
                                               }
                                             }
@@ -1086,7 +967,7 @@
                                           "rhs": {
                                             "spellCurrentCost": {
                                               "spellId": {
-                                                "spellId": 1238073
+                                                "spellId": 1238070
                                               }
                                             }
                                           }
@@ -1106,14 +987,14 @@
                                                 {
                                                   "spellIsKnown": {
                                                     "spellId": {
-                                                      "spellId": 1238073
+                                                      "spellId": 1238070
                                                     }
                                                   }
                                                 },
                                                 {
                                                   "spellIsReady": {
                                                     "spellId": {
-                                                      "spellId": 1238073
+                                                      "spellId": 1238070
                                                     }
                                                   }
                                                 }
@@ -1148,29 +1029,6 @@
                     }
                   },
                   {
-                    "name": "Refresh five-stack Lacerate now",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "variableRef": {
-                              "name": "Five-stack Lacerate is near expiry"
-                            }
-                          },
-                          {
-                            "not": {
-                              "val": {
-                                "variableRef": {
-                                  "name": "Ready for Berserk after Lacerate preparation"
-                                }
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
                     "name": "Faerie Fire needs refreshing",
                     "value": {
                       "and": {
@@ -1194,36 +1052,6 @@
                               },
                               "sourceUnit": {
                                 "type": "CurrentTarget"
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
-                    "name": "Berserk needs an opening bleed",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "spellIsKnown": {
-                              "spellId": {
-                                "spellId": 417141
-                              }
-                            }
-                          },
-                          {
-                            "spellIsReady": {
-                              "spellId": {
-                                "spellId": 417141
-                              }
-                            }
-                          },
-                          {
-                            "not": {
-                              "val": {
-                                "druidBleedIsActive": {}
                               }
                             }
                           }
@@ -1297,74 +1125,10 @@
                         ]
                       }
                     }
-                  },
-                  {
-                    "name": "Build five Lacerate stacks before Berserk",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "spellIsKnown": {
-                              "spellId": {
-                                "spellId": 417141
-                              }
-                            }
-                          },
-                          {
-                            "spellIsReady": {
-                              "spellId": {
-                                "spellId": 417141
-                              }
-                            }
-                          },
-                          {
-                            "not": {
-                              "val": {
-                                "variableRef": {
-                                  "name": "Lacerate has five stacks"
-                                }
-                              }
-                            }
-                          },
-                          {
-                            "or": {
-                              "vals": [
-                                {
-                                  "cmp": {
-                                    "lhs": {
-                                      "remainingTime": {}
-                                    },
-                                    "op": "OpLt",
-                                    "rhs": {
-                                      "const": {
-                                        "val": "180s"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "cmp": {
-                                    "lhs": {
-                                      "remainingTime": {}
-                                    },
-                                    "op": "OpGe",
-                                    "rhs": {
-                                      "const": {
-                                        "val": "205s"
-                                      }
-                                    }
-                                  }
-                                }
-                              ]
-                            }
-                          }
-                        ]
-                      }
-                    }
                   }
                 ]
               },
-              "talentsString": "050022-25200302120132012051-055"
+              "talentsString": "050022-2322030212310212501-055"
             }
           ]
         }

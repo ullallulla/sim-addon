@@ -36,9 +36,12 @@ and `docs/IMPLEMENTATION_CHUNKS.md` labeled "Wine". Delete those lines if you wo
 
 Run the rest of `docs/LIVE_CHECKLIST.md` and the addon's own checklist in `addon/README.md` and `addon/ROLLS.md`:
 the addon in the real client, real loot rolls, the full-payload copy/paste, and the measurements in section C.
-Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID, pet bank)` answers for pet spells (Cobra Reflexes 25077, Pet Aggression 6311-6317) and that the creature's Faster or Slower Attack passive (1263099-1263114) is visible in the pet's spell book. Also check that an item link's random suffix number is the engine's suffix ID (the 87 IDs 12718-13199 in the engine database; labelled `suffix_unverified` until then), and check the Hunter collector in the client: ammo in slot 0, quivers in bag slots 20-23, `UnitExists`/`UnitCreatureFamily("pet")` (English name?), and that a pet really is out all fight. Also check whether the Balance reference's SAF-T Clever Dynamite (260814) needs Engineering in the game; the converter treats it as not needing it because upstream's own suite runs it without. Also find the race IDs of Forever's new races (upstream's Mage suite names High Order Skyborne as its primary race; the converter refuses any race outside the original eight), and the client SkillLine ID for Wands (priest, mage and warlock wand skill is not collected until then).
+Also check the Hunter pet training reads: that `C_SpellBook.IsSpellKnown(spellID, pet bank)` answers for pet spells (Cobra Reflexes 25077; Pet Aggression 6311-6317 is still read but no longer simulated, because the engine found nothing in the game that teaches it) and that the creature's Faster or Slower Attack passive (1263099-1263114) is visible in the pet's spell book. Also check that an item link's random suffix number is the engine's suffix ID (the 87 IDs 12718-13199 in the engine database; labelled `suffix_unverified` until then), and check the Hunter collector in the client: ammo in slot 0, quivers in bag slots 20-23, `UnitExists`/`UnitCreatureFamily("pet")` (English name?), and that a pet really is out all fight. Also check whether the Balance reference's SAF-T Clever Dynamite (260814) needs Engineering in the game; the converter treats it as not needing it because upstream's own suite runs it without. Also find the race IDs of Forever's new races (upstream's Mage suite names High Order Skyborne as its primary race; the converter refuses any race outside the original eight), and the client SkillLine ID for Wands (priest, mage and warlock wand skill is not collected until then).
 
 ## Decisions I am waiting on
+
+- Rank buffs (since engine 2990867): the Strength of Earth and Grace of Air totems and the blessings of Might and Wisdom are switches that
+  set rank 1, the trainer's top rank, as upstream's FullBuffs does. The book rank (2) is not offered. Say if you want a rank choice.
 
 - Healers: nothing to decide. WoWSims Forever marks all four healer specs as a gear planner with no simulation planned, so they will not be added.
 - Enhancement Shaman: nothing to decide. The weapon imbue defaults to Windfury and is a dashboard choice. Check in the live client whether the imbue can be read from the game.
@@ -72,6 +75,14 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
   offers only "Reference consumables and poisons", and picking a reference preset then another rotation keeps a
   reference preset; with the service stopped, the menu says rotations are unavailable and fills in once it is back.
 
-## First real engine bump
+## Engine bumps
 
-When upstream moves, run `go run ./scripts/engine-bump -revision <commit>` (docs/RELEASING.md). It has only been run against the revision we are already on, so expect to fix small things the first time a real change goes through it.
+The first real bump (f2a4871 to 2990867) was done on 2026-11-04 on branch `engine-bump-2990867`; what it needed by hand is in
+docs/RELEASING.md. When upstream moves again, run `go run ./scripts/engine-bump -revision <commit>`.
+
+New upstream rotations from that bump, not offered here yet (say if you want any). None of them is in upstream's recorded test results,
+so like `arcaneFireFill` they could only be offered unverified:
+- Hunter: `default_hawks` (Melee Weave with hawks), `default_mm` (Melee Weave, MM) and `turret_multi` (Turret with Multi-Shot), and the
+  Hunter build files `bm`, `bm_weave`, `mm`, `mm_weave`, `sv` and `sv_weave`.
+- Upstream's suites also run "book rank" variants of the Hunter, Mage, Warrior and Enhancement rotations (the same APL with a
+  higher-rank spell from a book). Ours cast what the APL names.

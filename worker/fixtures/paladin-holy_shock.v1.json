@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -79,8 +79,9 @@
                 ],
                 "flaskId": 13512,
                 "foodId": 13933,
-                "mhImbueId": 20749,
-                "offensivePotId": 250937
+                "mhImbueId": 3824,
+                "offensivePotId": 250937,
+                "resourcePotId": 13444
               },
               "distanceFromTarget": 25,
               "equipment": {
@@ -136,7 +137,8 @@
                   },
                   {
                     "enchant": 8211,
-                    "id": 9449
+                    "id": 15257,
+                    "randomSuffix": 12759
                   },
                   {},
                   {
@@ -185,6 +187,41 @@
                       }
                     ],
                     "name": "Cast assigned judgement"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "rank": 8,
+                              "spellId": 20293
+                            }
+                          },
+                          "condition": {
+                            "variableRef": {
+                              "name": "Is using Seal of Righteousness"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "rank": 5,
+                              "spellId": 20920
+                            }
+                          },
+                          "condition": {
+                            "variableRef": {
+                              "name": "Is using Seal of Command"
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Cast selected seal"
                   },
                   {
                     "actions": [
@@ -240,11 +277,8 @@
                                 }
                               },
                               {
-                                "castSpell": {
-                                  "spellId": {
-                                    "rank": 8,
-                                    "spellId": 20293
-                                  }
+                                "groupReference": {
+                                  "groupName": "Cast selected seal"
                                 }
                               },
                               {
@@ -351,7 +385,7 @@
                             }
                           },
                           "itemSwap": {
-                            "swapSet": "Swap1"
+                            "swapSet": "Main"
                           }
                         }
                       },
@@ -363,7 +397,7 @@
                             }
                           },
                           "itemSwap": {
-                            "swapSet": "Main"
+                            "swapSet": "Swap1"
                           }
                         }
                       }
@@ -386,6 +420,25 @@
                   },
                   {
                     "action": {
+                      "condition": {
+                        "spellIsKnown": {
+                          "spellId": {
+                            "itemId": 9449
+                          }
+                        }
+                      },
+                      "itemSwap": {
+                        "swapSet": "Swap1"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-30s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
                       "move": {
                         "rangeFromTarget": {
                           "variableRef": {
@@ -402,12 +455,6 @@
                   },
                   {
                     "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "rank": 8,
-                          "spellId": 20293
-                        }
-                      },
                       "condition": {
                         "not": {
                           "val": {
@@ -416,6 +463,9 @@
                             }
                           }
                         }
+                      },
+                      "groupReference": {
+                        "groupName": "Cast selected seal"
                       }
                     },
                     "doAtValue": {
@@ -496,87 +546,13 @@
                   },
                   {
                     "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "rank": 3,
-                          "spellId": 1311595
-                        }
-                      },
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "auraIsInactive": {
-                                "auraId": {
-                                  "spellId": 1311599
-                                },
-                                "includeReactionTime": true,
-                                "sourceUnit": {
-                                  "type": "CurrentTarget"
-                                }
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "autoTimeSinceLast": {
-                                    "autoType": "AnyAuto"
-                                  }
-                                },
-                                "op": "OpLt",
-                                "rhs": {
-                                  "const": {
-                                    "val": "0.2s"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "currentMana": {}
-                                },
-                                "op": "OpGe",
-                                "rhs": {
-                                  "math": {
-                                    "lhs": {
-                                      "spellCurrentCost": {
-                                        "spellId": {
-                                          "rank": 3,
-                                          "spellId": 1311595
-                                        }
-                                      }
-                                    },
-                                    "op": "OpAdd",
-                                    "rhs": {
-                                      "spellCurrentCost": {
-                                        "spellId": {
-                                          "rank": 4,
-                                          "spellId": 25902
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "rank": 8,
-                          "spellId": 20293
-                        }
-                      },
                       "condition": {
                         "variableRef": {
-                          "name": "Should refresh SoR"
+                          "name": "Should refresh seal"
                         }
+                      },
+                      "groupReference": {
+                        "groupName": "Cast selected seal"
                       }
                     }
                   },
@@ -598,33 +574,11 @@
                         }
                       },
                       "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "spellIsReady": {
-                                "spellId": {
-                                  "rank": 4,
-                                  "spellId": 25902
-                                }
-                              }
-                            },
-                            {
-                              "or": {
-                                "vals": [
-                                  {
-                                    "variableRef": {
-                                      "name": "Consecrated Ground check"
-                                    }
-                                  },
-                                  {
-                                    "variableRef": {
-                                      "name": "Light's Vigil check"
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          ]
+                        "spellIsReady": {
+                          "spellId": {
+                            "rank": 4,
+                            "spellId": 25902
+                          }
                         }
                       }
                     }
@@ -635,22 +589,6 @@
                         "spellId": {
                           "rank": 4,
                           "spellId": 25902
-                        }
-                      },
-                      "condition": {
-                        "or": {
-                          "vals": [
-                            {
-                              "variableRef": {
-                                "name": "Consecrated Ground check"
-                              }
-                            },
-                            {
-                              "variableRef": {
-                                "name": "Light's Vigil check"
-                              }
-                            }
-                          ]
                         }
                       }
                     }
@@ -719,6 +657,22 @@
                 "valueVariables": [
                   {
                     "name": "Has assigned judgement",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Seal of Righteousness",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Seal of Command",
                     "value": {
                       "const": {
                         "val": "true"
@@ -800,7 +754,7 @@
                           },
                           {
                             "activeItemSwapSet": {
-                              "swapSet": "Main"
+                              "swapSet": "Swap1"
                             }
                           },
                           {
@@ -836,7 +790,7 @@
                           },
                           {
                             "activeItemSwapSet": {
-                              "swapSet": "Swap1"
+                              "swapSet": "Main"
                             }
                           },
                           {
@@ -881,7 +835,6 @@
                           {
                             "auraIsInactive": {
                               "auraId": {
-                                "rank": 8,
                                 "spellId": 20293
                               }
                             }
@@ -894,7 +847,6 @@
                                     "lhs": {
                                       "auraRemainingTime": {
                                         "auraId": {
-                                          "rank": 8,
                                           "spellId": 20293
                                         }
                                       }
@@ -1029,30 +981,152 @@
                     }
                   },
                   {
-                    "name": "Consecrated Ground check",
+                    "name": "Should refresh SoC",
                     "value": {
                       "or": {
                         "vals": [
                           {
-                            "not": {
-                              "val": {
-                                "talentIsKnown": {
-                                  "talentId": {
-                                    "rank": 1,
-                                    "spellId": 1310905
-                                  }
-                                }
+                            "auraIsInactive": {
+                              "auraId": {
+                                "spellId": 20920
                               }
                             }
                           },
                           {
-                            "auraIsActive": {
-                              "auraId": {
-                                "spellId": 1280353
-                              },
-                              "sourceUnit": {
-                                "type": "CurrentTarget"
-                              }
+                            "and": {
+                              "vals": [
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "auraRemainingTime": {
+                                        "auraId": {
+                                          "spellId": 20920
+                                        }
+                                      }
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "10s"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "spellTimeToReady": {
+                                        "spellId": {
+                                          "rank": 5,
+                                          "spellId": 20924
+                                        }
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "spellGcdHastedDuration": {
+                                        "spellId": {
+                                          "rank": 5,
+                                          "spellId": 20920
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "spellTimeToReady": {
+                                        "spellId": {
+                                          "rank": 4,
+                                          "spellId": 25902
+                                        }
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "spellGcdHastedDuration": {
+                                        "spellId": {
+                                          "rank": 5,
+                                          "spellId": 20920
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "spellTimeToReady": {
+                                        "spellId": {
+                                          "rank": 8,
+                                          "spellId": 10333
+                                        }
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "spellGcdHastedDuration": {
+                                        "spellId": {
+                                          "rank": 5,
+                                          "spellId": 20920
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "or": {
+                                    "vals": [
+                                      {
+                                        "and": {
+                                          "vals": [
+                                            {
+                                              "not": {
+                                                "val": {
+                                                  "targetIsMobType": {
+                                                    "mobType": "MobTypeUndead"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "not": {
+                                                "val": {
+                                                  "targetIsMobType": {
+                                                    "mobType": "MobTypeDemon"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "spellTimeToReady": {
+                                              "spellId": {
+                                                "rank": 6,
+                                                "spellId": 10314
+                                              }
+                                            }
+                                          },
+                                          "op": "OpGe",
+                                          "rhs": {
+                                            "spellGcdHastedDuration": {
+                                              "spellId": {
+                                                "rank": 5,
+                                                "spellId": 20920
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
                             }
                           }
                         ]
@@ -1060,7 +1134,48 @@
                     }
                   },
                   {
-                    "name": "Light's Vigil check",
+                    "name": "Should refresh seal",
+                    "value": {
+                      "or": {
+                        "vals": [
+                          {
+                            "and": {
+                              "vals": [
+                                {
+                                  "variableRef": {
+                                    "name": "Is using Seal of Righteousness"
+                                  }
+                                },
+                                {
+                                  "variableRef": {
+                                    "name": "Should refresh SoR"
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "and": {
+                              "vals": [
+                                {
+                                  "variableRef": {
+                                    "name": "Is using Seal of Command"
+                                  }
+                                },
+                                {
+                                  "variableRef": {
+                                    "name": "Should refresh SoC"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Is using Seal of Righteousness",
                     "value": {
                       "or": {
                         "vals": [
@@ -1070,19 +1185,69 @@
                                 "talentIsKnown": {
                                   "talentId": {
                                     "rank": 1,
-                                    "spellId": 1310911
+                                    "spellId": 20375
                                   }
                                 }
                               }
                             }
                           },
                           {
-                            "auraIsActive": {
-                              "auraId": {
-                                "spellId": 1311599
-                              },
-                              "sourceUnit": {
-                                "type": "CurrentTarget"
+                            "variableRef": {
+                              "name": "Use Seal of Righteousness"
+                            }
+                          },
+                          {
+                            "and": {
+                              "vals": [
+                                {
+                                  "not": {
+                                    "val": {
+                                      "variableRef": {
+                                        "name": "Use Seal of Righteousness"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "not": {
+                                    "val": {
+                                      "variableRef": {
+                                        "name": "Use Seal of Command"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Is using Seal of Command",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "talentIsKnown": {
+                              "talentId": {
+                                "rank": 1,
+                                "spellId": 20375
+                              }
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Use Seal of Command"
+                            }
+                          },
+                          {
+                            "not": {
+                              "val": {
+                                "variableRef": {
+                                  "name": "Use Seal of Righteousness"
+                                }
                               }
                             }
                           }
@@ -1092,7 +1257,7 @@
                   }
                 ]
               },
-              "talentsString": "550030032101012--052252300012303"
+              "talentsString": "05025210221021--0523330110130033"
             }
           ]
         }

@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -79,8 +79,9 @@
                 ],
                 "flaskId": 13512,
                 "foodId": 13933,
-                "mhImbueId": 20749,
-                "offensivePotId": 250937
+                "mhImbueId": 3824,
+                "offensivePotId": 250937,
+                "resourcePotId": 13444
               },
               "distanceFromTarget": 25,
               "equipment": {
@@ -215,22 +216,8 @@
                                   }
                                 },
                                 {
-                                  "or": {
-                                    "vals": [
-                                      {
-                                        "variableRef": {
-                                          "name": "Use Seal of Command"
-                                        }
-                                      },
-                                      {
-                                        "talentIsKnown": {
-                                          "talentId": {
-                                            "rank": 1,
-                                            "spellId": 1310735
-                                          }
-                                        }
-                                      }
-                                    ]
+                                  "variableRef": {
+                                    "name": "Use Seal of Command"
                                   }
                                 }
                               ]
@@ -291,14 +278,6 @@
                                             }
                                           }
                                         }
-                                      },
-                                      {
-                                        "talentIsKnown": {
-                                          "talentId": {
-                                            "rank": 1,
-                                            "spellId": 1310735
-                                          }
-                                        }
                                       }
                                     ]
                                   }
@@ -327,16 +306,35 @@
                                   "talentIsKnown": {
                                     "talentId": {
                                       "rank": 1,
-                                      "spellId": 1310735
+                                      "spellId": 20375
                                     }
                                   }
                                 },
                                 {
-                                  "talentIsKnown": {
-                                    "talentId": {
-                                      "rank": 1,
-                                      "spellId": 20375
-                                    }
+                                  "or": {
+                                    "vals": [
+                                      {
+                                        "variableRef": {
+                                          "name": "Use Seal of Command"
+                                        }
+                                      },
+                                      {
+                                        "not": {
+                                          "val": {
+                                            "variableRef": {
+                                              "name": "Use Seal of Righteousness"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "talentIsKnown": {
+                                          "talentId": {
+                                            "spellId": 1310735
+                                          }
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {
@@ -357,7 +355,7 @@
                                 "move": {
                                   "rangeFromTarget": {
                                     "variableRef": {
-                                      "name": "Prep range"
+                                      "name": "Melee range"
                                     }
                                   }
                                 }
@@ -398,30 +396,6 @@
                               {
                                 "waitUntil": {
                                   "condition": {
-                                    "gcdIsReady": {}
-                                  }
-                                }
-                              },
-                              {
-                                "castSpell": {
-                                  "spellId": {
-                                    "rank": 8,
-                                    "spellId": 20293
-                                  }
-                                }
-                              },
-                              {
-                                "move": {
-                                  "rangeFromTarget": {
-                                    "variableRef": {
-                                      "name": "Melee range"
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "waitUntil": {
-                                  "condition": {
                                     "spellInRange": {
                                       "spellId": {
                                         "rank": 8,
@@ -447,38 +421,36 @@
                                   }
                                 },
                                 {
-                                  "not": {
-                                    "val": {
-                                      "talentIsKnown": {
-                                        "talentId": {
-                                          "rank": 1,
-                                          "spellId": 1310735
-                                        }
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "talentIsKnown": {
-                                    "talentId": {
-                                      "rank": 1,
-                                      "spellId": 20375
-                                    }
-                                  }
-                                },
-                                {
                                   "or": {
                                     "vals": [
                                       {
-                                        "variableRef": {
-                                          "name": "Use Seal of Command"
+                                        "not": {
+                                          "val": {
+                                            "talentIsKnown": {
+                                              "talentId": {
+                                                "spellId": 1310735
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "not": {
+                                          "val": {
+                                            "talentIsKnown": {
+                                              "talentId": {
+                                                "rank": 1,
+                                                "spellId": 20375
+                                              }
+                                            }
+                                          }
                                         }
                                       },
                                       {
                                         "not": {
                                           "val": {
                                             "variableRef": {
-                                              "name": "Use Seal of Righteousness"
+                                              "name": "Use Seal of Command"
                                             }
                                           }
                                         }
@@ -537,8 +509,8 @@
                               {
                                 "castSpell": {
                                   "spellId": {
-                                    "rank": 5,
-                                    "spellId": 20920
+                                    "rank": 8,
+                                    "spellId": 20293
                                   }
                                 }
                               },
@@ -565,47 +537,12 @@
                             "and": {
                               "vals": [
                                 {
-                                  "variableRef": {
-                                    "name": "Has assigned judgement"
-                                  }
-                                },
-                                {
-                                  "or": {
-                                    "vals": [
-                                      {
-                                        "not": {
-                                          "val": {
-                                            "talentIsKnown": {
-                                              "talentId": {
-                                                "rank": 1,
-                                                "spellId": 1310735
-                                              }
-                                            }
-                                          }
-                                        }
-                                      },
-                                      {
-                                        "not": {
-                                          "val": {
-                                            "talentIsKnown": {
-                                              "talentId": {
-                                                "rank": 1,
-                                                "spellId": 20375
-                                              }
-                                            }
-                                          }
-                                        }
-                                      },
-                                      {
-                                        "not": {
-                                          "val": {
-                                            "variableRef": {
-                                              "name": "Use Seal of Command"
-                                            }
-                                          }
-                                        }
+                                  "not": {
+                                    "val": {
+                                      "variableRef": {
+                                        "name": "Has assigned judgement"
                                       }
-                                    ]
+                                    }
                                   }
                                 },
                                 {
@@ -650,21 +587,6 @@
                                 }
                               },
                               {
-                                "wait": {
-                                  "duration": {
-                                    "inputDelay": {}
-                                  }
-                                }
-                              },
-                              {
-                                "castSpell": {
-                                  "spellId": {
-                                    "rank": 8,
-                                    "spellId": 20293
-                                  }
-                                }
-                              },
-                              {
                                 "waitUntil": {
                                   "condition": {
                                     "spellInRange": {
@@ -678,78 +600,6 @@
                               }
                             ],
                             "name": "move3"
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "condition": {
-                            "and": {
-                              "vals": [
-                                {
-                                  "not": {
-                                    "val": {
-                                      "variableRef": {
-                                        "name": "Has assigned judgement"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "not": {
-                                    "val": {
-                                      "sequenceIsComplete": {
-                                        "sequenceName": "move4"
-                                      }
-                                    }
-                                  }
-                                }
-                              ]
-                            }
-                          },
-                          "sequence": {
-                            "actions": [
-                              {
-                                "move": {
-                                  "rangeFromTarget": {
-                                    "variableRef": {
-                                      "name": "Melee range"
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "waitUntil": {
-                                  "condition": {
-                                    "spellInRange": {
-                                      "spellId": {
-                                        "spellId": 20271
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "castSpell": {
-                                  "spellId": {
-                                    "spellId": 20271
-                                  }
-                                }
-                              },
-                              {
-                                "waitUntil": {
-                                  "condition": {
-                                    "spellInRange": {
-                                      "spellId": {
-                                        "rank": 8,
-                                        "spellId": 10333
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            ],
-                            "name": "move4"
                           }
                         }
                       }
@@ -1096,32 +946,8 @@
                               }
                             },
                             {
-                              "cmp": {
-                                "lhs": {
-                                  "spellTimeToReady": {
-                                    "spellId": {
-                                      "spellId": 20271
-                                    }
-                                  }
-                                },
-                                "op": "OpLe",
-                                "rhs": {
-                                  "math": {
-                                    "lhs": {
-                                      "spellFullCooldown": {
-                                        "spellId": {
-                                          "spellId": 20271
-                                        }
-                                      }
-                                    },
-                                    "op": "OpSub",
-                                    "rhs": {
-                                      "const": {
-                                        "val": "0.1s"
-                                      }
-                                    }
-                                  }
-                                }
+                              "variableRef": {
+                                "name": "Judge realism protection"
                               }
                             }
                           ]
@@ -1217,14 +1043,6 @@
                     }
                   },
                   {
-                    "name": "Prep range",
-                    "value": {
-                      "const": {
-                        "val": "6"
-                      }
-                    }
-                  },
-                  {
                     "name": "Melee range",
                     "value": {
                       "const": {
@@ -1296,7 +1114,6 @@
                                 {
                                   "talentIsKnown": {
                                     "talentId": {
-                                      "rank": 1,
                                       "spellId": 1310735
                                     }
                                   }
@@ -1308,35 +1125,8 @@
                             "or": {
                               "vals": [
                                 {
-                                  "not": {
-                                    "val": {
-                                      "talentIsKnown": {
-                                        "talentId": {
-                                          "rank": 1,
-                                          "spellId": 1310735
-                                        }
-                                      }
-                                    }
-                                  }
-                                },
-                                {
                                   "auraIsInactive": {
                                     "auraId": {
-                                      "spellId": 1311703
-                                    },
-                                    "includeReactionTime": true
-                                  }
-                                }
-                              ]
-                            }
-                          },
-                          {
-                            "or": {
-                              "vals": [
-                                {
-                                  "auraIsInactive": {
-                                    "auraId": {
-                                      "rank": 5,
                                       "spellId": 20920
                                     }
                                   }
@@ -1347,7 +1137,6 @@
                                       {
                                         "auraIsActive": {
                                           "auraId": {
-                                            "rank": 5,
                                             "spellId": 20920
                                           }
                                         }
@@ -1357,7 +1146,6 @@
                                           "lhs": {
                                             "auraRemainingTime": {
                                               "auraId": {
-                                                "rank": 5,
                                                 "spellId": 20920
                                               }
                                             }
@@ -1374,6 +1162,60 @@
                                   }
                                 }
                               ]
+                            }
+                          },
+                          {
+                            "or": {
+                              "vals": [
+                                {
+                                  "not": {
+                                    "val": {
+                                      "talentIsKnown": {
+                                        "talentId": {
+                                          "spellId": 1310735
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "and": {
+                                    "vals": [
+                                      {
+                                        "auraIsInactive": {
+                                          "auraId": {
+                                            "spellId": 20920
+                                          },
+                                          "includeReactionTime": true
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "auraNumStacks": {
+                                              "auraId": {
+                                                "spellId": 1311704
+                                              },
+                                              "includeReactionTime": true
+                                            }
+                                          },
+                                          "op": "OpGe",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "1"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Judge realism protection"
                             }
                           }
                         ]
@@ -1408,7 +1250,6 @@
                                 {
                                   "talentIsKnown": {
                                     "talentId": {
-                                      "rank": 1,
                                       "spellId": 1310735
                                     }
                                   }
@@ -1443,7 +1284,6 @@
                                 {
                                   "talentIsKnown": {
                                     "talentId": {
-                                      "rank": 1,
                                       "spellId": 1310735
                                     }
                                   }
@@ -1455,35 +1295,8 @@
                             "or": {
                               "vals": [
                                 {
-                                  "not": {
-                                    "val": {
-                                      "talentIsKnown": {
-                                        "talentId": {
-                                          "rank": 1,
-                                          "spellId": 1310735
-                                        }
-                                      }
-                                    }
-                                  }
-                                },
-                                {
                                   "auraIsInactive": {
                                     "auraId": {
-                                      "spellId": 1311704
-                                    },
-                                    "includeReactionTime": true
-                                  }
-                                }
-                              ]
-                            }
-                          },
-                          {
-                            "or": {
-                              "vals": [
-                                {
-                                  "auraIsInactive": {
-                                    "auraId": {
-                                      "rank": 8,
                                       "spellId": 20293
                                     }
                                   }
@@ -1494,7 +1307,6 @@
                                       {
                                         "auraIsActive": {
                                           "auraId": {
-                                            "rank": 8,
                                             "spellId": 20293
                                           }
                                         }
@@ -1504,7 +1316,6 @@
                                           "lhs": {
                                             "auraRemainingTime": {
                                               "auraId": {
-                                                "rank": 8,
                                                 "spellId": 20293
                                               }
                                             }
@@ -1522,14 +1333,110 @@
                                 }
                               ]
                             }
+                          },
+                          {
+                            "or": {
+                              "vals": [
+                                {
+                                  "not": {
+                                    "val": {
+                                      "talentIsKnown": {
+                                        "talentId": {
+                                          "spellId": 1310735
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "not": {
+                                    "val": {
+                                      "talentIsKnown": {
+                                        "talentId": {
+                                          "rank": 1,
+                                          "spellId": 20375
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "and": {
+                                    "vals": [
+                                      {
+                                        "auraIsInactive": {
+                                          "auraId": {
+                                            "spellId": 20293
+                                          },
+                                          "includeReactionTime": true
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "auraNumStacks": {
+                                              "auraId": {
+                                                "spellId": 1311703
+                                              },
+                                              "includeReactionTime": true
+                                            }
+                                          },
+                                          "op": "OpEq",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "3"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Judge realism protection"
+                            }
                           }
                         ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Judge realism protection",
+                    "value": {
+                      "cmp": {
+                        "lhs": {
+                          "spellTimeToReady": {
+                            "spellId": {
+                              "spellId": 20271
+                            }
+                          }
+                        },
+                        "op": "OpLe",
+                        "rhs": {
+                          "math": {
+                            "lhs": {
+                              "spellFullCooldown": {
+                                "spellId": {
+                                  "spellId": 20271
+                                }
+                              }
+                            },
+                            "op": "OpSub",
+                            "rhs": {
+                              "inputDelay": {}
+                            }
+                          }
+                        }
                       }
                     }
                   }
                 ]
               },
-              "talentsString": "55003003--05225331101330321"
+              "talentsString": "050250002-501-05233011201301351"
             }
           ]
         }

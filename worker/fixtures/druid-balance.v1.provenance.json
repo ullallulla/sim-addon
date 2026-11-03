@@ -1,16 +1,16 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "f2a4871c8ffdb57bd579915d3964863bfa970b15",
-  "fixture_sha256": "2e40daee4c2f23544bf4fe1dbd9e19f742a469dd6aff4ea0cb9b302f16793acd",
+  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "fixture_sha256": "a07882794e023fd9b2394988816cac70e174dc7d4e9932dca287afd15fc5d634",
   "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's primary), gear p1, DefaultTalents, the default APL, empty DruidOptions, upstream's DefaultConsumables, Enchanting and Tailoring, a 20 yard start, a 100 ms reaction time and a 50 ms channel clip delay (as upstream's settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "0feb20ad4897865e1e43da94cea0a0978cf7915fa000bd5b98303e9471c98511",
-    "sim/druid/balance/balance_test.go": "ad7ecdb82a4e58f364921a45d964f26417f9596336b8ffb6473694683c9ca0b3",
+    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
+    "sim/druid/balance/balance_test.go": "a54fb5e61ef656e68faf0642b2a55968a5a5d0f7b91ce1358218fec02a7778f6",
     "ui/specs/druid/balance/apls/default.apl.json": "ab3b127f433322b498fd0b477351f34ab094411f5f27f6529d6c60217b90ae7c",
     "ui/specs/druid/balance/gear_sets/p1.gear.json": "c11c31eab1f499861b6fa4fc20a4459596146131d1e3e1105d6b39e5f6d78e48"
   },
   "talents_source": "sim/druid/balance/balance_test.go (DefaultTalents, the Moonkin preset)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, 20 yards, the native job gave 527.64163 with no consumables or buffs and 846.75194 with upstream's full buffs plus the suite's consumables (Night Elf, p1), and 515.73719 / 832.33258 as a Tauren, and 421.60377 / 698.01346 on the prebis gear: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/druid/balance/TestBalance.results."
+  "upstream_check": "At 20 iterations, 60 s, 20 yards, the native job gave 555.74552 with no consumables or buffs and 891.84846 with upstream's full buffs plus the suite's consumables (Night Elf, p1), and 543.21339 / 876.63571 as a Tauren, and 444.17278 / 735.47948 on the prebis gear: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/druid/balance/TestBalance.results."
 }
