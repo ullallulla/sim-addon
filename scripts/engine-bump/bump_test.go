@@ -56,8 +56,10 @@ func TestPinLockRecomputesChecksumsAndRefusesMissingFiles(t *testing.T) {
 	if written.Revision != "new" || written.Files["a/moved.json"] == "0000" || written.Files["a/same.json"] != same {
 		t.Fatalf("%+v", written)
 	}
-	lock.Files["gone.json"] = "x"
-	if _, err := pinLock(lockFile, lock, "new", source); err == nil || !strings.Contains(err.Error(), "gone.json") {
+	// Start from the lock as written, so its other entries match the file and only the
+	// missing input can fail.
+	written.Files["gone.json"] = "x"
+	if _, err := pinLock(lockFile, written, "new", source); err == nil || !strings.Contains(err.Error(), "gone.json") {
 		t.Fatalf("a missing input must be named: %v", err)
 	}
 }
