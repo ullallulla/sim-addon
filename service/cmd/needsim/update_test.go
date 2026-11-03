@@ -17,6 +17,7 @@ import (
 	"strings"
 	"testing"
 
+	"needsim/service/store"
 	"needsim/service/update"
 )
 
@@ -131,6 +132,38 @@ func TestUpdateCheckInstallRollbackEndToEnd(t *testing.T) {
 	if code, out, _ := run("-rollback"); code != 0 || !strings.Contains(out, "1.0.0") || install.Current() != "" {
 		t.Fatalf("rollback: %d %q current %q", code, out, install.Current())
 	}
+	// Updating again after a rollback switches back to the copy already installed,
+	// without downloading it again (it used to fail with "already installed").
+	if code, out, errs := run(); code != 0 || strings.Contains(out, "Downloading") ||
+		!strings.Contains(out, "already installed") || !strings.Contains(out, "Updated 1.0.0 → 1.1.0") {
+		t.Fatalf("update after a rollback: %d %q %q", code, out, errs)
+	}
+	if install.Current() != "1.1.0" {
+		t.Fatalf("the reinstated version must be current: %q", install.Current())
+	}
+	if code, out, _ := run("-rollback"); code != 0 || !strings.Contains(out, "1.0.0") || install.Current() != "" {
+		t.Fatalf("a second rollback: %d %q current %q", code, out, install.Current())
+	}
+}
+
+// A versions/<v> folder that is not a complete install (for example one emptied by
+// hand) is not reused: the update reports it instead of switching to it.
+func TestAnIncompleteInstalledVersionIsNotReused(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake package is a shell script")
+	}
+	public, private, _ := ed25519.GenerateKey(nil)
+	server := releaseServer(t, private, "1.1.0", scriptPackage(t, "1.1.0", "1.1.0"))
+	root, data := installBase(t, "1.0.0"), t.TempDir()
+	os.WriteFile(filepath.Join(data, "update.json"), []byte(`{"repo":"me/releases","token":"read-only"}`), 0o600)
+	os.MkdirAll(filepath.Join(root, "versions", "1.1.0"), 0o755)
+	var out, errs bytes.Buffer
+	if code := runUpdateIn(updateEnv(t, public, root), []string{"-data-dir", data, "-api", server.URL}, &out, &errs); code != 1 || !strings.Contains(errs.String(), "not a complete copy") {
+		t.Fatalf("%d %q %q", code, out.String(), errs.String())
+	}
+	if install := update.FindInstall(filepath.Join(root, "needsim")); install.Current() != "" {
+		t.Fatalf("an incomplete version must not become current: %q", install.Current())
+	}
 }
 
 func TestUpdateRefusesWhileTheServiceRunsAndAnUnsignedRelease(t *testing.T) {
@@ -144,11 +177,15 @@ func TestUpdateRefusesWhileTheServiceRunsAndAnUnsignedRelease(t *testing.T) {
 	os.WriteFile(filepath.Join(data, "update.json"), []byte(`{"repo":"me/releases","token":"read-only"}`), 0o600)
 
 	var out, errs bytes.Buffer
-	os.WriteFile(filepath.Join(data, ".lock"), []byte(fmt.Sprint(os.Getppid())), 0o600) // a live process owns the data directory
+	service, err := store.Open(data) // a running service owns the data directory
+	if err != nil {
+		t.Fatal(err)
+	}
 	if code := runUpdateIn(updateEnv(t, public, root), []string{"-data-dir", data, "-api", server.URL}, &out, &errs); code != 1 || !strings.Contains(errs.String(), "service is running") {
+		service.Close()
 		t.Fatalf("an update must wait for the service: %d %q", code, errs.String())
 	}
-	os.Remove(filepath.Join(data, ".lock"))
+	service.Close()
 	errs.Reset()
 	if code := runUpdateIn(updateEnv(t, other, root), []string{"-data-dir", data, "-api", server.URL}, &out, &errs); code != 1 || !strings.Contains(errs.String(), "Refusing this release") {
 		t.Fatalf("a release signed by an unknown key must be refused: %d %q", code, errs.String())

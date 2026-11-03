@@ -125,32 +125,55 @@ func TestLatestUnfinishedAndPrune(t *testing.T) {
 	}
 }
 
-func TestOneServiceOwnsADataDirectoryAndACrashedOwnerIsTakenOver(t *testing.T) {
+func TestOneServiceOwnsADataDirectory(t *testing.T) {
 	dir := t.TempDir()
+	if pid, busy := InUse(dir); busy {
+		t.Fatalf("an unused directory is not in use (process %d)", pid)
+	}
 	first, err := Open(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The second open belongs to this same process, which is alive but is not "another"
-	// service: use a foreign live PID (the parent) to prove refusal.
-	if err := os.WriteFile(filepath.Join(dir, ".lock"), []byte(strconv.Itoa(os.Getppid())), 0o600); err != nil {
-		t.Fatal(err)
+	// The operating system lock is per open file, so a second open in this same
+	// process is refused exactly as another process would be.
+	own := "(process " + strconv.Itoa(os.Getpid()) + ")"
+	if _, err := Open(dir); err == nil || !strings.Contains(err.Error(), "in use by another needsim service") || !strings.Contains(err.Error(), own) {
+		t.Fatalf("a live owner must refuse a second service, naming its process: %v", err)
 	}
-	if _, err := Open(dir); err == nil || !strings.Contains(err.Error(), "in use by another needsim service") {
-		t.Fatalf("a live owner must refuse a second service: %v", err)
+	if pid, busy := InUse(dir); !busy || pid != os.Getpid() {
+		t.Fatalf("InUse while owned: %d %v", pid, busy)
+	}
+	if pid, busy := InUse(dir); !busy || pid != os.Getpid() {
+		t.Fatalf("checking must not take the lock away from its owner: %d %v", pid, busy)
 	}
 	first.Close()
-	// A lock left by a process that no longer exists does not block the next start.
-	if err := os.WriteFile(filepath.Join(dir, ".lock"), []byte("2147483646"), 0o600); err != nil {
-		t.Fatal(err)
+	if pid, busy := InUse(dir); busy {
+		t.Fatalf("closing must release the lock (still owned by %d)", pid)
 	}
 	second, err := Open(dir)
 	if err != nil {
-		t.Fatalf("a stale lock must be taken over: %v", err)
+		t.Fatalf("a released directory must open again: %v", err)
 	}
 	second.Close()
-	if _, err := os.Stat(filepath.Join(dir, ".lock")); !os.IsNotExist(err) {
-		t.Fatal("closing must release the lock")
+}
+
+// A crash or power loss leaves the lock file behind with a process ID that may since
+// have been given to another live process of the same user. Only the operating system
+// lock counts, so neither the service nor the updater may be blocked by it.
+func TestALockFileLeftByACrashNeverBlocks(t *testing.T) {
+	dir := t.TempDir()
+	for _, left := range []string{strconv.Itoa(os.Getppid()), strconv.Itoa(os.Getpid()), "2147483646", "not a pid", ""} {
+		if err := os.WriteFile(filepath.Join(dir, ".lock"), []byte(left+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if pid, busy := InUse(dir); busy {
+			t.Fatalf("a leftover lock file naming %q must not count as in use (process %d)", left, pid)
+		}
+		s, err := Open(dir)
+		if err != nil {
+			t.Fatalf("a leftover lock file naming %q must be taken over: %v", left, err)
+		}
+		s.Close()
 	}
 }
 

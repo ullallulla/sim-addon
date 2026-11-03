@@ -38,11 +38,13 @@ workflow and the measurements.
    Cancel on a running comparison ends the process.
    *Done 2026-11-02 via API: the import completes and `wowsimcli.exe` is gone afterwards; Cancel ends it too.*
 5. A second `needsim.exe serve` on the same data folder is refused with the "in use" message, and a
-   service killed from Task Manager does not block the next start (the stale lock is taken over).
-   *Done 2026-11-02: refusal works. The stale lock was NOT taken over (every PID counted as alive); fixed in `service/store/lock_windows.go` and rechecked.*
+   service killed from Task Manager does not block the next start (Windows releases the `LockFileEx`
+   lock on `.lock` when the process dies; the file itself stays, holding the last process ID).
+   *Done 2026-11-02: refusal works. The stale lock was NOT taken over (every PID counted as alive). A first fix (an `OpenProcess` exit-code check) passed a recheck, but it has since been replaced by the `LockFileEx` lock, which has not been run on Windows yet: **recheck**.*
 6. **Update and launcher:** with a release repository set up ([RELEASING.md](RELEASING.md)),
    `needsim.exe update --check`, `update`, then start `needsim.exe` again: it must run the new version
-   (`needsim.exe version`), and `update --rollback` must return to the old one. On Windows the starting
+   (`needsim.exe version`), and `update --rollback` must return to the old one. A second `update` after
+   the rollback must switch back to the new version without downloading it again. On Windows the starting
    program runs the active version as a child process, which has only been reasoned about, never run.
    *Done 2026-11-02 on Windows 11 against a local stand-in for the GitHub API (throwaway signing key, versions 0.1.0 and 0.2.0): `update --check` verified the signature; `update` installed 0.2.0 and the launcher then ran it as a child process (service reported 0.2.0, engine ready); `update` is refused while the service runs; `--rollback` returned to 0.1.0. Findings: after a rollback `update` cannot go forward to the same version again ("version 0.2.0 is already installed"); killing only the launcher in Task Manager leaves the child service running. Real GitHub was not tried.*
 7. Ctrl+C in the terminal stops the service cleanly (the job it was running shows as canceled, not stuck).

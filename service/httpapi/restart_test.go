@@ -87,7 +87,17 @@ func TestRestartKeepsCompletedWorkAndDeduplicates(t *testing.T) {
 func TestAJobLeftRunningByACrashBecomesInterruptedAndCanBeRetried(t *testing.T) {
 	dir := t.TempDir()
 	crashed := newDashboardSimulator() // blocks until released: the "process" is killed mid-job
-	server, stopCrashed := storeServer(t, crashed, dir)
+	crashedStore, err := store.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	crashedCtx, cancelCrashed := context.WithCancel(context.Background())
+	crashedRunning := new(sync.WaitGroup)
+	server := httptest.NewServer(httpapi.NewHandler("test", httpapi.Options{Worker: crashed, Context: crashedCtx, Store: crashedStore, Running: crashedRunning}))
+	stopCrashed := func() {
+		cancelCrashed()
+		crashedRunning.Wait()
+	}
 	accepted := postImport(t, server.URL, importQuery, exportBody(t, nil))
 	if accepted.status != 202 {
 		t.Fatalf("import: %+v", accepted)
@@ -97,6 +107,12 @@ func TestAJobLeftRunningByACrashBecomesInterruptedAndCanBeRetried(t *testing.T) 
 	case <-time.After(2 * time.Second):
 		t.Fatal("the job did not start")
 	}
+
+	// The process dies mid-job: the operating system releases its data-directory lock
+	// and it records nothing more, so its job row still says running. Closing its store
+	// without stopping its job is that crash; the abandoned job's later writes fail.
+	server.Close()
+	crashedStore.Close()
 
 	// A new process starts on the same directory while the old row still says running.
 	recovered := fastSimulator()

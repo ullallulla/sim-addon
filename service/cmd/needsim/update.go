@@ -149,27 +149,32 @@ func runUpdateIn(environment updateEnvironment, args []string, stdout, stderr io
 		fmt.Fprintf(stdout, "Version %s is available (you have %s). Run: needsim update\n", manifest.Version, running)
 		return 0
 	}
-	asset, ok := manifest.AssetFor(environment.goos, environment.goarch)
-	if !ok {
-		fmt.Fprintf(stderr, "Release %s has no package for %s/%s.\n", manifest.Version, environment.goos, environment.goarch)
-		return 1
+	if install.Installed(manifest.Version) {
+		// Left installed by a rollback: switch back to it rather than download it again.
+		fmt.Fprintf(stdout, "Version %s is already installed here; switching back to it.\n", manifest.Version)
+	} else {
+		asset, ok := manifest.AssetFor(environment.goos, environment.goarch)
+		if !ok {
+			fmt.Fprintf(stderr, "Release %s has no package for %s/%s.\n", manifest.Version, environment.goos, environment.goarch)
+			return 1
+		}
+		fmt.Fprintf(stdout, "Downloading %s (%d MB)…\n", asset.Name, asset.Size/(1<<20))
+		data, err := client.Package(ctx, release, asset)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		if err := install.Unpack(data, manifest.Version); err != nil {
+			fmt.Fprintln(stderr, "Could not install:", err)
+			return 1
+		}
 	}
-	fmt.Fprintf(stdout, "Downloading %s (%d MB)…\n", asset.Name, asset.Size/(1<<20))
-	data, err := client.Package(ctx, release, asset)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if err := install.Unpack(data, manifest.Version); err != nil {
-		fmt.Fprintln(stderr, "Could not install:", err)
-		return 1
-	}
-	// A cheap proof that what was installed runs, on this platform, before switching to it.
+	// A cheap proof that the version runs, on this platform, before switching to it.
 	if environment.goos == runtime.GOOS && environment.goarch == runtime.GOARCH {
 		output, err := exec.CommandContext(ctx, install.Executable(manifest.Version), "version").Output()
 		if err != nil || strings.TrimSpace(string(output)) != manifest.Version {
 			_ = os.RemoveAll(filepath.Dir(install.Executable(manifest.Version)))
-			fmt.Fprintf(stderr, "The downloaded version did not start correctly (%v); it was removed and nothing changed.\n", err)
+			fmt.Fprintf(stderr, "Version %s did not start correctly (%v); it was removed and nothing changed.\n", manifest.Version, err)
 			return 1
 		}
 	}

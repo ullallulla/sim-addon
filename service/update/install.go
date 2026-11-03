@@ -77,6 +77,22 @@ func (i Install) Versions() []string {
 	return versions
 }
 
+// Installed reports whether versions/<v> holds a complete copy of a version, as
+// Unpack leaves one: its executable and its engines folder. A rollback keeps the
+// version it leaves installed, so a later update can switch back to it without
+// downloading it again. Its package was verified against the signed manifest when
+// it was unpacked, and the update checks again that it starts.
+func (i Install) Installed(v string) bool {
+	if _, err := parseVersion(v); err != nil {
+		return false
+	}
+	if info, err := os.Stat(i.Executable(v)); err != nil || !info.Mode().IsRegular() {
+		return false
+	}
+	info, err := os.Stat(filepath.Join(i.versionDir(v), "engines"))
+	return err == nil && info.IsDir()
+}
+
 // Unpack extracts a package into versions/<version>, atomically: a failure leaves
 // nothing behind. The package's single top-level folder is stripped.
 func (i Install) Unpack(data []byte, v string) error {
@@ -92,7 +108,7 @@ func (i Install) Unpack(data []byte, v string) error {
 	}
 	final := i.versionDir(v)
 	if _, err := os.Stat(final); err == nil {
-		return fmt.Errorf("version %s is already installed", v)
+		return fmt.Errorf("version %s is already installed, but %s is not a complete copy; delete that folder and update again", v, final)
 	}
 	partial := final + ".partial"
 	_ = os.RemoveAll(partial)

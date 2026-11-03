@@ -12,7 +12,8 @@ zip that contains the service, the prebuilt engine and the addon, and update it 
 - A friend runs `needsim update`. It reads the latest release with a read-only token, **checks the
   signature before it trusts anything in the manifest**, checks the zip against the signed SHA-256,
   unpacks it next to the current version, starts it once to prove it runs, and only then switches to it.
-  `needsim update --rollback` returns to the previous version. Old versions are pruned to the last three.
+  `needsim update --rollback` returns to the previous version; a later `needsim update` switches back to the
+  newer one already on disk without downloading it again. Old versions are pruned to the last three.
 - Updates install side by side (`versions/<v>/`) and the `needsim` the friend starts hands over to the
   current one, so it works on Windows, where a running program cannot replace itself.
 - A running service checks for a newer release ten seconds after it starts and then once a day, but only when an update
