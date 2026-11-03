@@ -55,6 +55,19 @@ The encounter editor under "Fight and buffs" (targets, saved encounters, execute
 - the choices survive a page reload (they are kept in the browser) and are shown in the result's options line;
 - an import with a changed encounter runs, and its result carries the note that the encounter is not checked against upstream's results.
 
+## Click through the import queue and the automatic rotation (added 2026-11-03)
+
+Importing while a comparison runs, and picking the rotation from the pasted export, were checked by running the real
+`dashboard.js` against a fake page and service in Node, and the service side with the real engine, but never in a
+browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a browser are installed. Open the dashboard and check:
+- pasting a Warrior Arms export switches the rotation to Arms and the note under the menu says why; a Mage export
+  then switches to a Mage rotation; picking Frost by hand, then pasting another Mage export, keeps Frost;
+- a healer build (for example a Holy Priest) changes nothing and the note says no simulated rotation fits;
+- Import & simulate stays enabled while a comparison runs; a second import shows "1 comparison is ahead of this one";
+- when the first one finishes while the second is shown, it appears under the progress with its verdict and an
+  Open button; opening it shows its result, and "Show the comparison in progress" goes back to the second;
+- the layout of the new note, the queue line and the two buttons on a phone-width window.
+
 ## First real engine bump
 
 When upstream moves, run `go run ./scripts/engine-bump -revision <commit>` (docs/RELEASING.md). It has only been run against the revision we are already on, so expect to fix small things the first time a real change goes through it.
