@@ -3,7 +3,7 @@ module needsim
 go 1.25.0
 
 require (
-	golang.org/x/sys v0.36.0
+	golang.org/x/sys v0.44.0
 	google.golang.org/protobuf v1.36.10
 	modernc.org/sqlite v1.40.1
 )
