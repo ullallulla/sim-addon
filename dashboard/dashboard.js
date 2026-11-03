@@ -46,9 +46,10 @@ function renderJob(job) {
   updateButton();
   // Canceled is a failed job stopped by shutdown or the time limit; show it as its own state.
   const canceled = job.state === "failed" && (job.error?.code === "simulation_canceled" || job.error?.code === "interrupted");
-  const inconclusive = job.state === "complete" && (job.result?.difference?.outcome === "inconclusive" ||
-    (job.placements && job.placements.variants.every((variant) => variant.difference.outcome === "inconclusive")));
-  byId("state").textContent = canceled ? "Canceled" : inconclusive ? "Inconclusive" : job.state[0].toUpperCase() + job.state.slice(1);
+  const everyOutcome = (outcome) => job.state === "complete" && (job.result?.difference?.outcome === outcome ||
+    Boolean(job.placements?.variants.length && job.placements.variants.every((variant) => variant.difference.outcome === outcome)));
+  byId("state").textContent = canceled ? "Canceled" : everyOutcome("inconclusive") ? "Inconclusive" : everyOutcome("same") ? "Same"
+    : job.state[0].toUpperCase() + job.state.slice(1);
   byId("state").dataset.state = job.state;
   const stages = ["queued", "running", "complete"];
   const active = stages.indexOf(job.state);
@@ -91,7 +92,7 @@ function renderJob(job) {
   byId("baseline-item").textContent = result.baseline_item.name;
   byId("candidate-item").textContent = result.candidate_item.name;
   byId("difference").textContent = `${signed(result.difference.absolute)} (${result.difference.percentage === null ? "N/A" : `${signed(result.difference.percentage)}%`})`;
-  byId("outcome").textContent = { upgrade: "Upgrade", downgrade: "Downgrade", inconclusive: "Inconclusive — interval includes zero" }[result.difference.outcome];
+  byId("outcome").textContent = outcomeName(result.difference);
   const maxDPS = Math.max(result.baseline.dps, result.candidate.dps, 1) * 1.1;
   for (const variant of ["baseline", "candidate"]) {
     byId(`${variant}-bar`).max = maxDPS;
@@ -100,8 +101,8 @@ function renderJob(job) {
     byId(`${variant}-chart-value`).textContent = number(result[variant].dps);
   }
   const interval = result.difference.uncertainty.confidence_interval;
-  byId("uncertainty").textContent = `Conservative approximate 95% interval for the difference: ${signed(interval.lower)} to ${signed(interval.upper)} DPS.`;
-  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per variant · replacement slot: ${result.slot} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only.`;
+  byId("uncertainty").textContent = `${intervalName(result.difference)} for the difference: ${signed(interval.lower)} to ${signed(interval.upper)} DPS.`;
+  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per variant · replacement slot: ${result.slot} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only. ${sameBand(result.difference)}`;
   byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
   byId("request-id").textContent = result.request_id;
@@ -111,8 +112,29 @@ function renderJob(job) {
 }
 
 const placementNames = { chest: "Chest", finger1: "Finger 1", finger2: "Finger 2", trinket1: "Trinket 1", trinket2: "Trinket 2", main_hand: "Main hand", off_hand: "Off hand", ranged: "Ranged slot" };
+// The service pairs a comparison's runs iteration by iteration when the engine kept every
+// iteration's values; older results (and the fallback) use a conservative bound.
+function intervalName(difference) {
+  return difference.uncertainty?.method === "paired_normal"
+    ? "Approximate 95% interval, runs paired iteration by iteration,"
+    : "Conservative approximate 95% interval";
+}
+
+// The band comes with each difference from the service; results saved before it existed have none.
+function sameBand(difference) {
+  const percent = difference?.uncertainty?.equivalence_percent;
+  return percent ? `Differences within ±${number(percent)}% of the current gear count as practically the same.` : "";
+}
+
+function outcomeName(difference) {
+  const percent = difference.uncertainty?.equivalence_percent;
+  if (difference.outcome === "same" && percent) return `Practically the same — within ±${number(percent)}%`;
+  return outcomeNames[difference.outcome] || difference.outcome;
+}
+
 const outcomeNames = {
-  upgrade: "Upgrade", downgrade: "Downgrade", inconclusive: "Inconclusive — interval includes zero",
+  upgrade: "Upgrade", downgrade: "Downgrade", same: "Practically the same",
+  inconclusive: "Inconclusive — interval includes zero; more iterations would narrow it",
   unverified: "Not verified — an item's effect is not simulated",
 };
 
@@ -209,7 +231,7 @@ function renderBreakdown(result) {
 // DTPS, with "upgrade" meaning more threat but less damage taken. The plain overall word is the worker's.
 const TANK_HEAD = ["Placement", "Replaces", "DPS", "Threat (TPS)", "Damage taken (DTPS)", "Overall"];
 const PLAIN_HEAD = ["Placement", "Replaces", "DPS", "Difference", "Outcome"];
-const overallNames = { better: "Better", worse: "Worse", "trade-off": "Trade-off", inconclusive: "Inconclusive", unverified: "Not verified — an item's effect is not simulated" };
+const overallNames = { better: "Better", worse: "Worse", "trade-off": "Trade-off", same: "Practically the same", inconclusive: "Inconclusive", unverified: "Not verified — an item's effect is not simulated" };
 
 function setHead(names) {
   const row = document.createElement("tr");
@@ -224,7 +246,7 @@ function setHead(names) {
 
 function tankMetric(value, difference) {
   const percent = difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`;
-  return `${number(value)} (${signed(difference.absolute)}, ${percent}) · ${outcomeNames[difference.outcome] || difference.outcome}`;
+  return `${number(value)} (${signed(difference.absolute)}, ${percent}) · ${outcomeName(difference)}`;
 }
 
 function renderPlacements(job) {
@@ -250,8 +272,8 @@ function renderPlacements(job) {
       continue;
     }
     const difference = variant.difference;
-    cell(row, `${signed(difference.absolute)} (${difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`}) · 95% interval ${signed(difference.uncertainty.confidence_interval.lower)} to ${signed(difference.uncertainty.confidence_interval.upper)}`);
-    cell(row, outcomeNames[difference.outcome] || difference.outcome);
+    cell(row, `${signed(difference.absolute)} (${difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`}) · 95% interval ${signed(difference.uncertainty.confidence_interval.lower)} to ${signed(difference.uncertainty.confidence_interval.upper)}${difference.uncertainty.method === "paired_normal" ? " (paired)" : ""}`);
+    cell(row, outcomeName(difference));
     rows.append(row);
     variant.effect_notes.forEach((note) => notes.add(effectNoteText(note)));
   }
@@ -263,7 +285,7 @@ function renderPlacements(job) {
     item.textContent = text;
     list.append(item);
   }
-  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per run${result.baseline_cached ? " (baseline reused from an identical earlier run)" : ""} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only. Assumptions: ${summarizeOptions(job.import?.options)}.`;
+  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per run${result.baseline_cached ? " (baseline reused from an identical earlier run)" : ""} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only. ${sameBand(result.variants[0]?.difference)} Assumptions: ${summarizeOptions(job.import?.options)}.`;
   byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
   byId("request-id").textContent = result.request_id;
@@ -826,6 +848,7 @@ async function loadOptionChoices() {
     if (!response.ok) return;
     optionChoices = await response.json();
   } catch { return; }
+  if (optionChoices.default_iterations) byId("opt-iterations").placeholder = String(optionChoices.default_iterations);
   const ammo = byId("opt-ammo");
   for (const arrow of optionChoices.arrows || []) {
     if ([...ammo.options].some((option) => option.value === arrow)) continue;

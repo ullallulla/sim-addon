@@ -18,10 +18,11 @@ one level-63 target. It is development input, not a live character export.
 
 The page shows queued, running, complete, and failed states automatically.
 Completed results include item names, both average DPS values, a common-scale
-bar comparison, absolute/percentage difference, the conservative approximate
-95% difference interval, outcome, iteration count, completion time, engine
-revision, and reproduction paths. A difference whose interval includes zero is
-labeled inconclusive. A worker error never displays partial DPS as a completed
+bar comparison, absolute/percentage difference, the approximate 95% difference
+interval (paired iteration by iteration, or the conservative bound for older
+results), outcome, iteration count, completion time, engine revision, and
+reproduction paths. A difference within ±0.5% is labeled practically the same, and
+one whose interval includes zero inconclusive. A worker error never displays partial DPS as a completed
 comparison. Missing workers disable import and explain how to build the engine.
 
 HTML, CSS, JavaScript, and the fixture are embedded in the Go executable. There
@@ -175,7 +176,7 @@ in a chosen slot ability by ability, and the notes list what the run assumed.
 
 The **Latest comparison** panel shows what happens next, with import wording for jobs
 created from an export: *waiting for an export* (nothing yet), *queued*, *running*,
-*complete* (badged *Inconclusive* when the interval includes zero), *failed*, and
+*complete* (badged *Same* when every placement is practically the same, *Inconclusive* when every interval includes zero), *failed*, and
 *canceled* (the service stopped or the time limit passed). An export the service
 refuses is shown above as *not supported yet* (or *incomplete; copy it again*) and
 never becomes a job. Importing an export that was already imported links to the

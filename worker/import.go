@@ -1,6 +1,17 @@
 package worker
 
-import "needsim/protocol"
+import (
+	"bytes"
+	"encoding/json"
+
+	"needsim/protocol"
+)
+
+// DefaultComparisonIterations is how many iterations an import's runs use when the
+// person chooses none. The reference templates keep upstream's 100, which conversion
+// reproduces exactly (the parity tests rely on it); a comparison needs more for a
+// verdict, and paired, 5,000 iterations of a 60-second fight take about a second a run.
+const DefaultComparisonIterations = 5000
 
 // importLocations lists the equip locations a comparison can evaluate. The
 // catalog still decides whether the item itself is usable.
@@ -39,6 +50,11 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 	if err != nil {
 		return nil, err
 	}
+	if settings.Options == nil || settings.Options.Iterations == 0 {
+		if job, err = withIterations(job, DefaultComparisonIterations); err != nil {
+			return nil, err
+		}
+	}
 	comparison := &PlacementComparison{ComparisonVersion: PlacementComparisonVersion, RequestID: request.RequestID, Baseline: job,
 		Candidate: PlacementCandidate{ItemID: request.Candidate.Item.ID, RandomSuffix: spec["randomSuffix"]}, Faction: request.Character.Faction}
 	if spec, failure := resolveSpec(request.Character.Class, settings.Rotation); failure == nil {
@@ -64,4 +80,26 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 		return nil, err
 	}
 	return comparison, nil
+}
+
+// withIterations returns a copy of the job that runs the given number of iterations.
+func withIterations(job *Job, iterations int) (*Job, *protocol.Error) {
+	decoder := json.NewDecoder(bytes.NewReader(job.Input))
+	decoder.UseNumber()
+	var input map[string]any
+	if decoder.Decode(&input) != nil {
+		return nil, problem("worker_unavailable", "The converted job could not be read.")
+	}
+	options, ok := input["simOptions"].(map[string]any)
+	if !ok {
+		return nil, problem("worker_unavailable", "The converted job has no simulation options.")
+	}
+	options["iterations"] = iterations
+	copied := *job
+	encoded, err := json.Marshal(input)
+	if err != nil {
+		return nil, problem("worker_unavailable", "The converted job could not be written: "+err.Error())
+	}
+	copied.Input = encoded
+	return &copied, nil
 }

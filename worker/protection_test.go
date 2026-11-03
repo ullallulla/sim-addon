@@ -258,7 +258,7 @@ func TestTankDifferencesJudgeEachMetricInItsOwnDirection(t *testing.T) {
 	}
 	base := result(1000, 300, 400)
 	dpsDiff := func(candidate *Result) DPSDifference {
-		d, _ := compareMetric(base.DPS, base.DPSStdev, candidate.DPS, candidate.DPSStdev, 100, false)
+		d, _ := compareMetric(metricRuns{base.DPS, base.DPSStdev, nil}, metricRuns{candidate.DPS, candidate.DPSStdev, nil}, 100, false)
 		return *d
 	}
 	for name, tt := range map[string]struct {
@@ -266,11 +266,11 @@ func TestTankDifferencesJudgeEachMetricInItsOwnDirection(t *testing.T) {
 		tps, dtps, dps, overall   string
 		damageTakenNumberNegative bool
 	}{
-		"more threat, less damage taken":    {result(1100, 250, 400), "upgrade", "upgrade", "inconclusive", "better", true},
-		"less threat, more damage taken":    {result(900, 350, 400), "downgrade", "downgrade", "inconclusive", "worse", false},
-		"more threat but more damage taken": {result(1100, 350, 400), "upgrade", "downgrade", "inconclusive", "trade-off", false},
-		"noise only":                        {result(1000.05, 300.05, 400.05), "inconclusive", "inconclusive", "inconclusive", "inconclusive", false},
-		"damage taken alone improves":       {result(1000, 250, 400), "inconclusive", "upgrade", "inconclusive", "better", true},
+		"more threat, less damage taken":    {result(1100, 250, 400), "upgrade", "upgrade", "same", "better", true},
+		"less threat, more damage taken":    {result(900, 350, 400), "downgrade", "downgrade", "same", "worse", false},
+		"more threat but more damage taken": {result(1100, 350, 400), "upgrade", "downgrade", "same", "trade-off", false},
+		"noise only":                        {result(1000.05, 300.05, 400.05), "same", "same", "same", "same", false},
+		"damage taken alone improves":       {result(1000, 250, 400), "same", "upgrade", "same", "better", true},
 	} {
 		got, failure := compareTank(base, tt.candidate, dpsDiff(tt.candidate))
 		if failure != nil || got == nil {

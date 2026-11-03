@@ -63,7 +63,7 @@ go run ./service/cmd/needsim compare worker/fixtures/warrior-chest.v1.json
 This compares Dark Iron Plate with Enchanted Thorium Breastplate using identical
 settings and 1,000 iterations per variant. The candidate is unenchanted. JSON
 output includes both results, absolute/percentage DPS difference, an uncertainty
-interval, and an `upgrade`, `downgrade`, or `inconclusive` outcome. Both native
+interval, and an `upgrade`, `downgrade`, `same` (within ±0.5%), or `inconclusive` outcome. Both native
 inputs and results are saved for reproduction.
 
 Use `-timeout 30s` before the file path to set one deadline for the entire
@@ -89,7 +89,7 @@ Open that address in a browser and select **Import fixture & run**. This loads
 the committed Fury chest comparison input and runs both variants through the
 real worker. Queued, running, complete, and failed states update automatically
 over a local server-sent event connection. Results show both items and DPS,
-absolute/percentage difference, the conservative uncertainty interval, iteration
+absolute/percentage difference, the uncertainty interval (runs paired iteration by iteration), iteration
 count, completion time, engine revision, and saved artifact paths.
 
 The page and fixture are embedded in the executable; no frontend build or

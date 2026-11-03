@@ -438,7 +438,7 @@ func (r *Runner) ComparePlacements(ctx context.Context, request *PlacementCompar
 	baseline, cached := r.baselines.get(key)
 	if !cached {
 		var err *protocol.Error
-		if baseline, err = r.execute(ctx, prepared.baseline); err != nil {
+		if baseline, err = r.execute(ctx, prepared.baseline, true); err != nil {
 			return nil, variantError("Baseline", err)
 		}
 		r.baselines.put(key, baseline)
@@ -448,7 +448,7 @@ func (r *Runner) ComparePlacements(ctx context.Context, request *PlacementCompar
 		CandidatePolicy: "as_dropped_unenchanted", Assumptions: prepared.request.Assumptions, Candidate: prepared.candidate, Baseline: baseline, Artifacts: artifacts,
 		Variants: make([]PlacementVariant, 0, len(prepared.variants))}
 	for _, variant := range prepared.variants {
-		run, err := r.execute(ctx, variant.job)
+		run, err := r.execute(ctx, variant.job, true)
 		if err != nil {
 			return nil, variantError("Candidate in "+variant.placement, err)
 		}

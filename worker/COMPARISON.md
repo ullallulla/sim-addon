@@ -78,25 +78,51 @@ policy, engine revision/checksum, unique comparison ID, and:
 - `difference.absolute`: candidate DPS minus baseline DPS.
 - `difference.percentage`: absolute difference divided by baseline DPS, times
   100; JSON `null` when baseline DPS is zero.
-- `difference.uncertainty`: an approximate conservative 95% normal interval for
-  the absolute difference.
-- `difference.outcome`: `upgrade` if the interval is wholly positive,
-  `downgrade` if wholly negative, or `inconclusive` if it includes zero.
+- `difference.uncertainty`: an approximate 95% normal interval for the absolute
+  difference, its `method`, and the `equivalence_margin` (in DPS) and
+  `equivalence_percent` of the practically-the-same band.
+- `difference.outcome`: `same` if the whole interval lies within the band (±0.5% of
+  the baseline), otherwise `upgrade` if the interval is wholly positive, `downgrade`
+  if wholly negative, or `inconclusive` if it includes zero.
 
-Both runs share the same random seed. Their correlation is unknown from the
-CLI's aggregate output, so the service does not assume independence or claim
-paired per-fight samples. It uses the Cauchy–Schwarz upper bound:
+**Paired runs (`paired_normal`).** Comparison runs ask the engine to keep every
+iteration's values (`saveAllValues`; submitted jobs may not set it). The engine runs
+iteration *i* at seed + *i*, and in test mode each kind of roll has its own stream, so
+iteration *i* of the baseline and of the candidate saw the same luck. The service
+subtracts them iteration by iteration:
+
+```text
+d_i      = candidate_i - baseline_i
+SE       = stdev(d) / sqrt(iterations)
+interval = difference +/- 1.96 * SE
+```
+
+Each iteration's pair is independent of the others, so this is valid however closely
+the runs track each other; the closer they do, the narrower it is. Measured with the
+pinned engine: a stats-only chest at 1,000 iterations, ±0.02 DPS paired against ±3.8
+DPS with the bound below (about 170× narrower); a two-hander swap, about 1.6×. The
+engine's own stat weights pair runs the same way. The values are used in memory only:
+they are not in responses, `summary.json` or the job history (the engine's
+`result.json` keeps them).
+
+**Fallback (`conservative_normal_bound`).** Without one finite value per iteration
+from both runs (an older result), the correlation is unknown, so the service uses the
+Cauchy–Schwarz upper bound, labeled with `standard_error_upper_bound` rather than a
+standard error:
 
 ```text
 SE_upper = (baseline_stdev + candidate_stdev) / sqrt(iterations)
 interval = difference +/- 1.96 * SE_upper
 ```
 
-The method is labeled `conservative_normal_bound`, with
-`standard_error_upper_bound` rather than an exact standard error. The normal
-approximation concerns sampling variation under the selected engine model; it
-does not measure model accuracy. A positive mean difference can remain
-inconclusive. More iterations may narrow the interval.
+**Practically the same.** A paired interval can be a hundredth of a DPS wide, which
+would make a +0.05% change read as a confident upgrade. Such a change is far below
+what the engine's modelling can be trusted to, so a difference whose whole interval
+lies within ±0.5% of the baseline is `same`. A smaller but certain change beyond the
+band is still an `upgrade` or `downgrade`.
+
+The normal approximation concerns sampling variation under the selected engine
+model; it does not measure model accuracy. More iterations narrow either interval.
 
 Each call saves its normalized request under `comparisons/comparison-*` in the
 data directory (`-data-dir`). A successful call adds `summary.json`. Each variant
@@ -209,7 +235,7 @@ revision), and labels results:
   not part of the registry and no source says they are modeled). Each note names the
   item and whether it is the `candidate` or the `displaced` item.
 - With any note present the variant's `difference.outcome` is `unverified`, never
-  `upgrade`, `downgrade` or `inconclusive`. The numbers are still reported.
+  `upgrade`, `downgrade`, `same` or `inconclusive`. The numbers are still reported.
 - Items equipped in other slots are not labeled, since they are identical in both runs.
 
 Against the pinned revision (Warrior-usable items with level-60 scaling data), items

@@ -43,7 +43,8 @@ actual selections; they are not certified as optimal rotations.
   274274, food 20452, explosive 18588, off-hand imbue 12404, extras 10646/10309/10310.
 - `unbuffed-v1`: the same rotation and encounter without those consumables.
 
-Both presets use 100 iterations, seed 101, a fixed 60-second fight, one level-63
+Both presets use 100 iterations (upstream's; `needsim convert` keeps them, and an
+import runs 5,000 unless the dashboard sets another count), seed 101, a fixed 60-second fight, one level-63
 mechanical target with 3,731 armor, 20% execute phase, no external buffs/debuffs,
 and the bounded worker test concurrency. Options explicitly select Berserker
 stance, zero starting rage, own Battle Shout, no stance snapshot, no assumed T2

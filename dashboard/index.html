@@ -33,11 +33,11 @@
         <select id="preset" disabled></select>
         <details id="fight-options" class="fight-options">
           <summary>Fight and buffs (optional)</summary>
-          <p class="muted">Left empty, a run uses the preset's 60-second fight with no raid buffs or debuffs. What you choose here becomes part of the comparison and is shown with its result.</p>
+          <p class="muted">Left empty, a run uses the preset's 60-second fight, the default number of iterations, and no raid buffs or debuffs. What you choose here becomes part of the comparison and is shown with its result.</p>
           <label for="opt-duration" class="field-label">Fight length in seconds (1–600)</label>
           <input id="opt-duration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="60">
-          <label for="opt-iterations" class="field-label">Iterations (more is slower and steadier)</label>
-          <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric" placeholder="100">
+          <label for="opt-iterations" class="field-label">Iterations (more is slower and steadier; left empty, the service's default shown in the box)</label>
+          <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric">
           <label for="opt-ammo" class="field-label">Hunter ammunition (a gun's shot has no table in the engine, which gives guns arrow damage: pick the equivalent arrow)</label>
           <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
           <label class="field-label"><input id="opt-front" type="checkbox"> Standing in front of the boss (tanks usually do; upstream's tests and page leave it off)</label>
@@ -147,7 +147,7 @@
             <thead id="placement-head"><tr><th scope="col">Placement</th><th scope="col">Replaces</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Outcome</th></tr></thead>
             <tbody id="placement-rows"></tbody>
           </table>
-          <p id="tank-reading" class="muted" hidden>Threat (TPS): higher is better. Damage taken (DTPS): lower is better. Each is judged on its own, with its own uncertainty. Overall: <em>better</em> when at least one clearly improves and none worsens; <em>worse</em> when at least one clearly worsens and none improves; <em>trade-off</em> when some improve and others worsen; <em>inconclusive</em> when none differs beyond the noise.</p>
+          <p id="tank-reading" class="muted" hidden>Threat (TPS): higher is better. Damage taken (DTPS): lower is better. Each is judged on its own, with its own uncertainty. Overall: <em>better</em> when at least one clearly improves and none worsens; <em>worse</em> when at least one clearly worsens and none improves; <em>trade-off</em> when some improve and others worsen; <em>practically the same</em> when all three are within the band shown with the result; <em>inconclusive</em> otherwise, when none differs beyond the noise.</p>
           <ul id="placement-notes" class="muted"></ul>
           <section id="ability-breakdown" hidden>
             <h3>Where the difference comes from</h3>

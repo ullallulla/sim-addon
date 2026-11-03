@@ -1,6 +1,7 @@
 package worker
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -23,6 +24,10 @@ import (
 const DefaultTimeout = 30 * time.Second
 const MaxTimeout = time.Minute
 const maxResultBytes = 16 * 1024 * 1024
+
+// maxPairedResultBytes bounds a result that keeps every iteration's values: about ten
+// arrays of one number per iteration, roughly 14 MB at the 100,000-iteration maximum.
+const maxPairedResultBytes = 64 * 1024 * 1024
 const maxLogBytes = 64 * 1024
 
 type Config struct {
@@ -141,7 +146,7 @@ func (r *Runner) Run(ctx context.Context, job *Job) (*Result, *protocol.Error) {
 	}
 	defer func() { <-r.active }()
 	r.pruneArtifacts()
-	return r.execute(ctx, validated)
+	return r.execute(ctx, validated, false)
 }
 
 func (r *Runner) acquire(ctx context.Context) *protocol.Error {
@@ -156,8 +161,18 @@ func (r *Runner) acquire(ctx context.Context) *protocol.Error {
 	}
 }
 
-func (r *Runner) execute(ctx context.Context, validated *validatedJob) (*Result, *protocol.Error) {
+// execute runs one native job. keepValues asks the engine for every iteration's values
+// (saveAllValues), which comparisons pair; a direct simulation runs its job unchanged.
+func (r *Runner) execute(ctx context.Context, validated *validatedJob, keepValues bool) (*Result, *protocol.Error) {
 	started := time.Now()
+	native, limit := validated.native, int64(maxResultBytes)
+	if keepValues {
+		var err error
+		if native, err = keepIterationValues(native); err != nil {
+			return nil, problem("invalid_native_input", "Could not ask the engine for per-iteration values: "+err.Error())
+		}
+		limit = maxPairedResultBytes
+	}
 	runCtx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 	base := filepath.Join(r.artifactRoot(), "runs")
@@ -173,7 +188,7 @@ func (r *Runner) execute(ctx context.Context, validated *validatedJob) (*Result,
 	if err := writeJSONFile(artifacts.Job, &validated.job); err != nil {
 		return nil, problem("worker_io_error", err.Error())
 	}
-	if err := os.WriteFile(artifacts.Input, validated.native, 0600); err != nil {
+	if err := os.WriteFile(artifacts.Input, native, 0600); err != nil {
 		return nil, problem("worker_io_error", err.Error())
 	}
 	log, err := os.OpenFile(artifacts.Log, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
@@ -201,23 +216,41 @@ func (r *Runner) execute(ctx context.Context, validated *validatedJob) (*Result,
 	if err != nil {
 		return nil, problem("engine_result_invalid", "Engine did not write a result; see "+artifacts.Log)
 	}
-	data, readError := io.ReadAll(io.LimitReader(file, maxResultBytes+1))
+	data, readError := io.ReadAll(io.LimitReader(file, limit+1))
 	file.Close()
-	if readError != nil || len(data) > maxResultBytes {
-		return nil, problem("engine_result_invalid", "Engine result is unreadable or exceeds 16 MiB.")
+	if readError != nil || int64(len(data)) > limit {
+		return nil, problem("engine_result_invalid", fmt.Sprintf("Engine result is unreadable or exceeds %d MiB.", limit>>20))
 	}
 	result, err := readResult(data, validated)
 	if err != nil {
 		return nil, problem("engine_result_invalid", shortMessage(err.Error())+" See "+artifacts.Log)
 	}
 	result.Abilities = abilitiesFrom(data, validated.iterations, r.abilityName)
-	digest := sha256.Sum256(validated.native)
+	digest := sha256.Sum256(native) // what the engine actually ran
 	result.RunID, result.EngineSHA256 = filepath.Base(directory), r.manifest.BinarySHA256
 	result.InputSHA256, result.ElapsedMS, result.Artifacts = hex.EncodeToString(digest[:]), time.Since(started).Milliseconds(), artifacts
 	if err := writeJSONFile(filepath.Join(directory, "summary.json"), result); err != nil {
 		return nil, problem("worker_io_error", err.Error())
 	}
 	return result, nil
+}
+
+// keepIterationValues returns the native input with simOptions.saveAllValues set, so
+// the engine reports one value per iteration. Validation refuses the flag in submitted
+// jobs; only the worker sets it, for the comparisons it pairs.
+func keepIterationValues(native []byte) ([]byte, error) {
+	decoder := json.NewDecoder(bytes.NewReader(native))
+	decoder.UseNumber()
+	var input map[string]any
+	if err := decoder.Decode(&input); err != nil {
+		return nil, err
+	}
+	options, ok := input["simOptions"].(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("the input has no simOptions")
+	}
+	options["saveAllValues"] = true
+	return json.Marshal(input)
 }
 
 func workerEnvironment() []string { return environmentWithThreads(DefaultThreads) }

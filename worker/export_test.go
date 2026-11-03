@@ -407,13 +407,35 @@ func TestComparisonFromExportBuildsTheExactRunnableComparison(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%+v", err)
 	}
-	baseline, convertErr := runner.ConvertExport(request, furySettings)
+	converted, convertErr := runner.ConvertExport(request, furySettings)
+	if convertErr != nil {
+		t.Fatal(convertErr)
+	}
+	// The baseline is the conversion itself, run at the comparison default instead of the template's 100.
+	baseline, convertErr := withIterations(converted, DefaultComparisonIterations)
 	if convertErr != nil {
 		t.Fatal(convertErr)
 	}
 	if comparison.ComparisonVersion != PlacementComparisonVersion || comparison.RequestID != request.RequestID ||
 		comparison.Candidate != (PlacementCandidate{ItemID: 12618}) || !bytes.Equal(comparison.Baseline.Input, baseline.Input) {
 		t.Fatalf("unexpected comparison: %+v", comparison)
+	}
+	iterations := func(job *Job) int {
+		var input struct {
+			SimOptions struct {
+				Iterations int `json:"iterations"`
+			} `json:"simOptions"`
+		}
+		_ = json.Unmarshal(job.Input, &input)
+		return input.SimOptions.Iterations
+	}
+	if iterations(converted) != 100 || iterations(comparison.Baseline) != DefaultComparisonIterations {
+		t.Fatalf("conversion keeps the template's 100, an import runs %d: got %d and %d", DefaultComparisonIterations, iterations(converted), iterations(comparison.Baseline))
+	}
+	chosen := furySettings
+	chosen.Options = &RunOptions{Iterations: 300}
+	if explicit, err := runner.ComparisonFromExport(request, chosen); err != nil || iterations(explicit.Baseline) != 300 {
+		t.Fatalf("an iteration count the person chose must be kept: %v", err)
 	}
 	prepared, err := runner.preparePlacements(comparison)
 	if err != nil || len(prepared.variants) != 1 || prepared.variants[0].placement != "chest" {

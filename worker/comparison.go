@@ -36,12 +36,28 @@ type ComparedItem struct {
 	Enchant int    `json:"enchant"`
 }
 
+// DifferenceUncertainty says how sure a difference is. Method "paired_normal" pairs the
+// two runs iteration by iteration (StandardError is then an estimate);
+// "conservative_normal_bound" is the fallback when per-iteration values are missing
+// (StandardErrorUpperBound is a worst-case bound).
 type DifferenceUncertainty struct {
 	Method                  string   `json:"method"`
-	StandardErrorUpperBound float64  `json:"standard_error_upper_bound"`
+	StandardError           float64  `json:"standard_error,omitempty"`
+	StandardErrorUpperBound float64  `json:"standard_error_upper_bound,omitempty"`
 	ConfidenceLevel         float64  `json:"confidence_level"`
 	ConfidenceInterval      Interval `json:"confidence_interval"`
+	// EquivalenceMargin is the ± band, in the metric's own units, inside which a
+	// difference counts as practically the same (PracticallySamePercent of the baseline).
+	EquivalenceMargin float64 `json:"equivalence_margin"`
+	// EquivalencePercent is that band as a percentage of the baseline (PracticallySamePercent).
+	EquivalencePercent float64 `json:"equivalence_percent,omitempty"`
 }
+
+// PracticallySamePercent is the band around the baseline inside which a difference is
+// called "same": smaller than anything worth choosing an item for. Paired intervals are
+// so narrow that without it a +0.05% change would read as a confident upgrade, although
+// it is far below what the engine's own modelling can be trusted to.
+const PracticallySamePercent = 0.5
 
 type DPSDifference struct {
 	Absolute    float64               `json:"absolute"`
@@ -280,12 +296,12 @@ func (r *Runner) Compare(ctx context.Context, request *Comparison) (*ComparisonR
 	baseline, cached := r.baselines.get(key)
 	if !cached {
 		var err *protocol.Error
-		if baseline, err = r.execute(ctx, prepared.baseline); err != nil {
+		if baseline, err = r.execute(ctx, prepared.baseline, true); err != nil {
 			return nil, variantError("Baseline", err)
 		}
 		r.baselines.put(key, baseline)
 	}
-	candidate, err := r.execute(ctx, prepared.candidate)
+	candidate, err := r.execute(ctx, prepared.candidate, true)
 	if err != nil {
 		return nil, variantError("Candidate", err)
 	}
@@ -324,40 +340,94 @@ func compareResults(baseline, candidate *Result) (*DPSDifference, *protocol.Erro
 			return nil, problem("comparison_result_invalid", "Comparison metrics must be finite and nonnegative.")
 		}
 	}
-	return compareMetric(baseline.DPS, baseline.DPSStdev, candidate.DPS, candidate.DPSStdev, baseline.Iterations, false)
+	var baselineValues, candidateValues []float64
+	if baseline.values != nil && candidate.values != nil {
+		baselineValues, candidateValues = baseline.values.dps, candidate.values.dps
+	}
+	return compareMetric(metricRuns{baseline.DPS, baseline.DPSStdev, baselineValues}, metricRuns{candidate.DPS, candidate.DPSStdev, candidateValues}, baseline.Iterations, false)
 }
 
-// compareMetric compares one metric of two runs. Shared seeds can correlate runs, but the CLI supplies
-// no paired samples, so Cauchy-Schwarz bounds SE(delta) by SE(baseline)+SE(candidate), regardless of that
-// correlation: an approximate normal, conservative interval. "upgrade" always means the candidate is better
-// at this metric: more of it, or less of it when lowerIsBetter (damage taken). The absolute difference
-// keeps its sign (candidate minus baseline), so a damage-taken upgrade has a negative number.
-func compareMetric(baseline, baselineStdev, candidate, candidateStdev float64, iterations int, lowerIsBetter bool) (*DPSDifference, *protocol.Error) {
-	delta := candidate - baseline
-	bound := (baselineStdev + candidateStdev) / math.Sqrt(float64(iterations))
-	interval := Interval{Lower: delta - 1.96*bound, Upper: delta + 1.96*bound}
-	if !finite(bound) || !finite(interval.Lower) || !finite(interval.Upper) {
+// metricRuns is one run's view of a metric: its average, its spread across iterations,
+// and, when kept, its value in every iteration.
+type metricRuns struct {
+	average, stdev float64
+	values         []float64
+}
+
+// compareMetric compares one metric of two runs. With both runs' per-iteration values it
+// pairs them: the engine runs iteration i at seed+i, so iteration i of each run saw the
+// same luck, and the spread of the per-iteration differences gives the standard error of
+// the mean difference directly. That stays valid however closely the runs track each
+// other; it is just narrower the closer they do. Without the values, Cauchy-Schwarz bounds
+// SE(delta) by SE(baseline)+SE(candidate) whatever the correlation: a conservative bound.
+//
+// "upgrade" always means the candidate is better at this metric: more of it, or less of it
+// when lowerIsBetter (damage taken). The absolute difference keeps its sign (candidate minus
+// baseline), so a damage-taken upgrade has a negative number. A difference whose whole
+// interval lies within the equivalence margin is "same"; one whose interval excludes zero is
+// an upgrade or a downgrade, however small; anything else is "inconclusive".
+func compareMetric(baseline, candidate metricRuns, iterations int, lowerIsBetter bool) (*DPSDifference, *protocol.Error) {
+	delta := candidate.average - baseline.average
+	uncertainty := DifferenceUncertainty{ConfidenceLevel: 0.95}
+	spread := 0.0
+	if standardError, paired := pairedStandardError(baseline.values, candidate.values, iterations); paired {
+		uncertainty.Method, uncertainty.StandardError, spread = "paired_normal", standardError, standardError
+	} else {
+		bound := (baseline.stdev + candidate.stdev) / math.Sqrt(float64(iterations))
+		uncertainty.Method, uncertainty.StandardErrorUpperBound, spread = "conservative_normal_bound", bound, bound
+	}
+	interval := Interval{Lower: delta - 1.96*spread, Upper: delta + 1.96*spread}
+	if !finite(spread) || !finite(interval.Lower) || !finite(interval.Upper) {
 		return nil, problem("comparison_result_invalid", "Comparison uncertainty overflowed.")
 	}
-	result := &DPSDifference{Absolute: delta, Outcome: "inconclusive", Uncertainty: DifferenceUncertainty{
-		Method: "conservative_normal_bound", StandardErrorUpperBound: bound, ConfidenceLevel: 0.95, ConfidenceInterval: interval}}
-	if baseline > 0 {
-		percentage := delta / baseline * 100
+	uncertainty.ConfidenceInterval = interval
+	result := &DPSDifference{Absolute: delta, Outcome: "inconclusive", Uncertainty: uncertainty}
+	if baseline.average > 0 {
+		percentage := delta / baseline.average * 100
 		if !finite(percentage) {
 			return nil, problem("comparison_result_invalid", "Percentage difference overflowed.")
 		}
 		result.Percentage = &percentage
+		result.Uncertainty.EquivalenceMargin = baseline.average * PracticallySamePercent / 100
+		result.Uncertainty.EquivalencePercent = PracticallySamePercent
 	}
+	margin := result.Uncertainty.EquivalenceMargin
 	better, worse := interval.Lower > 0, interval.Upper < 0
 	if lowerIsBetter {
 		better, worse = worse, better
 	}
-	if better {
+	switch {
+	case margin > 0 && interval.Lower > -margin && interval.Upper < margin:
+		result.Outcome = "same"
+	case better:
 		result.Outcome = "upgrade"
-	} else if worse {
+	case worse:
 		result.Outcome = "downgrade"
 	}
 	return result, nil
+}
+
+// pairedStandardError returns the standard error of the mean per-iteration difference
+// (candidate minus baseline), and whether both runs carried one finite value per iteration.
+func pairedStandardError(baseline, candidate []float64, iterations int) (float64, bool) {
+	if iterations < 3 || len(baseline) != iterations || len(candidate) != iterations {
+		return 0, false
+	}
+	differences := make([]float64, iterations)
+	mean := 0.0
+	for i := range differences {
+		if !finite(baseline[i]) || !finite(candidate[i]) {
+			return 0, false
+		}
+		differences[i] = candidate[i] - baseline[i]
+		mean += differences[i]
+	}
+	mean /= float64(iterations)
+	squares := 0.0
+	for _, difference := range differences {
+		squares += (difference - mean) * (difference - mean)
+	}
+	return math.Sqrt(squares/float64(iterations-1)) / math.Sqrt(float64(iterations)), true
 }
 
 // TankDifferences are a tank candidate's three differences: threat, damage taken and DPS, each with
@@ -365,7 +435,8 @@ func compareMetric(baseline, baselineStdev, candidate, candidateStdev float64, i
 //   - "better": at least one is an upgrade and none a downgrade;
 //   - "worse": at least one is a downgrade and none an upgrade;
 //   - "trade-off": some are upgrades and some downgrades;
-//   - "inconclusive": none differs beyond the noise.
+//   - "same": all three are practically the same;
+//   - "inconclusive": otherwise, when none differs beyond the noise.
 type TankDifferences struct {
 	TPS     DPSDifference `json:"tps"`
 	DTPS    DPSDifference `json:"dtps"`
@@ -377,22 +448,28 @@ func compareTank(baseline, candidate *Result, dps DPSDifference) (*TankDifferenc
 	if baseline.Tank == nil || candidate.Tank == nil {
 		return nil, nil
 	}
-	threat, err := compareMetric(baseline.Tank.TPS, baseline.Tank.TPSStdev, candidate.Tank.TPS, candidate.Tank.TPSStdev, baseline.Iterations, false)
+	var values [4][]float64 // baseline TPS, candidate TPS, baseline DTPS, candidate DTPS
+	if baseline.values != nil && candidate.values != nil {
+		values = [4][]float64{baseline.values.tps, candidate.values.tps, baseline.values.dtps, candidate.values.dtps}
+	}
+	threat, err := compareMetric(metricRuns{baseline.Tank.TPS, baseline.Tank.TPSStdev, values[0]}, metricRuns{candidate.Tank.TPS, candidate.Tank.TPSStdev, values[1]}, baseline.Iterations, false)
 	if err != nil {
 		return nil, err
 	}
-	taken, err := compareMetric(baseline.Tank.DTPS, baseline.Tank.DTPSStdev, candidate.Tank.DTPS, candidate.Tank.DTPSStdev, baseline.Iterations, true)
+	taken, err := compareMetric(metricRuns{baseline.Tank.DTPS, baseline.Tank.DTPSStdev, values[2]}, metricRuns{candidate.Tank.DTPS, candidate.Tank.DTPSStdev, values[3]}, baseline.Iterations, true)
 	if err != nil {
 		return nil, err
 	}
 	differences := &TankDifferences{TPS: *threat, DTPS: *taken, DPS: dps}
-	better, worse := 0, 0
+	better, worse, same := 0, 0, 0
 	for _, outcome := range []string{threat.Outcome, taken.Outcome, dps.Outcome} {
 		switch outcome {
 		case "upgrade":
 			better++
 		case "downgrade":
 			worse++
+		case "same":
+			same++
 		}
 	}
 	switch {
@@ -402,6 +479,8 @@ func compareTank(baseline, candidate *Result, dps DPSDifference) (*TankDifferenc
 		differences.Overall = "better"
 	case worse > 0:
 		differences.Overall = "worse"
+	case same == 3:
+		differences.Overall = "same"
 	default:
 		differences.Overall = "inconclusive"
 	}

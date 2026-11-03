@@ -174,9 +174,11 @@ func nestedObject(parent map[string]any, key string) map[string]any {
 // OptionChoices lists what the dashboard can offer: the switches of the pinned engine,
 // and one-click packages of them.
 type OptionChoices struct {
-	MaxDurationSeconds int                 `json:"max_duration_seconds"`
-	MaxIterations      int                 `json:"max_iterations"`
-	Groups             map[string][]string `json:"groups"`
+	MaxDurationSeconds int `json:"max_duration_seconds"`
+	MaxIterations      int `json:"max_iterations"`
+	// DefaultIterations is what an import runs when no iteration count is chosen.
+	DefaultIterations int                 `json:"default_iterations"`
+	Groups            map[string][]string `json:"groups"`
 	// Arrows are the engine's arrows, best first, for the Hunter ammunition choice.
 	Arrows   []string        `json:"arrows"`
 	Packages []OptionPackage `json:"packages"`
@@ -220,7 +222,7 @@ var upstreamFullTankBuffs = &RunOptions{
 
 // RunOptionChoices describes the available switches for the dashboard.
 func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
-	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, Groups: map[string][]string{}, Arrows: append([]string(nil), arrowNames...)}
+	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, DefaultIterations: DefaultComparisonIterations, Groups: map[string][]string{}, Arrows: append([]string(nil), arrowNames...)}
 	for _, group := range buffGroups {
 		names, err := schema.BoolFields(engineRevision, group.Message)
 		if err != nil {
