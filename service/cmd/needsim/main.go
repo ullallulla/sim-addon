@@ -33,8 +33,8 @@ Usage:
                 [-simulation-timeout 30s] [-threads 2] [-queue-size 8] [-no-update-check]
   needsim validate <request.json|->
   needsim engine build|smoke [-target linux/amd64|windows/amd64] [-cache-dir <directory>] [-timeout 15m]
-  needsim simulate [-timeout 30s] [-engine-cache <directory>] <worker-job.json|->
-  needsim compare [-timeout 30s] [-engine-cache <directory>] <comparison.json|->
+  needsim simulate [-timeout 30s] [-engine-cache <directory>] [-data-dir <directory>] <worker-job.json|->
+  needsim compare [-timeout 30s] [-engine-cache <directory>] [-data-dir <directory>] <comparison.json|->
   needsim convert -rotation <rotation> -preset <rotation>-reference-v1|unbuffed-v1 [-engine-cache <directory>] <export.json|->
   needsim update [-check] [-rollback] [-repo OWNER/REPO -token TOKEN] [-data-dir <directory>]
   needsim service unit [-system -user NAME] [-listen 127.0.0.1:7331] [-exe PATH]
@@ -124,7 +124,7 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	noEngine := flags.Bool("no-engine", false, "run export validation without connecting a worker")
 	threads := flags.Int("threads", worker.DefaultThreads, fmt.Sprintf("CPU threads one simulation may use (1–%d)", worker.MaxThreads))
 	queueSize := flags.Int("queue-size", httpapi.DefaultQueueSize, "comparisons that may wait behind the running one before new ones are refused")
-	dataDir := flags.String("data-dir", store.DefaultDir(), "directory for the database of imports and results; one service owns it at a time")
+	dataDir := flags.String("data-dir", store.DefaultDir(), "directory for the database of imports and results and the newest run folders; one service owns it at a time")
 	noUpdateCheck := flags.Bool("no-update-check", false, "never look for newer releases (a daily check runs only when an update source is saved)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -175,7 +175,7 @@ func serve(args []string, stdout, stderr io.Writer) int {
 		go checker.Run(ctx, 10*time.Second)
 	}
 	if !*noEngine {
-		runner, err := worker.New(ctx, worker.Config{CacheDir: *cache, Timeout: *simulationTimeout, Threads: *threads})
+		runner, err := worker.New(ctx, worker.Config{CacheDir: *cache, Timeout: *simulationTimeout, Threads: *threads, ArtifactsDir: *dataDir})
 		if err != nil {
 			options.WorkerError = err
 			fmt.Fprintln(stderr, "Simulation worker unavailable:", err.Message)

@@ -264,7 +264,7 @@ func (r *Runner) Compare(ctx context.Context, request *Comparison) (*ComparisonR
 	started := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
-	base := filepath.Join(filepath.Dir(r.manifest.BinaryPath), "comparisons")
+	base := filepath.Join(r.artifactRoot(), "comparisons")
 	if err := os.MkdirAll(base, 0700); err != nil {
 		return nil, problem("worker_io_error", err.Error())
 	}

@@ -395,8 +395,8 @@ crashed owner's lock is taken over. **Failure policy:** at startup, queued and r
 `interrupted` and nothing is rerun; an identical re-paste after `interrupted` or `simulation_canceled` runs
 again under the same identity, while changed content stays a conflict and engine errors or timeouts are
 returned, not retried. Shutdown waits for running jobs to record their final state before the database closes.
-Retention keeps the newest 100 finished jobs (never an unfinished one), matched to the worker's retained
-comparison folders (now three runs per comparison); results of pruned runs may name artifact folders that no
+Retention keeps the newest 50 finished jobs (100 until 2026-11-03; never an unfinished one), matched to the worker's
+retained comparison folders (three runs per comparison, all in the data directory since 2026-11-03); results of pruned runs may name artifact folders that no
 longer exist. Verified: a restart test, a crash test (a hard kill mid-job, then restart, `interrupted`, retry
 and completion) and a second service refused on the same directory, with the real engine. Dependency licenses
 (`modernc.org/sqlite` and its libc, memory and mathutil modules are BSD-3-Clause; SQLite itself is public

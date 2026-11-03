@@ -80,7 +80,7 @@ type comparisonJobs struct {
 
 // RetainedJobs matches the worker's retained comparison folders, so a stored
 // result rarely points at artifacts that have already been pruned.
-const RetainedJobs = 100
+const RetainedJobs = worker.RetainedComparisons
 
 func (jobs *comparisonJobs) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/comparison-jobs", func(w http.ResponseWriter, r *http.Request) {

@@ -31,6 +31,11 @@ type Config struct {
 	// Threads limits the CPU threads one native simulation may use (GOMAXPROCS for
 	// the engine process). Zero means DefaultThreads.
 	Threads int
+	// ArtifactsDir holds the runs/ and comparisons/ folders every call writes, which
+	// are pruned to the newest few (see prune.go). It is the service's data directory,
+	// so an engine or application update never strands them. Empty keeps them next to
+	// the engine executable.
+	ArtifactsDir string
 }
 
 // DefaultThreads keeps one simulation from taking the whole machine while the game runs.
@@ -59,6 +64,7 @@ type Runner struct {
 	manifest        *engine.Manifest
 	timeout         time.Duration
 	threads         int
+	artifacts       string // see Config.ArtifactsDir; "" means next to the engine
 	baselines       baselineCache
 	active          chan struct{}
 	catalogOnce     sync.Once
@@ -94,11 +100,22 @@ func New(ctx context.Context, config Config) (*Runner, *protocol.Error) {
 	if err := schema.Verify(manifest.Revision); err != nil {
 		return nil, problem("worker_unavailable", err.Error())
 	}
-	runner := &Runner{manifest: manifest, timeout: config.Timeout, threads: config.Threads, active: make(chan struct{}, 1)}
+	runner := &Runner{manifest: manifest, timeout: config.Timeout, threads: config.Threads, artifacts: config.ArtifactsDir, active: make(chan struct{}, 1)}
 	if _, err := runner.loadCatalog(); err != nil {
 		return nil, err
 	}
+	if config.ArtifactsDir != "" {
+		removeEngineArtifacts(config.CacheDir, filepath.Dir(manifest.BinaryPath))
+	}
 	return runner, nil
+}
+
+// artifactRoot is the folder holding runs/ and comparisons/.
+func (r *Runner) artifactRoot() string {
+	if r.artifacts != "" {
+		return r.artifacts
+	}
+	return filepath.Dir(r.manifest.BinaryPath)
 }
 
 func (r *Runner) Info() Info {
@@ -143,7 +160,7 @@ func (r *Runner) execute(ctx context.Context, validated *validatedJob) (*Result,
 	started := time.Now()
 	runCtx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
-	base := filepath.Join(filepath.Dir(r.manifest.BinaryPath), "runs")
+	base := filepath.Join(r.artifactRoot(), "runs")
 	if err := os.MkdirAll(base, 0700); err != nil {
 		return nil, problem("worker_io_error", err.Error())
 	}

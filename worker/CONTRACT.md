@@ -84,9 +84,12 @@ It verifies the expected player, rejects non-finite values and errors inside the
 native result, and accepts a legitimate explicit zero DPS result. A missing metric
 cannot silently become zero.
 
-Each call writes into a fresh `runs/run-*` directory next to its engine artifact.
-The newest 200 run directories and 100 comparison directories are retained; older
-ones are removed when the next job starts.
+Each call writes into a fresh `runs/run-*` directory in the data directory
+(`-data-dir`, the same one the service keeps its database in; by default
+`~/.local/share/needsim`, or `%LocalAppData%\needsim` on Windows). The newest 150
+run directories and 50 comparison directories are retained (about 35 MB); older
+ones are removed when the next job starts. Run folders that older builds left next
+to the engine executables are deleted when a worker connects.
 An old result cannot satisfy a new call. Input and logs use user-private file
 permissions on systems supporting them. Logs are capped at 64 KiB plus a truncation
 marker, and results are limited to 16 MiB. Completed calls also write `summary.json`.

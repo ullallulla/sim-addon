@@ -98,12 +98,12 @@ approximation concerns sampling variation under the selected engine model; it
 does not measure model accuracy. A positive mean difference can remain
 inconclusive. More iterations may narrow the interval.
 
-Each call saves its normalized request under `comparisons/comparison-*` next to
-the native executable. A successful call adds `summary.json`. Each variant has
-its own fresh `runs/run-*` directory with the exact native input, output, job and
-bounded log, referenced in the response. The outer request ID labels both
-variants. Reusing a request ID runs a new comparison; caching, deduplication,
-retention and persistent history are later work.
+Each call saves its normalized request under `comparisons/comparison-*` in the
+data directory (`-data-dir`). A successful call adds `summary.json`. Each variant
+has its own fresh `runs/run-*` directory there with the exact native input,
+output, job and bounded log, referenced in the response. The outer request ID
+labels both variants. Reusing a request ID runs a new comparison. The newest 50
+comparison and 150 run directories are kept.
 
 ## Execution and failures
 

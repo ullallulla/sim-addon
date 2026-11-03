@@ -103,8 +103,8 @@ Deduplication is durable (chunk 14). Jobs, import identities, the pasted export 
 prepared comparison are kept in a SQLite database in the data directory (`-data-dir`,
 default the user's application-data folder: `~/.local/share/needsim`, or
 `%LocalAppData%\needsim` on Windows). One service owns a directory at a time, through an operating-system lock
-on its `.lock` file that is released when the service exits, even by a crash. The newest 100 finished jobs are retained, which matches
-the worker's retained comparison folders, and a queued or running job is never pruned.
+on its `.lock` file that is released when the service exits, even by a crash. The newest 50 finished jobs are retained, which matches
+the worker's 50 retained comparison folders (kept in the same data directory), and a queued or running job is never pruned.
 Restarting the service does not rerun a completed request: pasting the same export returns
 the stored job and result, and different content under the same identity is a conflict.
 

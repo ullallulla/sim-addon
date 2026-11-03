@@ -10,9 +10,10 @@ import (
 // A comparison creates up to three runs (a baseline and two placements), so runs keep three times as many directories as
 // comparisons. Direct simulations also create runs, so a comparison's run
 // directories can be pruned earlier than its own comparison.json/summary.json.
+// At about 0.2 MB a run, the limits hold the folders to roughly 35 MB.
 const (
-	retainedComparisons = 100
-	retainedRuns        = 3 * retainedComparisons
+	RetainedComparisons = 50
+	retainedRuns        = 3 * RetainedComparisons
 )
 
 // pruneArtifacts removes the oldest prefix-named directories beyond keep. Call
@@ -53,7 +54,35 @@ func pruneArtifacts(base, prefix string, keep int) {
 }
 
 func (r *Runner) pruneArtifacts() {
-	root := filepath.Dir(r.manifest.BinaryPath)
+	root := r.artifactRoot()
 	pruneArtifacts(filepath.Join(root, "runs"), "run-", retainedRuns)
-	pruneArtifacts(filepath.Join(root, "comparisons"), "comparison-", retainedComparisons)
+	pruneArtifacts(filepath.Join(root, "comparisons"), "comparison-", RetainedComparisons)
+}
+
+// removeEngineArtifacts deletes the run and comparison folders that builds before
+// Config.ArtifactsDir wrote next to engine executables: the connected engine's, and
+// every other built revision's in the same cache, which nothing pruned once a newer
+// engine was in use. Only NeedSim's own prefix-named folders are removed, and the
+// runs/ or comparisons/ folder itself only once it is empty. Failures are ignored.
+func removeEngineArtifacts(cacheDir, engineDir string) {
+	engines := []string{engineDir}
+	if cacheDir != "" {
+		others, _ := filepath.Glob(filepath.Join(cacheDir, "forever", "*", "build", "*"))
+		engines = append(engines, others...)
+	}
+	for _, dir := range engines {
+		for folder, prefix := range map[string]string{"runs": "run-", "comparisons": "comparison-"} {
+			base := filepath.Join(dir, folder)
+			entries, err := os.ReadDir(base)
+			if err != nil {
+				continue
+			}
+			for _, entry := range entries {
+				if entry.IsDir() && strings.HasPrefix(entry.Name(), prefix) {
+					_ = os.RemoveAll(filepath.Join(base, entry.Name()))
+				}
+			}
+			_ = os.Remove(base) // only succeeds when empty
+		}
+	}
 }
