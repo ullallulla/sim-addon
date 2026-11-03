@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -289,8 +290,24 @@ func TestRealMageComparisonsRun(t *testing.T) {
 		t.Fatal(failure)
 	}
 	catalog, _ := runner.loadCatalog()
+	// The first suitable wand and holdable by item ID, never one the export already wears (an identical item has no
+	// legal placement). Walking the catalog map directly picked a random one, so the test failed now and then.
+	equipped := map[int]bool{}
+	for _, entry := range mageExportRequest(t).Character.Equipment {
+		if entry.Item != nil {
+			equipped[entry.Item.ID] = true
+		}
+	}
+	ids := make([]int, 0, len(catalog.items))
+	for id := range catalog.items {
+		if !equipped[id] {
+			ids = append(ids, id)
+		}
+	}
+	sort.Ints(ids)
 	var wand, holdable int
-	for id, item := range catalog.items {
+	for _, id := range ids {
+		item := catalog.items[id]
 		if wand == 0 && item.Type == "ItemTypeRanged" && item.RangedType == "RangedWeaponTypeWand" && item.HasScaling && !item.HasRandomSuffix && len(item.Classes) == 0 && !item.HasSet {
 			wand = id
 		}
