@@ -29,20 +29,22 @@ var version = "dev"
 const usage = `NeedSim local service
 
 Usage:
-  needsim serve [-listen 127.0.0.1:7331] [-no-engine] [-engine-cache <directory>] [-simulation-timeout 30s]
+  needsim serve [-listen 127.0.0.1:7331] [-data-dir <directory>] [-engine-cache <directory>] [-no-engine]
+                [-simulation-timeout 30s] [-threads 2] [-queue-size 8] [-no-update-check]
   needsim validate <request.json|->
-  needsim engine build [-target linux/amd64|windows/amd64]
-  needsim engine smoke
-  needsim simulate [-timeout 30s] <worker-job.json|->
-  needsim compare [-timeout 30s] <comparison.json|->
-  needsim convert -rotation fury -preset fury-reference-v1|unbuffed-v1 [-engine-cache <directory>] <export.json|->
-  needsim update [--check] [--rollback] [--repo OWNER/REPO --token TOKEN]
-  needsim service unit [-system -user NAME] [-listen 127.0.0.1:7331]
+  needsim engine build|smoke [-target linux/amd64|windows/amd64] [-cache-dir <directory>] [-timeout 15m]
+  needsim simulate [-timeout 30s] [-engine-cache <directory>] <worker-job.json|->
+  needsim compare [-timeout 30s] [-engine-cache <directory>] <comparison.json|->
+  needsim convert -rotation <rotation> -preset <rotation>-reference-v1|unbuffed-v1 [-engine-cache <directory>] <export.json|->
+  needsim update [-check] [-rollback] [-repo OWNER/REPO -token TOKEN] [-data-dir <directory>]
+  needsim service unit [-system -user NAME] [-listen 127.0.0.1:7331] [-exe PATH]
+  needsim release keygen [-out <private key file>]
   needsim version
 
 serve exposes the dashboard, health, validation, simulations and comparisons on loopback.
 validate checks an export and prints JSON; it does not run a simulation.
-Use - to read a request from standard input.
+convert takes a rotation such as fury, arms, combat or frost (the dashboard lists them all).
+Use - to read a request from standard input. Run a command with -h for its flags.
 `
 
 func main() {

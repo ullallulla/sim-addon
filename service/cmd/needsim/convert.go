@@ -18,8 +18,8 @@ func runConvert(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("convert", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	cache := flags.String("engine-cache", engine.InstalledCacheDir(), "cache containing the built native engine")
-	rotation := flags.String("rotation", "", "explicit rotation (fury, arms, assassination, combat or subtlety)")
-	preset := flags.String("preset", "", "explicit preset (<rotation>-reference-v1, or unbuffed-v1 for Warrior)")
+	rotation := flags.String("rotation", "", "explicit rotation for the export's class, e.g. fury, arms, combat, frost, destro, retribution or protection (the dashboard lists them all; a wrong one is refused with the class's choices)")
+	preset := flags.String("preset", "", "explicit preset: <rotation>-reference-v1, or unbuffed-v1 (every class but Rogue, whose reference includes its poisons)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0

@@ -30,21 +30,17 @@ service can run outside the repository when given its engine cache path.
 
 ## Job lifetime and progress
 
-Only the latest dashboard job is retained in memory. A second import while it
-is queued/running receives `worker_busy` (HTTP 503 with `Retry-After: 1`); there is
-no waiting backlog. The worker also excludes simultaneous calls from the
-existing synchronous simulation/comparison endpoints. If a synchronous caller
-already owns the worker, the dashboard job fails with the worker's busy error.
+Jobs are stored in a database and wait in a bounded queue behind the running one;
+both are described under *durable deduplication* and *Queue and cancellation* below.
+The worker runs one native comparison at a time, shared with the synchronous
+simulation/comparison endpoints: a queued job waits while a direct request holds
+the worker.
 
 Reloading restores the latest job. Closing the page or losing its progress
-connection does not cancel an accepted job. The service's shutdown context and
-the worker's configured total deadline still cancel real processes. Failed and
-completed jobs can be replaced by another import. Each import creates a unique
-job ID even though the saved fixture has a fixed request ID.
-
-Restarting clears the in-memory job. The worker continues to retain inputs and
-results in its artifact directories. Settings, persistent history, durable
-deduplication, and a general queue remain later chunks.
+connection does not cancel an accepted job. The service's shutdown context, a
+cancel request and the worker's configured total deadline still stop real
+processes. Each import creates a unique job ID even though the saved fixture has a
+fixed request ID.
 
 ## HTTP endpoints
 
@@ -106,8 +102,8 @@ answered before the busy rule, so resubmitting the running export returns that j
 Deduplication is durable (chunk 14). Jobs, import identities, the pasted export and the
 prepared comparison are kept in a SQLite database in the data directory (`-data-dir`,
 default the user's application-data folder: `~/.local/share/needsim`, or
-`%LocalAppData%\needsim` on Windows). One service owns a directory at a time; a lock left
-by a crashed service is taken over. The newest 100 finished jobs are retained, which matches
+`%LocalAppData%\needsim` on Windows). One service owns a directory at a time, through an operating-system lock
+on its `.lock` file that is released when the service exits, even by a crash. The newest 100 finished jobs are retained, which matches
 the worker's retained comparison folders, and a queued or running job is never pruned.
 Restarting the service does not rerun a completed request: pasting the same export returns
 the stored job and result, and different content under the same identity is a conflict.

@@ -9,8 +9,9 @@ Copy the selected text, paste it into the local dashboard, and select
 **Import & simulate** to run WoWSims Forever locally on Linux or Windows.
 The dashboard updates progress and results automatically.
 
-Status: the whole copy/paste workflow, from a Sim click to a ranked result, runs locally on Linux against the real WoWSims Forever engine for Warrior, Rogue and Hunter;
-it has not been tried in the real Forever client (not released) or on native Windows. The [status table](docs/IMPLEMENTATION_CHUNKS.md#status-at-a-glance) says where every chunk stands.
+Status: the whole copy/paste workflow, from a Sim click to a ranked result, runs locally on Linux against the real WoWSims Forever engine for every class: all damage specs and the
+three tanks (Protection Warrior and Paladin, Feral Bear). Healers are not simulated, because upstream offers only a
+gear planner for them. It has not been tried in the real Forever client (not released) or on native Windows. The [status table](docs/IMPLEMENTATION_CHUNKS.md#status-at-a-glance) says where every chunk stands.
 
 See the [project plan](docs/PROJECT_PLAN.md) for scope, architecture, milestones, engine updates, and validation.
 
@@ -94,10 +95,12 @@ count, completion time, engine revision, and saved artifact paths.
 The page and fixture are embedded in the executable; no frontend build or
 external assets are required. Reloading restores the latest job. Closing the
 page leaves an accepted comparison running; stopping the service cancels it.
-Only the latest dashboard job is kept in memory, with one active comparison and
-no waiting backlog. Restarting clears that job; the worker's saved artifacts
-remain on disk. Settings and historical browsing are later chunks. See the
-[dashboard guide](dashboard/README.md) for endpoints and browser verification.
+Jobs, their results and the pasted exports are kept in a database in the data
+directory (`-data-dir`; by default `~/.local/share/needsim`, or
+`%LocalAppData%\needsim` on Windows), so a restart keeps finished work and the
+page lists recent comparisons. One comparison runs at a time and up to 8 more
+wait behind it (`-queue-size`). One service owns a data directory at a time. See
+the [dashboard guide](dashboard/README.md) for endpoints and browser verification.
 
 Startup verifies and connects the cached native engine. Restart any existing
 service process to load the dashboard and worker support. If the engine is
@@ -127,8 +130,8 @@ curl -H 'Content-Type: application/json' \
 
 Simulation requests wait for one result. There is one active job per service
 instance; a comparison holds that worker for both variants. Another request
-receives HTTP 503 with a retry hint. Persistent jobs are a later chunk; the
-dashboard uses a separate asynchronous job endpoint.
+receives HTTP 503 with a retry hint. These direct requests are not recorded; the
+dashboard uses the separate, stored and queued job endpoints.
 
 Run a comparison through the service (restart an older service first):
 
