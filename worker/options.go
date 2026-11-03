@@ -54,23 +54,10 @@ var rankBuffs = map[string]map[string]bool{
 	"IndividualBuffs": {"greaterBlessingOfMight": true, "greaterBlessingOfWisdom": true},
 }
 
-// buffSwitches lists a buff message's switches in the pinned schema: its bool fields and its rank buffs.
+// buffSwitches lists a buff message's switches in the pinned schema, in its field order (the dashboard shows them so):
+// its bool fields and its rank buffs.
 func buffSwitches(engineRevision, message string) ([]string, error) {
-	names, err := schema.BoolFields(engineRevision, message)
-	if err != nil {
-		return nil, err
-	}
-	numbers, err := schema.Int32Fields(engineRevision, message)
-	if err != nil {
-		return nil, err
-	}
-	for _, name := range numbers {
-		if rankBuffs[message][name] {
-			names = append(names, name)
-		}
-	}
-	sort.Strings(names)
-	return names, nil
+	return schema.SwitchFields(engineRevision, message, rankBuffs[message])
 }
 
 func (o *RunOptions) lists() map[string]*[]string {

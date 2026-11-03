@@ -237,3 +237,20 @@ func TestRankBuffsAreOfferedAsSwitchesThatSetRankOne(t *testing.T) {
 		t.Fatalf("raid %v, individual %v", raid, player["buffs"])
 	}
 }
+
+// The switches are served in the engine message's own field order, which keeps related buffs together on the
+// dashboard; the rank buffs sit where their fields are.
+func TestBuffSwitchesFollowTheSchemaOrder(t *testing.T) {
+	choices, failure := RunOptionChoices(pinnedRevision(t))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	raid := choices.Groups["raid_buffs"]
+	if len(raid) < 3 || raid[0] != "arcaneIntellect" || slices.IsSorted(raid) {
+		t.Fatalf("raid buffs not in field order: %v", raid)
+	}
+	at := func(name string) int { return slices.Index(raid, name) }
+	if at("strengthOfEarthTotem") < 0 || at("graceOfAirTotem") != at("strengthOfEarthTotem")+1 {
+		t.Fatalf("the totems are not where their fields are: %v", raid)
+	}
+}

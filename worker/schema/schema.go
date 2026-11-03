@@ -152,6 +152,34 @@ func BoolFields(engineRevision, message string) ([]string, error) {
 	return names, nil
 }
 
+// SwitchFields lists, in the message's own field order, the JSON names of its singular bool fields and of those of its
+// singular int32 fields that ranked names (a buff whose value is a rank) holds.
+func SwitchFields(engineRevision, message string, ranked map[string]bool) ([]string, error) {
+	if err := Verify(engineRevision); err != nil {
+		return nil, err
+	}
+	found, err := registry.FindDescriptorByName(protoreflect.FullName("proto." + message))
+	if err != nil {
+		return nil, err
+	}
+	descriptor, ok := found.(protoreflect.MessageDescriptor)
+	if !ok {
+		return nil, fmt.Errorf("%s is not a message", message)
+	}
+	var names []string
+	fields := descriptor.Fields()
+	for i := 0; i < fields.Len(); i++ {
+		field := fields.Get(i)
+		if field.IsList() {
+			continue
+		}
+		if field.Kind() == protoreflect.BoolKind || field.Kind() == protoreflect.Int32Kind && ranked[field.JSONName()] {
+			names = append(names, field.JSONName())
+		}
+	}
+	return names, nil
+}
+
 // Int32Fields lists the JSON names of a native message's singular int32 fields, such as the buffs whose value picks a
 // rank (Grace of Air Totem: 1 is the trainer's top rank, 2 the book rank).
 func Int32Fields(engineRevision, message string) ([]string, error) {
