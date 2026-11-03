@@ -29,10 +29,41 @@ func TestVersionOrder(t *testing.T) {
 			t.Errorf("Compare(%s, %s) = %d, %v; want %d", tt.a, tt.b, got, err, tt.want)
 		}
 	}
-	for _, bad := range []string{"", "1.2", "1.2.3.4", "v1.2.3", "1.02.3", "a.b.c", "1.2.-3", "../1.0.0"} {
+	for _, bad := range []string{"", "1.2", "1.2.3.4", "v1.2.3", "1.02.3", "a.b.c", "1.2.-3", "../1.0.0",
+		"1.0.0-", "1.0.0-rc.", "1.0.0-.rc", "1.0.0-rc..1", "1.0.0-rc.01", "1.0.0-rc_1", "1.0.0-" + strings.Repeat("a", 65)} {
 		if _, err := Compare(bad, "1.0.0"); err == nil {
 			t.Errorf("version %q accepted", bad)
 		}
+		if ValidVersion(bad) == nil {
+			t.Errorf("ValidVersion(%q) accepted it", bad)
+		}
+	}
+}
+
+// Pre-release suffixes follow Semantic Versioning precedence, its own example chain
+// included: numeric identifiers compare as numbers, so rc.10 is newer than rc.9.
+func TestPreReleaseOrder(t *testing.T) {
+	chain := []string{"1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta", "1.0.0-beta.2", "1.0.0-beta.11",
+		"1.0.0-rc.1", "1.0.0-rc.9", "1.0.0-rc.10", "1.0.0-rc.99999999999999999999", "1.0.0-rc.x", "1.0.0", "1.0.1-0", "1.0.1"}
+	for i, a := range chain {
+		if ValidVersion(a) != nil {
+			t.Fatalf("%s must be valid", a)
+		}
+		for j, b := range chain {
+			want := 0
+			switch {
+			case i < j:
+				want = -1
+			case i > j:
+				want = 1
+			}
+			if got, err := Compare(a, b); err != nil || got != want {
+				t.Errorf("Compare(%s, %s) = %d, %v; want %d", a, b, got, err, want)
+			}
+		}
+	}
+	if got, _ := Compare("1.0.0-rc-1", "1.0.0-rc-1"); got != 0 {
+		t.Error("hyphens inside an identifier are allowed and compare as text")
 	}
 }
 

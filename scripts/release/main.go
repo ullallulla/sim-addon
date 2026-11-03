@@ -22,7 +22,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -55,11 +54,10 @@ func main() {
 	}
 }
 
-var versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$`)
-
 func run(version, out, cache, keyFile string) error {
-	if !versionPattern.MatchString(version) {
-		return fmt.Errorf("-version must look like 1.2.3")
+	// The updater's own check, so a signed release is always one it accepts.
+	if err := update.ValidVersion(version); err != nil {
+		return fmt.Errorf("-version: %w", err)
 	}
 	lock, err := engine.Pinned()
 	if err != nil {
