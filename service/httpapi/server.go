@@ -276,6 +276,32 @@ func NewHandler(version string, options Options) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, protocol.Accepted(request))
 	})
+	// The rotations an export's class and talents point to, so the dashboard can select
+	// one. Like validation it needs no engine and queues nothing.
+	mux.HandleFunc("/api/v1/rotations", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", "POST")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use POST with an addon export.")
+			return
+		}
+		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || mediaType != "application/json" {
+			writeError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "Content-Type must be application/json.")
+			return
+		}
+		defer r.Body.Close()
+		request, readError := protocol.ReadRequest(r.Body)
+		if readError != nil {
+			writeWorkerError(w, readError)
+			return
+		}
+		suggestion, failure := worker.SuggestRotations(request)
+		if failure != nil {
+			writeWorkerError(w, failure)
+			return
+		}
+		writeJSON(w, http.StatusOK, suggestion)
+	})
 	mux.HandleFunc("/api/v1/compare", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", "POST")

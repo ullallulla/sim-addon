@@ -148,3 +148,44 @@ func TestStatusReportsVersionEngineAndUpdates(t *testing.T) {
 		t.Fatalf("with checks off: %d", none.Code)
 	}
 }
+
+func TestRotationSuggestionEndpointNeedsNoEngine(t *testing.T) {
+	export, err := os.ReadFile("../../fixtures/warrior-arms-export.v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := httpapi.NewHandler("test", httpapi.Options{}) // no worker connected
+	send := func(method, contentType, body string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(method, "http://127.0.0.1:7331/api/v1/rotations", strings.NewReader(body))
+		if contentType != "" {
+			request.Header.Set("Content-Type", contentType)
+		}
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response
+	}
+	response := send(http.MethodPost, "application/json", string(export))
+	var suggestion struct {
+		Class      string   `json:"class"`
+		TreePoints []int    `json:"tree_points"`
+		Rotations  []string `json:"rotations"`
+		ByTalents  bool     `json:"by_talents"`
+	}
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &suggestion) != nil ||
+		suggestion.Class != "WARRIOR" || !suggestion.ByTalents || len(suggestion.Rotations) != 1 || suggestion.Rotations[0] != "arms" || len(suggestion.TreePoints) != 3 {
+		t.Fatalf("an Arms export must suggest arms: %d %s", response.Code, response.Body.String())
+	}
+	for _, refused := range []struct {
+		method, contentType, body string
+		status                    int
+	}{
+		{http.MethodGet, "", "", http.StatusMethodNotAllowed},
+		{http.MethodPost, "text/plain", string(export), http.StatusUnsupportedMediaType},
+		{http.MethodPost, "application/json", "{", http.StatusBadRequest},
+		{http.MethodPost, "application/json", `{"protocol_version": 1}`, http.StatusUnprocessableEntity},
+	} {
+		if response := send(refused.method, refused.contentType, refused.body); response.Code != refused.status {
+			t.Fatalf("%s %s %q: want %d, got %d %s", refused.method, refused.contentType, refused.body, refused.status, response.Code, response.Body.String())
+		}
+	}
+}

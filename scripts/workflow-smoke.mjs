@@ -226,11 +226,16 @@ async function realWorkflow() {
   assert.equal(await page.locator("#placement-result").isVisible(), true);
   assert.equal(await page.locator("#single-result").isVisible(), false);
 
-  // An Arms export needs the Arms rotation: under Fury it is refused with the reason,
-  // and under Arms a two-handed candidate is compared in the main hand only.
+  // Pasting an Arms export selects the Arms rotation from its talents. Chosen back to
+  // Fury by hand it is refused with the reason, and under Arms a two-handed candidate
+  // is compared in the main hand only.
   const armsExport = (id) => { const copy = structuredClone(armsReference); copy.request_id = id; return JSON.stringify(copy, null, 2); };
   await field.fill(armsExport("arms-real-1"));
   await enabled(page);
+  await page.waitForFunction(() => document.getElementById("rotation").value === "arms");
+  assert.match(await page.locator("#rotation-note").textContent(), /Rotation set to Arms APL to match your Warrior talents \(\d+\/\d+\/\d+\)/);
+  await page.locator("#rotation").selectOption("fury");
+  assert.equal(await page.locator("#rotation-note").isVisible(), false, "a hand choice replaces the automatic one's note");
   await submit.click();
   shown = await importOutcome(page);
   assert.match(shown.error, /Choose a rotation and simulation preset/, "a rotation mix-up must not read as 'not supported'");
@@ -286,7 +291,7 @@ async function syntheticStates(real) {
   }
 
   const refusals = [
-    ["busy", { status: 503, headers: { "Retry-After": "1" }, json: { error: { code: "worker_busy", message: "Busy." } } }, /Another comparison is already running/],
+    ["busy", { status: 503, headers: { "Retry-After": "1" }, json: { error: { code: "worker_busy", message: "8 comparisons are already waiting." } } }, /The queue is full: 8 comparisons are already waiting/],
     ["unavailable", { status: 503, json: { error: { code: "worker_unavailable", message: "No engine." } } }, /worker is unavailable/],
     ["network", null, /may or may not have been accepted/],
   ];
@@ -326,7 +331,7 @@ try {
     checks: ["waiting for export", "paste does not import", "import & simulate runs a real comparison", "queued/running/complete events",
       "posted bytes unchanged + explicit settings", "results match the API", "duplicate links to existing job", "preset conflict keeps draft",
       "unsupported candidate refused", "incomplete export refused", "another class is named and refused with its chunk", "Ctrl+Enter imports unchecked text", "older import answered from memory",
-      "reload restores import labels", "real ring import shows both finger placements", "Arms export refused under Fury with a reason", "real Arms two-hander import compared in the main hand", "reference preset follows the rotation", "history lists earlier comparisons and opens one", "mobile layout", "canceled state", "failed state", "busy refusal", "worker unavailable refusal",
+      "reload restores import labels", "real ring import shows both finger placements", "Arms export selects Arms from its talents", "Arms export refused under Fury with a reason", "real Arms two-hander import compared in the main hand", "reference preset follows the rotation", "history lists earlier comparisons and opens one", "mobile layout", "canceled state", "failed state", "full queue refusal", "worker unavailable refusal",
       "network loss", "finished duplicate rendered from response", "no page or CSP errors"] }, null, 2));
 } finally {
   await browser.close();

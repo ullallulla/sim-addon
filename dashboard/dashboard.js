@@ -37,6 +37,8 @@ function showImportDetails(info) {
   byId("import-engine-sha").textContent = info.engine_sha256;
 }
 
+let lastShown = ""; // id:state of the job last rendered, so each change refreshes the queue once
+
 function renderJob(job) {
   if (currentJob?.id === job.id && currentJob.sequence > job.sequence) return;
   currentJob = job;
@@ -67,7 +69,12 @@ function renderJob(job) {
       : (imported ? "The comparison failed. This request keeps this result; click Sim in WoW again for a new request to retry." : "The comparison failed. You can import the fixture again to retry."),
   }[job.state];
   byId("job-cancel").hidden = !(job.state === "queued" || job.state === "running");
-  if (job.state === "complete" || job.state === "failed") loadHistory();
+  const shown = `${job.id}:${job.state}`;
+  if (shown !== lastShown) {
+    lastShown = shown;
+    loadHistory(); // the queue, and the history once it finishes
+  }
+  updateQueueViews();
   showImportDetails(job.import);
   showError(job.error ? `${job.error.message} (${job.error.code})` : "");
   const result = job.placements || job.result;
@@ -284,6 +291,69 @@ async function cancelCurrentJob() {
 
 const stateNames = { complete: "Complete", failed: "Failed", queued: "Waiting", running: "Running" };
 
+// The queue as the history last showed it: unfinished entries, newest first, and the
+// comparisons that finished while the page showed a different one.
+let unfinishedJobs = [];
+const finishedMeanwhile = new Map(); // id -> history entry
+let historyTimer;
+
+function verdictText(entry) {
+  return entry.verdicts?.length
+    ? entry.verdicts.map((verdict) => `${placementNames[verdict.placement] || verdict.placement}: ${signed(verdict.absolute)} (${(outcomeNames[verdict.outcome] || verdict.outcome).split(" —")[0]})`).join("; ")
+    : (stateNames[entry.state] || entry.state) + (entry.error_code ? ` (${entry.error_code})` : "");
+}
+
+function trackQueue(entries) {
+  const before = new Set(unfinishedJobs.map((entry) => entry.id));
+  unfinishedJobs = entries.filter((entry) => entry.state === "queued" || entry.state === "running");
+  for (const entry of entries) {
+    if (before.has(entry.id) && !unfinishedJobs.some((open) => open.id === entry.id) && entry.id !== currentJob?.id) {
+      finishedMeanwhile.set(entry.id, entry);
+    }
+  }
+  // While anything waits or runs, keep the queue current; a finished queue stops polling.
+  clearTimeout(historyTimer);
+  if (unfinishedJobs.length) historyTimer = setTimeout(loadHistory, 3000);
+  updateQueueViews();
+}
+
+function updateQueueViews() {
+  const position = byId("queue-position");
+  if (currentJob?.state === "queued") {
+    const queuedAt = new Date(currentJob.queued_at);
+    const ahead = unfinishedJobs.filter((entry) => entry.id !== currentJob.id && new Date(entry.queued_at) <= queuedAt).length;
+    position.textContent = ahead ? `${ahead} comparison${ahead === 1 ? " is" : "s are"} ahead of this one.` : "This one is next.";
+    position.hidden = false;
+  } else {
+    position.hidden = true;
+  }
+  const showing = currentJob && (currentJob.state === "queued" || currentJob.state === "running");
+  const others = unfinishedJobs.filter((entry) => entry.id !== currentJob?.id);
+  byId("job-follow").hidden = showing || others.length === 0;
+  byId("job-follow").textContent = `Show the comparison in progress (${others.length} waiting or running)`;
+  if (currentJob) finishedMeanwhile.delete(currentJob.id);
+  const list = byId("queue-finished-list");
+  list.replaceChildren();
+  for (const entry of finishedMeanwhile.values()) {
+    const item = document.createElement("li");
+    item.textContent = `${entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : entry.request_id)}: ${verdictText(entry)}`;
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "secondary";
+    open.textContent = "Open";
+    open.addEventListener("click", () => openHistoryJob(entry.id));
+    item.append(open);
+    list.append(item);
+  }
+  byId("queue-finished").hidden = finishedMeanwhile.size === 0;
+}
+
+// Follows the newest comparison still waiting or running: usually the latest import.
+async function followNewestUnfinished() {
+  const newest = unfinishedJobs.find((entry) => entry.id !== currentJob?.id) || unfinishedJobs[0];
+  if (newest) await openHistoryJob(newest.id);
+}
+
 async function loadHistory() {
   let data;
   try {
@@ -291,15 +361,14 @@ async function loadHistory() {
     if (!response.ok) return;
     data = await response.json();
   } catch { return; }
+  trackQueue(data.jobs);
   const rows = byId("history-rows");
   rows.replaceChildren();
   byId("history-empty").hidden = data.jobs.length > 0;
   byId("history-table").hidden = data.jobs.length === 0;
   for (const entry of data.jobs) {
     const row = document.createElement("tr");
-    const verdicts = entry.verdicts?.length
-      ? entry.verdicts.map((verdict) => `${placementNames[verdict.placement] || verdict.placement}: ${signed(verdict.absolute)} (${(outcomeNames[verdict.outcome] || verdict.outcome).split(" —")[0]})`).join("; ")
-      : (stateNames[entry.state] || entry.state) + (entry.error_code ? ` (${entry.error_code})` : "");
+    const verdicts = verdictText(entry);
     cell(row, new Date(entry.queued_at).toLocaleString());
     cell(row, entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : entry.request_id));
     cell(row, entry.rotation ? `${entry.rotation} · ${entry.preset}` : "Fixture");
@@ -317,10 +386,6 @@ async function loadHistory() {
 }
 
 async function openHistoryJob(id) {
-  if (busy) {
-    showError("A comparison is running. Open an earlier one when it has finished.");
-    return;
-  }
   try {
     const response = await fetch(`/api/v1/comparison-jobs/${encodeURIComponent(id)}`, { cache: "no-store" });
     const data = await response.json();
@@ -328,8 +393,16 @@ async function openHistoryJob(id) {
       showError(data?.error?.message || "That comparison is no longer kept.");
       return;
     }
-    renderJob(data.job);
-    byId("results").scrollIntoView?.({ block: "start" });
+    finishedMeanwhile.delete(id);
+    if (data.job.state === "queued" || data.job.state === "running") {
+      followJob(data.job);
+    } else {
+      // Stop following the one in progress; "Show the comparison in progress" returns to it.
+      stream?.close();
+      stream = undefined;
+      renderJob(data.job);
+    }
+    byId("comparison-title").scrollIntoView?.({ block: "start" });
   } catch {
     showError("The service could not be reached.");
   }
@@ -822,6 +895,75 @@ let clipboardReadable = false;
 
 const exportBytes = (text) => new TextEncoder().encode(text).length;
 
+// The rotation is chosen for the person from the pasted export: the service reads the
+// class and where the talent points went. A choice the person makes by hand is
+// remembered per class, and preferred whenever it fits a later export of that class.
+const CLASS_ROTATION_KEY = "needsim.rotation.class.";
+let exportClass = null; // the class of the export the rotation was last matched to
+const titleWord = (word) => word ? word[0].toUpperCase() + word.slice(1).toLowerCase() : "";
+const rotationOption = (name) => [...byId("rotation").options].find((option) => option.value === name);
+
+function hideRotationNote() {
+  exportClass = null;
+  byId("rotation-note").hidden = true;
+}
+
+async function suggestRotation(text, sequence) {
+  let suggestion;
+  try {
+    const response = await fetch("/api/v1/rotations", {
+      method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: text,
+    });
+    if (!response.ok) return; // a suggestion is a convenience: the import still says what is wrong
+    suggestion = await response.json();
+  } catch { return; }
+  if (sequence !== validateSeq) return; // the text changed while the service answered
+  applySuggestion(suggestion);
+}
+
+function applySuggestion(suggestion) {
+  const select = byId("rotation");
+  const note = byId("rotation-note");
+  const className = titleWord(suggestion.class);
+  const points = (suggestion.tree_points || []).join("/");
+  const available = (suggestion.rotations || []).filter((name) => rotationOption(name));
+  exportClass = suggestion.class;
+  if (!available.length) {
+    note.textContent = suggestion.tree_points
+      ? `No simulated rotation fits this ${className} build (talents ${points}); healer builds have only a gear planner upstream.`
+      : `${className || "This class"} cannot be simulated.`;
+    note.hidden = false;
+    return;
+  }
+  let remembered = null;
+  try { remembered = localStorage.getItem(CLASS_ROTATION_KEY + suggestion.class); } catch { /* storage may be unavailable */ }
+  let chosen = select.value;
+  if (!available.includes(chosen)) chosen = available.includes(remembered) ? remembered : available[0];
+  const changed = chosen !== select.value;
+  if (changed) {
+    select.value = chosen;
+    rotationChanged(false);
+  }
+  const label = rotationOption(chosen).textContent;
+  const basis = suggestion.by_talents ? `your ${className} talents (${points})` : `a ${className} export`;
+  const others = available.filter((name) => name !== chosen).map((name) => rotationOption(name).textContent);
+  note.textContent = `${changed ? "Rotation set to" : "Rotation"} ${label}${changed ? " to match" : " matches"} ${basis}.` +
+    (others.length ? ` Also fits: ${others.join("; ")}.` : "");
+  note.hidden = false;
+}
+
+// byUser marks a choice made in the menu; an automatic one is not remembered as the person's.
+function rotationChanged(byUser) {
+  const wasReference = byId("preset").value.endsWith("-reference-v1");
+  syncPresetToRotation();
+  if (wasReference) byId("preset").value = referencePreset();
+  try {
+    localStorage.setItem(ROTATION_KEY, byId("rotation").value);
+    if (byUser && exportClass) localStorage.setItem(CLASS_ROTATION_KEY + exportClass, byId("rotation").value);
+  } catch { /* ignore */ }
+  if (byUser) byId("rotation-note").hidden = true; // it described the automatic choice
+}
+
 function resetImportView() {
   byId("import-status").hidden = true;
   byId("import-status").className = "";
@@ -958,6 +1100,7 @@ async function validateExport() {
   const sequence = ++validateSeq;
   validateController?.abort();
   validatedText = null;
+  hideRotationNote();
   updateImportButton();
   if (!text.trim()) {
     resetImportView();
@@ -983,6 +1126,7 @@ async function validateExport() {
     if (response.ok && data?.valid) {
       validatedText = text;
       showValidExport(text, data);
+      suggestRotation(text, sequence);
     } else {
       const [summary, details] = describeServerError(response.status, data?.error, text);
       showImportError(summary, details);
@@ -1001,6 +1145,7 @@ function scheduleValidation() {
   validateSeq++;
   validateController?.abort();
   validatedText = null; // an edit disables Import & simulate until it is checked again
+  hideRotationNote();
   updateImportButton();
   // A result describes the text that was checked; never leave it showing for edited text.
   if (byId("export-text").value.trim()) showImportStatus("Checking export…", false);
@@ -1012,7 +1157,6 @@ function scheduleValidation() {
 function importBlocker() {
   if (!workerReady) return "The simulation worker is unavailable (see above), so nothing can be simulated.";
   if (submitting) return "Importing…";
-  if (busy) return "A comparison is already running; it will finish shortly.";
   if (validatedText === null || validatedText !== byId("export-text").value) return "Paste a complete export above; Import & simulate is enabled once it checks out.";
   return "";
 }
@@ -1087,10 +1231,6 @@ async function submitImport() {
     showImportError("The simulation worker is unavailable, so nothing was sent. Your pasted text is kept.", [byId("worker").textContent]);
     return;
   }
-  if (busy) {
-    showImportError("A comparison is already running. Your pasted text is kept; press Import & simulate again when it finishes.");
-    return;
-  }
   if (exportBytes(text) > MAX_EXPORT_BYTES) {
     showImportError(`The export is larger than the ${MAX_EXPORT_BYTES / 1024} KiB limit, so it was not sent. Copy it again from the WoW window.`);
     return;
@@ -1110,7 +1250,8 @@ async function submitImport() {
     if ((response.status === 200 || response.status === 202) && data?.job) {
       showImported(text, data);
     } else if (data?.error?.code === "worker_busy") {
-      showImportError("Another comparison is already running. Your pasted text is kept; press Import & simulate again when it finishes.");
+      // The queue behind the running comparison is full; nothing was recorded.
+      showImportError(`The queue is full: ${data.error.message || "too many comparisons are already waiting."} Your pasted text is kept; press Import & simulate again when one finishes.`);
       await followActiveJob();
     } else if (data?.error?.code === "worker_unavailable") {
       showImportError("The simulation worker is unavailable. Your pasted text is kept.", data.error.message ? [data.error.message] : []);
@@ -1156,6 +1297,7 @@ function initializeImport() {
     validateSeq++;
     validateController?.abort();
     validatedText = null;
+    hideRotationNote();
     resetImportView();
     updateImportButton();
     field.focus();
@@ -1171,17 +1313,13 @@ function initializeImport() {
     const wanted = saved?.endsWith("-reference-v1") ? referencePreset() : saved;
     if ([...byId("preset").options].some((option) => option.value === wanted && !option.disabled)) byId("preset").value = wanted;
   } catch { /* storage may be unavailable */ }
-  byId("rotation").addEventListener("change", () => {
-    const wasReference = byId("preset").value.endsWith("-reference-v1");
-    syncPresetToRotation();
-    if (wasReference) byId("preset").value = referencePreset();
-    try { localStorage.setItem(ROTATION_KEY, byId("rotation").value); } catch { /* ignore */ }
-  });
+  byId("rotation").addEventListener("change", () => rotationChanged(true));
   byId("preset").addEventListener("change", () => {
     try { localStorage.setItem(PRESET_KEY, byId("preset").value); } catch { /* ignore */ }
   });
   initializeOptions();
   byId("job-cancel").addEventListener("click", cancelCurrentJob);
+  byId("job-follow").addEventListener("click", followNewestUnfinished);
   loadHistory();
   clipboardReadable = window.isSecureContext && typeof navigator.clipboard?.readText === "function";
   byId("paste-clipboard").disabled = !clipboardReadable;

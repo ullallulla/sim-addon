@@ -49,6 +49,7 @@ fixed request ID.
 | `GET /` | Embedded dashboard. |
 | `GET /api/v1/fixtures/warrior-chest` | Exact committed development comparison input. |
 | `POST /api/v1/comparison-jobs` | Validate a native comparison envelope; return HTTP 202 with a `queued` job and a progress `Location`. Requires `application/json`. |
+| `POST /api/v1/rotations` | The rotations an addon export's class and talents point to: `class`, `tree_points` (points per talent tree), `rotations` (simulatable, usual choice first) and `by_talents` (false when no single tree dominates, so the whole class is listed). Needs no engine and records nothing; refusals are those of `/api/v1/validate`. |
 | `POST /api/v1/imports?rotation=…&preset=…` | Import one complete addon export (the raw v1 JSON body, up to 256 KiB) as a comparison job; see [Import API](#import-api). |
 | `GET /api/v1/comparison-jobs/latest` | `{ "job": null }` before submission; otherwise the latest job snapshot. |
 | `GET /api/v1/comparison-jobs/{id}/events` | Server-sent `job` events with JSON snapshots and sequence IDs 1–3. |
@@ -91,7 +92,7 @@ queued or recorded, so a refusal can simply be retried.
 | Same IDs, different export or settings | `409` `import_conflict` | The original is untouched; click Sim again in WoW for a new request. |
 | Malformed, truncated, two documents / oversized / wrong media type | `400` / `413` / `415` | |
 | Incomplete, unsupported version, unsupported input | `422` | e.g. `incomplete_snapshot`, `unsupported_candidate` (not a chest), `unsupported_export`. |
-| No engine, or another comparison running | `503` | `worker_unavailable`, or `worker_busy` with `Retry-After`; nothing is recorded. |
+| No engine, or the queue behind the running comparison is full | `503` | `worker_unavailable`, or `worker_busy` with `Retry-After`; nothing is recorded. |
 
 A job created this way carries an `import` object: session, request and character
 IDs, `captured_at`, candidate item, rotation, preset, a SHA-256 `fingerprint`,
@@ -119,6 +120,10 @@ again. A worker crash or timeout releases the queue like any other ending. `-thr
 limits the CPU threads one native simulation may use. At shutdown the jobs still waiting are
 recorded as canceled before the database closes. The page follows one job at a time and offers a
 Cancel button for it; the queue is also what lets several clients or rapid pastes share the worker.
+Importing while a comparison runs queues the new one, and the page follows it and says how many are
+ahead. A comparison that finishes while the page shows another is listed under the progress with an
+Open button, and *Show the comparison in progress* returns to one still waiting or running. Earlier
+comparisons can be opened from the history at any time.
 
 *Failure policy.* A failed job is returned like any other, except when the service itself
 caused the failure. At startup any job still recorded as queued or running is marked failed
@@ -149,13 +154,17 @@ Validation works with `serve -no-engine`.
 
 **Import & simulate** (or Ctrl+Enter in the field) posts the field's text, unchanged,
 to `POST /api/v1/imports?rotation=fury&preset=…`; the checking above only previews
-it. The button is enabled when the worker is ready, no comparison is running, and
-the current text has been accepted as a valid export; otherwise it stays disabled
+it. The button is enabled when the worker is ready and the current text has been
+accepted as a valid export (a comparison already running does not block it: the new one queues); otherwise it stays disabled
 and the note beneath it says why. Ctrl+Enter may submit text that has not been
 previewed yet, because the service validates it anyway. Nothing ever edits or clears
 the field, so a pasted draft survives every outcome.
 
-Choose the **rotation** (the upstream APL that runs) and a **simulation preset** first: *Unbuffed* works for any
+The **rotation** (the upstream APL that runs) is selected from the pasted export: the service reads
+its class and the talent tree most points went into (`POST /api/v1/rotations`), and a note under the
+menu says what was chosen and what else fits. A rotation picked by hand is remembered for that class and
+preferred whenever it fits a later export; one that already fits is never changed. Choose the
+**simulation preset**: *Unbuffed* works for any
 character; *Reference consumables* needs Engineering 300 for the Warrior and Hunter references (a Rogue's reference includes poisons and has no unbuffed
 preset). The optional **Fight and buffs** section sets the fight length, iterations, a Hunter's ammunition and which raid buffs and debuffs are up; left empty, a run uses
 the preset's 60-second fight with no buffs. The choices are remembered in the browser, kept with the job, and shown with its result. Importing the same request again with
