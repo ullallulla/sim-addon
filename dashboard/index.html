@@ -118,6 +118,7 @@
       <p>
         <button id="job-cancel" type="button" class="secondary" hidden>Cancel comparison</button>
         <button id="job-follow" type="button" class="secondary" hidden>Show the comparison in progress</button>
+        <button id="job-latest" type="button" class="secondary" hidden>Back to the latest comparison</button>
       </p>
       <div id="queue-finished" hidden>
         <p class="muted">Finished while you were looking at another comparison:</p>
@@ -177,6 +178,7 @@
     <section class="panel" aria-labelledby="history-title">
       <details id="history">
         <summary id="history-title">History of earlier comparisons</summary>
+        <p id="history-hint" class="muted" hidden>Open shows that comparison in the panel above, in place of the latest one; the highlighted row is the one shown there.</p>
         <p id="history-empty" class="muted">Nothing here yet. Finished comparisons are kept after the service restarts.</p>
         <table id="history-table" hidden>
           <thead><tr><th scope="col">When</th><th scope="col">Item</th><th scope="col">Setup</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>

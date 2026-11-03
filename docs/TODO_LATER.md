@@ -70,6 +70,8 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 - when the first one finishes while the second is shown, it appears under the progress with its verdict and an
   Open button; opening it shows its result, and "Show the comparison in progress" goes back to the second;
 - the layout of the new note, the queue line and the two buttons on a phone-width window;
+- History (added 2026-11-04): Open on an older row retitles the panel "Earlier comparison: <item>, <time>", highlights that
+  row with its button reading "Shown", and shows "Back to the latest comparison", which returns; checked only against a fake page in Node;
 - the rotation and preset menus, now loaded from the service (`GET /api/v1/rotations`): they fill in on page load with
   all 31 rotations in their groups, Enhancement Shaman's reference preset says "needs Engineering 300", a Rogue rotation
   offers only "Reference consumables and poisons", and picking a reference preset then another rotation keeps a

@@ -76,6 +76,7 @@ function renderJob(job) {
     loadHistory(); // the queue, and the history once it finishes
   }
   updateQueueViews();
+  markShownJob();
   showImportDetails(job.import);
   showError(job.error ? `${job.error.message} (${job.error.code})` : "");
   const result = job.placements || job.result;
@@ -376,6 +377,34 @@ async function followNewestUnfinished() {
   if (newest) await openHistoryJob(newest.id);
 }
 
+// The history as last loaded, newest first: says whether the panel shows the latest comparison or an earlier one.
+let historyEntries = [];
+
+// The panel's heading, the "Back to the latest" button and the highlighted history row all say which comparison the
+// panel shows, since Open in the history replaces it there.
+function markShownJob() {
+  // A job the history does not list yet was just imported, so it is the latest.
+  const entry = historyEntries.find((candidate) => candidate.id === currentJob?.id);
+  const earlier = Boolean(entry && entry !== historyEntries[0]);
+  const item = entry ? entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : "") : "";
+  byId("comparison-title").textContent = earlier
+    ? `Earlier comparison${item ? `: ${item}` : ""}, ${new Date(currentJob.queued_at).toLocaleString()}`
+    : "Latest comparison";
+  // While the latest is still running, "Show the comparison in progress" already goes back to it.
+  byId("job-latest").hidden = !earlier || !byId("job-follow").hidden;
+  for (const row of byId("history-rows").children) {
+    const shown = row.dataset.job === currentJob?.id;
+    row.classList.toggle("shown", shown);
+    if (shown) row.setAttribute("aria-current", "true");
+    else row.removeAttribute("aria-current");
+    const button = row.querySelector("button");
+    if (button) {
+      button.textContent = shown ? "Shown" : "Open";
+      button.disabled = shown;
+    }
+  }
+}
+
 async function loadHistory() {
   let data;
   try {
@@ -383,13 +412,16 @@ async function loadHistory() {
     if (!response.ok) return;
     data = await response.json();
   } catch { return; }
+  historyEntries = data.jobs;
   trackQueue(data.jobs);
   const rows = byId("history-rows");
   rows.replaceChildren();
   byId("history-empty").hidden = data.jobs.length > 0;
   byId("history-table").hidden = data.jobs.length === 0;
+  byId("history-hint").hidden = data.jobs.length === 0;
   for (const entry of data.jobs) {
     const row = document.createElement("tr");
+    row.dataset.job = entry.id;
     const verdicts = verdictText(entry);
     cell(row, new Date(entry.queued_at).toLocaleString());
     cell(row, entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : entry.request_id));
@@ -405,6 +437,7 @@ async function loadHistory() {
     row.append(open);
     rows.append(row);
   }
+  markShownJob();
 }
 
 async function openHistoryJob(id) {
@@ -1377,6 +1410,7 @@ function initializeImport() {
   initializeOptions();
   byId("job-cancel").addEventListener("click", cancelCurrentJob);
   byId("job-follow").addEventListener("click", followNewestUnfinished);
+  byId("job-latest").addEventListener("click", () => { if (historyEntries[0]) openHistoryJob(historyEntries[0].id); });
   loadHistory();
   clipboardReadable = window.isSecureContext && typeof navigator.clipboard?.readText === "function";
   byId("paste-clipboard").disabled = !clipboardReadable;
