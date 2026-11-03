@@ -1,21 +1,40 @@
-:root { color-scheme: dark; font-family: system-ui, sans-serif; color: #e6eaf2; background: #10141d; line-height: 1.55; }
+:root {
+  color-scheme: dark; font-family: system-ui, sans-serif; color: #e6eaf2; background: #10141d; line-height: 1.55;
+  accent-color: #d4b879; caret-color: #f0d297; scrollbar-color: #43516a #10141d;
+  /* One spacing scale, on a 4px base: tight steps inside a group, generous ones between groups. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+}
+::selection { background: #d4b87959; color: #f0f3f9; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 1050px; margin: auto; padding: 30px 28px 48px; }
-header, .section-heading, .fixture { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-header { padding-bottom: 26px; border-bottom: 1px solid #30394a; }
-.brand { font-weight: 750; font-size: 22px; text-decoration: none; color: #f0f3f9; }
-.brand span { color: #c4a56a; font-size: 10px; letter-spacing: 2px; margin-left: 10px; }
+main { max-width: 1320px; margin: auto; padding: var(--s6) var(--s6) var(--s7); }
+.section-heading, .fixture { display: flex; align-items: center; justify-content: space-between; gap: var(--s5); }
+/* The masthead is one band: what the page answers on the left, the state of the local service on the right. */
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s4) var(--s6); padding-bottom: var(--s5); margin-bottom: var(--s5); border-bottom: 1px solid #30394a; }
+.identity { max-width: 68ch; }
+.brand { font-weight: 750; font-size: 18px; text-decoration: none; color: #f0f3f9; }
+.brand span { color: #c4a56a; font-size: 11px; letter-spacing: 2px; margin-left: var(--s2); }
 .local, .muted, footer { color: #a2adc2; }
-.local { font-size: 13px; }
-.intro { padding: 40px 0 24px; }
+h1 { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.2; letter-spacing: -0.02em; margin: var(--s2) 0 var(--s1); }
+.lede { margin: 0; color: #a2adc2; }
+.service { display: grid; gap: var(--s1); justify-items: end; text-align: right; font-size: 13px; color: #a2adc2; max-width: 46ch; }
+.service p { margin: 0; overflow-wrap: anywhere; }
+.service .local { font-weight: 650; }
 .eyebrow { color: #c4a56a; font-size: 11px; letter-spacing: 1.5px; font-weight: 650; margin: 0 0 8px; }
-h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.2; letter-spacing: -1px; margin: 8px 0 14px; }
 h2 { font-size: 19px; margin: 0; }
+h2:focus { outline: none; }
+h2:focus-visible { outline: 2px solid #f0d297; outline-offset: 4px; }
 p { margin: 9px 0; }
-.intro > p:last-child { color: #a2adc2; max-width: 630px; }
-.panel { border: 1px solid #30394a; border-radius: 12px; padding: 26px; background: #171d29; margin: 12px 0; }
+/* Import and result side by side on a wide window, so the result is in view while the export is pasted; one column
+   (import, then its result, then the history) on a narrow one. DOM order is the reading order in both. */
+.workspace { display: grid; gap: var(--s5); align-items: start; }
+@media (min-width: 1100px) { .workspace { grid-template-columns: minmax(360px, 5fr) minmax(0, 7fr); } }
+.panel { container-type: inline-size; border: 1px solid #30394a; border-radius: 12px; padding: var(--s5); background: #171d29; margin: 0; }
+/* Stacked panels separate by one generous step; the two side by side in the workspace align on their top edges. */
+.workspace + .panel, .panel + .panel { margin-top: var(--s5); }
+.workspace > .panel { margin-top: 0; }
 .fixture p { font-size: 14px; }
+.fixture h2 .muted { font-weight: 400; font-size: 15px; }
 .import .field-label { display: block; margin: 18px 0 8px; font-weight: 650; }
 .import textarea { display: block; width: 100%; resize: vertical; min-height: 140px; padding: 12px; border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .import textarea:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
@@ -40,7 +59,8 @@ button.secondary:hover:enabled { background: #232c3d; }
 .issues { margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: #ffcfd1; overflow-wrap: anywhere; }
 #import-context { margin-top: 16px; font-size: 14px; }
 #rotation-note { font-size: 13px; margin: 6px 0 0; }
-#job-cancel + #job-follow { margin-left: 8px; }
+.job-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s3) 0; }
+.job-actions:not(:has(button:not([hidden]))) { display: none; }
 .finished { margin: 6px 0 0; padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
 .finished li { margin: 6px 0; }
 .finished button { margin-left: 8px; padding: 6px 12px; }
@@ -48,7 +68,6 @@ button { border: 1px solid #d4b879; background: #d4b879; color: #161719; padding
 button:hover:enabled { background: #e7cc94; }
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid #f0d297; outline-offset: 4px; }
-#worker { font-size: 13px; margin: 14px 2px 24px; overflow-wrap: anywhere; }
 .badge { border: 1px solid #43516a; border-radius: 20px; font-size: 12px; padding: 4px 12px; }
 .badge[data-state="running"], .badge[data-state="queued"] { color: #f0d297; border-color: #826d46; }
 .badge[data-state="complete"] { color: #8ddab7; border-color: #3b7d62; }
@@ -57,16 +76,18 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px soli
 .steps li { flex: 1; color: #a2adc2; border-top: 3px solid #344056; padding-top: 9px; font-size: 13px; }
 .steps li.active { border-color: #d4b879; color: #f0d297; }
 .steps li.done { border-color: #66ba94; color: #8ddab7; }
-.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; border-top: 1px solid #30394a; padding-top: 24px; margin-top: 24px; }
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s5); border-top: 1px solid #30394a; padding-top: var(--s5); margin-top: var(--s5); }
+@container (max-width: 560px) { .metrics { grid-template-columns: 1fr; gap: var(--s4); } }
 .metrics strong { font-size: clamp(24px, 4vw, 34px); font-weight: 650; font-variant-numeric: tabular-nums; }
 .metrics article > p:last-child { font-size: 13px; color: #a2adc2; }
 figure { margin: 24px 0; padding: 20px; border-radius: 8px; background: #101722; }
 figcaption { margin-bottom: 14px; font-size: 13px; }
 figure label { display: flex; justify-content: space-between; font-size: 13px; }
-meter { width: 100%; height: 18px; margin: 2px 0 14px; accent-color: #d4b879; }
+/* appearance: none, or Firefox draws its own green-on-white meter and ignores the bar colour below. */
+meter { appearance: none; width: 100%; height: 18px; margin: 2px 0 14px; border: 0; border-radius: 4px; background: #30394a; accent-color: #d4b879; }
 meter::-webkit-meter-bar { background: #30394a; border: none; }
 meter::-webkit-meter-optimum-value { background: #d4b879; }
-meter::-moz-meter-bar { background: #d4b879; }
+meter::-moz-meter-bar { background: #d4b879; border-radius: 4px; }
 details { border-top: 1px solid #30394a; margin-top: 22px; padding-top: 16px; font-size: 13px; }
 summary { cursor: pointer; color: #d4b879; }
 dl { display: grid; grid-template-columns: 130px 1fr; gap: 8px 16px; }
@@ -74,7 +95,7 @@ dt { color: #a2adc2; }
 dd { margin: 0; overflow-wrap: anywhere; }
 footer { margin-top: 28px; font-size: 12px; max-width: 720px; }
 [hidden] { display: none !important; }
-@media (max-width: 680px) { main { padding: 20px 16px 36px; } .panel { padding: 20px; } .fixture { align-items: stretch; flex-direction: column; gap: 14px; } .metrics { grid-template-columns: 1fr; gap: 20px; } dl { grid-template-columns: 1fr; gap: 4px; } dd { margin-bottom: 10px; } }
+@media (max-width: 680px) { main { padding: var(--s5) var(--s4) var(--s6); } .panel { padding: var(--s4); } .masthead { align-items: flex-start; } .service { justify-items: start; text-align: left; } .fixture { align-items: stretch; flex-direction: column; gap: var(--s3); } dl { grid-template-columns: 1fr; gap: var(--s1); } dd { margin-bottom: var(--s2); } }
 
 #placement-result { border-top: 1px solid #30394a; padding-top: 24px; margin-top: 24px; }
 #placement-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-variant-numeric: tabular-nums; }
@@ -82,18 +103,19 @@ footer { margin-top: 28px; font-size: 12px; max-width: 720px; }
 #placement-table th, #placement-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #30394a; vertical-align: top; }
 #placement-table th { font-size: 12px; color: #a2adc2; text-transform: uppercase; letter-spacing: .04em; }
 #placement-notes { padding-left: 20px; }
-@media (max-width: 720px) { #placement-table, #placement-table tbody, #placement-table tr, #placement-table td { display: block; } #placement-table thead { display: none; } #placement-table tr { padding: 10px 0; border-bottom: 1px solid #30394a; } #placement-table td { border: 0; padding: 3px 0; } }
+@container (max-width: 640px) { #placement-table, #placement-table tbody, #placement-table tr, #placement-table td { display: block; } #placement-table thead { display: none; } #placement-table tr { padding: 10px 0; border-bottom: 1px solid #30394a; } #placement-table td { border: 0; padding: 3px 0; } }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The history is its panel's only content: no divider or top gap of its own, which inside a panel leaves an empty band. */
+#history { border-top: 0; margin-top: 0; padding-top: 0; }
 #history summary { cursor: pointer; font-weight: 600; }
 #history-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-variant-numeric: tabular-nums; }
 #history-table th, #history-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #30394a; vertical-align: top; font-size: 14px; }
 #history-table th { font-size: 12px; color: #a2adc2; text-transform: uppercase; letter-spacing: .04em; }
 /* One width for "Open" and "Shown", so a row's button does not change size when it becomes the shown one. */
 #history-table button { box-sizing: border-box; width: 6.5em; padding-left: 0; padding-right: 0; text-align: center; }
-#history-table tr.shown td { background: #1d2738; }
-#history-table tr.shown td:first-child { box-shadow: inset 3px 0 0 #6ea8fe; }
-@media (max-width: 720px) { #history-table, #history-table tbody, #history-table tr, #history-table td { display: block; } #history-table thead { display: none; } #history-table tr { padding: 8px 0; border-bottom: 1px solid #30394a; } #history-table td { border: 0; padding: 2px 0; } }
+#history-table tr.shown td { background: #222c3f; }
+@container (max-width: 640px) { #history-table, #history-table tbody, #history-table tr, #history-table td { display: block; } #history-table thead { display: none; } #history-table tr { padding: 8px 0; border-bottom: 1px solid #30394a; } #history-table td { border: 0; padding: 2px 0; } }
 
 .encounter-editor { margin: 12px 0; }
 .enc-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 16px; }

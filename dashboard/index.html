@@ -10,17 +10,21 @@
 </head>
 <body>
   <main>
-    <header>
-      <a class="brand" href="/">NeedSim <span>FOREVER</span></a>
-      <span class="local">Local simulator</span>
+    <header class="masthead">
+      <div class="identity">
+        <a class="brand" href="/">NeedSim <span>FOREVER</span></a>
+        <h1>Is this drop an upgrade?</h1>
+        <p class="lede">Compare your equipped gear with the dropped item in every slot it fits, using WoWSims Forever. Level 60, damage and tank specs.</p>
+      </div>
+      <div class="service">
+        <p class="local">Local simulator</p>
+        <p id="worker" role="status">Connecting to the local worker…</p>
+        <p id="update-status" role="status" hidden></p>
+        <button id="update-check" type="button" class="secondary" hidden>Check for updates</button>
+      </div>
     </header>
-    <section class="intro">
-      <p class="eyebrow">LEVEL 60 / DAMAGE AND TANK SPECS</p>
-      <h1>Is this drop an upgrade?</h1>
-      <p>Compare your equipped gear with the dropped item in every slot it fits, using WoWSims Forever.</p>
-    </section>
+    <div class="workspace">
     <section class="panel import" aria-labelledby="export-title">
-      <p class="eyebrow">FROM WOW</p>
       <h2 id="export-title">Import from WoW</h2>
       <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here.</p>
       <label for="export-text" class="field-label">Paste your NeedSim export here</label>
@@ -91,21 +95,9 @@
         <dt>Session</dt><dd id="ctx-session"></dd>
       </dl>
     </section>
-    <section class="panel fixture" aria-labelledby="fixture-title">
-      <div>
-        <p class="eyebrow">DEVELOPMENT IMPORT</p>
-        <h2 id="fixture-title">Fury chest reference</h2>
-        <p>Dark Iron Plate → Enchanted Thorium Breastplate</p>
-        <p class="muted">Saved upstream-based input · 1,000 iterations per variant · candidate unenchanted</p>
-      </div>
-      <button id="import" disabled>Import fixture &amp; run</button>
-    </section>
-    <p id="worker" class="muted" role="status">Connecting to the local worker…</p>
-    <p id="update-status" class="muted" role="status" hidden></p>
-    <button id="update-check" type="button" class="secondary" hidden>Check for updates</button>
     <section class="panel" aria-labelledby="comparison-title">
       <div class="section-heading">
-        <h2 id="comparison-title">Latest comparison</h2>
+        <h2 id="comparison-title" tabindex="-1">Latest comparison</h2>
         <span id="state" class="badge" data-state="idle">Ready</span>
       </div>
       <ol class="steps" aria-label="Comparison progress">
@@ -115,11 +107,11 @@
       </ol>
       <p id="progress" role="status" aria-live="polite">Waiting for an export: click Sim in WoW, press Ctrl+C in the export window, then paste it above.</p>
       <p id="queue-position" class="muted" role="status" hidden></p>
-      <p>
+      <div class="actions job-actions">
         <button id="job-cancel" type="button" class="secondary" hidden>Cancel comparison</button>
         <button id="job-follow" type="button" class="secondary" hidden>Show the comparison in progress</button>
         <button id="job-latest" type="button" class="secondary" hidden>Back to the latest comparison</button>
-      </p>
+      </div>
       <div id="queue-finished" hidden>
         <p class="muted">Finished while you were looking at another comparison:</p>
         <ul id="queue-finished-list" class="finished"></ul>
@@ -175,6 +167,7 @@
         </details>
       </div>
     </section>
+    </div>
     <section class="panel" aria-labelledby="history-title">
       <details id="history">
         <summary id="history-title">History of earlier comparisons</summary>
@@ -185,6 +178,14 @@
           <tbody id="history-rows"></tbody>
         </table>
       </details>
+    </section>
+    <section class="panel fixture" aria-labelledby="fixture-title">
+      <div>
+        <h2 id="fixture-title">Fury chest reference <span class="muted">(development import)</span></h2>
+        <p>Dark Iron Plate → Enchanted Thorium Breastplate</p>
+        <p class="muted">Saved upstream-based input · 1,000 iterations per variant · candidate unenchanted</p>
+      </div>
+      <button id="import" disabled>Import fixture &amp; run</button>
     </section>
     <footer>Powered by WoWSims Forever. The fixture button runs a saved development comparison; an import simulates the exported character.</footer>
     <noscript>Enable JavaScript to import an export and receive live comparison updates.</noscript>

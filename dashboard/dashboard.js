@@ -457,10 +457,24 @@ async function openHistoryJob(id) {
       stream = undefined;
       renderJob(data.job);
     }
-    byId("comparison-title").scrollIntoView?.({ block: "start" });
+    revealComparison();
   } catch {
     showError("The service could not be reached.");
   }
+}
+
+// Brings the comparison panel into view after a person starts or opens a comparison: scrolled to only when its
+// heading is out of view (on a wide window it sits beside the import, already visible), and focused so a screen
+// reader continues from the result rather than from the button that started it.
+function revealComparison() {
+  const title = byId("comparison-title");
+  const box = title.getBoundingClientRect?.();
+  const inView = box && box.top >= 0 && box.bottom <= (window.innerHeight || 0);
+  if (!inView) {
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    title.scrollIntoView?.({ block: "start", behavior: smooth ? "smooth" : "auto" });
+  }
+  title.focus?.({ preventScroll: true });
 }
 
 function followJob(job) {
@@ -560,6 +574,7 @@ byId("import").addEventListener("click", async () => {
       body: JSON.stringify(fixture),
     });
     followJob(job);
+    revealComparison();
   } catch (error) {
     showError(error.message);
     await refreshWorker();
@@ -1245,6 +1260,7 @@ function showImported(text, data) {
   // even when the preview check was skipped (Ctrl+Enter straight after pasting).
   validatedText = text;
   followJob(job); // A finished duplicate renders from this response; a running one streams.
+  revealComparison();
 }
 
 // The rotation and preset menus come from the service (GET /api/v1/rotations), which
