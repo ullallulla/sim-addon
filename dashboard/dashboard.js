@@ -90,8 +90,8 @@ function renderJob(job) {
   }
   byId("baseline-dps").textContent = number(result.baseline.dps);
   byId("candidate-dps").textContent = number(result.candidate.dps);
-  byId("baseline-item").textContent = result.baseline_item.name;
-  byId("candidate-item").textContent = result.candidate_item.name;
+  byId("baseline-item").replaceChildren(itemName(result.baseline_item.name, result.baseline_item.quality));
+  byId("candidate-item").replaceChildren(itemName(result.candidate_item.name, result.candidate_item.quality));
   byId("difference").textContent = `${signed(result.difference.absolute)} (${result.difference.percentage === null ? "N/A" : `${signed(result.difference.percentage)}%`})`;
   byId("outcome").textContent = outcomeName(result.difference);
   const maxDPS = Math.max(result.baseline.dps, result.candidate.dps, 1) * 1.1;
@@ -156,10 +156,42 @@ function effectNoteText(note) {
   }[note.status] || `${owner} (${role}): ${note.status}`;
 }
 
-function cell(row, text) {
+function cell(row, content) {
   const td = document.createElement("td");
-  td.textContent = text;
+  if (typeof content === "string") td.textContent = content;
+  else td.append(...[content].flat());
   row.append(td);
+}
+
+const qualityNames = { poor: "Poor", common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary", artifact: "Artifact", heirloom: "Heirloom" };
+
+// An item's name in the game's colour for its quality, as players read item names; the quality is also in the
+// tooltip and, for screen readers, in words. Without a quality (results saved before it was recorded) it is plain.
+function itemName(name, quality) {
+  const span = document.createElement("span");
+  span.className = "item";
+  span.textContent = name;
+  const label = qualityNames[quality];
+  if (label) {
+    span.dataset.quality = quality;
+    span.title = `${label} item`;
+    const words = document.createElement("span");
+    words.className = "visually-hidden";
+    words.textContent = ` (${label.toLowerCase()})`;
+    span.append(words);
+  }
+  return span;
+}
+
+// A list of items as name nodes separated by commas.
+function itemNames(items) {
+  return items.flatMap((item, index) => index ? [", ", itemName(item.name, item.quality)] : [itemName(item.name, item.quality)]);
+}
+
+// A history entry's candidate: its name in its quality colour, or what identifies it when no name was recorded.
+function entryItem(entry, fallback) {
+  if (entry.candidate) return itemName(entry.candidate, entry.candidate_quality);
+  return entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : fallback;
 }
 
 // Where a run's DPS comes from: the engine's per-ability damage for the current gear and
@@ -255,14 +287,14 @@ function renderPlacements(job) {
   const tank = result.variants.some((variant) => variant.tank);
   setHead(tank ? TANK_HEAD : PLAIN_HEAD);
   byId("tank-reading").hidden = !tank;
-  byId("placement-summary").textContent = `${result.candidate.name} · baseline ${number(result.baseline.dps)} DPS`;
+  byId("placement-summary").replaceChildren(itemName(result.candidate.name, result.candidate.quality), ` · baseline ${number(result.baseline.dps)} DPS`);
   const rows = byId("placement-rows");
   rows.replaceChildren();
   const notes = new Set(result.assumptions || []);
   for (const variant of result.variants) {
     const row = document.createElement("tr");
     cell(row, placementNames[variant.placement] || variant.placement);
-    cell(row, variant.replaces.length ? variant.replaces.map((item) => item.name).join(", ") : "Nothing (empty slot)");
+    cell(row, variant.replaces.length ? itemNames(variant.replaces) : "Nothing (empty slot)");
     cell(row, number(variant.result.dps));
     if (variant.tank) {
       cell(row, tankMetric(variant.result.tank.tps, variant.tank.tps));
@@ -359,7 +391,7 @@ function updateQueueViews() {
   list.replaceChildren();
   for (const entry of finishedMeanwhile.values()) {
     const item = document.createElement("li");
-    item.textContent = `${entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : entry.request_id)}: ${verdictText(entry)}`;
+    item.append(entryItem(entry, entry.request_id), `: ${verdictText(entry)}`);
     const open = document.createElement("button");
     open.type = "button";
     open.className = "secondary";
@@ -424,7 +456,7 @@ async function loadHistory() {
     row.dataset.job = entry.id;
     const verdicts = verdictText(entry);
     cell(row, new Date(entry.queued_at).toLocaleString());
-    cell(row, entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : entry.request_id));
+    cell(row, entryItem(entry, entry.request_id));
     cell(row, entry.rotation ? `${entry.rotation} · ${entry.preset}` : "Fixture");
     cell(row, verdicts);
     const open = document.createElement("td");

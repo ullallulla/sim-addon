@@ -3,7 +3,21 @@
   accent-color: #d4b879; caret-color: #f0d297; scrollbar-color: #43516a #10141d;
   /* One spacing scale, on a 4px base: tight steps inside a group, generous ones between groups. */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  /* Item quality, the colour players read an item name by, used for item names only. The game's own colours, except
+     rare and epic, which are lightened in OKLCH at the same hue until they reach 4.5:1 on every surface a name sits on
+     (the panel, the figure and the highlighted history row); the game draws them on near-black. */
+  --q-poor: #9d9d9d; --q-common: #ffffff; --q-uncommon: #1eff00; --q-rare: #4796fa; --q-epic: #c46dff;
+  --q-legendary: #ff8000; --q-artifact: #e6cc80; --q-heirloom: #00ccff;
 }
+.item[data-quality="poor"] { color: var(--q-poor); }
+.item[data-quality="common"] { color: var(--q-common); }
+.item[data-quality="uncommon"] { color: var(--q-uncommon); }
+.item[data-quality="rare"] { color: var(--q-rare); }
+.item[data-quality="epic"] { color: var(--q-epic); }
+.item[data-quality="legendary"] { color: var(--q-legendary); }
+.item[data-quality="artifact"] { color: var(--q-artifact); }
+.item[data-quality="heirloom"] { color: var(--q-heirloom); }
+.item[data-quality] { font-weight: 600; }
 ::selection { background: #d4b87959; color: #f0f3f9; }
 * { box-sizing: border-box; }
 body { margin: 0; }
