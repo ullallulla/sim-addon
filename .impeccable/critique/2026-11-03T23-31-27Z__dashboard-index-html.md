@@ -10,6 +10,7 @@ target_fingerprint: "sha256:7c6513d6c48e849043b46c2dc09e404743771d6fba6bc356f75c
 target_path: /home/allu/.t3/projects/sim-addon/dashboard/index.html
 timestamp: 2026-11-03T23-31-27Z
 slug: dashboard-index-html
+closed: true
 ---
 ⚠️ DEGRADED: single-context (sub-agents only on the user's explicit request; no browser, source-based review)
 
