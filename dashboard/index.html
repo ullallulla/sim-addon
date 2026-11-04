@@ -28,7 +28,7 @@
       <h2 id="export-title">Import from WoW</h2>
       <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here.</p>
       <label for="export-text" class="field-label">Paste your NeedSim export here</label>
-      <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste your NeedSim export here" aria-describedby="import-status import-error"></textarea>
+      <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="import-status import-error"></textarea>
       <div class="settings">
         <label for="rotation" class="field-label">Rotation (the upstream APL that runs)</label>
         <select id="rotation" disabled><option value="">Loading rotations…</option></select>
@@ -42,14 +42,22 @@
           <input id="opt-duration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="60">
           <label for="opt-iterations" class="field-label">Iterations (more is slower and steadier; left empty, the service's default shown in the box)</label>
           <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric">
-          <label for="opt-ammo" class="field-label">Hunter ammunition (a gun's shot has no table in the engine, which gives guns arrow damage: pick the equivalent arrow)</label>
-          <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
+          <div class="option" data-for="class:HUNTER" hidden>
+            <label for="opt-ammo" class="field-label">Hunter ammunition (a gun's shot has no table in the engine, which gives guns arrow damage: pick the equivalent arrow)</label>
+            <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
+          </div>
           <label class="field-label"><input id="opt-front" type="checkbox"> Standing in front of the boss (tanks usually do; upstream's tests and page leave it off)</label>
-          <label class="field-label"><input id="opt-bleed" type="checkbox"> Assume the target is bleeding (Feral druids: rotations and Rend and Tear then count a bleed that nothing of yours has put on it)</label>
-          <label for="opt-imbue" class="field-label">Enhancement Shaman main-hand imbue</label>
-          <select id="opt-imbue"><option value="">Windfury Weapon (assumed)</option></select>
-          <label class="field-label"><input id="opt-clearcasting" type="checkbox"> Feral Cat: Clearcasting is up at the pull</label>
-          <label class="field-label"><input id="opt-noshred" type="checkbox"> Feral Cat: cannot Shred the target</label>
+          <div class="option" data-for="rotation:feral_cat rotation:feral_bear" hidden>
+            <label class="field-label"><input id="opt-bleed" type="checkbox"> Assume the target is bleeding (Feral druids: rotations and Rend and Tear then count a bleed that nothing of yours has put on it)</label>
+          </div>
+          <div class="option" data-for="rotation:enhancement" hidden>
+            <label for="opt-imbue" class="field-label">Enhancement Shaman main-hand imbue</label>
+            <select id="opt-imbue"><option value="">Windfury Weapon (assumed)</option></select>
+          </div>
+          <div class="option" data-for="rotation:feral_cat" hidden>
+            <label class="field-label"><input id="opt-clearcasting" type="checkbox"> Feral Cat: Clearcasting is up at the pull</label>
+            <label class="field-label"><input id="opt-noshred" type="checkbox"> Feral Cat: cannot Shred the target</label>
+          </div>
           <details id="encounter-editor" class="encounter-editor">
             <summary>Encounter: targets, execute windows, fight shape (optional)</summary>
             <p class="muted">The default is upstream's single level 63 Raid Target, which every verified result uses. Anything changed here is run by the engine as given, but is not checked against upstream's recorded results, and each result says so.</p>
@@ -105,7 +113,7 @@
         <li data-step="running">Running</li>
         <li data-step="complete">Complete</li>
       </ol>
-      <p id="progress" role="status" aria-live="polite">Waiting for an export: click Sim in WoW, press Ctrl+C in the export window, then paste it above.</p>
+      <p id="progress" role="status" aria-live="polite">No comparison yet.</p>
       <p id="queue-position" class="muted" role="status" hidden></p>
       <div class="actions job-actions">
         <button id="job-cancel" type="button" class="secondary" hidden>Cancel comparison</button>
@@ -179,15 +187,15 @@
         </table>
       </details>
     </section>
-    <section class="panel fixture" aria-labelledby="fixture-title">
+    <section id="fixture-panel" class="panel fixture" aria-labelledby="fixture-title" hidden>
       <div>
         <h2 id="fixture-title">Fury chest reference <span class="muted">(development import)</span></h2>
         <p><span class="item" data-quality="rare" title="Rare item">Dark Iron Plate<span class="visually-hidden"> (rare)</span></span> → <span class="item" data-quality="rare" title="Rare item">Enchanted Thorium Breastplate<span class="visually-hidden"> (rare)</span></span></p>
-        <p class="muted">Saved upstream-based input · 1,000 iterations per variant · candidate unenchanted</p>
+        <p class="muted">Saved upstream-based input · 1,000 iterations per variant · candidate unenchanted. Runs a saved development comparison, not your character; shown on development builds or with <code>?dev</code> in the address.</p>
       </div>
       <button id="import" disabled>Import fixture &amp; run</button>
     </section>
-    <footer>Powered by WoWSims Forever. The fixture button runs a saved development comparison; an import simulates the exported character.</footer>
+    <footer>Powered by WoWSims Forever.</footer>
     <noscript>Enable JavaScript to import an export and receive live comparison updates.</noscript>
   </main>
 </body>

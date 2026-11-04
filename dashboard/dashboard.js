@@ -569,7 +569,15 @@ function describeUpdate(status) {
   return `Version ${status.version} · not checked yet`;
 }
 
+// The development fixture panel runs a saved comparison that is not the player's character, so friends on a release
+// never see it: it shows on a build from source (version "dev") or when the page is opened with ?dev.
+function showFixturePanel(version) {
+  const requested = new URLSearchParams(window.location?.search || "").has("dev");
+  byId("fixture-panel").hidden = !(requested || version === "dev");
+}
+
 function showStatus(status) {
+  showFixturePanel(status.version);
   const text = describeUpdate(status);
   const line = byId("update-status");
   line.hidden = byId("update-check").hidden = !text;
@@ -647,18 +655,21 @@ function words(name) {
 }
 
 // The options the person set, or null when everything is left to the preset.
-function readOptions() {
+// The chosen options. A request takes only those shown for the selected rotation; saving (everything) keeps the others
+// too, so a Feral switch is still there when a Feral rotation is chosen again.
+function readOptions(everything = false) {
+  const applies = (id) => everything || optionApplies(id);
   const options = {};
   const duration = Number.parseInt(byId("opt-duration").value, 10);
   const iterations = Number.parseInt(byId("opt-iterations").value, 10);
   if (Number.isInteger(duration) && duration > 0) options.duration_seconds = duration;
   if (Number.isInteger(iterations) && iterations > 0) options.iterations = iterations;
-  if (byId("opt-ammo").value) options.ammo = byId("opt-ammo").value;
-  if (byId("opt-imbue").value) options.imbue = byId("opt-imbue").value;
+  if (applies("opt-ammo") && byId("opt-ammo").value) options.ammo = byId("opt-ammo").value;
+  if (applies("opt-imbue") && byId("opt-imbue").value) options.imbue = byId("opt-imbue").value;
   if (byId("opt-front").checked) options.in_front_of_target = true;
-  if (byId("opt-bleed").checked) options.assume_bleed_active = true;
-  if (byId("opt-clearcasting").checked) options.prepull_clearcasting = true;
-  if (byId("opt-noshred").checked) options.cannot_shred_target = true;
+  if (applies("opt-bleed") && byId("opt-bleed").checked) options.assume_bleed_active = true;
+  if (applies("opt-clearcasting") && byId("opt-clearcasting").checked) options.prepull_clearcasting = true;
+  if (applies("opt-noshred") && byId("opt-noshred").checked) options.cannot_shred_target = true;
   const encounter = readEncounter();
   if (encounter) options.encounter = encounter;
   for (const [group] of OPTION_GROUPS) {
@@ -684,7 +695,7 @@ function writeOptions(options) {
 }
 
 function saveOptions() {
-  try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(readOptions())); } catch { /* storage may be unavailable */ }
+  try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(readOptions(true))); } catch { /* storage may be unavailable */ }
 }
 
 function summarizeOptions(options) {
@@ -1342,7 +1353,25 @@ async function loadRotationMenu() {
 
 // Offers the selected rotation's presets, keeping the kind chosen before: its reference
 // (consumables) preset when preferReference, else unbuffed, else whatever it has.
+// Shows only the fight options that apply to the selected rotation: Hunter ammunition for a Hunter, the imbue for an
+// Enhancement Shaman, the bleed and Feral Cat switches for the Feral druids. Each wrapper names what it applies to as
+// "class:HUNTER" or "rotation:feral_cat" (several separated by spaces); with no rotation known, none shows.
+function updateOptionVisibility() {
+  const rotation = currentRotation();
+  document.querySelectorAll("#fight-options [data-for]").forEach((wrapper) => {
+    const targets = wrapper.dataset.for.split(" ");
+    wrapper.hidden = !rotation || !targets.some((target) => target === `class:${rotation.class}` || target === `rotation:${rotation.name}`);
+  });
+}
+
+// Whether an option's control is shown for the selected rotation; a hidden one is left out of the request, so a
+// switch saved for another class never reaches this run or its result.
+function optionApplies(id) {
+  return !byId(id).closest?.("[data-for]")?.hidden;
+}
+
 function syncPresetToRotation(preferReference) {
+  updateOptionVisibility();
   const rotation = currentRotation();
   if (!rotation) return;
   const select = byId("preset");
@@ -1467,6 +1496,7 @@ function initializeImport() {
 }
 
 window.addEventListener("pagehide", () => stream?.close());
+showFixturePanel(); // ?dev shows it at once; the service's status then says whether this is a build from source
 initializeImport();
 initialize();
 refreshStatus();

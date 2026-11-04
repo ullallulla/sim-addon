@@ -85,7 +85,9 @@ The service listens on `http://127.0.0.1:7331`. Stop it with Ctrl+C. To choose a
 different local port, add `-listen 127.0.0.1:7332`. Only literal loopback listen
 addresses are accepted; `[::1]:7331` is also supported.
 
-Open that address in a browser and select **Import fixture & run**. This loads
+Open that address in a browser and select **Import fixture & run** at the bottom of the page. The button shows on a build from
+source (version `dev`), and on a release only when the page is opened with `?dev` (`http://127.0.0.1:7331/?dev`), so friends never
+see it. This loads
 the committed Fury chest comparison input and runs both variants through the
 real worker. Queued, running, complete, and failed states update automatically
 over a local server-sent event connection. Results show both items and DPS,

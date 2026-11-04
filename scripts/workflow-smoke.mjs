@@ -80,8 +80,8 @@ async function realWorkflow() {
   const field = page.locator("#export-text");
   const submit = page.locator("#import-submit");
 
-  // Waiting for an export: nothing started, nothing enabled.
-  assert.match(await page.locator("#progress").textContent(), /Waiting for an export/);
+  // No comparison yet: nothing started, nothing enabled.
+  assert.match(await page.locator("#progress").textContent(), /No comparison yet/);
   assert.equal(await submit.isDisabled(), true);
   assert.match(await page.locator("#import-note").textContent(), /complete export above/);
 

@@ -8,7 +8,10 @@ go run ./service/cmd/needsim engine build
 go run ./service/cmd/needsim serve
 ```
 
-Select **Import fixture & run**. The service imports the exact saved
+Select **Import fixture & run** at the bottom of the page. That development panel shows on a build from source (version `dev`); a
+release hides it unless the page is opened with `?dev`. The Fight and buffs options show only those that apply to the selected
+rotation (Hunter ammunition, the Enhancement imbue, the Feral switches), and a hidden option is left out of the request; the
+browser still remembers it for when that rotation is chosen again. The service imports the exact saved
 [`warrior-chest.v1.json`](../worker/fixtures/warrior-chest.v1.json) input, not
 precomputed results. It compares Dark Iron Plate with unenchanted Enchanted
 Thorium Breastplate using the pinned native WoWSims Forever worker. Both variants

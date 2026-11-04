@@ -28,7 +28,8 @@ try {
       }
     };
   });
-  await page.goto(address);
+  // ?dev shows the development fixture panel this check drives, whatever version the service reports.
+  await page.goto(new URL("/?dev", address).href);
   const run = page.getByRole("button", { name: "Import fixture & run" });
   await run.waitFor();
   await page.waitForFunction(() => !document.getElementById("import").disabled);
