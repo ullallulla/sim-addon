@@ -209,10 +209,18 @@ function labelCells(table) {
   }
 }
 
+// One table cell. Content of several parts is kept in one wrapper, so a narrow panel's stacked rows (a grid of label
+// and value) still see a single value.
 function cell(row, content) {
   const td = document.createElement("td");
+  const parts = [content].flat();
   if (typeof content === "string") td.textContent = content;
-  else td.append(...[content].flat());
+  else if (parts.length === 1) td.append(parts[0]);
+  else {
+    const wrapper = document.createElement("span");
+    wrapper.append(...parts);
+    td.append(wrapper);
+  }
   row.append(td);
   return td;
 }
@@ -387,9 +395,7 @@ function renderPlacements(job) {
   const paired = result.variants.some((variant) => variant.difference?.uncertainty?.method === "paired_normal");
   // Two short lines: what the runs assumed, and how far to trust the numbers; the fight count joins the Completed line.
   // The consumables come from the preset unless the person chose their own (then the options say so).
-  const preset = job.import?.preset || "";
-  const consumables = job.import?.options?.consumables ? "" : preset.endsWith("-reference-v1") ? "; reference consumables" : preset === "unbuffed-v1" ? "; no consumables" : "";
-  byId("result-context").textContent = `Setup: ${summarizeOptions(job.import?.options)}${consumables}; the item as it drops (no enchant); the same talents, rotation, buffs and random seed in every run.`;
+  byId("result-context").textContent = `Setup: ${setupWords(job.import)}; the item as it drops (no enchant); the same talents, rotation, buffs and random seed in every run.`;
   byId("result-certainty").textContent = `How sure: the 95% intervals cover simulation noise only${paired ? ", with the runs compared fight by fight" : ""}, not differences in how you play. ${sameBand(result.variants[0]?.difference)}`.trim();
   byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.baseline.iterations)} simulated fights per run${result.baseline_cached ? " (your current gear reused from an identical earlier run)" : ""} · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
@@ -646,9 +652,15 @@ async function loadHistory() {
     row.dataset.job = entry.id;
     const verdicts = verdictText(entry);
     cell(row, new Date(entry.queued_at).toLocaleString());
-    const item = cell(row, entryItem(entry, entry.request_id));
-    if (entry.example) item.append(exampleNote());
-    cell(row, entry.rotation ? `${entry.rotation} · ${entry.preset}` : "Fixture");
+    cell(row, entry.example ? [entryItem(entry, entry.request_id), exampleNote()].flat() : entryItem(entry, entry.request_id));
+    if (entry.rotation) {
+      const setup = document.createElement("span");
+      setup.className = "setup-detail";
+      setup.textContent = setupWords(entry);
+      cell(row, [rotationLabel(entry.rotation), setup]);
+    } else {
+      cell(row, "Fixture");
+    }
     cell(row, verdicts);
     const actions = document.createElement("td");
     const group = document.createElement("div");
@@ -967,11 +979,28 @@ function updateBuffSummary() {
       : "None: no buffs or debuffs.";
 }
 
+// A run's setup in the words the result note and the History share: its options, then where its consumables came
+// from (the preset, unless the person chose their own, which the options already say).
+function setupWords(info) {
+  const preset = info?.preset || "";
+  const consumables = info?.options?.consumables ? "" : preset.endsWith("-reference-v1") ? "; reference consumables" : preset === "unbuffed-v1" ? "; no consumables" : "";
+  return `${summarizeOptions(info?.options)}${consumables}`;
+}
+
+// The menu's name for a rotation ("Mage: frost"), with the class when the menu's label leaves it to its group
+// ("Fury" is "Warrior: Fury"), or the engine's name when the menu no longer offers it.
+function rotationLabel(name) {
+  const rotation = rotationMenu.get(name);
+  if (!rotation) return name;
+  const className = titleWord(rotation.class);
+  return className && !rotation.label.includes(className) ? `${className}: ${rotation.label}` : rotation.label;
+}
+
 function summarizeOptions(options) {
   if (!options) return "a 60-second fight with no buffs";
   const parts = [];
   if (options.duration_seconds) parts.push(`${options.duration_seconds} s fight`);
-  if (options.iterations) parts.push(`${options.iterations} iterations`);
+  if (options.iterations) parts.push(`${number(options.iterations)} iterations`);
   if (options.imbue) parts.push(gameName(options.imbue));
   if (options.ammo) parts.push(`${gameName(options.ammo)} ammunition`);
   if (options.in_front_of_target) parts.push("in front of the boss");
@@ -980,10 +1009,10 @@ function summarizeOptions(options) {
   if (options.cannot_shred_target) parts.push("cannot Shred");
   if (options.encounter) parts.push(summarizeEncounter(options.encounter));
   const buffs = OPTION_GROUPS.reduce((total, [group]) => total + (options[group]?.length || 0), 0);
-  if (buffs) parts.push(`${buffs} buffs and debuffs`);
+  if (buffs) parts.push(`${buffs} ${buffs === 1 ? "buff or debuff" : "buffs and debuffs"}`);
   if (options.consumables) {
     const chosen = choicePairs(options.consumables).length;
-    parts.push(chosen ? `${chosen} chosen consumables` : "no consumables");
+    parts.push(chosen ? `${chosen} chosen ${chosen === 1 ? "consumable" : "consumables"}` : "no consumables");
   }
   return parts.join(", ");
 }
@@ -1762,6 +1791,7 @@ async function followActiveJob() {
   try {
     const latest = await jsonRequest("/api/v1/comparison-jobs/latest");
     if (latest.job) followJob(latest.job);
+    else if (!currentJob) byId("comparison-empty").hidden = false;
   } catch { /* The page keeps whatever it already shows. */ }
 }
 
@@ -1777,7 +1807,7 @@ function showImported(text, data) {
   // even when the preview check was skipped (Ctrl+Enter straight after pasting).
   validatedText = text;
   replaceableText = text;
-  hideLoadPrompt();
+  forgetLoad(); // its "press Import & simulate" is done; the import status says what happened
   followJob(job); // A finished duplicate renders from this response; a running one streams.
   revealComparison();
 }
@@ -1953,6 +1983,7 @@ function initializeImport() {
   });
   // The rotation and preset are per-viewer conveniences; the page works without storage.
   menuLoaded = loadRotationMenu().then(() => {
+    if (historyEntries.length) loadHistory(); // rows drawn before the menu arrived name rotations as the menu does now
     try {
       const savedRotation = localStorage.getItem(ROTATION_KEY);
       if (rotationMenu.has(savedRotation)) byId("rotation").value = savedRotation;

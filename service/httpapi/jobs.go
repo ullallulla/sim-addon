@@ -549,6 +549,8 @@ type HistoryEntry struct {
 	Loadable bool `json:"loadable,omitempty"`
 	// Example marks a comparison of the dashboard's example export, not the friend's own character.
 	Example bool `json:"example,omitempty"`
+	// Options are the run options it used, so the History can describe its setup in the result's own words.
+	Options *worker.RunOptions `json:"options,omitempty"`
 }
 
 type HistoryVerdict struct {
@@ -584,7 +586,7 @@ func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
 		entry := HistoryEntry{ID: job.ID, RequestID: job.RequestID, State: job.State, QueuedAt: job.QueuedAt, CompletedAt: job.CompletedAt, ErrorCode: row.ErrorCode}
 		if job.Import != nil {
 			entry.CandidateID, entry.Rotation, entry.Preset = job.Import.CandidateItemID, job.Import.Rotation, job.Import.Preset
-			entry.Loadable, entry.Example = true, job.Import.Example
+			entry.Loadable, entry.Example, entry.Options = true, job.Import.Example, job.Import.Options
 		}
 		if job.Placements != nil {
 			entry.Candidate, entry.CandidateQuality = job.Placements.Candidate.Name, job.Placements.Candidate.Quality

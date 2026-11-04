@@ -123,7 +123,8 @@ version 1 directory in place on first start, and a newer version than the build 
 canonical JSON the service kept, which imports as the same export) with its rotation, preset,
 options, candidate name and queue time. A fixture run has no export (`404` `export_not_kept`), and
 a pruned comparison is gone (`404` `job_not_found`). History entries carry `loadable` for the
-imported ones.
+imported ones, and their run `options`, so a row describes its setup in the same words as the result
+("Mage: frost", then "90 s fight, 300 iterations; no consumables").
 
 *Queue and cancellation (chunk 15).* Comparisons wait in a bounded FIFO queue (`-queue-size`,
 default 8) behind the one that is running; the worker still runs exactly one native comparison at a
