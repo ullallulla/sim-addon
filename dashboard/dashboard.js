@@ -732,6 +732,40 @@ function writeOptions(options) {
 
 function saveOptions() {
   try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(readOptions(true))); } catch { /* storage may be unavailable */ }
+  updateBuffSummary();
+}
+
+
+// The buff set a person's "Full raid buffs" means for the selected rotation: a tank's set leaves out Salvation.
+function fullBuffs() {
+  const tank = Boolean(currentRotation()?.tank);
+  return optionChoices?.packages?.[tank ? 1 : 0]?.options || null;
+}
+
+// Replaces only the buff and debuff choices, keeping the fight length, class options and encounter as they are.
+function setBuffs(buffs) {
+  const current = readOptions(true) || {};
+  const next = { ...current };
+  for (const [group] of OPTION_GROUPS) {
+    if (buffs?.[group]?.length) next[group] = [...buffs[group]];
+    else delete next[group];
+  }
+  writeOptions(next);
+  saveOptions();
+}
+
+// Says which buffs are chosen without opening the list: the full set, a count, or none.
+function updateBuffSummary() {
+  const line = byId("buff-summary");
+  if (!line) return;
+  const chosen = new Set([...document.querySelectorAll("#opt-groups input[data-group]:checked")].map((box) => `${box.dataset.group}:${box.value}`));
+  const full = fullBuffs();
+  const fullSet = new Set(OPTION_GROUPS.flatMap(([group]) => (full?.[group] || []).map((name) => `${group}:${name}`)));
+  const count = chosen.size;
+  const isFull = count > 0 && count === fullSet.size && [...chosen].every((key) => fullSet.has(key));
+  line.textContent = isFull ? `Full raid buffs: ${count} buffs and debuffs.`
+    : count ? `${count} ${count === 1 ? "buff or debuff" : "buffs and debuffs"} chosen.`
+      : "None: no buffs or debuffs.";
 }
 
 function summarizeOptions(options) {
@@ -1010,6 +1044,7 @@ async function loadOptionChoices() {
   button.disabled = !preset;
   if (preset) button.title = preset.description;
   try { writeOptions(JSON.parse(localStorage.getItem(OPTIONS_KEY) || "null")); } catch { /* ignore */ }
+  updateBuffSummary();
 }
 
 function initializeOptions() {
@@ -1022,15 +1057,9 @@ function initializeOptions() {
   byId("opt-clearcasting").addEventListener("change", saveOptions);
   byId("opt-noshred").addEventListener("change", saveOptions);
   byId("opt-clear").addEventListener("click", () => { writeOptions(null); saveOptions(); });
-  byId("opt-package").addEventListener("click", () => {
-    // A tank's set leaves out Salvation, which cuts threat.
-    const tank = Boolean(currentRotation()?.tank);
-    const preset = optionChoices?.packages?.[tank ? 1 : 0]?.options;
-    if (!preset) return;
-    const current = readOptions() || {};
-    writeOptions({ ...preset, duration_seconds: current.duration_seconds, iterations: current.iterations, encounter: current.encounter });
-    saveOptions();
-  });
+  // Both buff buttons change only the buffs: the fight length, class options and encounter stay as chosen.
+  byId("opt-package").addEventListener("click", () => { const full = fullBuffs(); if (full) setBuffs(full); });
+  byId("opt-buffs-none").addEventListener("click", () => setBuffs(null));
   loadOptionChoices();
 }
 
@@ -1428,6 +1457,7 @@ function optionApplies(id) {
 
 function syncPresetToRotation(preferReference) {
   updateOptionVisibility();
+  updateBuffSummary(); // a tank's full set has no Salvation
   const rotation = currentRotation();
   if (!rotation) return;
   const select = byId("preset");

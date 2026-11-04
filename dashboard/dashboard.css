@@ -76,6 +76,10 @@ p { margin: 9px 0; }
 #breakdown-table tr.total td { font-weight: var(--weight-strong); border-top: 1px solid var(--border, #8884); }
 #breakdown-table td:not(:first-child), #breakdown-table th:not(:first-child) { text-align: right; white-space: nowrap; }
 .fight-options { margin-top: 10px; }
+/* The buff choice is its own group after the fight length: a generous step above it, tight steps inside. */
+.import .buff-choice { margin-top: var(--s5); }
+.import .buff-choice .field-label { margin-top: 0; }
+.buff-choice .actions { margin-top: var(--s2); }
 .fight-options summary { cursor: pointer; font-weight: var(--weight-strong); }
 .fight-options input[type="number"] { max-width: 10rem; display: block; }
 .fight-options fieldset { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--border, #8884); border-radius: 6px; }

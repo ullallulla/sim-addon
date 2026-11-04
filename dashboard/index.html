@@ -40,13 +40,22 @@
           <p class="muted">Left empty, a run uses the preset's 60-second fight, the default number of iterations, and no raid buffs or debuffs. What you choose here becomes part of the comparison and is shown with its result.</p>
           <label for="opt-duration" class="field-label">Fight length in seconds (1–600)</label>
           <input id="opt-duration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="60">
-          <label for="opt-iterations" class="field-label">Iterations: how many fights are simulated (more is slower but steadier; empty uses the default shown)</label>
-          <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric">
+          <section class="buff-choice" aria-labelledby="buffs-title">
+            <p id="buffs-title" class="field-label">Buffs and debuffs</p>
+            <div class="actions">
+              <button id="opt-package" type="button" class="secondary" disabled>Full raid buffs</button>
+              <button id="opt-buffs-none" type="button" class="secondary">No buffs</button>
+            </div>
+            <p id="buff-summary" class="muted" role="status">None: no buffs or debuffs.</p>
+            <details id="buff-list" class="buff-list">
+              <summary>Choose buffs one by one</summary>
+              <div id="opt-groups"></div>
+            </details>
+          </section>
           <div class="option" data-for="class:HUNTER" hidden>
             <label for="opt-ammo" class="field-label">Hunter ammunition (a gun's shot has no table in the engine, which gives guns arrow damage: pick the equivalent arrow)</label>
             <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
           </div>
-          <label class="field-label"><input id="opt-front" type="checkbox"> Standing in front of the boss (tanks usually do; upstream's tests and page leave it off)</label>
           <div class="option" data-for="rotation:feral_cat rotation:feral_bear" hidden>
             <label class="field-label"><input id="opt-bleed" type="checkbox"> Assume the target is bleeding (Feral druids: rotations and Rend and Tear then count a bleed that nothing of yours has put on it)</label>
           </div>
@@ -58,29 +67,33 @@
             <label class="field-label"><input id="opt-clearcasting" type="checkbox"> Feral Cat: Clearcasting is up at the pull</label>
             <label class="field-label"><input id="opt-noshred" type="checkbox"> Feral Cat: cannot Shred the target</label>
           </div>
-          <details id="encounter-editor" class="encounter-editor">
-            <summary>Encounter: targets, execute windows, fight shape (optional)</summary>
-            <p class="muted">The default is upstream's single level 63 Raid Target, which every verified result uses. Anything changed here is run by the engine as given, but is not checked against upstream's recorded results, and each result says so.</p>
-            <label for="enc-preset" class="field-label">Load an engine encounter</label>
-            <select id="enc-preset"></select>
-            <div class="enc-numbers">
-              <label class="field-label">Length variation (seconds) <input id="enc-variation" type="number" min="0" max="600" step="any" placeholder="0"></label>
-              <label class="field-label">Time at or below 20% health (%) <input id="enc-exec20" type="number" min="0" max="100" step="any" placeholder="20"></label>
-              <label class="field-label">Time at or below 35% health (%) <input id="enc-exec35" type="number" min="0" max="100" step="any" placeholder="35"></label>
-            </div>
-            <label class="field-label"><input id="enc-health" type="checkbox"> End the fight when the targets' health runs out (instead of at the length above)</label>
-            <fieldset id="enc-areas"><legend>Area types (some effects depend on the zone)</legend></fieldset>
-            <div id="enc-targets"></div>
+          <details id="more-options" class="more-options">
+            <summary>More options</summary>
+            <label for="opt-iterations" class="field-label">Iterations: how many fights are simulated (more is slower but steadier; empty uses the default shown)</label>
+            <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric">
+            <label class="field-label"><input id="opt-front" type="checkbox"> Standing in front of the boss (tanks usually do; upstream's tests and page leave it off)</label>
+            <details id="encounter-editor" class="encounter-editor">
+              <summary>Encounter: targets, execute windows, fight shape (optional)</summary>
+              <p class="muted">The default is upstream's single level 63 Raid Target, which every verified result uses. Anything changed here is run by the engine as given, but is not checked against upstream's recorded results, and each result says so.</p>
+              <label for="enc-preset" class="field-label">Load an engine encounter</label>
+              <select id="enc-preset"></select>
+              <div class="enc-numbers">
+                <label class="field-label">Length variation (seconds) <input id="enc-variation" type="number" min="0" max="600" step="any" placeholder="0"></label>
+                <label class="field-label">Time at or below 20% health (%) <input id="enc-exec20" type="number" min="0" max="100" step="any" placeholder="20"></label>
+                <label class="field-label">Time at or below 35% health (%) <input id="enc-exec35" type="number" min="0" max="100" step="any" placeholder="35"></label>
+              </div>
+              <label class="field-label"><input id="enc-health" type="checkbox"> End the fight when the targets' health runs out (instead of at the length above)</label>
+              <fieldset id="enc-areas"><legend>Area types (some effects depend on the zone)</legend></fieldset>
+              <div id="enc-targets"></div>
+              <div class="actions">
+                <button id="enc-add" type="button" class="secondary">Add a target</button>
+                <button id="enc-reset" type="button" class="secondary">Back to the default encounter</button>
+              </div>
+            </details>
             <div class="actions">
-              <button id="enc-add" type="button" class="secondary">Add a target</button>
-              <button id="enc-reset" type="button" class="secondary">Back to the default encounter</button>
+              <button id="opt-clear" type="button" class="secondary">Clear all fight and buff choices</button>
             </div>
           </details>
-          <div class="actions">
-            <button id="opt-package" type="button" class="secondary" disabled>Use the engine test suite's buffs</button>
-            <button id="opt-clear" type="button" class="secondary">Clear all</button>
-          </div>
-          <div id="opt-groups"></div>
         </details>
       </div>
       <div class="actions">
