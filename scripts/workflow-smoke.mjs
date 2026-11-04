@@ -131,13 +131,13 @@ async function realWorkflow() {
   assert.equal(await state(page), "complete");
 
   // A different preset for the same request is a conflict; the draft stays.
-  await page.locator("#preset").selectOption("fury-reference-v1");
+  await page.locator("#cons-reference").click(); // the reference set (the preset menu is hidden behind the buttons)
   await submit.click();
   let shown = await importOutcome(page);
   assert.match(shown.error, /different content or settings/);
   assert.equal((await latest(page)).id, firstID);
   assert.equal(await field.inputValue(), text.replaceAll("\r\n", "\n"));
-  await page.locator("#preset").selectOption("unbuffed-v1");
+  await page.locator("#cons-none").click();
 
   // An unsupported candidate is refused as "not supported", with nothing queued.
   const ring = exportText((e) => { e.request_id = "ring-candidate-1"; e.candidate.equip_location = "INVTYPE_NECK"; });
@@ -189,14 +189,14 @@ async function realWorkflow() {
     e.request_id = "no-engineering-1";
     for (const profession of e.character.professions) if (profession.id === 202) profession.rank = 299;
   });
-  await page.locator("#preset").selectOption("fury-reference-v1");
+  await page.locator("#cons-reference").click(); // the reference set (the preset menu is hidden behind the buttons)
   await field.fill(noEngineering);
   await enabled(page);
   await submit.click();
   shown = await importOutcome(page);
   assert.match(shown.error, /needs Engineering 300/);
   assert.equal((await latest(page)).id, secondJob.id, "a refused import must not create a job");
-  await page.locator("#preset").selectOption("unbuffed-v1");
+  await page.locator("#cons-none").click();
 
   // The earlier export is still answered from memory, even though it is no longer the latest.
   await field.fill(text);
@@ -242,9 +242,9 @@ async function realWorkflow() {
   assert.match(await page.locator("#import-error").textContent(), /look like Arms, not Fury; select the Arms rotation/);
   await page.locator("#rotation").selectOption("arms");
   assert.equal(await page.locator("#preset").inputValue(), "unbuffed-v1");
-  await page.locator("#preset").selectOption({ label: "Reference consumables: needs Engineering 300" });
+  await page.locator("#cons-reference").click();
   assert.equal(await page.locator("#preset").inputValue(), "arms-reference-v1", "the reference preset follows the rotation");
-  await page.locator("#preset").selectOption("unbuffed-v1");
+  await page.locator("#cons-none").click();
   await field.press("Control+Enter"); // the same request ID as the refused attempt: the refusal recorded nothing
   await page.waitForFunction(() => document.getElementById("state").dataset.state === "complete" && document.getElementById("request-id").textContent === "arms-real-1", null, { timeout: 90_000 });
   assert.equal(await page.locator("#placement-rows tr").count(), 1);

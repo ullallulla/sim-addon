@@ -696,6 +696,7 @@ function words(name) {
 function readOptions(everything = false) {
   const applies = (id) => everything || optionApplies(id);
   const options = {};
+  if (customConsumables) options.consumables = customConsumables;
   const duration = Number.parseInt(byId("opt-duration").value, 10);
   const iterations = Number.parseInt(byId("opt-iterations").value, 10);
   if (Number.isInteger(duration) && duration > 0) options.duration_seconds = duration;
@@ -716,6 +717,7 @@ function readOptions(everything = false) {
 }
 
 function writeOptions(options) {
+  customConsumables = options?.consumables || null;
   byId("opt-duration").value = options?.duration_seconds || "";
   byId("opt-iterations").value = options?.iterations || "";
   byId("opt-front").checked = Boolean(options?.in_front_of_target);
@@ -782,9 +784,170 @@ function summarizeOptions(options) {
   if (options.encounter) parts.push(summarizeEncounter(options.encounter));
   const buffs = OPTION_GROUPS.reduce((total, [group]) => total + (options[group]?.length || 0), 0);
   if (buffs) parts.push(`${buffs} buffs and debuffs`);
+  if (options.consumables) {
+    const chosen = choicePairs(options.consumables).length;
+    parts.push(chosen ? `${chosen} chosen consumables` : "no consumables");
+  }
   return parts.join(", ");
 }
 
+
+// ---- Consumables: the rotation's reference set, none, or the person's own choice ----------------
+// The two buttons choose a preset; the list beside them shows what the next run will use, and editing it makes the
+// person's own choice, sent as the consumables run option (it replaces the preset's set; an empty one means none).
+const CLASS_IDS = { WARRIOR: 1, PALADIN: 2, HUNTER: 3, ROGUE: 4, PRIEST: 5, SHAMAN: 7, MAGE: 8, WARLOCK: 9, DRUID: 11 };
+let customConsumables = null; // the person's own choice, or null when the preset decides
+
+const referencePreset = () => currentRotation()?.presets.find((preset) => preset.consumables);
+const noConsumablesPreset = () => currentRotation()?.presets.find((preset) => !preset.consumables);
+const consumableOption = (id) => optionChoices?.consumables?.find((option) => option.id === id);
+
+// What the next run uses, as a choice: the person's own, else the selected preset's set (none for unbuffed).
+function effectiveConsumables() {
+  if (customConsumables) return customConsumables;
+  const preset = currentPreset();
+  return preset?.consumables ? (preset.set || {}) : {};
+}
+
+// A choice as [field, id] pairs, single slots and lists alike.
+function choicePairs(choice) {
+  return Object.entries(choice || {}).flatMap(([field, value]) => (Array.isArray(value) ? value : [value]).filter(Boolean).map((id) => [field, id]));
+}
+
+function sameChoice(a, b) {
+  const key = (choice) => choicePairs(choice).map(([field, id]) => `${field}:${id}`).sort().join(",");
+  return key(a) === key(b);
+}
+
+// Whether the selected rotation's class may use a consumable (no allowlist: every class).
+function usableConsumable(option) {
+  const classId = CLASS_IDS[currentRotation()?.class];
+  return !option.classes?.length || option.classes.includes(classId);
+}
+
+function renderConsumables() {
+  const container = byId("cons-slots");
+  const slots = optionChoices?.consumable_slots || [];
+  const chosen = effectiveConsumables();
+  container.replaceChildren();
+  for (const slot of slots) {
+    // By default the items upstream's reference setups use in this slot, plus whatever is chosen; every one the
+    // simulator knows when asked. Strongest first: by level, highest first, then by name.
+    const showAll = byId("cons-all").checked;
+    const isChosen = (option) => (Array.isArray(chosen[slot.field]) ? chosen[slot.field] : [chosen[slot.field]]).includes(option.id);
+    const options = (optionChoices.consumables || []).filter((option) => option.slots.includes(slot.field) && usableConsumable(option)
+      && (showAll || option.common?.includes(slot.field) || isChosen(option)))
+      .sort((a, b) => (b.level || 0) - (a.level || 0) || a.name.localeCompare(b.name));
+    if (!options.length) continue;
+    const name = (option) => option.profession ? `${option.name} (needs ${option.profession} ${option.profession_rank})` : option.name;
+    if (slot.multiple) {
+      const fieldset = document.createElement("fieldset");
+      const legend = document.createElement("legend");
+      legend.textContent = slot.label;
+      fieldset.append(legend);
+      for (const option of options) {
+        const label = document.createElement("label");
+        label.className = "buff";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.value = String(option.id);
+        box.dataset.field = slot.field;
+        box.checked = (chosen[slot.field] || []).includes(option.id);
+        box.addEventListener("change", consumablesEdited);
+        label.append(box, ` ${name(option)}`);
+        fieldset.append(label);
+      }
+      container.append(fieldset);
+      continue;
+    }
+    const label = document.createElement("label");
+    label.className = "field-label";
+    label.htmlFor = `cons-${slot.field}`;
+    label.textContent = slot.label;
+    const select = document.createElement("select");
+    select.id = `cons-${slot.field}`;
+    select.dataset.field = slot.field;
+    const none = document.createElement("option");
+    none.value = "";
+    none.textContent = "None";
+    select.append(none, ...options.map((option) => menuOption(String(option.id), name(option))));
+    select.value = chosen[slot.field] ? String(chosen[slot.field]) : "";
+    select.addEventListener("change", consumablesEdited);
+    container.append(label, select);
+  }
+  updateConsumablesSummary();
+}
+
+function readConsumableList() {
+  const choice = {};
+  for (const slot of optionChoices?.consumable_slots || []) {
+    if (slot.multiple) {
+      const ids = [...document.querySelectorAll(`#cons-slots input[data-field="${slot.field}"]:checked`)].map((box) => Number(box.value));
+      if (ids.length) choice[slot.field] = ids.sort((a, b) => a - b);
+    } else {
+      const id = Number(byId(`cons-${slot.field}`)?.value || 0);
+      if (id) choice[slot.field] = id;
+    }
+  }
+  return choice;
+}
+
+// An edit makes the person's own choice, unless it lands exactly on the reference set or on nothing, which are the
+// presets themselves.
+function consumablesEdited() {
+  const choice = readConsumableList();
+  const reference = referencePreset();
+  if (reference && sameChoice(choice, reference.set)) return setConsumablePreset(true);
+  if (!choicePairs(choice).length && noConsumablesPreset()) return setConsumablePreset(false);
+  customConsumables = choice;
+  saveOptions();
+  updateConsumablesSummary();
+}
+
+// Chooses the reference set or none. A rotation with no preset without consumables (a Rogue, whose poisons are its
+// reference set) gets none as an empty choice of its own.
+function setConsumablePreset(reference) {
+  const preset = reference ? referencePreset() : noConsumablesPreset();
+  customConsumables = null;
+  if (preset) {
+    byId("preset").value = preset.name;
+    lastPresetKind = Boolean(preset.consumables);
+    try { localStorage.setItem(PRESET_KEY, lastPresetKind ? "reference" : "unbuffed"); } catch { /* ignore */ }
+  } else if (!reference) {
+    customConsumables = {};
+  }
+  saveOptions();
+  renderConsumables();
+}
+
+// After a rotation change, the person's own choice keeps the items the new class may use.
+function keepUsableConsumables() {
+  if (!customConsumables) return;
+  const kept = {};
+  for (const [field, id] of choicePairs(customConsumables)) {
+    const option = consumableOption(id);
+    if (option && !usableConsumable(option)) continue;
+    if (Array.isArray(customConsumables[field])) (kept[field] ||= []).push(id);
+    else kept[field] = id;
+  }
+  customConsumables = kept;
+}
+
+function updateConsumablesSummary() {
+  const line = byId("cons-summary");
+  const pairs = choicePairs(effectiveConsumables());
+  const names = pairs.map(([, id]) => consumableOption(id)?.name || `item ${id}`);
+  const list = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
+  const preset = currentPreset();
+  if (!currentRotation()) line.textContent = "Loading the rotation's consumables…";
+  else if (customConsumables) line.textContent = pairs.length ? `Your own choice, ${pairs.length}: ${list}.` : "None: no consumables.";
+  else if (preset?.consumables) {
+    const base = preset.label.replace(": needs Engineering 300", "") + (preset.needs_engineering ? " (needs Engineering 300)" : "");
+    line.textContent = `${base}${list ? `: ${list}` : ""}.`;
+  } else line.textContent = "None: no consumables.";
+  byId("cons-none").disabled = !currentRotation();
+  byId("cons-reference").disabled = !referencePreset();
+}
 
 // ---- Encounter editor: the engine's own targets, edited as given ----------------
 // The targets are native Target messages (copied from the engine's saved encounters). They are sent only when they
@@ -992,7 +1155,8 @@ function initializeEncounter() {
     edit((all) => { all.push(JSON.parse(JSON.stringify(all[all.length - 1] || defaultTargets()[0]))); });
     renderTargets();
   });
-  byId("enc-reset").addEventListener("click", () => { writeEncounter(undefined); saveOptions(); });
+  // Standing in front of the boss is part of the encounter on the page, so the default encounter turns it off too.
+  byId("enc-reset").addEventListener("click", () => { writeEncounter(undefined); byId("opt-front").checked = false; saveOptions(); });
 }
 
 // The engine's weapon imbues for an Enhancement Shaman (the worker validates the same names).
@@ -1045,6 +1209,7 @@ async function loadOptionChoices() {
   if (preset) button.title = preset.description;
   try { writeOptions(JSON.parse(localStorage.getItem(OPTIONS_KEY) || "null")); } catch { /* ignore */ }
   updateBuffSummary();
+  renderConsumables();
 }
 
 function initializeOptions() {
@@ -1056,10 +1221,14 @@ function initializeOptions() {
   byId("opt-bleed").addEventListener("change", saveOptions);
   byId("opt-clearcasting").addEventListener("change", saveOptions);
   byId("opt-noshred").addEventListener("change", saveOptions);
-  byId("opt-clear").addEventListener("click", () => { writeOptions(null); saveOptions(); });
+  // Clears the fight and buff choices; the consumables are chosen in their own section and stay.
+  byId("opt-clear").addEventListener("click", () => { writeOptions(customConsumables ? { consumables: customConsumables } : null); saveOptions(); });
   // Both buff buttons change only the buffs: the fight length, class options and encounter stay as chosen.
   byId("opt-package").addEventListener("click", () => { const full = fullBuffs(); if (full) setBuffs(full); });
   byId("opt-buffs-none").addEventListener("click", () => setBuffs(null));
+  byId("cons-reference").addEventListener("click", () => setConsumablePreset(true));
+  byId("cons-none").addEventListener("click", () => setConsumablePreset(false));
+  byId("cons-all").addEventListener("change", renderConsumables);
   loadOptionChoices();
 }
 
@@ -1443,7 +1612,7 @@ async function loadRotationMenu() {
 // "class:HUNTER" or "rotation:feral_cat" (several separated by spaces); with no rotation known, none shows.
 function updateOptionVisibility() {
   const rotation = currentRotation();
-  document.querySelectorAll("#fight-options [data-for]").forEach((wrapper) => {
+  document.querySelectorAll("#rotation-options [data-for]").forEach((wrapper) => {
     const targets = wrapper.dataset.for.split(" ");
     wrapper.hidden = !rotation || !targets.some((target) => target === `class:${rotation.class}` || target === `rotation:${rotation.name}`);
   });
@@ -1466,6 +1635,8 @@ function syncPresetToRotation(preferReference) {
   select.replaceChildren(...presets.map((preset) => menuOption(preset.name, preset.label)));
   const wanted = rotation.presets.find((preset) => preset.consumables === preferReference) || rotation.presets[0];
   select.value = wanted.name;
+  keepUsableConsumables();
+  renderConsumables();
 }
 
 async function submitImport() {

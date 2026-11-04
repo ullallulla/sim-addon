@@ -76,12 +76,20 @@ p { margin: 9px 0; }
 #breakdown-table tr.total td { font-weight: var(--weight-strong); border-top: 1px solid var(--border, #8884); }
 #breakdown-table td:not(:first-child), #breakdown-table th:not(:first-child) { text-align: right; white-space: nowrap; }
 .fight-options { margin-top: 10px; }
-/* The buff choice is its own group after the fight length: a generous step above it, tight steps inside. */
-.import .buff-choice { margin-top: var(--s5); }
-.import .buff-choice .field-label { margin-top: 0; }
-.buff-choice .actions { margin-top: var(--s2); }
+/* The buff and consumables choices are groups of their own: a generous step above, tight steps inside. */
+.import .buff-choice, .import .consumable-choice { margin-top: var(--s5); }
+.import .buff-choice > .field-label, .import .consumable-choice > .field-label { margin-top: 0; }
+.buff-choice .actions, .consumable-choice .actions { margin: var(--s2) 0 0; }
+.cons-list fieldset { margin: var(--s3) 0 0; padding: 6px 10px; border: 1px solid var(--border, #8884); border-radius: 6px; }
+.cons-list legend { font-weight: var(--weight-strong); padding: 0 4px; }
+.cons-list .buff { display: inline-block; margin: 2px 14px 2px 0; white-space: nowrap; }
+.cons-list .field-label { margin-top: var(--s3); }
 .fight-options summary { cursor: pointer; font-weight: var(--weight-strong); }
-.fight-options input[type="number"] { max-width: 10rem; display: block; }
+/* Number boxes in the import panel (fight length, iterations, encounter numbers) match the selects. */
+.import input[type="number"] { display: block; width: 100%; max-width: 10rem; padding: var(--s2) var(--s3); border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: inherit; font-variant-numeric: tabular-nums; }
+.import input[type="number"]:focus-visible, .import select:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
+/* The class options sit right under the rotation they belong to. */
+.rotation-options .field-label { margin-top: var(--s3); }
 .fight-options fieldset { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--border, #8884); border-radius: 6px; }
 .fight-options legend { font-weight: var(--weight-strong); padding: 0 4px; }
 .fight-options .buff { display: inline-block; margin: 2px 14px 2px 0; white-space: nowrap; }
@@ -161,7 +169,7 @@ footer { margin-top: 28px; font-size: var(--text-small); max-width: 720px; }
 
 
 .encounter-editor { margin: 12px 0; }
-.enc-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 16px; }
+.enc-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 16px; align-items: end; } /* boxes line up when a label wraps */
 .enc-target { border: 1px solid #30394a; border-radius: 8px; margin: 12px 0; padding: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 16px; }
 .enc-target legend { color: #d4b879; padding: 0 6px; }
 .enc-field input[type="number"], .enc-field input[type="text"], .enc-field select { width: 100%; }

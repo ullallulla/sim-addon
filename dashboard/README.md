@@ -168,11 +168,23 @@ the field, so a pasted draft survives every outcome.
 The **rotation** (the upstream APL that runs) is selected from the pasted export: the service reads
 its class and the talent tree most points went into (`POST /api/v1/rotations`), and a note under the
 menu says what was chosen and what else fits. A rotation picked by hand is remembered for that class and
-preferred whenever it fits a later export; one that already fits is never changed. Choose the
-**simulation preset**: *Unbuffed* works for any
-character; *Reference consumables* is marked where its explosive needs Engineering 300 (a Rogue's reference includes poisons and has no unbuffed
-preset). Both menus, and those marks, come from the service (`GET /api/v1/rotations`), so they always match what an import accepts; the
-preset is remembered as a kind, reference or unbuffed, across rotations. The optional **Fight and buffs** section sets the fight length, iterations, a Hunter's ammunition and which raid buffs and debuffs are up; left empty, a run uses
+preferred whenever it fits a later export; one that already fits is never changed. Options that apply to one class (a
+Hunter's ammunition, the Enhancement imbue, the Feral switches) sit right under the rotation and show only for it, and
+**iterations** are always visible beside it.
+
+**Consumables** has two buttons, like the buffs: *Reference consumables* (upstream's set for the rotation, marked where an
+explosive needs Engineering 300; a Rogue's includes poisons) and *No consumables*, with a line saying what the next run uses.
+*Choose consumables one by one* lists them slot by slot (flask, elixirs, food, each weapon's stone or oil and poison, the three
+potions, conjured, explosive and extras), ticked with what will be used. By default each slot lists the items upstream's own
+reference setups use there, plus anything chosen; *Show every consumable the simulator knows* lists all of them (from the pinned
+engine database, `GET /api/v1/run-options`), strongest first, only those the rotation's class may use, and with any profession they
+need. Editing the list sends the person's own set as the `consumables` run option, which replaces the preset's; the service checks
+each item against the database and the character (slot, class, profession) and refuses with the item named. A result with chosen
+consumables says they are not checked against upstream's recorded results. The rotation and presets come from the service
+(`GET /api/v1/rotations`), so they always match what an import accepts; the preset is remembered as a kind, reference or unbuffed,
+across rotations. The optional **Fight and buffs** section holds the fight length, the buffs (*Full raid buffs* or *No buffs*, the list
+one by one behind them) and the encounter, whose first option is standing in front of the boss (*Back to the default
+encounter* turns it off too). Left empty, a run uses
 the preset's 60-second fight with no buffs. The choices are remembered in the browser, kept with the job, and shown with its result. Importing the same request again with
 other settings or options is refused as a conflict. Under the placement table, **Where the difference comes from** sets the current gear against the item
 in a chosen slot ability by ability, and the notes list what the run assumed.
