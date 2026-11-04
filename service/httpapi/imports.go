@@ -24,11 +24,13 @@ type ImportInfo struct {
 	Rotation        string `json:"rotation"`
 	Preset          string `json:"preset"`
 	// Options are the fight and buff assumptions chosen for this run, if any.
-	Options        *worker.RunOptions `json:"options,omitempty"`
-	Fingerprint    string             `json:"fingerprint"`
-	AdapterVersion int                `json:"adapter_version"`
-	EngineRevision string             `json:"engine_revision"`
-	EngineSHA256   string             `json:"engine_sha256"`
+	Options *worker.RunOptions `json:"options,omitempty"`
+	// Example marks the dashboard's example export (a reference Warrior), so its result is never taken for the friend's own.
+	Example        bool   `json:"example,omitempty"`
+	Fingerprint    string `json:"fingerprint"`
+	AdapterVersion int    `json:"adapter_version"`
+	EngineRevision string `json:"engine_revision"`
+	EngineSHA256   string `json:"engine_sha256"`
 }
 
 // ImportResponse is returned for new (202) and duplicate (200) submissions. A
@@ -148,7 +150,8 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 	engine := jobs.options.Worker.Info()
 	info := &ImportInfo{SessionID: request.SessionID, RequestID: request.RequestID, CharacterID: request.Character.ID,
 		CapturedAt: request.CapturedAt, CandidateItemID: request.Candidate.Item.ID, Rotation: settings.Rotation, Preset: settings.Preset, Options: settings.Options,
-		Fingerprint: fp, AdapterVersion: worker.AdapterVersion, EngineRevision: engine.EngineRevision, EngineSHA256: engine.EngineSHA256}
+		Fingerprint: fp, AdapterVersion: worker.AdapterVersion, EngineRevision: engine.EngineRevision, EngineSHA256: engine.EngineSHA256,
+		Example: isExample(request)}
 
 	exportJSON, _ := json.Marshal(request)
 	key := store.ImportKey{Session: request.SessionID, Request: request.RequestID}

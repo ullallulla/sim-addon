@@ -20,8 +20,21 @@ are labeled when an item's effect is not simulated — read those labels.
 ## Use
 
 In game, click **Sim** on a loot roll, press **Ctrl+C** in the export window, switch to the
-dashboard, paste into the box and press **Import & simulate**. Choose the rotation that matches
-your build (the upstream APL to run: Fury or Arms for a Warrior; Hunter is one of five APLs: default, clean weave, melee, turret, turret with hawk, using the ammunition, quiver and pet the game reports; Rogue is assassination, combat or subtlety with the reference preset, which includes poisons). Your talents and weapons are simulated as they are; the APL is never restricted to a particular build.
+dashboard, paste into the box and press **Import & simulate**.
+
+- **Rotation** is set from your talents when you paste; change it if you play another build.
+- **Consumables**, **Iterations** and **Fight and buffs** are optional. Left alone, the fight is
+  60 seconds against one target with no buffs.
+- **The result** shows your DPS with your current gear and with the item, for each slot it fits,
+  and whether that is an upgrade, a downgrade or practically the same. Effects the simulator does
+  not model are labelled.
+- **History** keeps every comparison: **Open** shows one again, **Load** puts its export and
+  settings back so you can run it with other settings.
+
+No export from the game yet? Press **Try an example** on the dashboard to run a reference Fury
+Warrior's export and see a full result. It is marked as the example wherever it appears.
+
+The dashboard links to this guide (**Quick start**), so you can read it again there.
 
 ## Running it on a server
 

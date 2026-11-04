@@ -26,11 +26,11 @@
     <div class="workspace">
     <section class="panel import" aria-labelledby="export-title">
       <h2 id="export-title">Import from WoW</h2>
-      <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here.</p>
+      <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here. <a href="/guide">New to NeedSim? Read the quick start.</a></p>
       <label for="export-text" class="field-label">Paste your NeedSim export here</label>
       <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="load-note import-status import-error"></textarea>
       <div id="load-confirm" class="load-confirm" role="group" aria-labelledby="load-confirm-text" hidden>
-        <p id="load-confirm-text">The box holds an export that has not been imported yet. Replace it with the one from the History?</p>
+        <p id="load-confirm-text">The box holds an export that has not been imported yet. Replace it?</p>
         <div class="actions">
           <button id="load-replace" type="button" class="secondary">Replace</button>
           <button id="load-keep" type="button" class="secondary">Keep mine</button>
@@ -148,6 +148,14 @@
       </ol>
       <p id="progress" role="status" aria-live="polite">No comparison yet.</p>
       <p id="elapsed" class="muted" hidden></p>
+      <div id="comparison-empty" class="empty-state" hidden>
+        <p>After you import an export, the result appears here: your DPS with your current gear and with the item, in each slot it fits, and whether that is an upgrade.</p>
+        <p class="muted">No export from the game yet? Run the example: a real export of a level-60 Fury Warrior, with a chest piece as the drop. It is marked as the example everywhere it appears.</p>
+        <div class="actions">
+          <button id="try-example" type="button" class="secondary">Try an example</button>
+          <a href="/guide">Read the quick start</a>
+        </div>
+      </div>
       <p id="queue-position" class="muted" role="status" hidden></p>
       <div class="actions job-actions">
         <button id="job-cancel" type="button" class="secondary" hidden>Cancel comparison</button>
@@ -215,7 +223,7 @@
       <details id="history">
         <summary id="history-title">History of earlier comparisons</summary>
         <p id="history-hint" class="muted" hidden>Open shows that comparison in the panel above, in place of the latest one; the highlighted row is the one shown there. Load puts its export and settings back in Import from WoW, to run it again with other settings.</p>
-        <p id="history-empty" class="muted">Nothing here yet. Finished comparisons are kept after the service restarts.</p>
+        <p id="history-empty" class="muted">Nothing here yet. Every comparison you run is listed here and kept after the service restarts: open it again, or load it to run with other settings.</p>
         <table id="history-table" class="stacks" hidden>
           <thead><tr><th scope="col">When</th><th scope="col">Item</th><th scope="col">Setup</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
           <tbody id="history-rows"></tbody>
@@ -230,7 +238,7 @@
       </div>
       <button id="import" type="button" class="secondary" disabled>Import fixture &amp; run</button>
     </section>
-    <footer>Powered by WoWSims Forever.</footer>
+    <footer>Powered by WoWSims Forever. <a href="/guide">Quick start</a></footer>
     <noscript>Enable JavaScript to import an export and receive live comparison updates.</noscript>
   </main>
 </body>

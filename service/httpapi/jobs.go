@@ -547,6 +547,8 @@ type HistoryEntry struct {
 	Verdicts         []HistoryVerdict `json:"verdicts,omitempty"`
 	// Loadable marks an imported comparison, whose export and settings the dashboard can load to run it again.
 	Loadable bool `json:"loadable,omitempty"`
+	// Example marks a comparison of the dashboard's example export, not the friend's own character.
+	Example bool `json:"example,omitempty"`
 }
 
 type HistoryVerdict struct {
@@ -582,7 +584,7 @@ func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
 		entry := HistoryEntry{ID: job.ID, RequestID: job.RequestID, State: job.State, QueuedAt: job.QueuedAt, CompletedAt: job.CompletedAt, ErrorCode: row.ErrorCode}
 		if job.Import != nil {
 			entry.CandidateID, entry.Rotation, entry.Preset = job.Import.CandidateItemID, job.Import.Rotation, job.Import.Preset
-			entry.Loadable = true
+			entry.Loadable, entry.Example = true, job.Import.Example
 		}
 		if job.Placements != nil {
 			entry.Candidate, entry.CandidateQuality = job.Placements.Candidate.Name, job.Placements.Candidate.Quality

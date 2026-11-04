@@ -141,6 +141,14 @@ ahead. A comparison that finishes while the page shows another is listed under t
 Open button, and *Show the comparison in progress* returns to one still waiting or running. Earlier
 comparisons can be opened from the history at any time.
 
+*First run.* With no comparison yet, the comparison panel says what will appear there and offers
+**Try an example**: `GET /api/v1/example-export` returns the reference Fury Warrior export
+(`fixtures/warrior-export.v1.json`, embedded), which the page puts in the box like a paste. Its
+comparisons carry `import.example` (and `example` in the History), and the page labels them
+"example character, not yours" in the comparison title and the History. `GET /guide` shows
+`docs/FRIENDS.md`, the quick start that ships in the release zip, as a page in the dashboard's style;
+the import panel and the footer link to it.
+
 *Load (run an earlier comparison again).* Each imported History row also has **Load**, which puts
 that comparison's export back in the paste box and its rotation, consumables, fight length,
 iterations, buffs, class options and encounter back in the controls, with a note naming the item

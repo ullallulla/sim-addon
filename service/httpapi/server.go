@@ -120,6 +120,7 @@ func NewHandler(version string, options Options) http.Handler {
 	mux.Handle("GET /{$}", assets)
 	mux.Handle("GET /dashboard.css", assets)
 	mux.Handle("GET /dashboard.js", assets)
+	registerGuide(mux)
 	mux.HandleFunc("GET /api/v1/fixtures/warrior-chest", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write([]byte(fixtures.WarriorChest()))

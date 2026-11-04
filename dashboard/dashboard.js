@@ -75,6 +75,7 @@ function showElapsed(job) {
 function renderJob(job) {
   if (currentJob?.id === job.id && currentJob.sequence > job.sequence) return;
   currentJob = job;
+  byId("comparison-empty").hidden = true;
   busy = job.state === "queued" || job.state === "running";
   updateButton();
   // Canceled is a failed job stopped by shutdown or the time limit; show it as its own state.
@@ -213,6 +214,17 @@ function cell(row, content) {
   if (typeof content === "string") td.textContent = content;
   else td.append(...[content].flat());
   row.append(td);
+  return td;
+}
+
+// The words that keep the example's result from being read as the friend's own.
+const EXAMPLE_LABEL = "example character, not yours";
+
+function exampleNote() {
+  const note = document.createElement("span");
+  note.className = "muted";
+  note.textContent = ` · ${EXAMPLE_LABEL}`;
+  return note;
 }
 
 const qualityNames = { poor: "Poor", common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary", artifact: "Artifact", heirloom: "Heirloom" };
@@ -485,9 +497,10 @@ function markShownJob() {
   const entry = historyEntries.find((candidate) => candidate.id === currentJob?.id);
   const earlier = Boolean(entry && entry !== historyEntries[0]);
   const item = entry ? entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : "") : "";
-  byId("comparison-title").textContent = earlier
+  const example = Boolean(entry?.example || currentJob?.import?.example);
+  byId("comparison-title").textContent = (earlier
     ? `Earlier comparison${item ? `: ${item}` : ""}, ${new Date(currentJob.queued_at).toLocaleString()}`
-    : "Latest comparison";
+    : "Latest comparison") + (example ? ` (${EXAMPLE_LABEL})` : "");
   // While the latest is still running, "Show the comparison in progress" already goes back to it.
   byId("job-latest").hidden = !earlier || !byId("job-follow").hidden;
   for (const row of byId("history-rows").children) {
@@ -510,16 +523,43 @@ let replaceableText = null; // box text Load may replace without asking: what wa
 let pendingLoad = null;
 
 function loadHistoryJob(id) {
+  replaceBoxThen(() => applyHistoryLoad(id));
+}
+
+// Runs an action that fills the export box, first asking in place when the box holds a pasted export that has not
+// been imported, which would otherwise be lost.
+function replaceBoxThen(action) {
   const box = byId("export-text");
   if (box.value.trim() && box.value !== replaceableText) {
-    // A pasted export that has not been imported would be lost: ask first, in place.
-    pendingLoad = id;
+    pendingLoad = action;
     byId("load-confirm").hidden = false;
     scrollToIfHidden(byId("export-title"));
     byId("load-replace").focus({ preventScroll: true });
     return;
   }
-  applyHistoryLoad(id);
+  action();
+}
+
+// The example: a reference Fury Warrior's real export, for a first result before there is one from the game. The
+// service marks its comparisons as the example, which the page shows wherever they appear.
+async function applyExample() {
+  hideLoadPrompt();
+  let data;
+  try {
+    data = await jsonRequest("/api/v1/example-export");
+  } catch {
+    showLoadNote("Cannot reach the local NeedSim service, so the example could not be loaded. The box is unchanged.", true);
+    return;
+  }
+  await menuLoaded;
+  const text = JSON.stringify(data.export);
+  const box = byId("export-text");
+  box.value = text;
+  replaceableText = text;
+  showLoadNote("Example loaded: a level-60 Fury Warrior's export, not your character, with a chest piece as the drop. Press Import & simulate to see a full result.");
+  scrollToIfHidden(byId("export-title"));
+  box.focus({ preventScroll: true });
+  await validateExport(); // setting the value fires no input event
 }
 
 function hideLoadPrompt() {
@@ -606,7 +646,8 @@ async function loadHistory() {
     row.dataset.job = entry.id;
     const verdicts = verdictText(entry);
     cell(row, new Date(entry.queued_at).toLocaleString());
-    cell(row, entryItem(entry, entry.request_id));
+    const item = cell(row, entryItem(entry, entry.request_id));
+    if (entry.example) item.append(exampleNote());
     cell(row, entry.rotation ? `${entry.rotation} · ${entry.preset}` : "Fixture");
     cell(row, verdicts);
     const actions = document.createElement("td");
@@ -809,6 +850,7 @@ async function initialize() {
   try {
     const latest = await jsonRequest("/api/v1/comparison-jobs/latest");
     if (latest.job) followJob(latest.job);
+    else byId("comparison-empty").hidden = false; // the first run: say what will appear, and offer the example
   } catch (error) {
     showError(error.message);
   }
@@ -1888,7 +1930,8 @@ async function pasteFromClipboard() {
 function initializeImport() {
   const field = byId("export-text");
   field.addEventListener("input", () => { forgetLoad(); scheduleValidation(); });
-  byId("load-replace").addEventListener("click", () => { if (pendingLoad) applyHistoryLoad(pendingLoad); });
+  byId("load-replace").addEventListener("click", () => { const action = pendingLoad; hideLoadPrompt(); action?.(); });
+  byId("try-example").addEventListener("click", () => replaceBoxThen(applyExample));
   byId("load-keep").addEventListener("click", () => { hideLoadPrompt(); field.focus(); });
   field.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {

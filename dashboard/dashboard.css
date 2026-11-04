@@ -26,6 +26,8 @@
 ::selection { background: #d4b87959; color: #f0f3f9; }
 * { box-sizing: border-box; }
 body { margin: 0; }
+a { color: #d4b879; text-underline-offset: .2em; }
+a:hover { color: #f0d297; }
 main { max-width: 1320px; margin: auto; padding: var(--s6) var(--s6) var(--s7); }
 .section-heading, .fixture { display: flex; align-items: center; justify-content: space-between; gap: var(--s5); }
 /* The masthead is one band: what the page answers on the left, the state of the local service on the right. */
@@ -191,6 +193,19 @@ footer { margin-top: 28px; font-size: var(--text-small); max-width: 720px; }
 /* Where a loaded export came from, read with the box it describes. */
 .load-note { margin: var(--s2) 0 0; color: #c9d2e3; font-size: var(--text-small); }
 .load-note.problem { color: #ffadb1; }
+/* What the empty comparison panel says will appear there, with the example as a first run. */
+.empty-state { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid #30394a; max-width: 62ch; }
+.empty-state p { margin: 0 0 var(--s2); }
+.empty-state .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); margin-top: var(--s3); }
+/* The quick start page (/guide): docs/FRIENDS.md in the dashboard's style, one reading column. */
+.guide { max-width: 72ch; padding: var(--s6) var(--s4) var(--s7); }
+.guide h1 { margin: var(--s4) 0 var(--s4); }
+.guide h2 { margin: var(--s6) 0 var(--s2); }
+.guide p, .guide li { color: #c9d2e3; }
+.guide li { margin-bottom: var(--s2); }
+.guide pre { background: #101722; border: 1px solid #30394a; border-radius: 8px; padding: var(--s3) var(--s4); overflow-x: auto; }
+.guide pre code { border: 0; padding: 0; background: none; }
+.guide-back { margin: 0; font-size: var(--text-small); }
 .load-confirm { margin: var(--s2) 0 0; padding: var(--s3); border: 1px solid #43516a; border-radius: 8px; background: #101722; }
 .load-confirm p { margin: 0; }
 .load-confirm .actions { margin: var(--s2) 0 0; }
