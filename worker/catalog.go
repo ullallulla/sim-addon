@@ -72,6 +72,8 @@ type itemCatalog struct {
 	items         map[int]catalogItem
 	chestEnchants map[int]bool
 	enchants      map[int][]catalogEnchant
+	// consumables are the engine's consumables by item ID, for the dashboard's consumables chooser.
+	consumables map[int]catalogConsumable
 	// modeledItems lists items the engine registers an effect for. It is nil
 	// when the engine build did not record the list, which means "unknown".
 	modeledItems    map[int]bool
@@ -157,6 +159,30 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 	for i := 0; i < suffixes.Len(); i++ {
 		suffix := suffixes.Get(i).Message()
 		c.suffixNames[int(intField(suffix, "id"))] = suffix.Get(suffix.Descriptor().Fields().ByName("name")).String()
+	}
+	if c.consumables == nil {
+		c.consumables = make(map[int]catalogConsumable)
+	}
+	consumables := database.Get(database.Descriptor().Fields().ByName("consumables")).List()
+	for i := 0; i < consumables.Len(); i++ {
+		consumable := consumables.Get(i).Message()
+		id := int(intField(consumable, "id"))
+		if _, exists := c.consumables[id]; exists || id <= 0 {
+			continue // as for items, the first row for an ID wins
+		}
+		fields := consumable.Descriptor().Fields()
+		profession := enumField(consumable, "required_profession")
+		if intField(consumable, "required_profession") == 0 {
+			profession = ""
+		}
+		classes := consumable.Get(fields.ByName("potion_classes")).List()
+		potionClasses := make([]int, classes.Len())
+		for j := range potionClasses {
+			potionClasses[j] = int(classes.Get(j).Enum())
+		}
+		c.consumables[id] = catalogConsumable{ID: id, Name: consumable.Get(fields.ByName("name")).String(), Type: int(intField(consumable, "type")),
+			Classes: classList(consumable), Profession: profession, ProfessionRank: int(intField(consumable, "req_prof_rank")),
+			PotionClasses: potionClasses, OnUse: consumable.Get(fields.ByName("item_effects")).List().Len() != 0, Level: int(intField(consumable, "lvl"))}
 	}
 	enchants := database.Get(database.Descriptor().Fields().ByName("enchants")).List()
 	for i := 0; i < enchants.Len(); i++ {

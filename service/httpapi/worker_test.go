@@ -173,3 +173,7 @@ func TestMissingWorkerAndClientCancellation(t *testing.T) {
 		t.Fatalf("client context was not propagated: %d %s", response.Code, response.Body.String())
 	}
 }
+
+func (s *simulatorStub) ConsumableChoices() ([]worker.ConsumableSlot, []worker.ConsumableOption, *protocol.Error) {
+	return []worker.ConsumableSlot{{Field: "flaskId", Label: "Flask"}}, []worker.ConsumableOption{{ID: 13512, Name: "Flask of Supreme Power", Slots: []string{"flaskId"}}}, nil
+}

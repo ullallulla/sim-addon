@@ -66,6 +66,9 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 			if note := settings.Options.Encounter.note(); note != "" {
 				comparison.Assumptions = append(comparison.Assumptions, note)
 			}
+			if chosen := settings.Options.Consumables; chosen != nil {
+				comparison.Assumptions = append(comparison.Assumptions, consumablesNote(chosen))
+			}
 		}
 		if note := upstreamStatusNote(spec); note != "" {
 			comparison.Assumptions = append(comparison.Assumptions, note)

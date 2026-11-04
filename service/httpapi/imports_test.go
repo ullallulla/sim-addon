@@ -503,6 +503,10 @@ func TestRunOptionsEndpointListsTheEnginesSwitches(t *testing.T) {
 	if len(choices.Groups["raid_buffs"]) == 0 || len(choices.Groups["debuffs"]) == 0 || len(choices.Packages) == 0 || choices.MaxDurationSeconds != worker.MaxEncounterSeconds {
 		t.Fatalf("incomplete choices: %+v", choices)
 	}
+	// The consumables chooser's data comes from the worker, slot by slot.
+	if len(choices.ConsumableSlots) == 0 || len(choices.Consumables) == 0 || choices.Consumables[0].Slots[0] != choices.ConsumableSlots[0].Field {
+		t.Fatalf("no consumables for the chooser: %+v %+v", choices.ConsumableSlots, choices.Consumables)
+	}
 	for _, name := range choices.Packages[0].Options.RaidBuffs {
 		found := false
 		for _, known := range choices.Groups["raid_buffs"] {

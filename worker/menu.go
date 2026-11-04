@@ -84,6 +84,8 @@ type MenuPreset struct {
 	// NeedsEngineering marks reference consumables that only an Engineering 300
 	// character may use; conversion refuses them otherwise.
 	NeedsEngineering bool `json:"needs_engineering"`
+	// Set is a consumables preset's actual consumables, which the dashboard's chooser shows ticked.
+	Set *ConsumablesChoice `json:"set,omitempty"`
 }
 
 // MenuRotation is one rotation of the dashboard's menu.
@@ -135,8 +137,12 @@ func menuPreset(spec specDefinition, preset preset, player map[string]any) MenuP
 		out.Label = "Unbuffed: works for any character"
 	case spec.Class == "ROGUE":
 		out.Label = "Reference consumables and poisons" // a Rogue's poisons are consumables, so it has no unbuffed preset
+		native, _ := player["consumables"].(map[string]any)
+		out.Set = choiceFrom(native)
 	default:
 		out.NeedsEngineering = consumablesNeedEngineering(spec, player)
+		native, _ := player["consumables"].(map[string]any)
+		out.Set = choiceFrom(native)
 		out.Label = "Reference consumables"
 		if out.NeedsEngineering {
 			out.Label += ": needs Engineering 300"

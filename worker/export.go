@@ -306,6 +306,14 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			}
 		}
 	}
+	if options != nil && options.Consumables != nil {
+		// Consumables chosen on the dashboard replace the preset's, checked against the database and this character.
+		chosen, failure := options.Consumables.native(catalog, class.ID, c.Professions)
+		if failure != nil {
+			return nil, failure
+		}
+		player["consumables"] = chosen
+	}
 	player["name"], player["race"], player["talentsString"] = c.ID, "Race"+race, talentString
 	player["equipment"], player["weaponSkills"] = map[string]any{"items": items}, weaponSkills
 	player[spec.PlayerField] = spec.BuildOptions(c)

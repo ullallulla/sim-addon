@@ -27,6 +27,8 @@ type Simulator interface {
 	// Compare serves the chest-only version 1 comparison; ComparePlacements the version 2 one.
 	Compare(context.Context, *worker.Comparison) (*worker.ComparisonResult, *protocol.Error)
 	ComparePlacements(context.Context, *worker.PlacementComparison) (*worker.PlacementResult, *protocol.Error)
+	// ConsumableChoices lists the engine's consumables by slot, for the dashboard's chooser.
+	ConsumableChoices() ([]worker.ConsumableSlot, []worker.ConsumableOption, *protocol.Error)
 }
 
 // UpdateStatus is what the service knows about newer releases. Nothing is ever installed by the service: the person
@@ -212,6 +214,10 @@ func NewHandler(version string, options Options) http.Handler {
 		}
 		choices, failure := worker.RunOptionChoices(options.Worker.Info().EngineRevision)
 		if failure != nil {
+			writeWorkerError(w, failure)
+			return
+		}
+		if choices.ConsumableSlots, choices.Consumables, failure = options.Worker.ConsumableChoices(); failure != nil {
 			writeWorkerError(w, failure)
 			return
 		}

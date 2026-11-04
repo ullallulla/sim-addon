@@ -35,6 +35,8 @@ type RunOptions struct {
 	CannotShredTarget   bool `json:"cannot_shred_target,omitempty"`
 	// Encounter changes the fight beyond its length: targets, execute windows, length variation, area types.
 	Encounter *EncounterOptions `json:"encounter,omitempty"`
+	// Consumables, when set, replaces the preset's consumables with the ones chosen on the dashboard (empty: none).
+	Consumables *ConsumablesChoice `json:"consumables,omitempty"`
 }
 
 // buffGroups ties each list to the native message that defines its names and to the
@@ -66,7 +68,7 @@ func (o *RunOptions) lists() map[string]*[]string {
 
 // IsZero reports whether the options change nothing.
 func (o *RunOptions) IsZero() bool {
-	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && o.Imbue == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && !o.PrepullClearcasting && !o.CannotShredTarget && o.Encounter.isZero() && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
+	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && o.Imbue == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && !o.PrepullClearcasting && !o.CannotShredTarget && o.Encounter.isZero() && o.Consumables == nil && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
 }
 
 // Normalize validates the options against the pinned engine schema and returns them
@@ -95,7 +97,11 @@ func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Er
 	if failure != nil {
 		return nil, failure
 	}
-	cleaned := &RunOptions{Encounter: encounter, Imbue: o.Imbue, DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
+	consumables, failure := o.Consumables.normalize()
+	if failure != nil {
+		return nil, failure
+	}
+	cleaned := &RunOptions{Encounter: encounter, Consumables: consumables, Imbue: o.Imbue, DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
 	targets := cleaned.lists()
 	for _, group := range buffGroups {
 		known, err := buffSwitches(engineRevision, group.Message)
@@ -207,6 +213,10 @@ type OptionChoices struct {
 	SpellSchools []string          `json:"spell_schools"`
 	AreaTypes    []string          `json:"area_types"`
 	MaxTargets   int               `json:"max_targets"`
+	// ConsumableSlots and Consumables are the engine's consumables by slot, for the dashboard's chooser; the service
+	// fills them from the pinned database.
+	ConsumableSlots []ConsumableSlot   `json:"consumable_slots,omitempty"`
+	Consumables     []ConsumableOption `json:"consumables,omitempty"`
 }
 
 // OptionPackage is a named set of switches.
