@@ -18,7 +18,7 @@
       </div>
       <div class="service">
         <p class="local">Local simulator</p>
-        <p id="worker" role="status">Connecting to the local worker…</p>
+        <p id="worker" role="status">Connecting to the local simulator…</p>
         <p id="update-status" role="status" hidden></p>
         <button id="update-check" type="button" class="secondary" hidden>Check for updates</button>
       </div>
@@ -30,17 +30,17 @@
       <label for="export-text" class="field-label">Paste your NeedSim export here</label>
       <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="import-status import-error"></textarea>
       <div class="settings">
-        <label for="rotation" class="field-label">Rotation (the upstream APL that runs)</label>
+        <label for="rotation" class="field-label">Rotation (how the simulator plays your character)</label>
         <select id="rotation" disabled><option value="">Loading rotations…</option></select>
         <p id="rotation-note" class="muted" role="status" hidden></p>
-        <label for="preset" class="field-label">Simulation preset</label>
+        <label for="preset" class="field-label">Consumables preset</label>
         <select id="preset" disabled></select>
         <details id="fight-options" class="fight-options">
           <summary>Fight and buffs (optional)</summary>
           <p class="muted">Left empty, a run uses the preset's 60-second fight, the default number of iterations, and no raid buffs or debuffs. What you choose here becomes part of the comparison and is shown with its result.</p>
           <label for="opt-duration" class="field-label">Fight length in seconds (1–600)</label>
           <input id="opt-duration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="60">
-          <label for="opt-iterations" class="field-label">Iterations (more is slower and steadier; left empty, the service's default shown in the box)</label>
+          <label for="opt-iterations" class="field-label">Iterations: how many fights are simulated (more is slower but steadier; empty uses the default shown)</label>
           <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric">
           <div class="option" data-for="class:HUNTER" hidden>
             <label for="opt-ammo" class="field-label">Hunter ammunition (a gun's shot has no table in the engine, which gives guns arrow damage: pick the equivalent arrow)</label>
@@ -144,7 +144,7 @@
         <div id="placement-result" hidden>
           <p id="placement-summary"></p>
           <table id="placement-table">
-            <caption class="muted">One row per legal placement of the candidate. Rows are never ranked: close results stay inconclusive.</caption>
+            <caption class="muted">One row per placement: each slot the item can go in. Rows are not ranked; close results stay inconclusive.</caption>
             <thead id="placement-head"><tr><th scope="col">Placement</th><th scope="col">Replaces</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Outcome</th></tr></thead>
             <tbody id="placement-rows"></tbody>
           </table>

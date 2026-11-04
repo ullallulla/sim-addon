@@ -86,6 +86,7 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px soli
 .badge[data-state="running"], .badge[data-state="queued"] { color: #f0d297; border-color: #826d46; }
 .badge[data-state="complete"] { color: #8ddab7; border-color: #3b7d62; }
 .badge[data-state="failed"], .error { color: #ffadb1; }
+.error-code { display: block; margin-top: var(--s1); font-size: 13px; color: #a2adc2; }
 .steps { list-style: none; display: flex; padding: 0; margin: 24px 0 18px; gap: 12px; }
 .steps li { flex: 1; color: #a2adc2; border-top: 3px solid #344056; padding-top: 9px; font-size: 13px; }
 .steps li.active { border-color: #d4b879; color: #f0d297; }

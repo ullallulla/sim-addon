@@ -292,7 +292,7 @@ async function syntheticStates(real) {
 
   const refusals = [
     ["busy", { status: 503, headers: { "Retry-After": "1" }, json: { error: { code: "worker_busy", message: "8 comparisons are already waiting." } } }, /The queue is full: 8 comparisons are already waiting/],
-    ["unavailable", { status: 503, json: { error: { code: "worker_unavailable", message: "No engine." } } }, /worker is unavailable/],
+    ["unavailable", { status: 503, json: { error: { code: "worker_unavailable", message: "No engine." } } }, /simulator is unavailable/],
     ["network", null, /may or may not have been accepted/],
   ];
   for (const [name, response, expected] of refusals) {

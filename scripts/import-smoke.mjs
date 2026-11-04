@@ -63,7 +63,7 @@ async function sessionChecks() {
   // Nothing is validated or started by merely loading the page.
   assert.equal(await page.locator("#import-submit").isDisabled(), true, "Import & simulate is disabled");
   // Without an engine nothing can be simulated: the button says why instead of failing later.
-  assert.match(await page.locator("#import-note").textContent(), /worker is unavailable/);
+  assert.match(await page.locator("#import-note").textContent(), /simulator is unavailable/);
   assert.equal(await page.getByText("Paste your NeedSim export here").first().isVisible(), true);
 
   // A valid export, pasted as-is, shows its context.

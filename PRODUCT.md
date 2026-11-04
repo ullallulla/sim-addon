@@ -41,6 +41,7 @@ One click from the in-game loot roll (a separate Sim button that never casts a v
 - Level 60 only, as the engine is.
 - The Forever client is not released: the addon and the copy/paste step have not been tried in the real game, and the dashboard has only been exercised against the service, never by the friends.
 - Terminology to keep: *Sim* (the in-game button), *export*, *Import & simulate*, *rotation*, *preset*, *placement* (a slot the item can go in), *comparison*, *History*.
+  On the page: *simulator*, not "worker" or "engine"; a rotation, not an "APL"; *simulated fights*, with *iterations* only as the option's own name; *the item* or *the dropped item*, not "candidate"; error codes only as a secondary "Code for a bug report" line.
 
 ## Brand Commitments
 

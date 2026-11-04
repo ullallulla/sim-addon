@@ -21,9 +21,18 @@ function updateButton() {
   updateImportButton();
 }
 
-function showError(message) {
-  byId("error").textContent = message;
-  byId("error").hidden = !message;
+// An error says what happened and what to do in words; a code, when there is one, follows as a quieter line for bug
+// reports, never as the message itself.
+function showError(message, code = "") {
+  const box = byId("error");
+  box.replaceChildren(message);
+  if (message && code) {
+    const line = document.createElement("span");
+    line.className = "error-code";
+    line.textContent = `Code for a bug report: ${code}`;
+    box.append(line);
+  }
+  box.hidden = !message;
 }
 
 function showImportDetails(info) {
@@ -61,13 +70,13 @@ function renderJob(job) {
     else step.removeAttribute("aria-current");
   });
   byId("progress").textContent = {
-    queued: imported ? "Export accepted. Waiting for its turn on the local worker (earlier comparisons run first)…" : "Fixture accepted. Waiting for its turn on the local worker…",
-    running: "Running the baseline and each placement with identical simulation settings…",
-    complete: "All simulations completed successfully.",
+    queued: imported ? "Export accepted. It starts when the comparisons ahead of it finish…" : "Fixture accepted. It starts when the comparisons ahead of it finish…",
+    running: "Simulating your current gear, then the item in each slot it fits, with the same settings…",
+    complete: "Finished: your current gear and every slot the item fits were simulated.",
     failed: canceled
       ? (job.error?.message === "Canceled." || job.error?.message === "Canceled before it started." ? "The comparison was canceled. Import the same export again to run it." :
         imported ? "The comparison was canceled (the service stopped or the time limit passed). Import the same export again to retry it." : "The comparison was canceled. You can import the fixture again to retry.")
-      : (imported ? "The comparison failed. This request keeps this result; click Sim in WoW again for a new request to retry." : "The comparison failed. You can import the fixture again to retry."),
+      : (imported ? "The comparison failed. Pasting the same export again shows this same result; to try again, click Sim on the roll in WoW for a fresh export." : "The comparison failed. You can import the fixture again to retry."),
   }[job.state];
   byId("job-cancel").hidden = !(job.state === "queued" || job.state === "running");
   const shown = `${job.id}:${job.state}`;
@@ -78,7 +87,7 @@ function renderJob(job) {
   updateQueueViews();
   markShownJob();
   showImportDetails(job.import);
-  showError(job.error ? `${job.error.message} (${job.error.code})` : "");
+  showError(job.error?.message || "", job.error?.code || "");
   const result = job.placements || job.result;
   byId("results").hidden = job.state !== "complete" || !result;
   if (job.state !== "complete" || !result) return;
@@ -103,7 +112,7 @@ function renderJob(job) {
   }
   const interval = result.difference.uncertainty.confidence_interval;
   byId("uncertainty").textContent = `${intervalName(result.difference)} for the difference: ${signed(interval.lower)} to ${signed(interval.upper)} DPS.`;
-  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per variant · replacement slot: ${result.slot} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only. ${sameBand(result.difference)}`;
+  byId("result-context").textContent = `${number(result.baseline.iterations)} simulated fights per run · replacing: ${result.slot} · the item as it drops, without an enchant. Same talents, rotation, encounter, buffs and random seed in every run. The interval covers simulation noise only, not differences in how you play. ${sameBand(result.difference)}`;
   byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
   byId("request-id").textContent = result.request_id;
@@ -305,7 +314,7 @@ function renderPlacements(job) {
       continue;
     }
     const difference = variant.difference;
-    cell(row, `${signed(difference.absolute)} (${difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`}) · 95% interval ${signed(difference.uncertainty.confidence_interval.lower)} to ${signed(difference.uncertainty.confidence_interval.upper)}${difference.uncertainty.method === "paired_normal" ? " (paired)" : ""}`);
+    cell(row, `${signed(difference.absolute)} (${difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`}) · 95% interval ${signed(difference.uncertainty.confidence_interval.lower)} to ${signed(difference.uncertainty.confidence_interval.upper)}`);
     cell(row, outcomeName(difference));
     rows.append(row);
     variant.effect_notes.forEach((note) => notes.add(effectNoteText(note)));
@@ -318,7 +327,8 @@ function renderPlacements(job) {
     item.textContent = text;
     list.append(item);
   }
-  byId("result-context").textContent = `${number(result.baseline.iterations)} iterations per run${result.baseline_cached ? " (baseline reused from an identical earlier run)" : ""} · candidate as dropped, unenchanted. Same talents, rotation, encounter, buffs and seed. Sampling uncertainty only. ${sameBand(result.variants[0]?.difference)} Assumptions: ${summarizeOptions(job.import?.options)}.`;
+  const paired = result.variants.some((variant) => variant.difference?.uncertainty?.method === "paired_normal");
+  byId("result-context").textContent = `${number(result.baseline.iterations)} simulated fights per run${result.baseline_cached ? " (your current gear reused from an identical earlier run)" : ""} · the item as it drops, without an enchant. Same talents, rotation, encounter, buffs and random seed in every run. The intervals cover simulation noise only${paired ? ", with runs compared fight by fight" : ""}, not differences in how you play. ${sameBand(result.variants[0]?.difference)} Assumptions: ${summarizeOptions(job.import?.options)}.`;
   byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
   byId("request-id").textContent = result.request_id;
@@ -345,6 +355,12 @@ async function cancelCurrentJob() {
 }
 
 const stateNames = { complete: "Complete", failed: "Failed", queued: "Waiting", running: "Running" };
+// What a failed comparison's code means, in the History's few words; Open shows the full message and the code.
+const failureNames = {
+  simulation_canceled: "canceled", interrupted: "the service stopped first", simulation_timeout: "took too long",
+  engine_process_failed: "the simulator crashed", engine_result_invalid: "the simulator gave an unreadable result",
+  comparison_result_invalid: "the result was incomplete", worker_unavailable: "the simulator was not available",
+};
 
 // The queue as the history last showed it: unfinished entries, newest first, and the
 // comparisons that finished while the page showed a different one.
@@ -355,7 +371,7 @@ let historyTimer;
 function verdictText(entry) {
   return entry.verdicts?.length
     ? entry.verdicts.map((verdict) => `${placementNames[verdict.placement] || verdict.placement}: ${signed(verdict.absolute)} (${(outcomeNames[verdict.outcome] || verdict.outcome).split(" —")[0]})`).join("; ")
-    : (stateNames[entry.state] || entry.state) + (entry.error_code ? ` (${entry.error_code})` : "");
+    : (stateNames[entry.state] || entry.state) + (failureNames[entry.error_code] ? `: ${failureNames[entry.error_code]}` : "");
 }
 
 function trackQueue(entries) {
@@ -548,8 +564,8 @@ async function refreshWorker() {
     const health = await jsonRequest("/healthz");
     workerReady = health.simulation_available;
     byId("worker").textContent = workerReady
-      ? `Worker ready · WoWSims Forever ${health.worker.engine_revision.slice(0, 12)} · ${health.worker.target}`
-      : `Worker unavailable. ${health.worker_error?.message || "Run needsim engine build, then restart the service."}`;
+      ? `Simulator ready · WoWSims Forever ${health.worker.engine_revision.slice(0, 12)}`
+      : `Simulator unavailable. ${health.worker_error?.message || "Run needsim engine build, then restart the service."}`;
   } catch (error) {
     workerReady = false;
     byId("worker").textContent = `Cannot connect to the local service. ${error.message}`;
@@ -1151,9 +1167,29 @@ function incompleteNotes(parsed) {
     ? ["This is a /needsim testroll diagnostic, not a real loot roll."] : [];
 }
 
+// Names the part of an export an issue is about in words ("Talents", "Equipped gear, chest slot") instead of the
+// export's field path; a path it does not know is shown as it is, so nothing is hidden.
+const fieldWords = {
+  talents: "Talents", equipment: "Equipped gear", professions: "Professions", weapon_skills: "Weapon skills", race_id: "Race",
+  level: "Level", class: "Class", faction: "Faction", hunter: "Hunter ammunition, bags and pet", id: "Character",
+};
+function fieldName(path) {
+  const parts = String(path || "").split(".");
+  if (parts[0] === "character" && fieldWords[parts[1]]) {
+    if (parts[1] === "equipment" && parts[2]) return `Equipped gear, ${parts[2].replaceAll("_", " ")} slot`;
+    if (parts[1] === "hunter" && parts[2] === "pet_family") return "Hunter pet family";
+    if (parts[1] === "hunter" && parts[2] === "pet_training") return "Hunter pet training";
+    return fieldWords[parts[1]];
+  }
+  if (parts[0] === "candidate") return "The dropped item";
+  if (parts[0] === "client") return "Game client";
+  if (parts[0] === "snapshot") return "Export completeness";
+  return path;
+}
+
 function describeServerError(status, error, text) {
   const detail = error?.message ? [`Service message: ${error.message}`] : [];
-  const issues = (error?.issues || []).map((issue) => `${issue.path}: ${issue.message}`);
+  const issues = (error?.issues || []).map((issue) => `${fieldName(issue.path)}: ${issue.message}`);
   const parsed = parsedExport(text);
   const withIssues = issues.length ? issues : detail;
   switch (error?.code) {
@@ -1270,7 +1306,7 @@ function scheduleValidation() {
 // Why Import & simulate is unavailable right now, or "" when it can be used.
 function importBlocker() {
   if (!rotationMenu.size) return "Waiting for the rotation menu from the service…";
-  if (!workerReady) return "The simulation worker is unavailable (see above), so nothing can be simulated.";
+  if (!workerReady) return "The simulator is unavailable (see the status at the top), so nothing can be simulated.";
   if (submitting) return "Importing…";
   if (validatedText === null || validatedText !== byId("export-text").value) return "Paste a complete export above; Import & simulate is enabled once it checks out.";
   return "";
@@ -1393,7 +1429,7 @@ async function submitImport() {
     return;
   }
   if (!workerReady) {
-    showImportError("The simulation worker is unavailable, so nothing was sent. Your pasted text is kept.", [byId("worker").textContent]);
+    showImportError("The simulator is unavailable, so nothing was sent. Your pasted text is kept.", [byId("worker").textContent]);
     return;
   }
   if (exportBytes(text) > MAX_EXPORT_BYTES) {
@@ -1419,7 +1455,7 @@ async function submitImport() {
       showImportError(`The queue is full: ${data.error.message || "too many comparisons are already waiting."} Your pasted text is kept; press Import & simulate again when one finishes.`);
       await followActiveJob();
     } else if (data?.error?.code === "worker_unavailable") {
-      showImportError("The simulation worker is unavailable. Your pasted text is kept.", data.error.message ? [data.error.message] : []);
+      showImportError("The simulator is unavailable. Your pasted text is kept.", data.error.message ? [data.error.message] : []);
       await refreshWorker();
     } else {
       const [summary, details] = describeServerError(response.status, data?.error, text);
