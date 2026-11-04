@@ -165,6 +165,18 @@ function effectNoteText(note) {
   }[note.status] || `${owner} (${role}): ${note.status}`;
 }
 
+// Copies each column's heading onto its body cells as data-label, which a narrow panel shows beside the value once
+// the rows stack into cards. A column whose heading is only for screen readers (History's Open) gets no label.
+function labelCells(table) {
+  const headings = [...table.querySelectorAll("thead th")].map((th) => {
+    const hidden = th.querySelector(".visually-hidden");
+    return hidden && hidden.textContent === th.textContent ? "" : th.textContent.trim();
+  });
+  for (const row of table.querySelectorAll("tbody tr")) {
+    [...row.children].forEach((td, index) => { td.dataset.label = headings[index] ?? ""; });
+  }
+}
+
 function cell(row, content) {
   const td = document.createElement("td");
   if (typeof content === "string") td.textContent = content;
@@ -264,6 +276,7 @@ function renderBreakdown(result) {
     cell(total, signed(after - before));
     cell(total, "");
     body.append(total);
+    labelCells(byId("breakdown-table"));
   };
   select.onchange = draw;
   draw();
@@ -319,6 +332,7 @@ function renderPlacements(job) {
     rows.append(row);
     variant.effect_notes.forEach((note) => notes.add(effectNoteText(note)));
   }
+  labelCells(byId("placement-table"));
   renderBreakdown(result);
   const list = byId("placement-notes");
   list.replaceChildren();
@@ -485,6 +499,7 @@ async function loadHistory() {
     row.append(open);
     rows.append(row);
   }
+  labelCells(byId("history-table"));
   markShownJob();
 }
 

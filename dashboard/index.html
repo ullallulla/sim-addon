@@ -143,7 +143,7 @@
         </div>
         <div id="placement-result" hidden>
           <p id="placement-summary"></p>
-          <table id="placement-table">
+          <table id="placement-table" class="stacks">
             <caption class="muted">One row per placement: each slot the item can go in. Rows are not ranked; close results stay inconclusive.</caption>
             <thead id="placement-head"><tr><th scope="col">Placement</th><th scope="col">Replaces</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Outcome</th></tr></thead>
             <tbody id="placement-rows"></tbody>
@@ -154,7 +154,7 @@
             <h3>Where the difference comes from</h3>
             <label for="breakdown-variant" class="field-label">Placement</label>
             <select id="breakdown-variant"></select>
-            <table id="breakdown-table">
+            <table id="breakdown-table" class="stacks">
               <caption class="muted">Damage to the target per second, by source, largest change first. Casts are per fight. Each column adds up to that run's DPS. A single ability's change can be sampling noise: the verdict is the Difference column above.</caption>
               <thead><tr><th scope="col">Source</th><th scope="col">Current gear</th><th scope="col">With the item</th><th scope="col">Change</th><th scope="col">Casts</th></tr></thead>
               <tbody id="breakdown-rows"></tbody>
@@ -181,7 +181,7 @@
         <summary id="history-title">History of earlier comparisons</summary>
         <p id="history-hint" class="muted" hidden>Open shows that comparison in the panel above, in place of the latest one; the highlighted row is the one shown there.</p>
         <p id="history-empty" class="muted">Nothing here yet. Finished comparisons are kept after the service restarts.</p>
-        <table id="history-table" hidden>
+        <table id="history-table" class="stacks" hidden>
           <thead><tr><th scope="col">When</th><th scope="col">Item</th><th scope="col">Setup</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
           <tbody id="history-rows"></tbody>
         </table>

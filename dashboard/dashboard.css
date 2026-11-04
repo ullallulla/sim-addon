@@ -55,8 +55,15 @@ p { margin: 9px 0; }
 .import .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 6px; }
 .import .settings { margin-top: 6px; }
 .import .settings .field-label { margin-top: 6px; }
+/* The breakdown reads like the placement table: left caption and source column, small uppercase headings, numbers
+   right-aligned in tabular figures that never break mid-value. */
+#breakdown-table { width: 100%; border-collapse: collapse; margin: var(--s3) 0; font-variant-numeric: tabular-nums; }
+#breakdown-table caption { text-align: left; margin-bottom: var(--s2); font-size: 13px; }
+#breakdown-table th { font-size: 12px; color: #a2adc2; text-transform: uppercase; letter-spacing: .04em; font-weight: 650; padding: var(--s2) var(--s3); border-bottom: 1px solid #30394a; vertical-align: bottom; }
+#breakdown-table td { padding: 6px var(--s3); vertical-align: top; }
+#breakdown-table th:first-child, #breakdown-table td:first-child { text-align: left; padding-left: 0; }
 #breakdown-table tr.total td { font-weight: 600; border-top: 1px solid var(--border, #8884); }
-#breakdown-table td:not(:first-child), #breakdown-table th:not(:first-child) { text-align: right; }
+#breakdown-table td:not(:first-child), #breakdown-table th:not(:first-child) { text-align: right; white-space: nowrap; }
 .fight-options { margin-top: 10px; }
 .fight-options summary { cursor: pointer; font-weight: 600; }
 .fight-options input[type="number"] { max-width: 10rem; display: block; }
@@ -118,7 +125,7 @@ footer { margin-top: 28px; font-size: 12px; max-width: 720px; }
 #placement-table th, #placement-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #30394a; vertical-align: top; }
 #placement-table th { font-size: 12px; color: #a2adc2; text-transform: uppercase; letter-spacing: .04em; }
 #placement-notes { padding-left: 20px; }
-@container (max-width: 640px) { #placement-table, #placement-table tbody, #placement-table tr, #placement-table td { display: block; } #placement-table thead { display: none; } #placement-table tr { padding: 10px 0; border-bottom: 1px solid #30394a; } #placement-table td { border: 0; padding: 3px 0; } }
+
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* The history is its panel's only content: no divider or top gap of its own, which inside a panel leaves an empty band. */
@@ -130,10 +137,34 @@ footer { margin-top: 28px; font-size: 12px; max-width: 720px; }
 /* One width for "Open" and "Shown", so a row's button does not change size when it becomes the shown one. */
 #history-table button { box-sizing: border-box; width: 6.5em; padding-left: 0; padding-right: 0; text-align: center; }
 #history-table tr.shown td { background: #222c3f; }
-@container (max-width: 640px) { #history-table, #history-table tbody, #history-table tr, #history-table td { display: block; } #history-table thead { display: none; } #history-table tr { padding: 8px 0; border-bottom: 1px solid #30394a; } #history-table td { border: 0; padding: 2px 0; } }
+
 
 .encounter-editor { margin: 12px 0; }
 .enc-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 16px; }
 .enc-target { border: 1px solid #30394a; border-radius: 8px; margin: 12px 0; padding: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 16px; }
 .enc-target legend { color: #d4b879; padding: 0 6px; }
 .enc-field input[type="number"], .enc-field input[type="text"], .enc-field select { width: 100%; }
+
+/* Narrow panels (a browser window beside the game, a phone): each table row becomes a card. Its first column is the
+   card's title; every other value sits beside its own column name, which the script copies from the heading into
+   data-label, so no number is left without saying what it is. Measured on the panel, not the window; 640px is where
+   the widest of the three (the breakdown, about 630px with its numbers kept whole) stops fitting. */
+@container (max-width: 640px) {
+  :is(#placement-table, #breakdown-table, #history-table), :is(#placement-table, #breakdown-table, #history-table) tbody, :is(#placement-table, #breakdown-table, #history-table) tr { display: block; }
+  :is(#placement-table, #breakdown-table, #history-table) thead { display: none; }
+  :is(#placement-table, #breakdown-table, #history-table) tr { padding: var(--s3) 0; border-bottom: 1px solid #30394a; }
+  :is(#placement-table, #breakdown-table, #history-table) td { display: grid; grid-template-columns: clamp(5.5em, 32%, 8em) 1fr; gap: var(--s3); border: 0; padding: 2px 0; text-align: left; }
+  :is(#placement-table, #breakdown-table, #history-table) td::before { content: attr(data-label); color: #a2adc2; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; padding-top: 2px; }
+  :is(#placement-table, #breakdown-table, #history-table) td:first-child { display: block; font-weight: 650; padding-bottom: var(--s1); }
+  :is(#placement-table, #breakdown-table, #history-table) td:first-child::before, :is(#placement-table, #breakdown-table, #history-table) td[data-label=""]::before { content: none; }
+  :is(#placement-table, #breakdown-table, #history-table) td[data-label=""] { display: block; padding-top: var(--s2); }
+  :is(#placement-table, #breakdown-table, #history-table) td:not(:first-child) { text-align: left; white-space: normal; }
+  /* A block-level table shrinks its caption to one narrow column; give it the full width back. */
+  :is(#placement-table, #breakdown-table, #history-table) caption { display: block; width: 100%; text-align: left; }
+}
+
+/* Touch screens (many Windows laptops have one): every button reaches the 44px target, and checkboxes grow. */
+@media (pointer: coarse) {
+  button { min-height: 44px; }
+  input[type="checkbox"] { width: 22px; height: 22px; vertical-align: middle; }
+}
