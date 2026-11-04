@@ -4,6 +4,8 @@ const byId = (id) => document.getElementById(id);
 const number = (value) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
 const signed = (value) => `${value > 0 ? "+" : ""}${number(value)}`;
 let workerReady = false;
+let workerChecked = false; // until the first health answer, the page says nothing about the simulator
+let pageStarted = false; // set once the first load has run, so a recovery reloads only what a restart lost
 let busy = false;
 let importing = false;
 let stream;
@@ -48,6 +50,28 @@ function showImportDetails(info) {
 
 let lastShown = ""; // id:state of the job last rendered, so each change refreshes the queue once
 
+// Time since the comparison was queued or started, ticking each second while it waits or runs, so a slow comparison
+// never looks stuck. The service reports no per-run progress, so none is invented.
+let elapsedTimer;
+function showElapsed(job) {
+  clearInterval(elapsedTimer);
+  const line = byId("elapsed");
+  const since = job.state === "running" ? job.started_at : job.state === "queued" ? job.queued_at : null;
+  if (!since) {
+    line.hidden = true;
+    return;
+  }
+  const started = new Date(since).getTime();
+  const tick = () => {
+    const seconds = Math.max(0, Math.round((Date.now() - started) / 1000));
+    const text = seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+    line.textContent = `${job.state === "running" ? "Running for" : "Waiting for"} ${text}.`;
+  };
+  tick();
+  line.hidden = false;
+  elapsedTimer = setInterval(tick, 1000);
+}
+
 function renderJob(job) {
   if (currentJob?.id === job.id && currentJob.sequence > job.sequence) return;
   currentJob = job;
@@ -79,6 +103,7 @@ function renderJob(job) {
       : (imported ? "The comparison failed. Pasting the same export again shows this same result; to try again, click Sim on the roll in WoW for a fresh export." : "The comparison failed. You can import the fixture again to retry."),
   }[job.state];
   byId("job-cancel").hidden = !(job.state === "queued" || job.state === "running");
+  showElapsed(job);
   const shown = `${job.id}:${job.state}`;
   if (shown !== lastShown) {
     lastShown = shown;
@@ -586,17 +611,26 @@ function followJob(job) {
 }
 
 async function refreshWorker() {
+  const wasReady = workerReady;
   try {
     const health = await jsonRequest("/healthz");
     workerReady = health.simulation_available;
+    workerChecked = true;
     byId("worker").textContent = workerReady
       ? `Simulator ready · WoWSims Forever ${health.worker.engine_revision.slice(0, 12)}`
       : `Simulator unavailable. ${health.worker_error?.message || "Run needsim engine build, then restart the service."}`;
   } catch (error) {
     workerReady = false;
-    byId("worker").textContent = `Cannot connect to the local service. ${error.message}`;
+    workerChecked = true;
+    byId("worker").textContent = `Cannot connect to the local service. ${error.message} Retrying every few seconds.`;
   }
   updateButton();
+  if (workerReady && !wasReady && pageStarted) {
+    // The service came back (or finished starting): catch up on what the page could not load while it was away.
+    if (!optionChoices) loadOptionChoices();
+    loadHistory();
+    followActiveJob();
+  }
 }
 
 // The status panel: this version and, when an update source is saved, whether a newer release exists. Installing
@@ -677,6 +711,7 @@ async function initialize() {
   }
   await refreshWorker();
   importing = false;
+  pageStarted = true; // from here a simulator that becomes ready is a recovery
   updateButton();
 }
 
@@ -1230,8 +1265,8 @@ async function loadOptionChoices() {
 }
 
 function initializeOptions() {
-  byId("opt-duration").addEventListener("input", saveOptions);
-  byId("opt-iterations").addEventListener("input", saveOptions);
+  byId("opt-duration").addEventListener("input", () => { saveOptions(); updateImportButton(); });
+  byId("opt-iterations").addEventListener("input", () => { saveOptions(); updateImportButton(); });
   byId("opt-ammo").addEventListener("change", saveOptions);
   byId("opt-imbue").addEventListener("change", saveOptions);
   byId("opt-front").addEventListener("change", saveOptions);
@@ -1539,12 +1574,35 @@ function scheduleValidation() {
 }
 
 // Why Import & simulate is unavailable right now, or "" when it can be used.
+// Why Import & simulate is disabled, most useful first. Nothing is said about the simulator or the rotation menu
+// before they have had a chance to answer, so a page that is still loading does not flash a warning.
 function importBlocker() {
-  if (!rotationMenu.size) return "Waiting for the rotation menu from the service…";
-  if (!workerReady) return "The simulator is unavailable (see the status at the top), so nothing can be simulated.";
   if (submitting) return "Importing…";
+  if (workerChecked && !workerReady) return "The simulator is unavailable (see the status at the top), so nothing can be simulated.";
+  const range = optionRangeProblem();
+  if (range) return range;
   if (validatedText === null || validatedText !== byId("export-text").value) return "Paste a complete export above; Import & simulate is enabled once it checks out.";
+  if (!rotationMenu.size || !workerChecked) return "Waiting for the service…";
   return "";
+}
+
+// A fight length or iteration count outside what the service accepts, said at the field before anything is sent.
+function optionRangeProblem() {
+  const checks = [
+    ["opt-duration", 1, optionChoices?.max_duration_seconds || 600, "The fight length must be"],
+    ["opt-iterations", 3, optionChoices?.max_iterations || 100000, "Iterations must be"],
+  ];
+  let problem = "";
+  for (const [id, min, max, start] of checks) {
+    const field = byId(id);
+    const text = String(field.value ?? "").trim();
+    const value = Number(text);
+    const bad = text !== "" && (!Number.isInteger(value) || value < min || value > max);
+    if (bad) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+    if (bad && !problem) problem = `${start} a whole number from ${number(min)} to ${number(max)}${id === "opt-duration" ? " seconds" : ""}.`;
+  }
+  return problem;
 }
 
 function updateImportButton() {
@@ -1775,3 +1833,6 @@ initializeImport();
 initialize();
 refreshStatus();
 setInterval(refreshStatus, 60000);
+// While the simulator is not ready (the service is starting, restarting or stopped), check again every few seconds so
+// the page recovers by itself.
+setInterval(() => { if (!workerReady) refreshWorker(); }, 5000);

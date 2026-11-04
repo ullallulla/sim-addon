@@ -90,6 +90,7 @@ p { margin: 9px 0; }
 /* Number boxes in the import panel (fight length, iterations, encounter numbers) match the selects. */
 .import input[type="number"] { display: block; width: 100%; max-width: 10rem; min-height: 44px; padding: var(--s2) var(--s3); border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: inherit; font-variant-numeric: tabular-nums; }
 .import input[type="number"]:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
+.import input[aria-invalid="true"] { border-color: #ffadb1; }
 /* The class options sit right under the rotation they belong to. */
 .rotation-options .field-label { margin-top: var(--s3); }
 .fight-options fieldset { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--border, #8884); border-radius: 6px; }
