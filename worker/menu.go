@@ -51,28 +51,28 @@ type menuEntry struct{ name, label string }
 // rotationMenu is the dashboard's rotation menu, in its order. Every verified spec
 // that can be simulated appears exactly once (a test holds this to the registry).
 var rotationMenu = []menuGroup{
-	{"Warrior", []menuEntry{{"fury", "Fury APL"}, {"arms", "Arms APL"}}},
-	{"Hunter (upstream APLs; ammunition, quiver and pet come from the game)", []menuEntry{
+	{"Warrior", []menuEntry{{"fury", "Fury"}, {"arms", "Arms"}}},
+	{"Hunter (ammunition, quiver and pet come from the game)", []menuEntry{
 		{"default", "Hunter: default (melee weave)"}, {"clean_weave", "Hunter: clean weave"}, {"melee", "Hunter: melee"},
 		{"turret", "Hunter: turret"}, {"turret_hawk", "Hunter: turret with Summon Hawk"}}},
-	{"Mage (upstream APLs)", []menuEntry{
+	{"Mage", []menuEntry{
 		{"arcane", "Mage: arcane"}, {"arcaneFireFill", "Mage: arcane, fire fill"}, {"ffb", "Mage: frostfire bolt"},
 		{"deepFire", "Mage: deep fire"}, {"frost", "Mage: frost"}}},
-	{"Druid (upstream APL)", []menuEntry{{"balance", "Balance Druid"}}},
-	{"Retribution Paladin (upstream APLs)", []menuEntry{
-		{"retribution", "Retribution Paladin: Twist of Light (two-hander)"},
+	{"Balance Druid", []menuEntry{{"balance", "Balance Druid"}}},
+	{"Retribution Paladin", []menuEntry{
+		{"retribution", "Retribution Paladin: Unsealed Wrath (two-hander)"},
 		{"holy_shock", "Retribution Paladin: Holy Shock (its weapon swaps need a swap set)"}}},
-	{"Shaman (upstream build)", []menuEntry{{"elemental", "Elemental Shaman"}, {"enhancement", "Enhancement Shaman (Windfury imbue assumed)"}}},
-	{"Shadow Priest (upstream builds; Inner Fire and the Shadowform start are the suite's)", []menuEntry{
+	{"Shaman", []menuEntry{{"elemental", "Elemental Shaman"}, {"enhancement", "Enhancement Shaman (Windfury imbue assumed)"}}},
+	{"Shadow Priest (Inner Fire and starting in Shadowform are assumed)", []menuEntry{
 		{"shadow_testing", "Shadow Priest: shadow testing build"}, {"smite_testing", "Shadow Priest: smite testing build"}}},
-	{"Warlock (upstream builds; the demon, curse and shards are the build's)", []menuEntry{
+	{"Warlock (the demon, curse and shards are assumed from each build)", []menuEntry{
 		{"aff_wrack", "Warlock: affliction, Wrack"}, {"sm_ruin", "Warlock: affliction, Shadow Mastery and Ruin"},
 		{"demo_fire_brand", "Warlock: demonology, Fire Brand"}, {"demo_shadow_brand", "Warlock: demonology, Shadow Brand"},
 		{"destro", "Warlock: destruction"}}},
-	{"Feral Cat Druid (upstream APL)", []menuEntry{{"feral_cat", "Feral Cat Druid"}}},
-	{"Tank (upstream APL)", []menuEntry{{"protection", "Protection Warrior"}, {"protection_paladin", "Protection Paladin"}, {"feral_bear", "Feral Bear Druid"}}},
+	{"Feral Cat Druid", []menuEntry{{"feral_cat", "Feral Cat Druid"}}},
+	{"Tank", []menuEntry{{"protection", "Protection Warrior"}, {"protection_paladin", "Protection Paladin"}, {"feral_bear", "Feral Bear Druid"}}},
 	{"Rogue (one rotation for all three trees)", []menuEntry{
-		{"assassination", "Assassination (the Rogue APL)"}, {"combat", "Combat (the Rogue APL)"}, {"subtlety", "Subtlety (the Rogue APL)"}}},
+		{"assassination", "Rogue: assassination"}, {"combat", "Rogue: combat"}, {"subtlety", "Rogue: subtlety"}}},
 }
 
 // MenuPreset is one simulation preset a rotation offers.

@@ -210,7 +210,7 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 	catalog := gear.catalog
 	candidate, exists := catalog.items[request.Candidate.ItemID]
 	if !exists {
-		return nil, problem("invalid_candidate", fmt.Sprintf("Item %d is not in the pinned engine database.", request.Candidate.ItemID))
+		return nil, problem("invalid_candidate", fmt.Sprintf("The simulator does not know item %d, so it cannot be compared (it may be new in this game version).", request.Candidate.ItemID))
 	}
 	indexes, symmetric, failure := candidateIndexes(gear, candidate)
 	if failure != nil {

@@ -267,7 +267,7 @@ func (e catalogEnchant) supportedFor(class int) bool {
 func (c *itemCatalog) ordinaryChest(id int) (catalogItem, *protocol.Error) {
 	item, exists := c.items[id]
 	if !exists {
-		return catalogItem{}, problem("invalid_armor_candidate", fmt.Sprintf("Item %d is not in the pinned engine database.", id))
+		return catalogItem{}, problem("invalid_armor_candidate", fmt.Sprintf("The simulator does not know item %d, so it cannot be compared (it may be new in this game version).", id))
 	}
 	if !allowsWarrior(item.Classes) || item.Type != "ItemTypeChest" || item.ArmorType != "ArmorTypePlate" {
 		return catalogItem{}, problem("invalid_armor_candidate", "This comparison requires Warrior-compatible plate chest armor.")
