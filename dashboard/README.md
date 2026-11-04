@@ -215,8 +215,12 @@ across rotations. The optional **Fight and buffs** section holds the fight lengt
 one by one behind them) and the encounter, whose first option is standing in front of the boss (*Back to the default
 encounter* turns it off too). Left empty, a run uses
 the preset's 60-second fight with no buffs. The choices are remembered in the browser, kept with the job, and shown with its result. Importing the same request again with
-other settings or options is refused as a conflict. Under the placement table, **Where the difference comes from** sets the current gear against the item
-in a chosen slot ability by ability, and the notes list what the run assumed.
+other settings or options runs it as a new comparison (see Load above). A damage result shows, for each slot the item fits
+(named when there are several), the current gear DPS with the item it replaces, the DPS with the item, and the difference with
+its verdict and 95% interval; the difference is green when positive and red when negative, and keeps its sign. Below them every
+run's DPS is a bar on one scale from zero. A tank result keeps its table, since each row also carries threat and damage taken.
+**Where the difference comes from** then sets the current gear against the item in a chosen slot ability by ability, and the
+notes list what the run assumed.
 
 The **Latest comparison** panel shows what happens next, with import wording for jobs
 created from an export: *waiting for an export* (nothing yet), *queued*, *running*,

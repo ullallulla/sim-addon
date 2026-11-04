@@ -109,8 +109,8 @@ async function realWorkflow() {
   assert.equal(job.import.session_id, reference.session_id);
   assert.equal(job.import.candidate_item_id, reference.candidate.item.id);
   const formatted = await page.evaluate((dps) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(dps), job.placements.baseline.dps);
-  assert.match(await page.locator("#placement-summary").textContent(), new RegExp(`baseline ${formatted.replace(".", "\\.")} DPS`));
-  assert.equal(await page.locator("#placement-rows tr").count(), 1, "a chest has exactly one placement");
+  assert.match(await page.locator("#placement-metrics").textContent(), new RegExp(`Current gear DPS${formatted.replace(".", "\\.")}`));
+  assert.equal(await page.locator("#placement-metrics .placement-block").count(), 1, "a chest has exactly one placement");
   assert.equal(await page.locator("#results").isVisible(), true);
   await page.locator("#results details summary").click(); // reproduction details are collapsed by default
   assert.equal(await page.locator("#import-fingerprint").isVisible(), true);
@@ -225,8 +225,8 @@ async function realWorkflow() {
   await field.fill(ringExport);
   await field.press("Control+Enter");
   await page.waitForFunction(() => document.getElementById("state").dataset.state === "complete" && document.getElementById("request-id").textContent === "ring-real-1", null, { timeout: 90_000 });
-  assert.equal(await page.locator("#placement-rows tr").count(), 2);
-  assert.match(await page.locator("#placement-rows").textContent(), /Finger 1[\s\S]*Finger 2/);
+  assert.equal(await page.locator("#placement-metrics .placement-block").count(), 2);
+  assert.match(await page.locator("#placement-metrics").textContent(), /Finger 1[\s\S]*Finger 2/);
   assert.equal(await page.locator("#placement-result").isVisible(), true);
   assert.equal(await page.locator("#single-result").isVisible(), false);
 
@@ -251,8 +251,8 @@ async function realWorkflow() {
   await page.locator("#cons-none").click();
   await field.press("Control+Enter"); // the same request ID as the refused attempt: the refusal recorded nothing
   await page.waitForFunction(() => document.getElementById("state").dataset.state === "complete" && document.getElementById("request-id").textContent === "arms-real-1", null, { timeout: 90_000 });
-  assert.equal(await page.locator("#placement-rows tr").count(), 1);
-  assert.match(await page.locator("#placement-rows").textContent(), /Main hand[\s\S]*Arcanite Reaper/);
+  assert.equal(await page.locator("#placement-metrics .placement-block").count(), 1);
+  assert.match(await page.locator("#placement-metrics").textContent(), /Arcanite Reaper/);
   assert.equal((await latest(page)).import.rotation, "arms");
 
   // History keeps earlier comparisons; opening one shows its result again.

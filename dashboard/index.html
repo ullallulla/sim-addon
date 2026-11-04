@@ -184,8 +184,15 @@
           <p id="uncertainty"></p>
         </div>
         <div id="placement-result" hidden>
-          <p id="placement-summary"></p>
-          <table id="placement-table" class="stacks">
+          <!-- Damage results: the three figures for each slot the item fits, then their DPS on one scale. -->
+          <div id="placement-metrics"></div>
+          <figure id="placement-chart" aria-label="Current gear and with-the-item DPS">
+            <figcaption>Average DPS <span class="muted">· equal scale from zero</span></figcaption>
+            <div id="placement-bars"></div>
+          </figure>
+          <!-- Tank results keep the table: each row also carries threat and damage taken. -->
+          <p id="placement-summary" hidden></p>
+          <table id="placement-table" class="stacks" hidden>
             <caption class="muted">One row per placement: each slot the item can go in. Rows are not ranked; close results stay inconclusive.</caption>
             <thead id="placement-head"><tr><th scope="col">Placement</th><th scope="col">Replaces</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Outcome</th></tr></thead>
             <tbody id="placement-rows"></tbody>

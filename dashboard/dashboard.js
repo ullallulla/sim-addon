@@ -133,6 +133,7 @@ function renderJob(job) {
   percent.className = "metric-secondary";
   percent.textContent = result.difference.percentage === null ? "N/A" : `${signed(result.difference.percentage)}%`;
   byId("difference").replaceChildren(signed(result.difference.absolute), " ", percent);
+  byId("difference").className = changeClass(result.difference.absolute);
   byId("outcome").textContent = outcomeName(result.difference);
   const maxDPS = Math.max(result.baseline.dps, result.candidate.dps, 1) * 1.1;
   for (const variant of ["baseline", "candidate"]) {
@@ -355,11 +356,82 @@ function tankMetric(value, difference) {
   return `${number(value)} (${signed(difference.absolute)}, ${percent}) · ${outcomeName(difference)}`;
 }
 
+// "gain" for a DPS change above zero, "loss" below it: the figure's colour. The sign says the same in text.
+const changeClass = (value) => value > 0 ? "gain" : value < 0 ? "loss" : "";
+
+function metric(label, value, detail) {
+  const article = document.createElement("article");
+  const name = document.createElement("p");
+  name.className = "label";
+  name.textContent = label;
+  const figure = document.createElement("strong");
+  figure.append(...[value].flat());
+  const below = document.createElement("p");
+  below.append(...[detail].flat());
+  article.append(name, figure, below);
+  return article;
+}
+
+// Damage results in the result's original form: for each slot the item fits, current gear DPS, with-the-item DPS
+// and the difference with its verdict; then every run's DPS as bars on one scale from zero. A slot's heading shows
+// only when there are several (rings, trinkets, one-handers).
+function renderPlacementMetrics(result) {
+  const several = result.variants.length > 1;
+  const blocks = result.variants.map((variant) => {
+    const block = document.createElement("section");
+    block.className = "placement-block";
+    const name = placementNames[variant.placement] || variant.placement;
+    if (several) {
+      const heading = document.createElement("h3");
+      heading.textContent = name;
+      block.append(heading);
+    }
+    const difference = variant.difference;
+    const percent = document.createElement("span");
+    percent.className = "metric-secondary";
+    percent.textContent = difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`;
+    const interval = difference.uncertainty.confidence_interval;
+    const grid = document.createElement("div");
+    grid.className = "metrics";
+    grid.append(
+      metric("Current gear DPS", number(result.baseline.dps), variant.replaces.length ? itemNames(variant.replaces) : "Nothing (empty slot)"),
+      metric("With the item DPS", number(variant.result.dps), itemName(result.candidate.name, result.candidate.quality)),
+      metric("DPS difference", [signed(difference.absolute), " ", percent],
+        `${outcomeName(difference)} · 95% interval ${signed(interval.lower)} to ${signed(interval.upper)}`),
+    );
+    grid.querySelector("article:last-child strong").className = changeClass(difference.absolute);
+    block.append(grid);
+    return block;
+  });
+  byId("placement-metrics").replaceChildren(...blocks);
+  const runs = [["Current gear", result.baseline.dps], ...result.variants.map((variant) =>
+    [several ? `With the item in ${placementNames[variant.placement] || variant.placement}` : "With the item", variant.result.dps])];
+  const max = Math.max(...runs.map(([, dps]) => dps), 1) * 1.1;
+  byId("placement-bars").replaceChildren(...runs.flatMap(([label, dps], index) => {
+    const id = `placement-bar-${index}`;
+    const caption = document.createElement("label");
+    caption.htmlFor = id;
+    const value = document.createElement("span");
+    value.textContent = number(dps);
+    caption.append(label, " ", value);
+    const bar = document.createElement("meter");
+    bar.id = id;
+    bar.min = 0;
+    bar.max = max;
+    bar.value = dps;
+    bar.textContent = `${number(dps)} DPS`;
+    return [caption, bar];
+  }));
+}
+
 function renderPlacements(job) {
   const result = job.placements;
   const tank = result.variants.some((variant) => variant.tank);
   setHead(tank ? TANK_HEAD : PLAIN_HEAD);
   byId("tank-reading").hidden = !tank;
+  for (const id of ["placement-summary", "placement-table"]) byId(id).hidden = !tank;
+  for (const id of ["placement-metrics", "placement-chart"]) byId(id).hidden = tank;
+  if (!tank) renderPlacementMetrics(result);
   byId("placement-summary").replaceChildren(itemName(result.candidate.name, result.candidate.quality), ` · baseline ${number(result.baseline.dps)} DPS`);
   const rows = byId("placement-rows");
   rows.replaceChildren();
