@@ -61,6 +61,8 @@ p { margin: 9px 0; }
 .fixture p { font-size: var(--text-small); }
 .fixture h2 .muted { font-weight: 400; font-size: var(--text-small); }
 .import .field-label { display: block; margin: 18px 0 8px; font-weight: var(--weight-strong); }
+/* A label's reason sits under it in plain text, so the label itself says only what the option does. */
+.field-label .hint { display: block; margin-top: 2px; font-weight: 400; font-size: var(--text-small); color: #a2adc2; }
 .import textarea { display: block; width: 100%; resize: vertical; min-height: 140px; padding: 12px; border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: var(--text-small)/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .import textarea:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
 .import .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 6px; }

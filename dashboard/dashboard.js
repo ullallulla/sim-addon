@@ -117,8 +117,9 @@ function renderJob(job) {
   }
   const interval = result.difference.uncertainty.confidence_interval;
   byId("uncertainty").textContent = `${intervalName(result.difference)} for the difference: ${signed(interval.lower)} to ${signed(interval.upper)} DPS.`;
-  byId("result-context").textContent = `${number(result.baseline.iterations)} simulated fights per run · replacing: ${result.slot} · the item as it drops, without an enchant. Same talents, rotation, encounter, buffs and random seed in every run. The interval covers simulation noise only, not differences in how you play. ${sameBand(result.difference)}`;
-  byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
+  byId("result-context").textContent = `Setup: replacing the ${result.slot}, with the item as it drops (no enchant), and the same talents, rotation, encounter, buffs and random seed in every run.`;
+  byId("result-certainty").textContent = `How sure: the interval covers simulation noise only, not differences in how you play. ${sameBand(result.difference)}`.trim();
+  byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.baseline.iterations)} simulated fights per run · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
   byId("request-id").textContent = result.request_id;
   byId("comparison-id").textContent = result.comparison_id;
@@ -347,8 +348,13 @@ function renderPlacements(job) {
     list.append(item);
   }
   const paired = result.variants.some((variant) => variant.difference?.uncertainty?.method === "paired_normal");
-  byId("result-context").textContent = `${number(result.baseline.iterations)} simulated fights per run${result.baseline_cached ? " (your current gear reused from an identical earlier run)" : ""} · the item as it drops, without an enchant. Same talents, rotation, encounter, buffs and random seed in every run. The intervals cover simulation noise only${paired ? ", with runs compared fight by fight" : ""}, not differences in how you play. ${sameBand(result.variants[0]?.difference)} Assumptions: ${summarizeOptions(job.import?.options)}.`;
-  byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.elapsed_ms / 1000)} seconds`;
+  // Two short lines: what the runs assumed, and how far to trust the numbers; the fight count joins the Completed line.
+  // The consumables come from the preset unless the person chose their own (then the options say so).
+  const preset = job.import?.preset || "";
+  const consumables = job.import?.options?.consumables ? "" : preset.endsWith("-reference-v1") ? "; reference consumables" : preset === "unbuffed-v1" ? "; no consumables" : "";
+  byId("result-context").textContent = `Setup: ${summarizeOptions(job.import?.options)}${consumables}; the item as it drops (no enchant); the same talents, rotation, buffs and random seed in every run.`;
+  byId("result-certainty").textContent = `How sure: the 95% intervals cover simulation noise only${paired ? ", with the runs compared fight by fight" : ""}, not differences in how you play. ${sameBand(result.variants[0]?.difference)}`.trim();
+  byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.baseline.iterations)} simulated fights per run${result.baseline_cached ? " (your current gear reused from an identical earlier run)" : ""} · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
   byId("request-id").textContent = result.request_id;
   byId("comparison-id").textContent = result.comparison_id;
@@ -685,6 +691,17 @@ const OPTIONS_KEY = "needsim.options";
 const OPTION_GROUPS = [["raid_buffs", "Raid buffs"], ["party_buffs", "Party buffs"], ["individual_buffs", "Blessings and self buffs"], ["debuffs", "Target debuffs"]];
 let optionChoices = null;
 
+// A buff or arrow identifier as the game writes it: "markOfTheWild" is "Mark of the Wild". A few names the
+// identifier cannot spell (an apostrophe, a colon) are listed.
+const gameNameFixes = { huntersMark: "Hunter's Mark", admiralsHat: "Admiral's Hat", powerWordFortitude: "Power Word: Fortitude" };
+const minorWords = new Set(["of", "the", "and", "a", "an", "to", "in", "on"]);
+function gameName(identifier) {
+  if (gameNameFixes[identifier]) return gameNameFixes[identifier];
+  return identifier.replace(/([A-Z])/g, " $1").trim().split(" ")
+    .map((word, index) => (index > 0 && minorWords.has(word.toLowerCase()) ? word.toLowerCase() : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()))
+    .join(" ");
+}
+
 function words(name) {
   const spaced = name.replace(/([A-Z])/g, " $1").toLowerCase();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
@@ -771,12 +788,12 @@ function updateBuffSummary() {
 }
 
 function summarizeOptions(options) {
-  if (!options) return "preset fight and no buffs";
+  if (!options) return "a 60-second fight with no buffs";
   const parts = [];
   if (options.duration_seconds) parts.push(`${options.duration_seconds} s fight`);
   if (options.iterations) parts.push(`${options.iterations} iterations`);
-  if (options.imbue) parts.push(`${words(options.imbue)}`);
-  if (options.ammo) parts.push(`${words(options.ammo)} ammunition`);
+  if (options.imbue) parts.push(gameName(options.imbue));
+  if (options.ammo) parts.push(`${gameName(options.ammo)} ammunition`);
   if (options.in_front_of_target) parts.push("in front of the boss");
   if (options.assume_bleed_active) parts.push("target assumed bleeding");
   if (options.prepull_clearcasting) parts.push("Clearcasting at the pull");
@@ -1179,7 +1196,7 @@ async function loadOptionChoices() {
     if ([...ammo.options].some((option) => option.value === arrow)) continue;
     const option = document.createElement("option");
     option.value = arrow;
-    option.textContent = words(arrow).replace(/^./, (letter) => letter.toUpperCase());
+    option.textContent = gameName(arrow);
     ammo.append(option);
   }
   const container = byId("opt-groups");
@@ -1197,7 +1214,7 @@ async function loadOptionChoices() {
       const box = document.createElement("input");
       box.type = "checkbox"; box.value = name; box.dataset.group = group;
       box.addEventListener("change", saveOptions);
-      label.append(box, ` ${words(name)}`);
+      label.append(box, ` ${gameName(name)}`);
       fieldset.append(label);
     }
     container.append(fieldset);

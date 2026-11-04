@@ -35,11 +35,11 @@
         <p id="rotation-note" class="muted" role="status" hidden></p>
         <div id="rotation-options" class="rotation-options">
           <div class="option" data-for="class:HUNTER" hidden>
-            <label for="opt-ammo" class="field-label">Hunter ammunition (a gun's shot has no table in the engine, which gives guns arrow damage: pick the equivalent arrow)</label>
+            <label for="opt-ammo" class="field-label">Hunter ammunition <span class="hint">The simulator gives guns arrow damage, so with a gun pick the arrow that matches your shot.</span></label>
             <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
           </div>
           <div class="option" data-for="rotation:feral_cat rotation:feral_bear" hidden>
-            <label class="field-label"><input id="opt-bleed" type="checkbox"> Assume the target is bleeding (Feral druids: rotations and Rend and Tear then count a bleed that nothing of yours has put on it)</label>
+            <label class="field-label"><input id="opt-bleed" type="checkbox"> Assume the target is bleeding <span class="hint">Your rotation and Rend and Tear then count a bleed someone else put on the target.</span></label>
           </div>
           <div class="option" data-for="rotation:enhancement" hidden>
             <label for="opt-imbue" class="field-label">Enhancement Shaman main-hand imbue</label>
@@ -61,15 +61,15 @@
           <p id="cons-summary" class="muted" role="status">Loading the rotation's consumables…</p>
           <details id="cons-list" class="cons-list">
             <summary>Choose consumables one by one</summary>
-            <label class="field-label"><input id="cons-all" type="checkbox"> Show every consumable the simulator knows (otherwise only the ones upstream's reference setups use)</label>
+            <label class="field-label"><input id="cons-all" type="checkbox"> Show all consumables <span class="hint">Otherwise each slot lists what upstream's reference setups use there.</span></label>
             <div id="cons-slots"></div>
           </details>
         </section>
-        <label for="opt-iterations" class="field-label">Iterations: how many fights are simulated (more is slower but steadier; empty uses the default shown)</label>
+        <label for="opt-iterations" class="field-label">Iterations <span class="hint">How many fights are simulated: more is slower but steadier. Left empty, the default shown.</span></label>
         <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric">
         <details id="fight-options" class="fight-options">
           <summary>Fight and buffs (optional)</summary>
-          <p class="muted">Left empty, a run uses the preset's 60-second fight, the default number of iterations, and no raid buffs or debuffs. What you choose here becomes part of the comparison and is shown with its result.</p>
+          <p class="muted">Left empty: a 60-second fight against one raid target, with no buffs or debuffs. What you choose is part of the comparison and shown with its result.</p>
           <label for="opt-duration" class="field-label">Fight length in seconds (1–600)</label>
           <input id="opt-duration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="60">
           <section class="buff-choice" aria-labelledby="buffs-title">
@@ -86,8 +86,8 @@
           </section>
           <details id="encounter-editor" class="encounter-editor">
             <summary>Encounter: targets, execute windows, fight shape (optional)</summary>
-            <p class="muted">The default is upstream's single level 63 Raid Target, which every verified result uses. Anything changed here is run by the engine as given, but is not checked against upstream's recorded results, and each result says so.</p>
-            <label class="field-label"><input id="opt-front" type="checkbox"> Standing in front of the boss (tanks usually do; upstream's tests and page leave it off)</label>
+            <p class="muted">The default is one level 63 raid target, the setup every verified result uses. Changes here run as given but are not checked against upstream's recorded results, and each result says so.</p>
+            <label class="field-label"><input id="opt-front" type="checkbox"> Standing in front of the boss <span class="hint">Tanks usually do. From the front the boss can parry and block; upstream's tests leave it off.</span></label>
             <label for="enc-preset" class="field-label">Load an engine encounter</label>
             <select id="enc-preset"></select>
             <div class="enc-numbers">
@@ -187,6 +187,7 @@
           </section>
         </div>
         <p id="result-context" class="muted"></p>
+        <p id="result-certainty" class="muted"></p>
         <p id="completed" class="muted"></p>
         <details class="repro">
           <summary>Engine and reproduction details</summary>
