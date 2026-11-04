@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"needsim/protocol"
+	"needsim/worker"
 )
 
 func read(t *testing.T, name string) string {
@@ -63,6 +64,38 @@ func TestPasteLimitMatchesTheExportContract(t *testing.T) {
 	b, _ := strconv.Atoi(match[2])
 	if a*b != protocol.MaxRequestBytes {
 		t.Fatalf("dashboard limit %d != protocol.MaxRequestBytes %d", a*b, protocol.MaxRequestBytes)
+	}
+}
+
+// The page checks the options' size before sending them, against the limit the service enforces, and explains a
+// refusal of them rather than calling the request malformed.
+func TestOptionsLimitMatchesTheService(t *testing.T) {
+	script := read(t, "dashboard.js")
+	match := regexp.MustCompile(`MAX_OPTIONS_BYTES = (\d+) \* (\d+);`).FindStringSubmatch(script)
+	if match == nil {
+		t.Fatal("MAX_OPTIONS_BYTES not found in dashboard.js")
+	}
+	a, _ := strconv.Atoi(match[1])
+	b, _ := strconv.Atoi(match[2])
+	if a*b != worker.MaxOptionsBytes {
+		t.Fatalf("dashboard options limit %d != worker.MaxOptionsBytes %d", a*b, worker.MaxOptionsBytes)
+	}
+	for _, want := range []string{"optionChoices?.max_options_bytes", `case "options_too_large":`} {
+		if !strings.Contains(script, want) {
+			t.Errorf("dashboard.js must use %s", want)
+		}
+	}
+}
+
+// When the progress stream drops, the page asks about the comparison it follows, so one opened from the History is
+// not replaced by a newer one.
+func TestStreamRecoveryAsksAboutTheFollowedJob(t *testing.T) {
+	handler := regexp.MustCompile(`(?s)connection\.onerror = async \(\) => \{(.*?)\n  \};`).FindStringSubmatch(read(t, "dashboard.js"))
+	if handler == nil {
+		t.Fatal("the progress stream's error handler was not found")
+	}
+	if strings.Contains(handler[1], "/latest") || !strings.Contains(handler[1], "comparison-jobs/${encodeURIComponent(job.id)}") {
+		t.Fatal("the stream's error handler must look up the followed job by its ID, not the latest job")
 	}
 }
 

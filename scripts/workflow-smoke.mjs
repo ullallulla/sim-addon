@@ -242,8 +242,9 @@ async function realWorkflow() {
   assert.equal(await page.locator("#rotation-note").isVisible(), false, "a hand choice replaces the automatic one's note");
   await submit.click();
   shown = await importOutcome(page);
-  assert.match(shown.error, /Choose a rotation and simulation preset/, "a rotation mix-up must not read as 'not supported'");
-  assert.match(await page.locator("#import-error").textContent(), /look like Arms, not Fury; select the Arms rotation/);
+  // The service's own reason is the headline, so a rotation mix-up says what to choose instead.
+  assert.match(shown.error, /look like Arms, not Fury; select the Arms rotation/);
+  assert.doesNotMatch(shown.error, /not supported/i, "a rotation mix-up must not read as 'not supported'");
   await page.locator("#rotation").selectOption("arms");
   assert.equal(await page.locator("#preset").inputValue(), "unbuffed-v1");
   await page.locator("#cons-reference").click();

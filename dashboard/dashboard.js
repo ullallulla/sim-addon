@@ -818,23 +818,27 @@ function followJob(job) {
   connection.onopen = () => showError("");
   connection.onerror = async () => {
     showError("Progress connection interrupted. Reconnecting automatically…");
-    // A retained snapshot also recovers after a server restart or a newer job.
+    // Ask about this comparison, not the latest: one opened from the History stays in view when a newer one exists.
+    // After a restart the service has recorded an unfinished comparison as interrupted, and that is what shows.
+    let response;
     try {
-      const latest = await jsonRequest("/api/v1/comparison-jobs/latest");
-      if (stream !== connection) return;
-      if (!latest.job) {
-        connection.close();
-        busy = false;
-        byId("state").textContent = "Interrupted";
-        byId("state").dataset.state = "failed";
-        byId("progress").textContent = job.import
-          ? "The service restarted. Paste your export and import it again to run the comparison."
-          : "The service restarted. Import the fixture to run a new comparison.";
-        updateButton();
-      } else if (latest.job.id !== job.id || latest.job.state === "complete" || latest.job.state === "failed") {
-        followJob(latest.job);
-      }
-    } catch { /* EventSource retries while the service is unavailable. */ }
+      response = await fetch(`/api/v1/comparison-jobs/${encodeURIComponent(job.id)}`, { cache: "no-store" });
+    } catch { return; /* EventSource retries while the service is unavailable. */ }
+    if (stream !== connection) return;
+    if (response.status === 404) {
+      connection.close();
+      busy = false;
+      byId("state").textContent = "Interrupted";
+      byId("state").dataset.state = "failed";
+      byId("progress").textContent = job.import
+        ? "The service restarted. Paste your export and import it again to run the comparison."
+        : "The service restarted. Import the fixture to run a new comparison.";
+      updateButton();
+      return;
+    }
+    const current = response.ok ? (await response.json().catch(() => null))?.job : null;
+    if (stream !== connection) return;
+    if (current && (current.state === "complete" || current.state === "failed")) followJob(current);
   };
 }
 
@@ -949,6 +953,8 @@ async function initialize() {
 // Import & simulate / Ctrl+Enter post to /api/v1/imports. The field is never
 // modified by an outcome, so a draft always survives a refusal.
 const MAX_EXPORT_BYTES = 256 * 1024;
+// The service's limit on the chosen options as JSON; /api/v1/run-options says it too (max_options_bytes).
+const MAX_OPTIONS_BYTES = 64 * 1024;
 const VALIDATE_DELAY_MS = 300;
 const MAX_LISTED = 8;
 const OPTIONS_KEY = "needsim.options";
@@ -1742,7 +1748,10 @@ function describeServerError(status, error, text) {
       }
       return ["Not supported yet: this character or gear cannot be simulated without losing information. Nothing was simulated.", withIssues];
     case "unsupported_export_settings":
-      return ["Choose a rotation and simulation preset.", detail];
+      // The service names the setting it refused (a rotation, a preset, an option out of range) in words.
+      return [error.message ? `${error.message} Nothing was simulated.` : "Choose a rotation and simulation preset.", []];
+    case "options_too_large":
+      return [`${error.message || "The fight and buff options are too large."} Your pasted text is kept.`, []];
     case "unsupported_character":
       // The service builds this message from its spec registry, so it names what is supported today.
       return [`Not supported: ${error.message || "this class or specialization cannot be simulated."} Nothing was simulated.`, issues];
@@ -1981,14 +1990,20 @@ async function submitImport() {
     showImportError(`The export is larger than the ${MAX_EXPORT_BYTES / 1024} KiB limit, so it was not sent. Copy it again from the WoW window.`);
     return;
   }
+  const options = readOptions();
+  const optionsJSON = options ? JSON.stringify(options) : "";
+  const maxOptionsBytes = optionChoices?.max_options_bytes || MAX_OPTIONS_BYTES;
+  if (exportBytes(optionsJSON) > maxOptionsBytes) {
+    showImportError(`The fight and buff options are larger than the ${Math.floor(maxOptionsBytes / 1024)} KiB limit, so nothing was sent. Remove some encounter targets under Fight and buffs, then press Import & simulate again. Your pasted text is kept.`);
+    return;
+  }
   validateSeq++; // a pending check must not overwrite the import outcome
   validateController?.abort();
   submitting = true;
   updateButton();
   showImportStatus("Importing…", false);
   try {
-    const options = readOptions();
-    const optionsQuery = options ? `&options=${encodeURIComponent(JSON.stringify(options))}` : "";
+    const optionsQuery = options ? `&options=${encodeURIComponent(optionsJSON)}` : "";
     const response = await fetch(`/api/v1/imports?rotation=${encodeURIComponent(rotation)}&preset=${encodeURIComponent(preset)}${optionsQuery}`, {
       method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: text,
     });

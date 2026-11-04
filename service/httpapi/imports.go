@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"mime"
 	"net/http"
 	"strings"
@@ -66,11 +67,19 @@ func fingerprint(request *protocol.Request, settings worker.ExportSettings) (str
 	return hex.EncodeToString(digest.Sum(nil)), nil
 }
 
-func importSettings(r *http.Request) (worker.ExportSettings, bool) {
+// errOptionsTooLarge refuses options beyond worker.MaxOptionsBytes with their own code, so the page can say what to
+// change instead of reporting a malformed request.
+var errOptionsTooLarge = &protocol.Error{Code: "options_too_large", Message: fmt.Sprintf(
+	"The fight and buff options are larger than %d KiB. Remove some encounter targets, then import again.", worker.MaxOptionsBytes/1024)}
+
+var errInvalidQuery = &protocol.Error{Code: "invalid_query", Message: "Use one rotation and one preset query parameter, " +
+	"optionally one options parameter holding the fight and buff options as JSON, and nothing else."}
+
+func importSettings(r *http.Request) (worker.ExportSettings, *protocol.Error) {
 	var settings worker.ExportSettings
 	for name, values := range r.URL.Query() {
 		if len(values) != 1 {
-			return settings, false
+			return settings, errInvalidQuery
 		}
 		switch name {
 		case "rotation":
@@ -78,21 +87,21 @@ func importSettings(r *http.Request) (worker.ExportSettings, bool) {
 		case "preset":
 			settings.Preset = values[0]
 		case "options":
-			if len(values[0]) > 8*1024 {
-				return settings, false
+			if len(values[0]) > worker.MaxOptionsBytes {
+				return settings, errOptionsTooLarge
 			}
 			decoder := json.NewDecoder(strings.NewReader(values[0]))
 			decoder.DisallowUnknownFields()
 			var options worker.RunOptions
 			if decoder.Decode(&options) != nil || decoder.More() {
-				return settings, false
+				return settings, errInvalidQuery
 			}
 			settings.Options = &options
 		default:
-			return settings, false
+			return settings, errInvalidQuery
 		}
 	}
-	return settings, true
+	return settings, nil
 }
 
 // importExport turns one complete addon export into a comparison job. Unlike
@@ -112,9 +121,9 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 		unavailable(w, jobs.options.WorkerError)
 		return
 	}
-	settings, ok := importSettings(r)
-	if !ok {
-		writeError(w, http.StatusBadRequest, "invalid_query", "Use one rotation and one preset query parameter, optionally one options parameter holding the fight and buff options as JSON, and nothing else.")
+	settings, queryError := importSettings(r)
+	if queryError != nil {
+		writeWorkerError(w, queryError)
 		return
 	}
 	if settings.Options != nil {

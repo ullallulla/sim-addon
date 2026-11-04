@@ -195,11 +195,18 @@ func nestedObject(parent map[string]any, key string) map[string]any {
 	return created
 }
 
+// MaxOptionsBytes bounds the options JSON an import may carry. The dashboard sends it in the query string, so it must
+// hold the largest encounter the editor can build: maxTargets copies of the engine's biggest preset target (Custom Boss,
+// about 1.9 KB each) with every buff and consumable chosen, with room to spare.
+const MaxOptionsBytes = 64 * 1024
+
 // OptionChoices lists what the dashboard can offer: the switches of the pinned engine,
 // and one-click packages of them.
 type OptionChoices struct {
 	MaxDurationSeconds int `json:"max_duration_seconds"`
 	MaxIterations      int `json:"max_iterations"`
+	// MaxOptionsBytes is how large the chosen options may be as JSON, so the page can say so before sending them.
+	MaxOptionsBytes int `json:"max_options_bytes"`
 	// DefaultIterations is what an import runs when no iteration count is chosen.
 	DefaultIterations int                 `json:"default_iterations"`
 	Groups            map[string][]string `json:"groups"`
@@ -251,7 +258,7 @@ var upstreamFullTankBuffs = &RunOptions{
 
 // RunOptionChoices describes the available switches for the dashboard.
 func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
-	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, DefaultIterations: DefaultComparisonIterations, Groups: map[string][]string{}, Arrows: append([]string(nil), arrowNames...)}
+	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, MaxOptionsBytes: MaxOptionsBytes, DefaultIterations: DefaultComparisonIterations, Groups: map[string][]string{}, Arrows: append([]string(nil), arrowNames...)}
 	for _, group := range buffGroups {
 		names, err := buffSwitches(engineRevision, group.Message)
 		if err != nil {

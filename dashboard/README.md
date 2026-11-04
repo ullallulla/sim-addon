@@ -86,7 +86,9 @@ real comparison. The rotation is the upstream APL to run (`fury`, `arms`, `assas
 `default`, `clean_weave`, `melee`, `turret`, `turret_hawk`; Rogue has no unbuffed preset). Rotation and preset are required and explicit.
 The optional `options` parameter holds the fight and buff choices as JSON (`duration_seconds`, `iterations`, `ammo`, and the
 `raid_buffs`, `party_buffs`, `individual_buffs` and `debuffs` lists); the names offered come from `GET /api/v1/run-options`, which lists the
-engine's own switches. Unknown or repeated query parameters are a 400. Everything that can reject an export (protocol, completeness,
+engine's own switches. The options may be up to 64 KiB of JSON (`max_options_bytes` in `GET /api/v1/run-options`), enough
+for ten of the largest preset targets; larger ones are a `414` `options_too_large`, which the page checks before sending.
+Unknown or repeated query parameters are a 400. Everything that can reject an export (protocol, completeness,
 adapter support, chest candidate rules, catalog checks) runs **before** anything is
 queued or recorded, so a refusal can simply be retried.
 

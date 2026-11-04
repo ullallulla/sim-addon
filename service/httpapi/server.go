@@ -82,6 +82,10 @@ type Options struct {
 
 const requestReadTimeout = 15 * time.Second
 
+// maxHeaderBytes lets the request line carry the largest options an import accepts: percent-encoding can triple
+// worker.MaxOptionsBytes, and the browser's own headers come on top. The service listens on loopback only.
+const maxHeaderBytes = 4 * worker.MaxOptionsBytes
+
 type Health struct {
 	Status              string          `json:"status"`
 	Service             string          `json:"service"`
@@ -105,7 +109,7 @@ func NewServer(address, version string, options Options) *http.Server {
 		ReadTimeout:       requestReadTimeout,
 		// Allow body ingestion and the worker's full deadline before writing an error.
 		WriteTimeout: requestReadTimeout + worker.MaxTimeout + 5*time.Second,
-		IdleTimeout:  60 * time.Second, MaxHeaderBytes: 16 * 1024,
+		IdleTimeout:  60 * time.Second, MaxHeaderBytes: maxHeaderBytes,
 	}
 	server.RegisterOnShutdown(cancel)
 	return server
@@ -409,8 +413,10 @@ func unavailable(w http.ResponseWriter, err *protocol.Error) {
 func writeWorkerError(w http.ResponseWriter, err *protocol.Error) {
 	status := http.StatusUnprocessableEntity
 	switch err.Code {
-	case "invalid_json":
+	case "invalid_json", "invalid_query":
 		status = http.StatusBadRequest
+	case "options_too_large":
+		status = http.StatusRequestURITooLong
 	case "request_too_large":
 		status = http.StatusRequestEntityTooLarge
 	case "import_conflict":
