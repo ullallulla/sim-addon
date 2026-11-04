@@ -155,7 +155,7 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 	jobs.mu.Lock()
 	// The stored identity is checked before the busy rule, so a duplicate of the
 	// running job is answered with that job rather than refused.
-	existing, lookupErr := jobs.store.FindImport(r.Context(), key)
+	existing, lookupErr := jobs.store.FindImport(r.Context(), key, fp, store.ExportDigest(exportJSON))
 	if lookupErr != nil {
 		jobs.mu.Unlock()
 		writeError(w, http.StatusInternalServerError, "store_error", "The import identity could not be read: "+lookupErr.Error())
@@ -163,6 +163,7 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 	}
 	var job ComparisonJob
 	var busy *protocol.Error
+	// Nothing found is a new request, or the same export with other settings: both run.
 	if existing == nil || existing.Retryable(fp) {
 		// Retryable failures are replaced by the new attempt inside the same transaction.
 		job, existing, busy = jobs.enqueueLocked(jobWork{placements: comparison}, info, persistence{key: &key, fingerprint: fp, export: exportJSON})
@@ -170,7 +171,7 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 	jobs.mu.Unlock()
 	if existing != nil {
 		if existing.Fingerprint != fp {
-			writeWorkerError(w, &protocol.Error{Code: "import_conflict", Message: "A different export or different settings were already imported with this session and request ID. " +
+			writeWorkerError(w, &protocol.Error{Code: "import_conflict", Message: "A different export was already imported with this session and request ID. " +
 				"Click Sim again in WoW for a new request."})
 			return
 		}

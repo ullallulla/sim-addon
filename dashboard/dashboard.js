@@ -495,12 +495,96 @@ function markShownJob() {
     row.classList.toggle("shown", shown);
     if (shown) row.setAttribute("aria-current", "true");
     else row.removeAttribute("aria-current");
-    const button = row.querySelector("button");
+    const button = row.querySelector("button[data-open]");
     if (button) {
       button.textContent = shown ? "Shown" : "Open";
       button.disabled = shown;
     }
   }
+}
+
+// Load: an earlier comparison's export and settings go back into the import panel, to change and run again. The
+// service treats the same export with other settings as a new comparison, and with the same settings as the one
+// already run.
+let replaceableText = null; // box text Load may replace without asking: what was last imported or loaded
+let pendingLoad = null;
+
+function loadHistoryJob(id) {
+  const box = byId("export-text");
+  if (box.value.trim() && box.value !== replaceableText) {
+    // A pasted export that has not been imported would be lost: ask first, in place.
+    pendingLoad = id;
+    byId("load-confirm").hidden = false;
+    scrollToIfHidden(byId("export-title"));
+    byId("load-replace").focus({ preventScroll: true });
+    return;
+  }
+  applyHistoryLoad(id);
+}
+
+function hideLoadPrompt() {
+  pendingLoad = null;
+  byId("load-confirm").hidden = true;
+}
+
+function forgetLoad() {
+  hideLoadPrompt();
+  byId("load-note").hidden = true;
+}
+
+function showLoadNote(text, problem = false) {
+  const note = byId("load-note");
+  note.textContent = text;
+  note.className = problem ? "load-note problem" : "load-note";
+  note.hidden = false;
+}
+
+async function applyHistoryLoad(id) {
+  hideLoadPrompt();
+  let data;
+  try {
+    const response = await fetch(`/api/v1/comparison-jobs/${encodeURIComponent(id)}/export`, { cache: "no-store" });
+    data = await response.json().catch(() => null);
+    if (!response.ok) {
+      showLoadNote(`${data?.error?.message || `The export could not be loaded (HTTP ${response.status}).`} The box is unchanged.`, true);
+      return;
+    }
+  } catch {
+    showLoadNote("Cannot reach the local NeedSim service, so the export could not be loaded. The box is unchanged.", true);
+    return;
+  }
+  await menuLoaded;
+  const text = JSON.stringify(data.export);
+  const box = byId("export-text");
+  box.value = text;
+  replaceableText = text;
+  const kept = applyLoadedSettings(data);
+  const item = data.candidate || "the item";
+  const when = new Date(data.queued_at).toLocaleString();
+  showLoadNote(`Loaded from the History: ${item}, ${when}, with the settings it ran with. ` +
+    (kept ? "" : `Its rotation is no longer offered, so the rotation is chosen from the export. `) +
+    "Change any setting, then Import & simulate. Unchanged settings show that comparison again.");
+  scrollToIfHidden(byId("export-title"));
+  box.focus({ preventScroll: true });
+  await validateExport(); // setting the value fires no input event
+}
+
+// Puts a stored comparison's rotation, consumables and options back into the controls. Returns false when its
+// rotation is no longer in the menu (renamed by an engine update), which then comes from the export as for a paste.
+function applyLoadedSettings(loaded) {
+  const rotation = rotationMenu.get(loaded.rotation);
+  if (rotation) {
+    byId("rotation").value = loaded.rotation;
+    const preset = rotation.presets.find((candidate) => candidate.name === loaded.preset);
+    if (preset) lastPresetKind = Boolean(preset.consumables);
+    rotationChanged(false);
+    byId("rotation-note").hidden = true; // the suggestion after the check says whether it fits the export
+  }
+  writeOptions(loaded.options || null);
+  saveOptions();
+  updateOptionVisibility();
+  renderConsumables();
+  return Boolean(rotation);
 }
 
 async function loadHistory() {
@@ -525,14 +609,28 @@ async function loadHistory() {
     cell(row, entryItem(entry, entry.request_id));
     cell(row, entry.rotation ? `${entry.rotation} · ${entry.preset}` : "Fixture");
     cell(row, verdicts);
-    const open = document.createElement("td");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "secondary";
-    button.textContent = "Open";
-    button.addEventListener("click", () => openHistoryJob(entry.id));
-    open.append(button);
-    row.append(open);
+    const actions = document.createElement("td");
+    const group = document.createElement("div");
+    group.className = "row-actions";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "secondary";
+    open.dataset.open = "";
+    open.textContent = "Open";
+    open.addEventListener("click", () => openHistoryJob(entry.id));
+    group.append(open);
+    if (entry.loadable) {
+      // Only an import has an export to load; a fixture run does not.
+      const load = document.createElement("button");
+      load.type = "button";
+      load.className = "secondary";
+      load.textContent = "Load";
+      load.setAttribute("aria-label", `Load the export and settings of ${entry.candidate || "this comparison"} to run it again`);
+      load.addEventListener("click", () => loadHistoryJob(entry.id));
+      group.append(load);
+    }
+    actions.append(group);
+    row.append(actions);
     rows.append(row);
   }
   labelCells(byId("history-table"));
@@ -567,13 +665,18 @@ async function openHistoryJob(id) {
 // reader continues from the result rather than from the button that started it.
 function revealComparison() {
   const title = byId("comparison-title");
-  const box = title.getBoundingClientRect?.();
+  scrollToIfHidden(title);
+  title.focus?.({ preventScroll: true });
+}
+
+// Scrolls an element to the top of the window unless it is already in view; smooth unless motion is reduced.
+function scrollToIfHidden(element) {
+  const box = element.getBoundingClientRect?.();
   const inView = box && box.top >= 0 && box.bottom <= (window.innerHeight || 0);
   if (!inView) {
     const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    title.scrollIntoView?.({ block: "start", behavior: smooth ? "smooth" : "auto" });
+    element.scrollIntoView?.({ block: "start", behavior: smooth ? "smooth" : "auto" });
   }
-  title.focus?.({ preventScroll: true });
 }
 
 function followJob(job) {
@@ -1506,7 +1609,7 @@ function describeServerError(status, error, text) {
     case "unsupported_armor_candidate":
       return ["Not supported yet: only ordinary Warrior plate chest armor can be compared.", detail];
     case "import_conflict":
-      return ["This request was imported earlier with different content or settings. Switch back to the rotation and preset it used, or click Sim in WoW again for a new request.", detail];
+      return ["A different export was imported earlier with this session and request ID, so this one cannot be told apart from it. Click Sim in WoW again for a new request.", detail];
     case "invalid_query":
       return ["The page sent an invalid request. Reload the page and try again.", detail];
     default:
@@ -1631,6 +1734,8 @@ function showImported(text, data) {
   // The service just accepted this text as a valid export; keep the button honest
   // even when the preview check was skipped (Ctrl+Enter straight after pasting).
   validatedText = text;
+  replaceableText = text;
+  hideLoadPrompt();
   followJob(job); // A finished duplicate renders from this response; a running one streams.
   revealComparison();
 }
@@ -1772,6 +1877,7 @@ async function pasteFromClipboard() {
       showImportError("The clipboard is empty. Copy the export in WoW first, or click the field and press Ctrl+V.");
       return;
     }
+    forgetLoad();
     byId("export-text").value = text;
     await validateExport(); // Setting value fires no input event.
   } catch {
@@ -1781,7 +1887,9 @@ async function pasteFromClipboard() {
 
 function initializeImport() {
   const field = byId("export-text");
-  field.addEventListener("input", scheduleValidation);
+  field.addEventListener("input", () => { forgetLoad(); scheduleValidation(); });
+  byId("load-replace").addEventListener("click", () => { if (pendingLoad) applyHistoryLoad(pendingLoad); });
+  byId("load-keep").addEventListener("click", () => { hideLoadPrompt(); field.focus(); });
   field.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault(); // Do not insert a newline into the export.
@@ -1790,6 +1898,7 @@ function initializeImport() {
   });
   byId("import-submit").addEventListener("click", submitImport);
   byId("export-clear").addEventListener("click", () => {
+    forgetLoad();
     field.value = "";
     validateSeq++;
     validateController?.abort();

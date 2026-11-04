@@ -211,24 +211,33 @@ func TestConcurrentIdenticalSubmissionsCreateOneJob(t *testing.T) {
 	}
 }
 
-func TestChangedContentOrSettingsWithTheSameIdentityAreRejected(t *testing.T) {
+// Changed content under the same identity is refused; the same content with another preset runs as a new comparison.
+func TestChangedContentWithTheSameIdentityIsRejectedAndOtherSettingsRun(t *testing.T) {
 	simulator := fastSimulator()
 	server := dashboardServer(t, simulator)
 	first := postImport(t, server.URL, importQuery, exportBody(t, nil))
 	waitTerminal(t, server.URL)
 	changed := postImport(t, server.URL, importQuery, exportBody(t, func(e map[string]any) { e["captured_at"] = "2026-11-01T10:00:00Z" }))
-	preset := postImport(t, server.URL, "?rotation=fury&preset=unbuffed-v1", exportBody(t, nil))
-	for _, outcome := range []importOutcome{changed, preset} {
-		if outcome.status != 409 || outcome.failure.Code != "import_conflict" || outcome.header.Get("Retry-After") != "" ||
-			!strings.Contains(outcome.failure.Message, "Click Sim again") {
-			t.Fatalf("conflict not rejected: %+v %+v", outcome, outcome.failure)
-		}
+	if changed.status != 409 || changed.failure.Code != "import_conflict" || changed.header.Get("Retry-After") != "" ||
+		!strings.Contains(changed.failure.Message, "Click Sim again") {
+		t.Fatalf("conflict not rejected: %+v %+v", changed, changed.failure)
 	}
 	if latestJob(t, server.URL).ID != first.response.Job.ID || simulator.calls.Load() != 1 {
 		t.Fatal("a conflicting payload replaced or restarted the original")
 	}
 	if again := postImport(t, server.URL, importQuery, exportBody(t, nil)); again.status != 200 || again.response.Job.ID != first.response.Job.ID {
 		t.Fatal("the original is no longer returned after a rejected conflict")
+	}
+	preset := postImport(t, server.URL, "?rotation=fury&preset=unbuffed-v1", exportBody(t, nil))
+	if preset.status != 202 || preset.response.Job.ID == first.response.Job.ID {
+		t.Fatalf("another preset for the same export must run: %+v %+v", preset.status, preset.failure)
+	}
+	waitTerminal(t, server.URL)
+	if simulator.calls.Load() != 2 {
+		t.Fatalf("expected two comparisons, got %d", simulator.calls.Load())
+	}
+	if again := postImport(t, server.URL, importQuery, exportBody(t, nil)); again.status != 200 || again.response.Job.ID != first.response.Job.ID {
+		t.Fatal("the first settings must still return the first comparison")
 	}
 }
 
@@ -459,10 +468,10 @@ func TestImportOptionsReachTheWorkerAreRetainedAndPartOfTheIdentity(t *testing.T
 	if again.status != 200 || !again.response.Duplicate {
 		t.Fatalf("equal options must be a duplicate: %+v", again.status)
 	}
-	// The same export with other options is a conflict, not a silent rerun.
+	// The same export with other options is a new comparison beside the first (the dashboard's Load does this).
 	changed := postImport(t, server.URL, importQuery+"&options="+url.QueryEscape(`{"duration_seconds":30}`), exportBody(t, nil))
-	if changed.status == 202 || changed.status == 200 || changed.failure == nil || changed.failure.Code != "import_conflict" {
-		t.Fatalf("other options for the same request must conflict: %+v", changed)
+	if changed.status != 202 || changed.response.Duplicate || changed.response.Job.ID == outcome.response.Job.ID {
+		t.Fatalf("other options for the same export must run as a new comparison: %+v %+v", changed.status, changed.failure)
 	}
 }
 

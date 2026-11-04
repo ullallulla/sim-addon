@@ -94,7 +94,8 @@ queued or recorded, so a refusal can simply be retried.
 | --- | --- | --- |
 | New job | `202` | `{ "job", "duplicate": false }` plus a progress `Location`. |
 | Same session and request ID, same export and settings | `200` | `{ "job", "duplicate": true }`: the existing job in whatever state it is in, with its result when finished. `Location` only while it is running. Reformatting (whitespace, CRLF) does not change identity. |
-| Same IDs, different export or settings | `409` `import_conflict` | The original is untouched; click Sim again in WoW for a new request. |
+| Same IDs and export, other settings (rotation, preset or options) | `202` | A new job beside the earlier one, which stays as it was: this is how the History's **Load** runs an export again. |
+| Same IDs, different export | `409` `import_conflict` | The original is untouched; click Sim again in WoW for a new request. |
 | Malformed, truncated, two documents / oversized / wrong media type | `400` / `413` / `415` | |
 | Incomplete, unsupported version, unsupported input | `422` | e.g. `incomplete_snapshot`, `unsupported_candidate` (not a chest), `unsupported_export`. |
 | No engine, or the queue behind the running comparison is full | `503` | `worker_unavailable`, or `worker_busy` with `Retry-After`; nothing is recorded. |
@@ -102,8 +103,10 @@ queued or recorded, so a refusal can simply be retried.
 A job created this way carries an `import` object: session, request and character
 IDs, `captured_at`, candidate item, rotation, preset, a SHA-256 `fingerprint`,
 adapter version, and the engine revision and checksum that ran it (the export itself
-is not repeated in events). Identity is session ID + request ID. Duplicates are
-answered before the busy rule, so resubmitting the running export returns that job.
+is not repeated in events). Identity is session ID + request ID + fingerprint (the export with its
+settings); one session and request ID belong to one export, whose content digest is stored with
+each import, so the same export with other settings is a new job and another export is a conflict.
+Duplicates are answered before the busy rule, so resubmitting the running export returns that job.
 
 Deduplication is durable (chunk 14). Jobs, import identities, the pasted export and the
 prepared comparison are kept in a SQLite database in the data directory (`-data-dir`,
@@ -111,8 +114,16 @@ default the user's application-data folder: `~/.local/share/needsim`, or
 `%LocalAppData%\needsim` on Windows). One service owns a directory at a time, through an operating-system lock
 on its `.lock` file that is released when the service exits, even by a crash. The newest 50 finished jobs are retained, which matches
 the worker's 50 retained comparison folders (kept in the same data directory), and a queued or running job is never pruned.
-Restarting the service does not rerun a completed request: pasting the same export returns
-the stored job and result, and different content under the same identity is a conflict.
+Restarting the service does not rerun a completed request: pasting the same export with the same
+settings returns the stored job and result, and different content under the same identity is a
+conflict. The database has a schema version: version 2 (the import identity above) migrates a
+version 1 directory in place on first start, and a newer version than the build knows is refused.
+
+`GET /api/v1/comparison-jobs/{id}/export` returns an imported comparison's stored export (the
+canonical JSON the service kept, which imports as the same export) with its rotation, preset,
+options, candidate name and queue time. A fixture run has no export (`404` `export_not_kept`), and
+a pruned comparison is gone (`404` `job_not_found`). History entries carry `loadable` for the
+imported ones.
 
 *Queue and cancellation (chunk 15).* Comparisons wait in a bounded FIFO queue (`-queue-size`,
 default 8) behind the one that is running; the worker still runs exactly one native comparison at a
@@ -129,6 +140,15 @@ Importing while a comparison runs queues the new one, and the page follows it an
 ahead. A comparison that finishes while the page shows another is listed under the progress with an
 Open button, and *Show the comparison in progress* returns to one still waiting or running. Earlier
 comparisons can be opened from the history at any time.
+
+*Load (run an earlier comparison again).* Each imported History row also has **Load**, which puts
+that comparison's export back in the paste box and its rotation, consumables, fight length,
+iterations, buffs, class options and encounter back in the controls, with a note naming the item
+and time. Change any setting and press Import & simulate: other settings run as a new comparison,
+unchanged ones show the earlier comparison again. If the box holds a pasted export that was not
+imported, Load first asks whether to replace it. A rotation the menu no longer offers (renamed by an
+engine update) is chosen from the export instead, and the note says so; a comparison that is no
+longer kept says so and leaves the box as it was.
 
 *Failure policy.* A failed job is returned like any other, except when the service itself
 caused the failure. At startup any job still recorded as queued or running is marked failed

@@ -8,7 +8,9 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -18,8 +20,10 @@ import (
 	_ "modernc.org/sqlite" // pure Go: no CGO, so Windows cross-builds stay simple
 )
 
-// SchemaVersion is bumped whenever a migration is added.
-const SchemaVersion = 1
+// SchemaVersion is bumped whenever a migration is added. Version 2 lets one export
+// be imported again with other settings: an import is identified by its session and
+// request IDs and its full fingerprint, and remembers its export's own digest.
+const SchemaVersion = 2
 
 const schema = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -41,9 +45,25 @@ CREATE TABLE IF NOT EXISTS imports (
 	session_id TEXT NOT NULL,
 	request_id TEXT NOT NULL,
 	fingerprint TEXT NOT NULL,
+	export_sha256 TEXT NOT NULL DEFAULT '',
 	job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
-	PRIMARY KEY (session_id, request_id)
+	PRIMARY KEY (session_id, request_id, fingerprint)
 );`
+
+// migrateV1 rebuilds version 1's imports table, which allowed one import per
+// session and request ID, and fills each row's export digest from its stored export.
+const migrateV1 = `
+CREATE TABLE imports_v2 (
+	session_id TEXT NOT NULL,
+	request_id TEXT NOT NULL,
+	fingerprint TEXT NOT NULL,
+	export_sha256 TEXT NOT NULL DEFAULT '',
+	job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+	PRIMARY KEY (session_id, request_id, fingerprint)
+);
+INSERT INTO imports_v2 (session_id, request_id, fingerprint, job_id) SELECT session_id, request_id, fingerprint, job_id FROM imports;
+DROP TABLE imports;
+ALTER TABLE imports_v2 RENAME TO imports;`
 
 // Job is the stored shape of a dashboard job.
 type Job struct {
@@ -63,10 +83,21 @@ type Inputs struct {
 	Comparison []byte
 }
 
-// ImportKey is an export's identity.
+// ImportKey is the identity the addon gives an export: one Sim click in WoW.
 type ImportKey struct{ Session, Request string }
 
-// Existing is a previously accepted import.
+// ExportDigest identifies an export's content, whatever settings it is imported
+// with. The export is the canonical JSON the service stores, not the pasted bytes.
+func ExportDigest(export []byte) string {
+	if len(export) == 0 {
+		return ""
+	}
+	digest := sha256.Sum256(export)
+	return hex.EncodeToString(digest[:])
+}
+
+// Existing is a previously accepted import. Its Fingerprint differs from the one
+// asked about only when it is a conflict: a different export under the same IDs.
 type Existing struct {
 	Fingerprint string
 	Job         Job
@@ -134,10 +165,49 @@ func (s *Store) migrate() error {
 		return err
 	case err != nil:
 		return err
+	case version == "1":
+		return s.migrateFromV1()
 	case version != fmt.Sprint(SchemaVersion):
 		return fmt.Errorf("the database has schema version %s, this build expects %d; use a newer build or a fresh data directory", version, SchemaVersion)
 	}
 	return nil
+}
+
+func (s *Store) migrateFromV1() error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(migrateV1); err != nil {
+		return fmt.Errorf("migrate imports to schema 2: %w", err)
+	}
+	rows, err := tx.Query(`SELECT imports.job_id, inputs.export_json FROM imports JOIN inputs ON inputs.job_id = imports.job_id`)
+	if err != nil {
+		return err
+	}
+	digests := map[string]string{}
+	for rows.Next() {
+		var id string
+		var export []byte
+		if err := rows.Scan(&id, &export); err != nil {
+			rows.Close()
+			return err
+		}
+		digests[id] = ExportDigest(export)
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	for id, digest := range digests {
+		if _, err := tx.Exec(`UPDATE imports SET export_sha256 = ? WHERE job_id = ?`, digest, id); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`UPDATE meta SET value = ? WHERE key = 'schema_version'`, fmt.Sprint(SchemaVersion)); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // Close closes the database and releases the directory lock.
@@ -160,8 +230,9 @@ func (s *Store) CreateJob(ctx context.Context, job Job, inputs Inputs, key *Impo
 		return nil, err
 	}
 	defer tx.Rollback()
+	exportDigest := ExportDigest(inputs.Export)
 	if key != nil {
-		existing, err := findImport(ctx, tx, *key)
+		existing, err := findImport(ctx, tx, *key, fingerprint, exportDigest)
 		if err != nil {
 			return nil, err
 		}
@@ -169,7 +240,7 @@ func (s *Store) CreateJob(ctx context.Context, job Job, inputs Inputs, key *Impo
 			if !existing.Retryable(fingerprint) {
 				return existing, nil
 			}
-			if _, err := tx.ExecContext(ctx, `DELETE FROM imports WHERE session_id = ? AND request_id = ?`, key.Session, key.Request); err != nil {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM imports WHERE session_id = ? AND request_id = ? AND fingerprint = ?`, key.Session, key.Request, fingerprint); err != nil {
 				return nil, err
 			}
 		}
@@ -182,7 +253,7 @@ func (s *Store) CreateJob(ctx context.Context, job Job, inputs Inputs, key *Impo
 		return nil, err
 	}
 	if key != nil {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO imports (session_id, request_id, fingerprint, job_id) VALUES (?, ?, ?, ?)`, key.Session, key.Request, fingerprint, job.ID); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO imports (session_id, request_id, fingerprint, export_sha256, job_id) VALUES (?, ?, ?, ?, ?)`, key.Session, key.Request, fingerprint, exportDigest, job.ID); err != nil {
 			return nil, err
 		}
 	}
@@ -190,7 +261,7 @@ func (s *Store) CreateJob(ctx context.Context, job Job, inputs Inputs, key *Impo
 }
 
 type queryer interface {
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
 func scanJob(row *sql.Row) (*Job, error) {
@@ -208,24 +279,48 @@ func scanJob(row *sql.Row) (*Job, error) {
 
 const jobColumns = `jobs.id, jobs.request_id, jobs.state, jobs.error_code, jobs.queued_at, jobs.job_json`
 
-func findImport(ctx context.Context, q queryer, key ImportKey) (*Existing, error) {
-	var fingerprint string
-	row := q.QueryRowContext(ctx, `SELECT imports.fingerprint, `+jobColumns+` FROM imports JOIN jobs ON jobs.id = imports.job_id WHERE imports.session_id = ? AND imports.request_id = ?`, key.Session, key.Request)
-	var job Job
-	var queued int64
-	if err := row.Scan(&fingerprint, &job.ID, &job.RequestID, &job.State, &job.ErrorCode, &queued, &job.JSON); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, nil
-		}
+// findImport looks up what an import with this identity, fingerprint (export and
+// settings) and export digest meets:
+//   - the import with the same fingerprint: the same export with the same settings,
+//     a duplicate (or a retry of a failure the service caused);
+//   - else an import of a different export under the same IDs: a conflict, returned
+//     with its own fingerprint (one whose export is unknown counts as different);
+//   - else nil: nothing, or the same export with other settings, which is a new run.
+func findImport(ctx context.Context, q queryer, key ImportKey, fingerprint, exportDigest string) (*Existing, error) {
+	rows, err := q.QueryContext(ctx, `SELECT imports.fingerprint, imports.export_sha256, `+jobColumns+` FROM imports JOIN jobs ON jobs.id = imports.job_id WHERE imports.session_id = ? AND imports.request_id = ? ORDER BY jobs.queued_at`, key.Session, key.Request)
+	if err != nil {
 		return nil, err
 	}
-	job.QueuedAt = time.UnixMilli(queued).UTC()
-	return &Existing{Fingerprint: fingerprint, Job: job}, nil
+	defer rows.Close()
+	var same, conflict *Existing
+	for rows.Next() {
+		var found Existing
+		var digest string
+		var queued int64
+		if err := rows.Scan(&found.Fingerprint, &digest, &found.Job.ID, &found.Job.RequestID, &found.Job.State, &found.Job.ErrorCode, &queued, &found.Job.JSON); err != nil {
+			return nil, err
+		}
+		found.Job.QueuedAt = time.UnixMilli(queued).UTC()
+		switch {
+		case found.Fingerprint == fingerprint:
+			same = &found
+		case conflict == nil && (digest == "" || digest != exportDigest):
+			conflict = &found
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if same != nil {
+		return same, nil
+	}
+	return conflict, nil
 }
 
-// FindImport returns the import with this identity, or nil.
-func (s *Store) FindImport(ctx context.Context, key ImportKey) (*Existing, error) {
-	return findImport(ctx, s.db, key)
+// FindImport returns the duplicate or conflicting import for this identity,
+// fingerprint and export digest, or nil when the import would be a new run.
+func (s *Store) FindImport(ctx context.Context, key ImportKey, fingerprint, exportDigest string) (*Existing, error) {
+	return findImport(ctx, s.db, key, fingerprint, exportDigest)
 }
 
 // UpdateJob replaces a job's state and JSON. A job that no longer exists (it was

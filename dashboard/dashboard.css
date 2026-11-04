@@ -187,6 +187,13 @@ footer { margin-top: 28px; font-size: var(--text-small); max-width: 720px; }
 #history-table th { font-size: var(--text-label); color: #a2adc2; text-transform: uppercase; letter-spacing: .05em; font-weight: var(--weight-strong); }
 /* One width for "Open" and "Shown", so a row's button does not change size when it becomes the shown one. */
 #history-table button { box-sizing: border-box; width: 6.5em; padding-left: 0; padding-right: 0; text-align: center; }
+#history-table .row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* Where a loaded export came from, read with the box it describes. */
+.load-note { margin: var(--s2) 0 0; color: #c9d2e3; font-size: var(--text-small); }
+.load-note.problem { color: #ffadb1; }
+.load-confirm { margin: var(--s2) 0 0; padding: var(--s3); border: 1px solid #43516a; border-radius: 8px; background: #101722; }
+.load-confirm p { margin: 0; }
+.load-confirm .actions { margin: var(--s2) 0 0; }
 #history-table tr.shown td { background: #222c3f; }
 
 

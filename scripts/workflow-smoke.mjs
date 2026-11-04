@@ -121,7 +121,7 @@ async function realWorkflow() {
   assert.match(finished.status, /Import accepted/);
   assert.equal(finished.linkVisible, true);
   assert.equal(await field.inputValue(), text.replaceAll("\r\n", "\n"), "the draft survives a successful import");
-  const firstID = job.id;
+  let firstID = job.id;
 
   // Importing the same export again links to the existing job; nothing new runs.
   await enabled(page);
@@ -130,13 +130,17 @@ async function realWorkflow() {
   assert.equal((await latest(page)).id, firstID, "a duplicate must not start another job");
   assert.equal(await state(page), "complete");
 
-  // A different preset for the same request is a conflict; the draft stays.
+  // A different preset for the same export runs as a new comparison beside the first; the draft stays.
   await page.locator("#cons-reference").click(); // the reference set (the preset menu is hidden behind the buttons)
   await submit.click();
   let shown = await importOutcome(page);
-  assert.match(shown.error, /different content or settings/);
-  assert.equal((await latest(page)).id, firstID);
+  assert.match(shown.status, /Import accepted/);
+  await jobDone(page);
+  const rerun = await latest(page);
+  assert.notEqual(rerun.id, firstID, "other settings must run a new comparison");
+  assert.equal(rerun.import.preset, "fury-reference-v1");
   assert.equal(await field.inputValue(), text.replaceAll("\r\n", "\n"));
+  firstID = rerun.id; // the refusals below must leave this one as the latest
   await page.locator("#cons-none").click();
 
   // An unsupported candidate is refused as "not supported", with nothing queued.
@@ -329,7 +333,7 @@ try {
   console.log(JSON.stringify({ status: "passed", engine_revision: real.import.engine_revision,
     baseline_dps: real.placements.baseline.dps, variants: real.placements.variants.map((v) => ({ placement: v.placement, dps: v.result.dps, outcome: v.difference.outcome })),
     checks: ["waiting for export", "paste does not import", "import & simulate runs a real comparison", "queued/running/complete events",
-      "posted bytes unchanged + explicit settings", "results match the API", "duplicate links to existing job", "preset conflict keeps draft",
+      "posted bytes unchanged + explicit settings", "results match the API", "duplicate links to existing job", "other preset runs again",
       "unsupported candidate refused", "incomplete export refused", "another class is named and refused with its chunk", "Ctrl+Enter imports unchecked text", "older import answered from memory",
       "reload restores import labels", "real ring import shows both finger placements", "Arms export selects Arms from its talents", "Arms export refused under Fury with a reason", "real Arms two-hander import compared in the main hand", "reference preset follows the rotation", "history lists earlier comparisons and opens one", "mobile layout", "canceled state", "failed state", "full queue refusal", "worker unavailable refusal",
       "network loss", "finished duplicate rendered from response", "no page or CSP errors"] }, null, 2));

@@ -28,7 +28,15 @@
       <h2 id="export-title">Import from WoW</h2>
       <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here.</p>
       <label for="export-text" class="field-label">Paste your NeedSim export here</label>
-      <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="import-status import-error"></textarea>
+      <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="load-note import-status import-error"></textarea>
+      <div id="load-confirm" class="load-confirm" role="group" aria-labelledby="load-confirm-text" hidden>
+        <p id="load-confirm-text">The box holds an export that has not been imported yet. Replace it with the one from the History?</p>
+        <div class="actions">
+          <button id="load-replace" type="button" class="secondary">Replace</button>
+          <button id="load-keep" type="button" class="secondary">Keep mine</button>
+        </div>
+      </div>
+      <p id="load-note" class="load-note" role="status" hidden></p>
       <div class="settings">
         <label for="rotation" class="field-label">Rotation (how the simulator plays your character)</label>
         <select id="rotation" disabled><option value="">Loading rotations…</option></select>
@@ -206,10 +214,10 @@
     <section class="panel" aria-labelledby="history-title">
       <details id="history">
         <summary id="history-title">History of earlier comparisons</summary>
-        <p id="history-hint" class="muted" hidden>Open shows that comparison in the panel above, in place of the latest one; the highlighted row is the one shown there.</p>
+        <p id="history-hint" class="muted" hidden>Open shows that comparison in the panel above, in place of the latest one; the highlighted row is the one shown there. Load puts its export and settings back in Import from WoW, to run it again with other settings.</p>
         <p id="history-empty" class="muted">Nothing here yet. Finished comparisons are kept after the service restarts.</p>
         <table id="history-table" class="stacks" hidden>
-          <thead><tr><th scope="col">When</th><th scope="col">Item</th><th scope="col">Setup</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+          <thead><tr><th scope="col">When</th><th scope="col">Item</th><th scope="col">Setup</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
           <tbody id="history-rows"></tbody>
         </table>
       </details>

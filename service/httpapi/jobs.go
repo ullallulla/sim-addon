@@ -94,6 +94,7 @@ func (jobs *comparisonJobs) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/comparison-jobs/latest", jobs.getLatest)
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/events", jobs.events)
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/cancel", jobs.cancel)
+	mux.HandleFunc("/api/v1/comparison-jobs/{id}/export", jobs.getExport)
 	mux.HandleFunc("/api/v1/imports", jobs.importExport)
 }
 
@@ -544,6 +545,8 @@ type HistoryEntry struct {
 	Preset           string           `json:"preset,omitempty"`
 	ErrorCode        string           `json:"error_code,omitempty"`
 	Verdicts         []HistoryVerdict `json:"verdicts,omitempty"`
+	// Loadable marks an imported comparison, whose export and settings the dashboard can load to run it again.
+	Loadable bool `json:"loadable,omitempty"`
 }
 
 type HistoryVerdict struct {
@@ -579,6 +582,7 @@ func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
 		entry := HistoryEntry{ID: job.ID, RequestID: job.RequestID, State: job.State, QueuedAt: job.QueuedAt, CompletedAt: job.CompletedAt, ErrorCode: row.ErrorCode}
 		if job.Import != nil {
 			entry.CandidateID, entry.Rotation, entry.Preset = job.Import.CandidateItemID, job.Import.Rotation, job.Import.Preset
+			entry.Loadable = true
 		}
 		if job.Placements != nil {
 			entry.Candidate, entry.CandidateQuality = job.Placements.Candidate.Name, job.Placements.Candidate.Quality
@@ -591,6 +595,47 @@ func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, struct {
 		Jobs []HistoryEntry `json:"jobs"`
 	}{entries})
+}
+
+// StoredExport is what the dashboard loads to run an earlier comparison again: the
+// export as the service stored it (canonical JSON, which imports as the same export)
+// and the settings that comparison ran with.
+type StoredExport struct {
+	Export    json.RawMessage    `json:"export"`
+	Rotation  string             `json:"rotation"`
+	Preset    string             `json:"preset"`
+	Options   *worker.RunOptions `json:"options,omitempty"`
+	Candidate string             `json:"candidate,omitempty"`
+	QueuedAt  time.Time          `json:"queued_at"`
+}
+
+// getExport returns an imported comparison's export and settings. A fixture run has
+// no export, and a pruned comparison is gone.
+func (jobs *comparisonJobs) getExport(w http.ResponseWriter, r *http.Request) {
+	if !jobMethod(w, r, http.MethodGet) {
+		return
+	}
+	id := r.PathValue("id")
+	row, err := jobs.store.Get(r.Context(), id)
+	var job ComparisonJob
+	if err != nil || row == nil || json.Unmarshal(row.JSON, &job) != nil {
+		writeError(w, http.StatusNotFound, "job_not_found", "This comparison is no longer kept, so its export cannot be loaded.")
+		return
+	}
+	inputs, err := jobs.store.Inputs(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "store_error", "The stored export could not be read: "+err.Error())
+		return
+	}
+	if job.Import == nil || inputs == nil || len(inputs.Export) == 0 {
+		writeError(w, http.StatusNotFound, "export_not_kept", "This comparison was not imported from an export, so there is nothing to load.")
+		return
+	}
+	stored := StoredExport{Export: inputs.Export, Rotation: job.Import.Rotation, Preset: job.Import.Preset, Options: job.Import.Options, QueuedAt: job.QueuedAt}
+	if job.Placements != nil {
+		stored.Candidate = job.Placements.Candidate.Name
+	}
+	writeJSON(w, http.StatusOK, stored)
 }
 
 // getJob returns one stored job.
