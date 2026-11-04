@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 )
 
 // Ability is one source of damage in a run: a spell, an item, an auto attack, or a pet's
@@ -181,7 +182,38 @@ func otherActionName(id string, tag int) string {
 	case "OtherActionNone", "":
 		return "Other"
 	}
-	return id
+	if name, ok := otherActionNames[id]; ok {
+		return name
+	}
+	return wordsFromIdentifier(strings.TrimPrefix(id, "OtherAction"))
+}
+
+// otherActionNames words the rest of the engine's OtherAction values; a test holds them to the pinned schema, so an
+// engine bump that adds one is noticed rather than shown raw.
+var otherActionNames = map[string]string{
+	"OtherActionDamageTaken": "Damage taken", "OtherActionDefensivePotion": "Defensive potion",
+	"OtherActionEncounterStart": "Fight start", "OtherActionEnergyRegen": "Energy regeneration",
+	"OtherActionFocusRegen": "Focus regeneration", "OtherActionHealingModel": "Incoming healing",
+	"OtherActionItemSwap": "Weapon swap", "OtherActionManaGain": "Mana gained", "OtherActionManaRegen": "Mana regeneration",
+	"OtherActionMove": "Movement", "OtherActionOffensivePotion": "Offensive potion", "OtherActionPotion": "Potion",
+	"OtherActionPrepull": "Before the pull", "OtherActionRageGain": "Rage gained", "OtherActionRefund": "Resource refund",
+	"OtherActionResourcePotion": "Resource potion", "OtherActionWait": "Waiting",
+}
+
+// wordsFromIdentifier turns "ManaGain" into "Mana gain", so a value no table words yet still reads as words.
+func wordsFromIdentifier(identifier string) string {
+	var out []rune
+	for i, r := range identifier {
+		if i > 0 && r >= 'A' && r <= 'Z' {
+			out = append(out, ' ', r+('a'-'A'))
+			continue
+		}
+		out = append(out, r)
+	}
+	if len(out) == 0 {
+		return "Other"
+	}
+	return string(out)
 }
 
 // names resolves spell and item IDs for ability breakdowns, from tables the engine's own

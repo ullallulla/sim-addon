@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"needsim/worker/fixtures"
+	"needsim/worker/schema"
 )
 
 func fakeNames(kind string, id int) string { return kind + "-" + itoa(id) }
@@ -112,3 +113,27 @@ func TestRealAbilityBreakdownAddsUpAndIsNamed(t *testing.T) {
 func hunterFixtureText(apl string) string { return fixtures.Hunter(apl) }
 func rogueFixtureText() string            { return fixtures.Rogue() }
 func furyFixtureText() string             { return fixtures.WarriorFury() }
+
+// Every OtherAction value of the pinned engine reads as words in a breakdown, never as the engine's identifier:
+// a bump that adds one fails here until it is worded.
+func TestEveryOtherActionHasAName(t *testing.T) {
+	names, err := schema.EnumNames(pinnedRevision(t), "OtherAction")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(names) < 10 {
+		t.Fatalf("only %d OtherAction values in the schema: %v", len(names), names)
+	}
+	for _, id := range names {
+		name := otherActionName(id, 0)
+		if strings.HasPrefix(name, "OtherAction") || name == "" {
+			t.Errorf("%s reads as %q", id, name)
+		}
+		if _, worded := otherActionNames[id]; !worded && id != "OtherActionAttack" && id != "OtherActionShoot" && id != "OtherActionPet" && id != "OtherActionNone" {
+			t.Errorf("%s has no wording of its own (it would show as %q)", id, name)
+		}
+	}
+	if got := wordsFromIdentifier("ManaGain"); got != "Mana gain" {
+		t.Errorf("fallback wording %q", got)
+	}
+}
