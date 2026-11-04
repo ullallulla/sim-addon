@@ -86,14 +86,33 @@ p { margin: 9px 0; }
 .cons-list .field-label { margin-top: var(--s3); }
 .fight-options summary { cursor: pointer; font-weight: var(--weight-strong); }
 /* Number boxes in the import panel (fight length, iterations, encounter numbers) match the selects. */
-.import input[type="number"] { display: block; width: 100%; max-width: 10rem; padding: var(--s2) var(--s3); border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: inherit; font-variant-numeric: tabular-nums; }
-.import input[type="number"]:focus-visible, .import select:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
+.import input[type="number"] { display: block; width: 100%; max-width: 10rem; min-height: 44px; padding: var(--s2) var(--s3); border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: inherit; font-variant-numeric: tabular-nums; }
+.import input[type="number"]:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
 /* The class options sit right under the rotation they belong to. */
 .rotation-options .field-label { margin-top: var(--s3); }
 .fight-options fieldset { margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--border, #8884); border-radius: 6px; }
 .fight-options legend { font-weight: var(--weight-strong); padding: 0 4px; }
 .fight-options .buff { display: inline-block; margin: 2px 14px 2px 0; white-space: nowrap; }
-.import select { display: block; width: 100%; max-width: 420px; padding: 10px 12px; border: 1px solid #43516a; border-radius: 8px; background: #101722; color: #e6eaf2; font: inherit; }
+/* Every menu on the page is drawn the same: the browser's own arrow is off and one chevron sits 14px from the right
+   edge, with the text 12px from the left and room kept before the arrow. The chevron is two CSS gradients, because the
+   page's content security policy allows no image URLs, inline SVG included. */
+select {
+  appearance: none; -webkit-appearance: none; -moz-appearance: none;
+  display: block; width: 100%; max-width: 420px; min-height: 44px;
+  padding: var(--s2) 40px var(--s2) var(--s3);
+  border: 1px solid #43516a; border-radius: 8px; color: #e6eaf2; font: inherit; line-height: 1.4; cursor: pointer;
+  text-overflow: ellipsis;
+  background-color: #101722;
+  background-image: linear-gradient(45deg, transparent 50%, #a2adc2 50%), linear-gradient(135deg, #a2adc2 50%, transparent 50%);
+  background-position: right 19px center, right 14px center;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+select:hover:enabled { border-color: #5a6a86; }
+select:disabled { opacity: .6; cursor: default; }
+select:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
+select option, select optgroup { background-color: #101722; color: #e6eaf2; }
+#ability-breakdown .field-label { display: block; margin: 0 0 var(--s2); font-weight: var(--weight-strong); }
 #import-link { font-size: var(--text-small); }
 #import-link a { color: #d4b879; }
 /* One filled gold button per panel, its main action; everything else is secondary (outlined). */
