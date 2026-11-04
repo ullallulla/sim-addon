@@ -84,9 +84,9 @@
         </details>
       </div>
       <div class="actions">
-        <button id="paste-clipboard" type="button">Paste from clipboard</button>
-        <button id="export-clear" type="button" class="secondary">Clear</button>
         <button id="import-submit" type="button" disabled>Import &amp; simulate</button>
+        <button id="paste-clipboard" type="button" class="secondary">Paste from clipboard</button>
+        <button id="export-clear" type="button" class="secondary">Clear</button>
       </div>
       <p id="import-note" class="muted" role="note"></p>
       <p id="import-status" role="status" aria-live="polite" hidden></p>
@@ -128,15 +128,15 @@
       <div id="results" hidden>
         <div id="single-result">
           <div class="metrics">
-            <article><p class="eyebrow">BASELINE DPS</p><strong id="baseline-dps"></strong><p id="baseline-item"></p></article>
-            <article><p class="eyebrow">CANDIDATE DPS</p><strong id="candidate-dps"></strong><p id="candidate-item"></p></article>
-            <article><p class="eyebrow">DPS DIFFERENCE</p><strong id="difference"></strong><p id="outcome"></p></article>
+            <article><p class="label">Current gear DPS</p><strong id="baseline-dps"></strong><p id="baseline-item"></p></article>
+            <article><p class="label">With the item DPS</p><strong id="candidate-dps"></strong><p id="candidate-item"></p></article>
+            <article><p class="label">DPS difference</p><strong id="difference"></strong><p id="outcome"></p></article>
           </div>
           <figure aria-label="Baseline and candidate DPS comparison">
             <figcaption>Average DPS <span class="muted">· equal scale from zero</span></figcaption>
-            <label for="baseline-bar">Baseline <span id="baseline-chart-value"></span></label>
+            <label for="baseline-bar">Current gear <span id="baseline-chart-value"></span></label>
             <meter id="baseline-bar" min="0" max="1" value="0">Baseline DPS</meter>
-            <label for="candidate-bar">Candidate <span id="candidate-chart-value"></span></label>
+            <label for="candidate-bar">With the item <span id="candidate-chart-value"></span></label>
             <meter id="candidate-bar" min="0" max="1" value="0">Candidate DPS</meter>
           </figure>
           <p id="uncertainty"></p>
@@ -163,7 +163,7 @@
         </div>
         <p id="result-context" class="muted"></p>
         <p id="completed" class="muted"></p>
-        <details>
+        <details class="repro">
           <summary>Engine and reproduction details</summary>
           <dl><dt>Engine revision</dt><dd id="revision"></dd><dt>Request</dt><dd id="request-id"></dd><dt>Comparison</dt><dd id="comparison-id"></dd><dt>Saved input</dt><dd id="request-path"></dd><dt>Saved results</dt><dd id="summary-path"></dd>
           <dt data-import-only hidden>Session</dt><dd id="import-session" data-import-only hidden></dd>
@@ -193,7 +193,7 @@
         <p><span class="item" data-quality="rare" title="Rare item">Dark Iron Plate<span class="visually-hidden"> (rare)</span></span> → <span class="item" data-quality="rare" title="Rare item">Enchanted Thorium Breastplate<span class="visually-hidden"> (rare)</span></span></p>
         <p class="muted">Saved upstream-based input · 1,000 iterations per variant · candidate unenchanted. Runs a saved development comparison, not your character; shown on development builds or with <code>?dev</code> in the address.</p>
       </div>
-      <button id="import" disabled>Import fixture &amp; run</button>
+      <button id="import" type="button" class="secondary" disabled>Import fixture &amp; run</button>
     </section>
     <footer>Powered by WoWSims Forever.</footer>
     <noscript>Enable JavaScript to import an export and receive live comparison updates.</noscript>

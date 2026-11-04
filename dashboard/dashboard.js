@@ -101,7 +101,12 @@ function renderJob(job) {
   byId("candidate-dps").textContent = number(result.candidate.dps);
   byId("baseline-item").replaceChildren(itemName(result.baseline_item.name, result.baseline_item.quality));
   byId("candidate-item").replaceChildren(itemName(result.candidate_item.name, result.candidate_item.quality));
-  byId("difference").textContent = `${signed(result.difference.absolute)} (${result.difference.percentage === null ? "N/A" : `${signed(result.difference.percentage)}%`})`;
+  // The DPS change leads; its percentage is the secondary part of the same figure, a size down, so the two never
+  // wrap into one broken number.
+  const percent = document.createElement("span");
+  percent.className = "metric-secondary";
+  percent.textContent = result.difference.percentage === null ? "N/A" : `${signed(result.difference.percentage)}%`;
+  byId("difference").replaceChildren(signed(result.difference.absolute), " ", percent);
   byId("outcome").textContent = outcomeName(result.difference);
   const maxDPS = Math.max(result.baseline.dps, result.candidate.dps, 1) * 1.1;
   for (const variant of ["baseline", "candidate"]) {
@@ -126,8 +131,8 @@ const placementNames = { chest: "Chest", finger1: "Finger 1", finger2: "Finger 2
 // iteration's values; older results (and the fallback) use a conservative bound.
 function intervalName(difference) {
   return difference.uncertainty?.method === "paired_normal"
-    ? "Approximate 95% interval, runs paired iteration by iteration,"
-    : "Conservative approximate 95% interval";
+    ? "95% interval, with the runs compared fight by fight,"
+    : "Conservative 95% interval";
 }
 
 // The band comes with each difference from the service; results saved before it existed have none.
