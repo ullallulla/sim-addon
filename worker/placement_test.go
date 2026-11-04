@@ -355,3 +355,49 @@ func TestWeaponTypesTheClassCannotWieldAreInvalidCandidates(t *testing.T) {
 		t.Fatalf("a weapon type outside the class table must be invalid: %v", err)
 	}
 }
+
+// twoHanderOverOffHand is a two-hand sword candidate against a baseline whose off hand holds offHand.
+func twoHanderOverOffHand(t *testing.T, runner *Runner, offHand map[string]any) *PlacementComparison {
+	t.Helper()
+	runner.catalog.items[900036] = catalogItem{ID: 900036, Name: "Off-hand sword", Type: "ItemTypeWeapon", HandType: "HandTypeOneHand", WeaponType: "WeaponTypeSword", HasScaling: true}
+	request := weaponRequest(t, 900033, "Swords", "TwoHandedSwords")
+	var input map[string]any
+	_ = json.Unmarshal(request.Baseline.Input, &input)
+	object(nativePlayer(map[string]any{"input": input}), "equipment")["items"].([]any)[offHandIndex] = offHand
+	request.Baseline.Input, _ = json.Marshal(input)
+	return request
+}
+
+// The off hand a two-hander empties is not worn alongside it, so it cannot break a limit-category rule.
+func TestTwoHanderIsNotBlockedByTheOffHandItEmpties(t *testing.T) {
+	runner := weaponRunner(t)
+	request := twoHanderOverOffHand(t, runner, map[string]any{"id": 900036})
+	for _, id := range []int{900033, 900036} {
+		row := runner.catalog.items[id]
+		row.LimitCategory = 5
+		runner.catalog.items[id] = row
+	}
+	prepared, err := runner.preparePlacements(request)
+	if err != nil {
+		t.Fatalf("the emptied off hand must not block the two-hander: %v", err)
+	}
+	if len(prepared.variants) != 1 || len(prepared.variants[0].replaces) != 2 || prepared.variants[0].replaces[1].ItemID != 900036 {
+		t.Fatalf("the two-hander must replace the main hand and empty the off hand: %+v", prepared.variants)
+	}
+}
+
+// The emptied off hand loses its random suffix in the candidate run, which is labeled as for the item replaced directly.
+func TestTwoHanderLabelsTheEmptiedOffHandsRandomSuffix(t *testing.T) {
+	runner := weaponRunner(t)
+	request := twoHanderOverOffHand(t, runner, map[string]any{"id": 900036, "randomSuffix": 123})
+	prepared, err := runner.preparePlacements(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, note := range prepared.variants[0].notes {
+		if note.ItemID == 900036 && note.RandomSuffixID == 123 && note.Role == "displaced" && note.Status == SuffixUnverified {
+			return
+		}
+	}
+	t.Fatalf("the emptied off hand's suffix must be labeled: %+v", prepared.variants[0].notes)
+}

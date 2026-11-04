@@ -279,7 +279,7 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 			replaced[index].(map[string]any)["randomSuffix"] = request.Candidate.RandomSuffix
 		}
 		var emptied map[string]any
-		if candidate.Type == "ItemTypeWeapon" && candidate.HandType == "HandTypeTwoHand" {
+		if emptiesOffHand(candidate) {
 			if held := gear.items[offHandIndex].(map[string]any); jsonInt(held, "id") != 0 {
 				emptied = held
 			}
@@ -318,6 +318,9 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 			if note := catalog.enchantNote(row, jsonInt(emptied, "enchant"), "displaced"); note != nil {
 				variant.notes = append(variant.notes, *note)
 			}
+			if note := catalog.suffixNote(row, jsonInt(emptied, "randomSuffix"), "displaced"); note != nil {
+				variant.notes = append(variant.notes, *note)
+			}
 		}
 		if note := catalog.effectNote(candidate, "candidate"); note != nil {
 			variant.notes = append(variant.notes, *note)
@@ -343,11 +346,17 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 		candidate: ComparedItem{ItemID: candidate.ID, Name: candidate.Name, Quality: candidate.Quality}}, nil
 }
 
+// emptiesOffHand reports whether placing the candidate leaves the off hand empty: a two-hander does.
+func emptiesOffHand(candidate catalogItem) bool {
+	return candidate.Type == "ItemTypeWeapon" && candidate.HandType == "HandTypeTwoHand"
+}
+
 // equipRule applies the game's unique and limit-category rules against
-// everything that stays equipped once the position is replaced.
+// everything that stays equipped once the position is replaced. The off hand a
+// two-hander empties does not stay equipped, so it cannot conflict.
 func equipRule(gear *baselineGear, candidate catalogItem, replacedIndex int) string {
 	for index, value := range gear.items {
-		if index == replacedIndex {
+		if index == replacedIndex || (index == offHandIndex && emptiesOffHand(candidate)) {
 			continue
 		}
 		other := gear.catalog.items[jsonInt(value.(map[string]any), "id")]
