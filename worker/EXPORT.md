@@ -87,12 +87,15 @@ fail. Enchants with a proc or effect list are accepted and labeled like item eff
 unknown, wrong-slot, class- or profession-restricted enchants, and enchants that do not fit the
 item by the engine's own rule (two-hand enchants on a one-hander, and so on) fail.
 
-Full links must explicitly contain enchant and suffix fields. Parsed metadata
-must agree with them. Gems, nonzero bonus/upgrade/variant fields, a negative suffix,
-and conflicting tooltip scaling levels fail instead of losing their effects.
-Link field 9 (the viewer's specialization ID on Mainline-family links) is
-accepted and ignored because it does not change item stats; this is provisional
-until a real Forever link is captured. Unique link IDs do not affect stats. No candidate item is applied to the baseline;
+Full links must contain at least the fields up to the suffix (an `item:ID` alone
+fails). An empty field means zero, as the live client writes it: Forever 1.60.1
+(build 70790) sends `|cnIQ2:|Hitem:6201::::::::10:1491:::::::::|h[Lithe Boots]|h|r`,
+with the quality named in the colour code. Parsed metadata must agree with the link.
+Gems, nonzero bonus/upgrade/variant fields, a negative suffix, and conflicting
+tooltip scaling levels fail instead of losing their effects. Fields that do not
+change item stats are accepted and ignored: field 9, the viewer's specialization
+ID (1491 on a live Warrior); field 11, the item's source context (11 and 75 seen
+live); field 17, a crafted item's maker (`Player-0000-0000000A`); and unique IDs. No candidate item is applied to the baseline;
 the existing ordinary-chest comparison contract remains separate.
 
 Primary profession IDs/ranks map to native enums and `prof1Rank`/`prof2Rank`.

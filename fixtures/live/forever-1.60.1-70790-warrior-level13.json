@@ -1,0 +1,186 @@
+{
+  "addon_version": "0.1.0-dev",
+  "candidate": {
+    "equip_location": "INVTYPE_CHEST",
+    "item": {
+      "id": 2965,
+      "link": "|cnIQ2:|Hitem:2965::::::::13:1491:::::::::|h[Warrior's Tunic]|h|r"
+    }
+  },
+  "captured_at": "2026-11-05T11:31:55Z",
+  "character": {
+    "class": "WARRIOR",
+    "equipment": {
+      "back": {
+        "item": {
+          "id": 4662,
+          "link": "|cnIQ1:|Hitem:4662::::::::13:1491:::::::::|h[Journeyman's Cloak]|h|r"
+        },
+        "status": "equipped"
+      },
+      "chest": {
+        "item": {
+          "id": 2965,
+          "link": "|cnIQ2:|Hitem:2965::::::::13:1491:::::::::|h[Warrior's Tunic]|h|r"
+        },
+        "status": "equipped"
+      },
+      "feet": {
+        "item": {
+          "id": 250620,
+          "link": "|cnIQ3:|Hitem:250620::::::::13:1491::::::::Player-0000-0000000A:|h[Gemmed Copper Boots]|h|r"
+        },
+        "status": "equipped"
+      },
+      "finger1": {
+        "status": "empty"
+      },
+      "finger2": {
+        "status": "empty"
+      },
+      "hands": {
+        "item": {
+          "id": 3472,
+          "link": "|cnIQ2:|Hitem:3472::::::::13:1491::::::::Player-0000-0000000A:|h[Runed Copper Gauntlets]|h|r"
+        },
+        "status": "equipped"
+      },
+      "head": {
+        "status": "empty"
+      },
+      "legs": {
+        "item": {
+          "id": 6084,
+          "link": "|cnIQ2:|Hitem:6084::::::::13:1491::11:::::::|h[Stormwind Guard Leggings]|h|r"
+        },
+        "status": "equipped"
+      },
+      "main_hand": {
+        "item": {
+          "id": 6980,
+          "link": "|cnIQ2:|Hitem:6980::::::::13:1491::11:::::::|h[Haggard's Dagger]|h|r"
+        },
+        "status": "equipped"
+      },
+      "neck": {
+        "status": "empty"
+      },
+      "off_hand": {
+        "item": {
+          "id": 2213,
+          "link": "|cnIQ0:|Hitem:2213::::::::13:1491:::::::::|h[Worn Large Shield]|h|r"
+        },
+        "status": "equipped"
+      },
+      "ranged": {
+        "item": {
+          "id": 287059,
+          "link": "|cnIQ2:|Hitem:287059::::::::13:1491::11:::::::|h[Footman's Pocketknife]|h|r"
+        },
+        "status": "equipped"
+      },
+      "shirt": {
+        "item": {
+          "id": 38,
+          "link": "|cnIQ1:|Hitem:38::::::::13:1491::75:::::::|h[Recruit's Shirt]|h|r"
+        },
+        "status": "equipped"
+      },
+      "shoulder": {
+        "status": "empty"
+      },
+      "tabard": {
+        "status": "empty"
+      },
+      "trinket1": {
+        "status": "empty"
+      },
+      "trinket2": {
+        "status": "empty"
+      },
+      "waist": {
+        "item": {
+          "id": 1730,
+          "link": "|cnIQ0:|Hitem:1730::::::::13:1491:::::::::|h[Worn Mail Belt]|h|r"
+        },
+        "status": "equipped"
+      },
+      "wrist": {
+        "item": {
+          "id": 1182,
+          "link": "|cnIQ1:|Hitem:1182::::::::13:1491::11:::::::|h[Brass-studded Bracers]|h|r"
+        },
+        "status": "equipped"
+      }
+    },
+    "faction": "alliance",
+    "id": "Player-0000-0000000A",
+    "level": 13,
+    "professions": [
+      {
+        "id": 164,
+        "rank": 39
+      },
+      {
+        "id": 186,
+        "rank": 67
+      }
+    ],
+    "race_id": 1,
+    "talents": [
+      {
+        "definition_id": 135507,
+        "kind": "class",
+        "node_id": 105976,
+        "rank": 3,
+        "spell_id": 12298,
+        "tree_id": 1117
+      }
+    ],
+    "warrior": {
+      "has_battle_shout_rank_7": false
+    },
+    "weapon_skills": [
+      {
+        "id": 43,
+        "rank": 25
+      },
+      {
+        "id": 44,
+        "rank": 1
+      },
+      {
+        "id": 54,
+        "rank": 42
+      },
+      {
+        "id": 173,
+        "rank": 62
+      },
+      {
+        "id": 176,
+        "rank": 53
+      }
+    ]
+  },
+  "client": {
+    "build": 70790,
+    "interface": 16001,
+    "product": "wow_forever",
+    "version": "1.60.1"
+  },
+  "protocol_version": 1,
+  "request_id": "ns-1793878315-24669523570-2f762c5f-77a4dd6e-1",
+  "session_id": "ns-1793878315-24669523570-2f762c5f-77a4dd6e",
+  "snapshot": {
+    "complete": false,
+    "missing_fields": [],
+    "unsupported_features": [
+      "level_60_only"
+    ]
+  },
+  "trigger": {
+    "roll_id": 0,
+    "type": "sim"
+  }
+}

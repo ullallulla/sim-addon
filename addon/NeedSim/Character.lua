@@ -128,17 +128,22 @@ function NS.CollectCharacter(character, read, miss, unsupported)
         local staged = read("C_Traits.ConfigHasStagedChanges", config[1])
         if not staged or staged[1] ~= false then absent("character.talents", "trait_changes_uncommitted") end
         if not info or type(info[1]) ~= "table" or not list(info[1].treeIDs, 16) or #info[1].treeIDs == 0 then
-            absent("character.talents")
+            absent("character.talents", "trait_config_unreadable")
         else
             for _, treeID in ipairs(info[1].treeIDs) do
                 local nodes = NS.Integer(treeID, 1) and read("C_Traits.GetTreeNodes", treeID)
-                if not nodes or not list(nodes[1], 512) or #nodes[1] == 0 then absent("character.talents")
+                -- Forever 1.60.1's Generic config lists a Legacy tree with no
+                -- nodes (1118 beside 1187-1189): nothing in it can be selected.
+                -- An empty class tree is still a failed read.
+                if not nodes or not list(nodes[1], 512) or (#nodes[1] == 0 and config[2] ~= "legacy") then
+                    absent("character.talents", "trait_tree_unreadable")
                 else
                     for _, nodeID in ipairs(nodes[1]) do
                         local data = NS.Integer(nodeID, 1) and read("C_Traits.GetNodeInfo", config[1], nodeID)
                         local node = data and data[1]
                         if type(node) ~= "table" or not NS.Integer(node.ranksPurchased, 0, 9)
-                            or not NS.Integer(node.currentRank, 0, 9) then absent("character.talents")
+                            or not NS.Integer(node.currentRank, 0, 9) then
+                            absent("character.talents", "unrecognized_trait_node")
                         else
                             if node.currentRank ~= node.ranksPurchased then
                                 absent("character.talents", "granted_trait_ranks_unsupported")
@@ -186,8 +191,19 @@ function NS.CollectCharacter(character, read, miss, unsupported)
 
     for _, id in ipairs(weaponIDs) do
         local info = read("C_SkillInfo.GetSkillLineInfoByID", id)
+        local skill = info and info[1]
         if not info then absent("character.weapon_skills")
-        elseif info[1] ~= nil then
+        elseif type(skill) == "table" then
+            -- Forever 1.60.1 (build 70790) returns one table and nothing for an
+            -- untrained line. rank is the trained base; modifier and tempPoints
+            -- hold bonuses and are not exported.
+            if not NS.Text(skill.name, 256) or skill.isHeader ~= false or not NS.Integer(skill.rank, 1, 300)
+                or not NS.Integer(skill.maxRank, skill.rank, 300) then
+                absent("character.weapon_skills", "unrecognized_skill_info_signature")
+            else
+                character.weapon_skills[#character.weapon_skills + 1] = { id = id, rank = skill.rank }
+            end
+        elseif skill ~= nil then
             -- C_SkillInfo's relocated Classic tuple: name, header, expanded,
             -- rank, temporary points, modifier, max rank. Unknown shapes fail.
             if not NS.Text(info[1], 256) or info[2] ~= false or not NS.Integer(info[4], 1, 300)

@@ -202,7 +202,9 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 }
 
 func TestItemLinkVariantsAndMetadataCannotBeDiscarded(t *testing.T) {
-	for _, link := range []string{"item:1", "item:1::0:0:0:0:0", "item:1:0:0:0:0:0:-12", "item:1:0:1:0:0:0:0", "item:1:0:0:0:0:0:0:0:59", "item:1:0:0:0:0:0:0:0:60:0:0:2:7:9", "item:1:0:0:0:0:0:0:0:60:72:1", "item:2:0:0:0:0:0:0", "item:1:0:0:0:0:0:0junk"} {
+	for _, link := range []string{"item:1", "item:1:::::", "item:1:0:0:0:0:0:-12",
+		"item:1::::::::60:1491::::::::Player-0000-0000000A:5", "item:1::::::::60:1491::::::::Somebody:",
+		"item:1::::::::60:1491:::::::Player-0000-0000000A::", "item:1::::::::60:1491::-1:", "item:1:0:1:0:0:0:0", "item:1:0:0:0:0:0:0:0:59", "item:1:0:0:0:0:0:0:0:60:0:0:2:7:9", "item:1:0:0:0:0:0:0:0:60:72:1", "item:2:0:0:0:0:0:0", "item:1:0:0:0:0:0:0junk"} {
 		if _, err := convertItem(protocol.Item{ID: 1, Link: link}, "test"); err == nil {
 			t.Fatalf("lossy link accepted: %s", link)
 		}
@@ -211,9 +213,18 @@ func TestItemLinkVariantsAndMetadataCannotBeDiscarded(t *testing.T) {
 	if _, err := convertItem(protocol.Item{ID: 1, Link: "item:1:0:0:0:0:0:0", EnchantID: &value}, "test"); err == nil {
 		t.Fatal("conflicting metadata accepted")
 	}
-	for _, link := range []string{"item:1:0:0:0:0:0:0", "|cffa335ee|Hitem:1:0:0:0:0:0:0:12345:60|h[Localized item]|h|r", "item:1:0:0:0:0:0:0:0:60:72"} {
-		if _, err := convertItem(protocol.Item{ID: 1, Link: link}, "test"); err != nil {
-			t.Fatal(err)
+	for _, link := range []string{"item:1:0:0:0:0:0:0", "|cffa335ee|Hitem:1:0:0:0:0:0:0:12345:60|h[Localized item]|h|r", "item:1:0:0:0:0:0:0:0:60:72",
+		"item:1::0:0:0:0:0",
+		// Shapes captured from the live Forever client (1.60.1, build 70790) at level 60.
+		"|cnIQ2:|Hitem:1::::::::60:1491:::::::::|h[Lithe Boots]|h|r",
+		"|cnIQ1:|Hitem:1::::::::60:1491::75:::::::|h[Recruit's Shirt]|h|r",
+		"|cnIQ3:|Hitem:1::::::::60:1491::::::::Player-0000-0000000A:|h[Gemmed Copper Boots]|h|r"} {
+		spec, err := convertItem(protocol.Item{ID: 1, Link: link}, "test")
+		if err != nil {
+			t.Fatal(link, err)
+		}
+		if spec["enchant"] != 0 || spec["randomSuffix"] != 0 {
+			t.Fatalf("%s: empty enchant and suffix must mean none: %v", link, spec)
 		}
 	}
 }

@@ -88,11 +88,16 @@ end
 
 -- The suffix is field 7, after the enchant and four gem fields. Retain the
 -- complete original link, including unique IDs, bonus IDs, and future fields.
+-- Forever 1.60.1 (build 70790) colours links by quality name, as in
+-- "|cnIQ2:|Hitem:6201::::::::10:1491:::::::::|h[Lithe Boots]|h|r". A crafted
+-- item names its maker in field 18 ("...::::::::Player-0000-0000000A:|h"), so
+-- fields may hold letters; the service decides which fields it accepts.
 function NS.ParseItem(link)
     if not NS.Text(link, 2048) then return nil, "invalid_item_link" end
-    local payload = link:match("^item:([%d:%-]+)$")
-        or link:match("^|c%x%x%x%x%x%x%x%x|Hitem:([%d:%-]+)|h.-|h|r$")
-        or link:match("^|Hitem:([%d:%-]+)|h.-|h$")
+    local payload = link:match("^item:([%w:%-]+)$")
+        or link:match("^|c%x%x%x%x%x%x%x%x|Hitem:([%w:%-]+)|h.-|h|r$")
+        or link:match("^|cn[%w_]+:|Hitem:([%w:%-]+)|h.-|h|r$")
+        or link:match("^|Hitem:([%w:%-]+)|h.-|h$")
     if not payload then return nil, "invalid_item_link" end
     local fields = {}
     for field in (payload .. ":"):gmatch("(.-):") do fields[#fields + 1] = field end

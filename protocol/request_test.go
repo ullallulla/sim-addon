@@ -142,6 +142,9 @@ func TestValidEdgeCases(t *testing.T) {
 		"full colored item hyperlink": func(r map[string]any) {
 			object(object(r, "candidate"), "item")["link"] = "|cffa335ee|Hitem:14624:0:0:0:0:0:0:0:60|h[Fixture Chest]|h|r"
 		},
+		"live Forever quality-named crafted hyperlink": func(r map[string]any) {
+			object(object(r, "candidate"), "item")["link"] = "|cnIQ3:|Hitem:14624::::::::60:1491::::::::Player-0000-0000000A:|h[Fixture Chest]|h|r"
+		},
 		"omitted optional enchant stays absent":               func(r map[string]any) { delete(object(object(r, "candidate"), "item"), "enchant_id") },
 		"negative random suffix":                              func(r map[string]any) { object(object(r, "candidate"), "item")["random_suffix_id"] = -12 },
 		"explicit empty talent list":                          func(r map[string]any) { object(r, "character")["talents"] = []any{} },

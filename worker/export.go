@@ -401,7 +401,21 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 	return strings.TrimRight(strings.Join(parts, "-"), "-"), nil
 }
 
-var fullExportLink = regexp.MustCompile(`^(?:item:([0-9:\-]+)|(?:\|c[0-9a-fA-F]{8})?\|Hitem:([0-9:\-]+)\|h[^\r\n]*\|h(?:\|r)?)$`)
+// Forever 1.60.1 (build 70790) colours links by quality name (|cnIQ2:) and
+// writes zero fields as empty, e.g. |cnIQ2:|Hitem:6201::::::::10:1491:::::::::|h[Lithe Boots]|h|r.
+var fullExportLink = regexp.MustCompile(`^(?:item:([0-9A-Za-z:\-]+)|(?:\|c[0-9a-fA-F]{8}|\|cn[A-Za-z0-9_]+:)?\|Hitem:([0-9A-Za-z:\-]+)\|h[^\r\n]*\|h(?:\|r)?)$`)
+
+// Mainline-family item string fields after the ID (0-based): 1 enchant, 2-5 gems,
+// 6 suffix, 7 unique ID, 8 link level, 9 viewer specialization, 10 modifiers mask,
+// 11 item context, 12 bonus ID count, 13 modifier count, 14-16 relics, 17 crafter
+// GUID, 18 extra enchant. Positions past 12 hold only while both counts are zero,
+// which the zero check enforces.
+const (
+	linkItemContext = 11
+	linkCrafterGUID = 17
+)
+
+var crafterGUID = regexp.MustCompile(`^Player-[0-9]+-[0-9A-Fa-f]+$`)
 
 func convertItem(item protocol.Item, path string) (map[string]int, *protocol.Error) {
 	match := fullExportLink.FindStringSubmatch(item.Link)
@@ -418,10 +432,13 @@ func convertItem(item protocol.Item, path string) (map[string]int, *protocol.Err
 	}
 	values := make([]int, len(fields))
 	for i, value := range fields {
+		// The client writes a zero field as empty. The fields must still be
+		// present (len >= 7 above), so a bare item:ID cannot pass as unenchanted.
 		if value == "" {
-			if i == 1 || i == 6 {
-				return nil, exportProblem(path, "Enchant and suffix must be explicit in the link.")
-			}
+			continue
+		}
+		// A crafted item names its maker; who crafted it does not change stats.
+		if i == linkCrafterGUID && crafterGUID.MatchString(value) {
 			continue
 		}
 		number, err := strconv.ParseInt(value, 10, 32)
@@ -429,9 +446,12 @@ func convertItem(item protocol.Item, path string) (map[string]int, *protocol.Err
 			return nil, exportProblem(path, "Invalid numeric item link field.")
 		}
 		values[i] = int(number)
-		// Field 9 is the viewer's specialization ID on Mainline-family links; it
-		// does not change item stats. Provisional until a real Forever link is
-		// captured (docs/REVIEW_2026-11-01.md, finding 1).
+		// Field 9 is the viewer's specialization ID (1491 on a live Forever
+		// Warrior) and field 11 the item's source context (11 and 75 seen live);
+		// neither changes item stats.
+		if i == linkItemContext && number >= 0 {
+			continue
+		}
 		if i != 0 && i != 1 && i != 6 && i != 7 && i != 8 && i != 9 && number != 0 {
 			return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
 		}

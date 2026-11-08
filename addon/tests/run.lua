@@ -82,7 +82,15 @@ test("full variant link, explicit zero, negative suffix, and absent metadata", f
     item = assert(ns.ParseItem(state.chest)); equal(item.enchant_id, 0); equal(item.random_suffix_id, 0)
     item = assert(ns.ParseItem("item:123")); equal(item.enchant_id, nil); equal(item.random_suffix_id, nil)
     item = assert(ns.ParseItem("item:123::0:0:0:0:-5")); equal(item.enchant_id, nil); equal(item.random_suffix_id, -5)
-    for _, link in ipairs({ "item:0", "item:-1", "item:1:-1", "spell:1", "junkitem:1", "item:1|h", "item:1:x" }) do
+    -- Links captured from the live Forever client (1.60.1, build 70790).
+    local live = "|cnIQ2:|Hitem:248007::::::::10:1491::11:::::::|h[Militia Shortblade]|h|r"
+    item = assert(ns.ParseItem(live)); equal(item.id, 248007); equal(item.link, live)
+    equal(item.enchant_id, nil); equal(item.random_suffix_id, nil)
+    item = assert(ns.ParseItem("|cnIQ0:|Hitem:2648::::::::10:1491:::::::::|h[Loose Chain Vest]|h|r")); equal(item.id, 2648)
+    local crafted = "|cnIQ3:|Hitem:250620::::::::12:1491::::::::Player-0000-0000000A:|h[Gemmed Copper Boots]|h|r"
+    item = assert(ns.ParseItem(crafted)); equal(item.id, 250620); equal(item.link, crafted); equal(item.enchant_id, nil)
+    for _, link in ipairs({ "item:0", "item:-1", "item:1:-1", "spell:1", "junkitem:1", "item:1|h", "item:1:x",
+        "|cn:|Hitem:1|h[x]|h|r", "|cnIQ2|Hitem:1|h[x]|h|r", "|cnIQ2:|Hitem:1|h[x]|h" }) do
         assert(not ns.ParseItem(link), link)
     end
 end)
@@ -362,6 +370,17 @@ test("Legacy selections retain their numeric identity and source", function()
     equal(request.character.talents[2].kind, "legacy"); equal(request.character.talents[2].spell_id, 999999)
 end)
 
+test("an empty Legacy tree selects nothing; an empty class tree still fails with a reason", function()
+    -- Forever 1.60.1: Generic config 1789396 lists trees 1118 (no nodes), 1187, 1188, 1189.
+    local ns,state = setup(); state.genericIDs = { 2 }
+    state.configs[2].treeIDs = { 2002, 2001 }; state.trees[2002] = {}
+    local request = collect(ns)
+    equal(request.snapshot.complete, true); equal(#request.character.talents, 2)
+    ns,state = setup(); state.trees[1001] = {}
+    request = collect(ns); equal(request.snapshot.complete, false)
+    assert(contains(request.snapshot.unsupported_features, "trait_tree_unreadable"))
+end)
+
 test("missing, pending, empty, and staged trait configs cannot look like no talents", function()
     for _,change in ipairs({
         function() C_ClassTalents.GetActiveConfigID = nil end,
@@ -399,6 +418,26 @@ test("profession slots preserve holes and failed reads; weapon skills preserve b
     equal(#request.character.weapon_skills, 1); equal(request.character.weapon_skills[1].rank, 237)
     GetProfessionInfo = function() error("unavailable") end
     equal(collect(ns).snapshot.complete, false)
+end)
+
+test("live Forever skill tables export the trained base rank; untrained lines are omitted", function()
+    local ns = setup()
+    C_SkillInfo.GetSkillLineInfoByID = function(id)
+        if id == 43 then
+            return { skillID = 43, name = "Swords", isHeader = false, isCollapsed = false, rank = 237, maxRank = 300,
+                modifier = 5, tempPoints = 3, skillLineCategoryID = 6, parentSkillLineID = 0 }
+        end
+    end
+    local request = collect(ns); equal(request.snapshot.complete, true)
+    equal(#request.character.weapon_skills, 1)
+    equal(request.character.weapon_skills[1].id, 43); equal(request.character.weapon_skills[1].rank, 237)
+    for _, bad in ipairs({ { name = "Swords", isHeader = true, rank = 1, maxRank = 300 },
+        { name = "Swords", isHeader = false, rank = 301, maxRank = 300 },
+        { name = "Swords", isHeader = false, rank = 50, maxRank = 40 }, { name = "Swords", isHeader = false } }) do
+        ns = setup(); C_SkillInfo.GetSkillLineInfoByID = function(id) if id == 43 then return bad end end
+        request = collect(ns); equal(request.snapshot.complete, false)
+        assert(contains(request.snapshot.unsupported_features, "unrecognized_skill_info_signature"))
+    end
 end)
 
 test("unknown spell knowledge and non-Warrior levels stay explicit", function()

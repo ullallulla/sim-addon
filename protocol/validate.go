@@ -12,7 +12,9 @@ import (
 
 var identifier = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)
 var equipLocation = regexp.MustCompile(`^INVTYPE_[A-Z0-9_]+$`)
-var itemLink = regexp.MustCompile(`^(?:item:|(?:\|c[0-9A-Fa-f]{8})?\|Hitem:)([1-9][0-9]*)(?::|$)`)
+
+// Forever 1.60.1 colours links by quality name: |cnIQ2:|Hitem:...
+var itemLink = regexp.MustCompile(`^(?:item:|(?:\|c[0-9A-Fa-f]{8}|\|cn[A-Za-z0-9_]+:)?\|Hitem:)([1-9][0-9]*)(?::|$)`)
 
 // Validate checks export integrity/completeness. Engine capabilities (including
 // level, supported effects, talents, and legal equipment) are a later layer.
