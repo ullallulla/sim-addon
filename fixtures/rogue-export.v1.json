@@ -29,8 +29,8 @@
    "head": {
     "status": "equipped",
     "item": {
-     "id": 22005,
-     "link": "item:22005:1508:0:0:0:0:0:0:60",
+     "id": 226829,
+     "link": "item:226829:1508:0:0:0:0:0:0:60",
      "enchant_id": 1508,
      "random_suffix_id": 0
     }
@@ -38,17 +38,17 @@
    "neck": {
     "status": "equipped",
     "item": {
-     "id": 22150,
-     "link": "item:22150:0:0:0:0:0:0:0:60",
-     "enchant_id": 0,
+     "id": 15411,
+     "link": "item:15411:904:0:0:0:0:0:0:60",
+     "enchant_id": 904,
      "random_suffix_id": 0
     }
    },
    "shoulder": {
     "status": "equipped",
     "item": {
-     "id": 272105,
-     "link": "item:272105:0:0:0:0:0:0:0:60",
+     "id": 15058,
+     "link": "item:15058:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -56,8 +56,8 @@
    "back": {
     "status": "equipped",
     "item": {
-     "id": 21187,
-     "link": "item:21187:7667:0:0:0:0:0:0:60",
+     "id": 272414,
+     "link": "item:272414:7667:0:0:0:0:0:0:60",
      "enchant_id": 7667,
      "random_suffix_id": 0
     }
@@ -65,17 +65,17 @@
    "chest": {
     "status": "equipped",
     "item": {
-     "id": 22009,
-     "link": "item:22009:7645:0:0:0:0:0:0:60",
-     "enchant_id": 7645,
+     "id": 226825,
+     "link": "item:226825:1891:0:0:0:0:0:0:60",
+     "enchant_id": 1891,
      "random_suffix_id": 0
     }
    },
    "wrist": {
     "status": "equipped",
     "item": {
-     "id": 22004,
-     "link": "item:22004:7656:0:0:0:0:0:0:60",
+     "id": 226830,
+     "link": "item:226830:7656:0:0:0:0:0:0:60",
      "enchant_id": 7656,
      "random_suffix_id": 0
     }
@@ -101,8 +101,8 @@
    "legs": {
     "status": "equipped",
     "item": {
-     "id": 22007,
-     "link": "item:22007:1508:0:0:0:0:0:0:60",
+     "id": 15057,
+     "link": "item:15057:1508:0:0:0:0:0:0:60",
      "enchant_id": 1508,
      "random_suffix_id": 0
     }
@@ -110,9 +110,9 @@
    "feet": {
     "status": "equipped",
     "item": {
-     "id": 18506,
-     "link": "item:18506:911:0:0:0:0:0:0:60",
-     "enchant_id": 911,
+     "id": 226831,
+     "link": "item:226831:8737:0:0:0:0:0:0:60",
+     "enchant_id": 8737,
      "random_suffix_id": 0
     }
    },
@@ -128,8 +128,8 @@
    "finger2": {
     "status": "equipped",
     "item": {
-     "id": 21189,
-     "link": "item:21189:0:0:0:0:0:0:0:60",
+     "id": 272408,
+     "link": "item:272408:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -137,8 +137,8 @@
    "trinket1": {
     "status": "equipped",
     "item": {
-     "id": 272437,
-     "link": "item:272437:0:0:0:0:0:0:0:60",
+     "id": 11815,
+     "link": "item:11815:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -146,8 +146,8 @@
    "trinket2": {
     "status": "equipped",
     "item": {
-     "id": 19120,
-     "link": "item:19120:0:0:0:0:0:0:0:60",
+     "id": 22321,
+     "link": "item:22321:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -155,8 +155,8 @@
    "main_hand": {
     "status": "equipped",
     "item": {
-     "id": 19324,
-     "link": "item:19324:1900:0:0:0:0:0:0:60",
+     "id": 12590,
+     "link": "item:12590:1900:0:0:0:0:0:0:60",
      "enchant_id": 1900,
      "random_suffix_id": 0
     }
@@ -164,17 +164,17 @@
    "off_hand": {
     "status": "equipped",
     "item": {
-     "id": 19166,
-     "link": "item:19166:2564:0:0:0:0:0:0:60",
-     "enchant_id": 2564,
+     "id": 18392,
+     "link": "item:18392:1900:0:0:0:0:0:0:60",
+     "enchant_id": 1900,
      "random_suffix_id": 0
     }
    },
    "ranged": {
     "status": "equipped",
     "item": {
-     "id": 22347,
-     "link": "item:22347:0:0:0:0:0:0:0:60",
+     "id": 18323,
+     "link": "item:18323:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -206,14 +206,6 @@
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335250,
-    "definition_id": 135250,
-    "spell_id": 14158,
-    "rank": 2
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
     "node_id": 335269,
     "definition_id": 135269,
     "spell_id": 14165,
@@ -222,34 +214,10 @@
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335289,
-    "definition_id": 135289,
-    "spell_id": 14179,
+    "node_id": 335248,
+    "definition_id": 135248,
+    "spell_id": 1329256,
     "rank": 1
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335246,
-    "definition_id": 135246,
-    "spell_id": 14128,
-    "rank": 1
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335245,
-    "definition_id": 135245,
-    "spell_id": 14177,
-    "rank": 1
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335243,
-    "definition_id": 135243,
-    "spell_id": 14113,
-    "rank": 2
    },
    {
     "kind": "class",
@@ -270,14 +238,6 @@
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335249,
-    "definition_id": 135249,
-    "spell_id": 1224716,
-    "rank": 3
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
     "node_id": 335267,
     "definition_id": 135267,
     "spell_id": 13705,
@@ -286,73 +246,105 @@
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335266,
-    "definition_id": 135266,
-    "spell_id": 13742,
-    "rank": 2
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335262,
-    "definition_id": 135262,
-    "spell_id": 13743,
-    "rank": 2
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 338268,
-    "definition_id": 138268,
-    "spell_id": 1310711,
-    "rank": 1
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335270,
-    "definition_id": 135270,
-    "spell_id": 13715,
-    "rank": 5
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335258,
-    "definition_id": 135258,
-    "spell_id": 13877,
-    "rank": 1
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335257,
-    "definition_id": 135257,
-    "spell_id": 13960,
-    "rank": 5
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335256,
-    "definition_id": 135256,
-    "spell_id": 30919,
-    "rank": 2
-   },
-   {
-    "kind": "class",
-    "tree_id": 1001,
-    "node_id": 335260,
-    "definition_id": 135260,
-    "spell_id": 18427,
+    "node_id": 335281,
+    "definition_id": 135281,
+    "spell_id": 13983,
     "rank": 3
    },
    {
     "kind": "class",
     "tree_id": 1001,
-    "node_id": 335254,
-    "definition_id": 135254,
-    "spell_id": 13750,
+    "node_id": 335290,
+    "definition_id": 135290,
+    "spell_id": 14057,
+    "rank": 5
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335275,
+    "definition_id": 135275,
+    "spell_id": 14082,
+    "rank": 2
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335286,
+    "definition_id": 135286,
+    "spell_id": 13975,
+    "rank": 3
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335285,
+    "definition_id": 135285,
+    "spell_id": 13976,
+    "rank": 3
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335273,
+    "definition_id": 135273,
+    "spell_id": 14183,
+    "rank": 1
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335282,
+    "definition_id": 135282,
+    "spell_id": 14171,
+    "rank": 3
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335283,
+    "definition_id": 135283,
+    "spell_id": 13981,
+    "rank": 2
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335284,
+    "definition_id": 135284,
+    "spell_id": 14278,
+    "rank": 1
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335276,
+    "definition_id": 135276,
+    "spell_id": 14185,
+    "rank": 1
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335278,
+    "definition_id": 135278,
+    "spell_id": 16511,
+    "rank": 1
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 335280,
+    "definition_id": 135280,
+    "spell_id": 1329286,
+    "rank": 5
+   },
+   {
+    "kind": "class",
+    "tree_id": 1001,
+    "node_id": 342618,
+    "definition_id": 142618,
+    "spell_id": 1316709,
     "rank": 1
    }
   ],

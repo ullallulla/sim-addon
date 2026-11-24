@@ -79,10 +79,10 @@ func TestNeedSimCapabilities(t *testing.T) {
 	}
 	slices.Sort(dual)
 	skills := map[string]map[string]string{"one_hand": {}, "two_hand": {}, "ranged": {}}
-	for weapon, skill := range oneHandWeaponSkills {
+	for weapon, skill := range OneHandWeaponSkills {
 		skills["one_hand"][weapon.String()] = skill.String()
 	}
-	for weapon, skill := range twoHandWeaponSkills {
+	for weapon, skill := range TwoHandWeaponSkills {
 		skills["two_hand"][weapon.String()] = skill.String()
 	}
 	for ranged, skill := range rangedWeaponSkills {

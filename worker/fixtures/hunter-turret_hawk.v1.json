@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -14,7 +14,6 @@
           "damageSpread": 0.5,
           "level": 63,
           "minBaseDamage": 2601,
-          "mobType": "MobTypeMechanical",
           "parryHaste": true,
           "stats": [
             0,
@@ -66,7 +65,6 @@
                 "explosiveId": 18588,
                 "extraIds": [
                   10646,
-                  10309,
                   10310
                 ],
                 "foodId": 250072,
@@ -76,63 +74,63 @@
               "equipment": {
                 "items": [
                   {
-                    "id": 16677
+                    "enchant": 1508,
+                    "id": 252605
                   },
                   {
                     "enchant": 904,
-                    "id": 19620
+                    "id": 15411
                   },
                   {
-                    "id": 16679
+                    "id": 272106
                   },
                   {
-                    "enchant": 849,
-                    "id": 18511
+                    "enchant": 7667,
+                    "id": 13340
                   },
                   {
                     "enchant": 1891,
-                    "id": 16674
+                    "id": 252483
                   },
                   {
                     "enchant": 7656,
-                    "id": 16681
+                    "id": 18375
                   },
                   {
-                    "enchant": 2564,
-                    "id": 16676
+                    "enchant": 8206,
+                    "id": 272099
                   },
                   {
-                    "id": 16680
+                    "id": 272397
                   },
                   {
-                    "enchant": 8491,
-                    "id": 16678
+                    "enchant": 1508,
+                    "id": 18736
                   },
                   {
                     "enchant": 1887,
-                    "id": 16675
+                    "id": 13967
                   },
                   {
                     "id": 272408
                   },
                   {
-                    "id": 11990,
-                    "randomSuffix": 12728
+                    "id": 18500
                   },
                   {
-                    "id": 272437
+                    "id": 22321
                   },
                   {
-                    "id": 19120
+                    "id": 13965
                   },
                   {
                     "enchant": 2646,
-                    "id": 250619
+                    "id": 13285
                   },
                   {},
                   {
-                    "enchant": 2523,
-                    "id": 22347
+                    "enchant": 8720,
+                    "id": 19107
                   }
                 ]
               },

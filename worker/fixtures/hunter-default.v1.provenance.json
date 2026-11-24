@@ -1,20 +1,20 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "f068af3b8fb7c33288fc31a6e996fe51d36132d8b10bfd4ef748b21ba8d829df",
-  "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear p1, DefaultMMTalents, the default APL, upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables, Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "5060cdb1a6cb9e94001b6a1ea9059c3083f258c544d364780d4516217124c95a",
+  "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear prebis_weave (the suite's gear since engine f6ef2e6, replacing p1), DefaultMMTalents, the default APL, upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables (Goblin Sapper Charge and Scroll of Strength IV as extras; Scroll of Agility IV dropped at f6ef2e6), Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/hunter/hunter_test.go": "a794e695035c2a2bf65ffbbb171840833afcc44f75cfa3fbb3d40b0a3b8267e9",
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/hunter/hunter_test.go": "e329565cc27be682f6068e5202b69619f82aec670b936b425ba9da9f206b3a58",
     "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
-    "ui/specs/hunter/dps/apls/default.apl.siml": "562a7f8a4d1e7bb890c153cf808043bd28f9c112b0987da4ec03921d8d9368ca",
+    "ui/specs/hunter/dps/apls/default.apl.siml": "70e0b2d7915ed46b2bf99ccc2ace61a2447eeaddafa5e0db4364e6f2e04f4035",
     "ui/specs/hunter/dps/apls/pull.apl.siml": "92b1272e63f5ee5d0accfd8bd995c21ee38dde72ca1613eda55cac3e868b416f",
     "ui/specs/hunter/dps/apls/walk_in.apl.siml": "6a7da5602a5146904880fabe86b7ef29c86ebb95e3ee0bf7e50c11412f70d87f",
-    "ui/specs/hunter/dps/apls/weave_common.apl.siml": "ab9120b69cc54ba31744c2006fb0e215fc81c0f143719022ddf44a74dff89f47",
-    "ui/specs/hunter/dps/gear_sets/p1.gear.siml": "2db15a49491996c716e461a0e7f5a17536bfbe41f4e66fe88d53f3c14dcb9570"
+    "ui/specs/hunter/dps/apls/weave_common.apl.siml": "b01aedfa42ac03d363cb70c27942b68ffd9f7e820f604274cc611e3a41a0e531",
+    "ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml": "2084ab38befa458b834911b39e6f399a1f9e3a6b12093c6c578bcabda74e4356"
   },
   "talents_source": "sim/hunter/hunter_test.go (DefaultMMTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, no consumables, 60 s, the native job gave 328.61184 DPS, identical to the Orc p1 DefaultTalents NoBuffs 12-yard ShortSingleTarget line for this APL in sim/hunter/TestHunter.results."
+  "upstream_check": "At 20 iterations, no consumables, 60 s, the native job gave 438.31447 DPS, identical to the Orc prebis_weave DefaultTalents NoBuffs 12-yard ShortSingleTarget line for this APL in sim/hunter/TestHunter.results (engine f6ef2e6; default and clean_weave record the same value). With upstream's full buffs plus DefaultConsumables it gave 943.07308, identical to the FullBuffs line."
 }

@@ -1,7 +1,7 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "source_path": "sim/core/character_constants.go",
-  "source_sha256": "c0f90a25bc7035ba3f502ccff7c8e0c66410558a428ce743f841cdd0374689f2",
+  "source_sha256": "675593f59ee2e26127f00c75198b1d75b35a4c0b2d81ae87173eb03893130ef6",
   "classes": {
     "ClassDruid": {
       "id": 11,
@@ -48,7 +48,8 @@
         "WeaponSkillPolearms",
         "WeaponSkillStaves",
         "WeaponSkillDaggers",
-        "WeaponSkillFistWeapons"
+        "WeaponSkillFistWeapons",
+        "WeaponSkillFeralCombat"
       ]
     },
     "ClassHunter": {

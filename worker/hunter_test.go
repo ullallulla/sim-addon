@@ -127,8 +127,8 @@ func TestHunterReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		if failure != nil {
 			t.Fatalf("%s: %+v", apl, failure)
 		}
-		if math.Abs(result.DPS-328.61184) > 0.0001 {
-			t.Fatalf("%s: DPS %.5f, upstream recorded 328.61184", apl, result.DPS)
+		if math.Abs(result.DPS-438.31447) > 0.0001 {
+			t.Fatalf("%s: DPS %.5f, upstream recorded 438.31447", apl, result.DPS)
 		}
 	}
 }

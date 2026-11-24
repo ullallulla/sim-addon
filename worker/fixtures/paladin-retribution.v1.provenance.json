@@ -1,15 +1,15 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "54b8b5bd9a76e272f41ad52a62a218e8e963722681dee9e315bd379066c8d9d2",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "5a73f9550ef099d77a7668786e6f0e266e135611b56e2c7ec4d60545fc11e583",
   "name_note": "For a Paladin the player's name changes the engine's random streams (seen first on the Protection Paladin), so upstream's unnamed lines are reproduced bit for bit only by running the engine without the name; a named job is statistically equivalent.",
   "note": "Two-handed weapon build.",
   "recipe": "The Fury reference fixture with the Paladin class, Undead race (the suite's primary), the default APL (Unsealed Wrath since engine 2990867) with its gear set, UnsealedWrathTalents, empty PaladinOptions, upstream's DefaultConsumables (Shadow Oil and a Major Mana Potion), Engineering and Blacksmithing, a 25 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/paladin/retribution/retribution_test.go": "5d065be319d1d650469e3a450c94202ac651d9bf39cddf1c8daaf594b6f67d1f",
-    "ui/specs/paladin/retribution/apls/default.apl.siml": "ff5df5abe60db365d9adc21fa0261d9ab539037301577bccb4ca2653845fcdc9",
-    "ui/specs/paladin/retribution/gear_sets/default.gear.siml": "7eaf23e21f092cfa232b65e995a8d6bd6cd50d29e10794293f56e921d1b760a1"
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/paladin/retribution/retribution_test.go": "21e60518c60c89c73fe552df39bcd10aee9ccd795c52c6d09405a77ea1011d9c",
+    "ui/specs/paladin/retribution/apls/default.apl.siml": "95b9735b5e6907989fd3645968502a281a13af1d55c8c17b61b045fa1d0d6324",
+    "ui/specs/paladin/retribution/gear_sets/default.gear.siml": "3681b51b31f62744dcf80ad1773bf2b19b8bf3f2313e16c24f845d615f43d357"
   },
   "talents_source": "sim/paladin/retribution/retribution_test.go (UnsealedWrathTalents)",
   "target_source": "sim/core/test_utils.go",

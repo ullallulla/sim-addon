@@ -1,14 +1,14 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "2437e967340652e595a5c4f14e19b7039c087abac4962673a9fde6313e959521",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "ff7afdbd87ea19560af8e763ae40bf811e9be2e3baadc7fd9753ea935e2c831e",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. The demon, sacrifice, armor, curse and shards are the build's, not read from the game, and every result says so.",
   "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Human), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file destro, gear preraid, a 20 yard start (the suite's), a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/warlock/warlock_test.go": "86427e3422f901cc7f6d5347394a0a98cde6b774f5701811091105153b1d9a21",
-    "ui/specs/warlock/dps/builds/destro.build.json": "196e041bb97eba2f32501dfa25eaea5f653137529b17d51aa03e0d00bf7b96cb",
-    "ui/specs/warlock/dps/gear_sets/preraid.gear.json": "de758a27c1e4c295e2c2b1e1fdeae6e976172907de4e3fd4932f5e731cc12052"
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/warlock/warlock_test.go": "45197dda85a902799c2abb41a94e4789a11e2a5596da95ba9ea77265bda1a487",
+    "ui/specs/warlock/dps/builds/destro.build.json": "116af033dc9b7fee04fbee401b78da7d852b23efee44ec5599da0c2a3b8c6cc7",
+    "ui/specs/warlock/dps/gear_sets/destro.gear.json": "89fea1e795550a49e54cb5026babf21f7f3600ea3cc10d211ef68e3607589ca1"
   },
   "talents_source": "ui/specs/warlock/dps/builds/destro.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",

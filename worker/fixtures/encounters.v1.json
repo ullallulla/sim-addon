@@ -8,7 +8,6 @@
     "id": 31146,
     "level": 63,
     "minBaseDamage": 2601,
-    "mobType": 7,
     "name": "Raid Target",
     "parryHaste": true,
     "stats": [
@@ -65,7 +64,6 @@
     "id": 31147,
     "level": 63,
     "minBaseDamage": 2601,
-    "mobType": 7,
     "name": "Movement",
     "parryHaste": true,
     "stats": [
@@ -142,7 +140,6 @@
     "id": 99999,
     "level": 63,
     "minBaseDamage": 2601,
-    "mobType": 7,
     "name": "Dynamic Boss",
     "parryHaste": true,
     "stats": [
@@ -205,6 +202,29 @@
       "label": "Add(s) spawn delay",
       "numberValue": 10,
       "tooltip": "Initial delay before the add(s) spawn (in seconds)"
+     },
+     {
+      "inputType": 1,
+      "label": "Kill share %",
+      "numberValue": 20,
+      "tooltip": "Chance that a despawning add counts as your kill (on-kill effects)."
+     },
+     {
+      "boolValue": true,
+      "label": "Apply debuffs to adds",
+      "tooltip": "Whether the add(s) get the debuffs from the Debuffs panel. Your own debuffs land as you cast them."
+     },
+     {
+      "inputType": 1,
+      "label": "Debuff delay",
+      "shownBy": "Apply debuffs to adds",
+      "tooltip": "Time after each spawn before the add(s) get the debuffs from the Debuffs panel (in seconds)"
+     },
+     {
+      "inputType": 1,
+      "label": "Debuff jitter",
+      "shownBy": "Apply debuffs to adds",
+      "tooltip": "Random change to the debuff delay, up to this much earlier or later, for each add at each spawn (in seconds). The debuffs never land before the spawn."
      }
     ]
    },
@@ -213,7 +233,6 @@
     "id": 99998,
     "level": 63,
     "minBaseDamage": 5240,
-    "mobType": 7,
     "name": "Dynamic Add",
     "stats": [
      0,
@@ -270,7 +289,6 @@
     "id": 100000,
     "level": 63,
     "minBaseDamage": 2601,
-    "mobType": 7,
     "name": "Boss",
     "parryHaste": true,
     "stats": [

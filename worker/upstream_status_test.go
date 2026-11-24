@@ -65,8 +65,15 @@ func TestHealersAreGearPlannerOnlyAndStatusIsSaid(t *testing.T) {
 	}
 	bear, _ := resolveSpec("DRUID", "feral_bear")
 	mage, _ := resolveSpec("MAGE", "frost")
-	if note := upstreamStatusNote(bear); !strings.Contains(note, "WORK IN PROGRESS") || !strings.Contains(note, "should not be used for general purposes") {
-		t.Fatalf("Feral Bear is unlaunched upstream: %q", note)
+	if note := upstreamStatusNote(bear); !strings.Contains(note, "ALPHA") {
+		t.Fatalf("Feral Bear is alpha upstream since engine f6ef2e6: %q", note)
+	}
+	// No spec is unlaunched at the pinned revision; one that becomes so again is worded as upstream words it.
+	upstreamStatus["SpecFeralBearDruid"] = "unlaunched"
+	note := upstreamStatusNote(bear)
+	upstreamStatus["SpecFeralBearDruid"] = "alpha"
+	if !strings.Contains(note, "WORK IN PROGRESS") || !strings.Contains(note, "should not be used for general purposes") {
+		t.Fatalf("an unlaunched spec: %q", note)
 	}
 	if note := upstreamStatusNote(mage); !strings.Contains(note, "ALPHA") {
 		t.Fatalf("Mage is alpha upstream: %q", note)

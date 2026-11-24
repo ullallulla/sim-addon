@@ -83,8 +83,8 @@
       "hands": {
         "status": "equipped",
         "item": {
-          "id": 21998,
-          "link": "item:21998:0:0:0:0:0:0:0:60",
+          "id": 13072,
+          "link": "item:13072:0:0:0:0:0:0:0:60",
           "enchant_id": 0,
           "random_suffix_id": 0
         }
@@ -92,8 +92,8 @@
       "waist": {
         "status": "equipped",
         "item": {
-          "id": 21994,
-          "link": "item:21994:0:0:0:0:0:0:0:60",
+          "id": 13077,
+          "link": "item:13077:0:0:0:0:0:0:0:60",
           "enchant_id": 0,
           "random_suffix_id": 0
         }
@@ -110,8 +110,8 @@
       "feet": {
         "status": "equipped",
         "item": {
-          "id": 21995,
-          "link": "item:21995:0:0:0:0:0:0:0:60",
+          "id": 13070,
+          "link": "item:13070:0:0:0:0:0:0:0:60",
           "enchant_id": 0,
           "random_suffix_id": 0
         }
@@ -200,18 +200,10 @@
       {
         "kind": "class",
         "tree_id": 1001,
-        "node_id": 335486,
-        "definition_id": 135486,
-        "spell_id": 12285,
-        "rank": 2
-      },
-      {
-        "kind": "class",
-        "tree_id": 1001,
         "node_id": 335485,
         "definition_id": 135485,
         "spell_id": 12295,
-        "rank": 5
+        "rank": 3
       },
       {
         "kind": "class",
@@ -267,7 +259,7 @@
         "node_id": 341974,
         "definition_id": 141974,
         "spell_id": 1289682,
-        "rank": 5
+        "rank": 2
       },
       {
         "kind": "class",
@@ -303,6 +295,14 @@
       },
       {
         "kind": "class",
+        "tree_id": 1001,
+        "node_id": 335469,
+        "definition_id": 135469,
+        "spell_id": 12321,
+        "rank": 5
+      },
+      {
+        "kind": "class",
         "tree_id": 1002,
         "node_id": 335470,
         "definition_id": 135470,
@@ -316,6 +316,14 @@
         "definition_id": 135468,
         "spell_id": 12322,
         "rank": 5
+      },
+      {
+        "kind": "class",
+        "tree_id": 1001,
+        "node_id": 335463,
+        "definition_id": 135463,
+        "spell_id": 20502,
+        "rank": 2
       },
       {
         "kind": "class",

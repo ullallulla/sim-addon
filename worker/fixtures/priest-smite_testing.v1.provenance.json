@@ -1,13 +1,13 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "a60db9a668762eb5ca1c8c1f542b6beaf9ab9508a2638011ba8bae5a76be1264",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "29a78086e0e8cde806716a4c0e86f497accd01217f5e48d0c65811a82462afd6",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. Inner Fire and the Shadowform start are the suite's options, not read from the game, and every result says so.",
   "recipe": "The Fury reference fixture with the Priest class, Troll race (the suite's primary), the smite_testing build file's gear, talents and rotation taken unchanged, the Shadow options upstream's suite sets (Inner Fire, starting in Shadowform), the suite's consumables (a Supreme Power flask, Major Spellblasting Potion, Nightfin Soup, Demonic Rune, Brilliant Wizard Oil and EZ-Thro Dynamite II), Enchanting and Tailoring, a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). The build file's own encounter, buffs and distance are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/priest/priest_test.go": "45f8b083c1b4045b9b38949f1bb8180a45b78648d811038b40531c23621236c3",
-    "ui/specs/priest/dps/builds/smite_testing.build.json": "4de7d0f55987ccc860a9566254424df7f4a0ecd64ac81a5c3b116f2bc8bdd1f0"
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/priest/priest_test.go": "59d81cd9cb21983aa247abc80d8a9ff9b1c6e0ca134c615f1b5ef1a86af13e75",
+    "ui/specs/priest/dps/builds/smite_testing.build.json": "beb05fb2c5618b5fbf49746614c4f6732e9583eca28845e0ce8cc42371d65346"
   },
   "talents_source": "ui/specs/priest/dps/builds/smite_testing.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",

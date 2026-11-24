@@ -39,7 +39,7 @@ func comparisonRunner(t *testing.T) *Runner {
 	runner := helperRunner(t)
 	runner.catalogOnce.Do(func() {
 		catalog := &itemCatalog{items: map[int]catalogItem{}, chestEnchants: map[int]bool{1891: true}}
-		ids := []int{12620, 18404, 12625, 10148, 11604, 16735, 21998, 21994, 12619, 21995, 18821, 15855, 10659, 10779, 12774, 17016, 16996}
+		ids := []int{12620, 18404, 12625, 10148, 11604, 16735, 13072, 13077, 12619, 13070, 18821, 15855, 10659, 10779, 12774, 17016, 16996}
 		types := []string{"Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Finger", "Finger", "Trinket", "Trinket", "Weapon", "Weapon", "Ranged"}
 		for i, id := range ids {
 			catalog.items[id] = catalogItem{ID: id, Name: "Reference item", Type: "ItemType" + types[i], ArmorType: "ArmorTypePlate", HasScaling: true}

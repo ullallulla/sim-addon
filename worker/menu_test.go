@@ -41,7 +41,8 @@ func TestRotationMenuMatchesTheRegistry(t *testing.T) {
 }
 
 // The labels say what conversion enforces: a Rogue's reference has its poisons and no
-// unbuffed preset, and the explosive-carrying references need Engineering 300.
+// unbuffed preset, and the references with Engineering consumables need Engineering 300 (Enhancement's has none
+// since engine f6ef2e6).
 func TestRotationMenuPresetFacts(t *testing.T) {
 	groups, failure := RotationMenu()
 	if failure != nil {
@@ -56,7 +57,7 @@ func TestRotationMenuPresetFacts(t *testing.T) {
 	if presets := byName["combat"].Presets; len(presets) != 1 || presets[0].Label != "Reference consumables and poisons" {
 		t.Fatalf("combat: %+v", presets)
 	}
-	for name, engineering := range map[string]bool{"fury": true, "enhancement": true, "balance": false, "retribution": false} {
+	for name, engineering := range map[string]bool{"fury": true, "protection": true, "enhancement": false, "balance": false, "retribution": false} {
 		if got := byName[name].Presets[0]; got.NeedsEngineering != engineering {
 			t.Fatalf("%s reference needs Engineering = %v, want %v (%+v)", name, got.NeedsEngineering, engineering, got)
 		}

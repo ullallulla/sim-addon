@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -14,7 +14,6 @@
           "damageSpread": 0.5,
           "level": 63,
           "minBaseDamage": 2601,
-          "mobType": "MobTypeMechanical",
           "parryHaste": true,
           "stats": [
             0,
@@ -62,20 +61,18 @@
                 "conjuredId": 12662,
                 "elixirIds": [
                   21546,
-                  250338,
                   13452,
-                  250337,
-                  250351,
                   250329,
                   13454,
                   250341,
-                  12460
+                  9206
                 ],
                 "extraIds": [
                   8410,
                   10646,
                   12217,
-                  18269
+                  18269,
+                  12460
                 ],
                 "flaskId": 13512,
                 "foodId": 13933,
@@ -95,7 +92,7 @@
                     "id": 22150
                   },
                   {
-                    "id": 22093
+                    "id": 14503
                   },
                   {
                     "enchant": 849,
@@ -103,18 +100,18 @@
                   },
                   {
                     "enchant": 1891,
-                    "id": 22089
+                    "id": 252484
                   },
                   {
                     "enchant": 2566,
-                    "id": 22088
+                    "id": 21184
                   },
                   {
                     "enchant": 8206,
-                    "id": 22090
+                    "id": 19049
                   },
                   {
-                    "id": 22086
+                    "id": 19044
                   },
                   {
                     "enchant": 2543,
@@ -122,7 +119,7 @@
                   },
                   {
                     "enchant": 1887,
-                    "id": 22087
+                    "id": 275618
                   },
                   {
                     "id": 21182
@@ -617,60 +614,16 @@
                             }
                           },
                           "condition": {
-                            "and": {
-                              "vals": [
-                                {
-                                  "cmp": {
-                                    "lhs": {
-                                      "autoTimeToNext": {
-                                        "autoType": "MainHandAuto"
-                                      }
-                                    },
-                                    "op": "OpGt",
-                                    "rhs": {
-                                      "const": {
-                                        "val": "1.5s"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "cmp": {
-                                    "lhs": {
-                                      "currentManaPercent": {}
-                                    },
-                                    "op": "OpGe",
-                                    "rhs": {
-                                      "const": {
-                                        "val": "10%"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "not": {
-                                    "val": {
-                                      "spellIsReady": {
-                                        "spellId": {
-                                          "spellId": 20271
-                                        }
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "not": {
-                                    "val": {
-                                      "spellIsReady": {
-                                        "spellId": {
-                                          "rank": 8,
-                                          "spellId": 10333
-                                        }
-                                      }
-                                    }
-                                  }
+                            "cmp": {
+                              "lhs": {
+                                "currentManaPercent": {}
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "const": {
+                                  "val": "10%"
                                 }
-                              ]
+                              }
                             }
                           }
                         }
@@ -689,60 +642,16 @@
                             }
                           },
                           "condition": {
-                            "and": {
-                              "vals": [
-                                {
-                                  "cmp": {
-                                    "lhs": {
-                                      "autoTimeToNext": {
-                                        "autoType": "MainHandAuto"
-                                      }
-                                    },
-                                    "op": "OpGt",
-                                    "rhs": {
-                                      "const": {
-                                        "val": "1.5s"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "cmp": {
-                                    "lhs": {
-                                      "currentManaPercent": {}
-                                    },
-                                    "op": "OpGe",
-                                    "rhs": {
-                                      "const": {
-                                        "val": "10%"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "not": {
-                                    "val": {
-                                      "spellIsReady": {
-                                        "spellId": {
-                                          "spellId": 20271
-                                        }
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "not": {
-                                    "val": {
-                                      "spellIsReady": {
-                                        "spellId": {
-                                          "rank": 8,
-                                          "spellId": 10333
-                                        }
-                                      }
-                                    }
-                                  }
+                            "cmp": {
+                              "lhs": {
+                                "currentManaPercent": {}
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "const": {
+                                  "val": "10%"
                                 }
-                              ]
+                              }
                             }
                           }
                         }
@@ -843,11 +752,6 @@
                         "spellId": {
                           "spellId": 20271
                         }
-                      },
-                      "condition": {
-                        "variableRef": {
-                          "name": "WF guard"
-                        }
                       }
                     }
                   },
@@ -927,30 +831,8 @@
                         }
                       },
                       "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "variableRef": {
-                                "name": "WF guard"
-                              }
-                            },
-                            {
-                              "not": {
-                                "val": {
-                                  "spellIsReady": {
-                                    "spellId": {
-                                      "spellId": 20271
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "variableRef": {
-                                "name": "Judge realism protection"
-                              }
-                            }
-                          ]
+                        "variableRef": {
+                          "name": "Judge realism protection"
                         }
                       }
                     }
@@ -1027,6 +909,22 @@
                     }
                   },
                   {
+                    "name": "Max Seal of Command Stacks",
+                    "value": {
+                      "const": {
+                        "val": "3"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Max Seal of Righteousness Stacks",
+                    "value": {
+                      "const": {
+                        "val": "1"
+                      }
+                    }
+                  },
+                  {
                     "name": "Delay Major CDs",
                     "value": {
                       "const": {
@@ -1047,45 +945,6 @@
                     "value": {
                       "const": {
                         "val": "5"
-                      }
-                    }
-                  },
-                  {
-                    "name": "WF guard",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "cmp": {
-                              "lhs": {
-                                "autoTimeSinceLast": {
-                                  "autoType": "MainHandAuto"
-                                }
-                              },
-                              "op": "OpGe",
-                              "rhs": {
-                                "const": {
-                                  "val": "0.1s"
-                                }
-                              }
-                            }
-                          },
-                          {
-                            "cmp": {
-                              "lhs": {
-                                "autoTimeToNext": {
-                                  "autoType": "MainHandAuto"
-                                }
-                              },
-                              "op": "OpGe",
-                              "rhs": {
-                                "const": {
-                                  "val": "0.1s"
-                                }
-                              }
-                            }
-                          }
-                        ]
                       }
                     }
                   },
@@ -1201,13 +1060,18 @@
                                           },
                                           "op": "OpGe",
                                           "rhs": {
-                                            "const": {
-                                              "val": "1"
+                                            "variableRef": {
+                                              "name": "Max Seal of Righteousness Stacks"
                                             }
                                           }
                                         }
                                       }
                                     ]
+                                  }
+                                },
+                                {
+                                  "variableRef": {
+                                    "name": "Twist has stopped"
                                   }
                                 }
                               ]
@@ -1381,12 +1245,30 @@
                                               "includeReactionTime": true
                                             }
                                           },
-                                          "op": "OpEq",
+                                          "op": "OpGe",
                                           "rhs": {
-                                            "const": {
-                                              "val": "3"
+                                            "variableRef": {
+                                              "name": "Max Seal of Command Stacks"
                                             }
                                           }
+                                        }
+                                      },
+                                      {
+                                        "or": {
+                                          "vals": [
+                                            {
+                                              "auraIsInactive": {
+                                                "auraId": {
+                                                  "spellId": 20920
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "variableRef": {
+                                                "name": "Judgement outlasts the swap"
+                                              }
+                                            }
+                                          ]
                                         }
                                       }
                                     ]
@@ -1431,6 +1313,100 @@
                             }
                           }
                         }
+                      }
+                    }
+                  },
+                  {
+                    "name": "Judgement outlasts the swap",
+                    "value": {
+                      "cmp": {
+                        "lhs": {
+                          "spellTimeToReady": {
+                            "spellId": {
+                              "spellId": 20271
+                            }
+                          }
+                        },
+                        "op": "OpGe",
+                        "rhs": {
+                          "math": {
+                            "lhs": {
+                              "autoTimeToNext": {
+                                "autoType": "MainHandAuto"
+                              }
+                            },
+                            "op": "OpAdd",
+                            "rhs": {
+                              "spellGcdHastedDuration": {
+                                "spellId": {
+                                  "rank": 8,
+                                  "spellId": 20293
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "Twist has stopped",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "auraIsInactive": {
+                              "auraId": {
+                                "spellId": 20920
+                              },
+                              "includeReactionTime": true
+                            }
+                          },
+                          {
+                            "auraIsInactive": {
+                              "auraId": {
+                                "spellId": 20293
+                              },
+                              "includeReactionTime": true
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "auraNumStacks": {
+                                  "auraId": {
+                                    "spellId": 1311703
+                                  },
+                                  "includeReactionTime": true
+                                }
+                              },
+                              "op": "OpLt",
+                              "rhs": {
+                                "variableRef": {
+                                  "name": "Max Seal of Command Stacks"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "auraNumStacks": {
+                                  "auraId": {
+                                    "spellId": 1311704
+                                  },
+                                  "includeReactionTime": true
+                                }
+                              },
+                              "op": "OpLt",
+                              "rhs": {
+                                "variableRef": {
+                                  "name": "Max Seal of Righteousness Stacks"
+                                }
+                              }
+                            }
+                          }
+                        ]
                       }
                     }
                   }

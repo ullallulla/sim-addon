@@ -238,6 +238,43 @@ func TestRankBuffsAreOfferedAsSwitchesThatSetRankOne(t *testing.T) {
 	}
 }
 
+// The tristate buffs are offered as switches only while they are TristateEffect fields of the pinned schema (a bump
+// that turns them back into bools or renames them leaves them a plain switch or drops them, and fails here), and set
+// the regular effect, as upstream's FullDebuffs does.
+func TestTristateBuffsAreOfferedAsSwitchesThatSetTheRegularEffect(t *testing.T) {
+	revision := pinnedRevision(t)
+	choices, failure := RunOptionChoices(revision)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	for message, names := range tristateBuffs {
+		plain, err := schema.SwitchFields(revision, message, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		group := map[string]string{"RaidBuffs": "raid_buffs", "PartyBuffs": "party_buffs", "IndividualBuffs": "individual_buffs", "Debuffs": "debuffs"}[message]
+		for name := range names {
+			if slices.Contains(plain, name) {
+				t.Errorf("%s.%s is a plain switch in the pinned schema, not a TristateEffect", message, name)
+			}
+			if !slices.Contains(choices.Groups[group], name) {
+				t.Errorf("%s is not offered in %s", name, group)
+			}
+		}
+	}
+	options, failure := (&RunOptions{Debuffs: []string{"judgementOfTheCrusader", "sunderArmor"}}).Normalize(revision)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	input := map[string]any{"encounter": map[string]any{}, "simOptions": map[string]any{},
+		"raid": map[string]any{"parties": []any{map[string]any{"players": []any{map[string]any{}}}}}}
+	options.apply(input)
+	debuffs := input["raid"].(map[string]any)["debuffs"].(map[string]any)
+	if debuffs["judgementOfTheCrusader"] != "TristateEffectRegular" || debuffs["sunderArmor"] != true {
+		t.Fatalf("debuffs %v", debuffs)
+	}
+}
+
 // The switches are served in the engine message's own field order, which keeps related buffs together on the
 // dashboard; the rank buffs sit where their fields are.
 func TestBuffSwitchesFollowTheSchemaOrder(t *testing.T) {

@@ -1,13 +1,13 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "5a2a2f0c79c69fc0f377f25f8522c1899157734a4c96d12bf3c62863df1004a5",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "0bd924e77ccb180c01ff8f223e73e26bf78a70f41d35269ef51b3ba6e7589a29",
   "note": "Two-handed weapon build. The imbue is a real choice that moves DPS a lot (Orc, no buffs: Windfury 343, Frostbrand 375, Rockbiter 389, Flametongue 420); the reference uses Windfury and says so.",
   "recipe": "The Fury reference fixture with the Shaman class, Orc race (the suite's primary), Engineering and Leatherworking, the Windfury Weapon main-hand imbue (the suite's primary option set), the testing build's talents, gear and APL, the suite's DefaultConsumables, a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/shaman/enhancement/enhancement_test.go": "c6eef6a12e6d0b52dd74ccf8aa881bd83f8c5666325a83649a38fc166ed59d1a",
-    "ui/specs/shaman/enhancement/builds/testing.build.json": "a567249661f64ff0e07747a82d935d3ff2d4f08c4eac69366c57bfb23ffeff22"
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/shaman/enhancement/enhancement_test.go": "cb15b2e293268af27870a0160e9efc517aec530b7989c14d28e78a34c2e18d78",
+    "ui/specs/shaman/enhancement/builds/default.build.json": "aae0414a0b41a6f03367cb98584d0338af1d5b3653c3c33c4ca6f4d12eadcc26"
   },
   "talents_source": "ui/specs/shaman/enhancement/builds/testing.build.json (talents, rotation and gear taken unchanged)",
   "target_source": "sim/core/test_utils.go",

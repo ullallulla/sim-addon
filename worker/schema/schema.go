@@ -152,9 +152,10 @@ func BoolFields(engineRevision, message string) ([]string, error) {
 	return names, nil
 }
 
-// SwitchFields lists, in the message's own field order, the JSON names of its singular bool fields and of those of its
-// singular int32 fields that ranked names (a buff whose value is a rank) holds.
-func SwitchFields(engineRevision, message string, ranked map[string]bool) ([]string, error) {
+// SwitchFields lists, in the message's own field order, the JSON names of its singular bool fields, of those of its
+// singular int32 fields that ranked names (a buff whose value is a rank) holds, and of those of its TristateEffect fields
+// that tristate names.
+func SwitchFields(engineRevision, message string, ranked, tristate map[string]bool) ([]string, error) {
 	if err := Verify(engineRevision); err != nil {
 		return nil, err
 	}
@@ -173,7 +174,9 @@ func SwitchFields(engineRevision, message string, ranked map[string]bool) ([]str
 		if field.IsList() {
 			continue
 		}
-		if field.Kind() == protoreflect.BoolKind || field.Kind() == protoreflect.Int32Kind && ranked[field.JSONName()] {
+		isTristate := field.Kind() == protoreflect.EnumKind && field.Enum().FullName() == "proto.TristateEffect"
+		if field.Kind() == protoreflect.BoolKind || field.Kind() == protoreflect.Int32Kind && ranked[field.JSONName()] ||
+			isTristate && tristate[field.JSONName()] {
 			names = append(names, field.JSONName())
 		}
 	}

@@ -56,10 +56,17 @@ var rankBuffs = map[string]map[string]bool{
 	"IndividualBuffs": {"greaterBlessingOfMight": true, "greaterBlessingOfWisdom": true},
 }
 
+// tristateBuffs are the buffs whose native field is a TristateEffect (none, regular, improved) rather than a switch
+// (Judgement of the Crusader since engine f6ef2e6). Each is offered as a switch that sets the regular effect, which is
+// what upstream's FullDebuffs sets. A test keeps them TristateEffect fields of the pinned schema.
+var tristateBuffs = map[string]map[string]bool{
+	"Debuffs": {"judgementOfTheCrusader": true},
+}
+
 // buffSwitches lists a buff message's switches in the pinned schema, in its field order (the dashboard shows them so):
-// its bool fields and its rank buffs.
+// its bool fields, its rank buffs and its tristate buffs.
 func buffSwitches(engineRevision, message string) ([]string, error) {
-	return schema.SwitchFields(engineRevision, message, rankBuffs[message])
+	return schema.SwitchFields(engineRevision, message, rankBuffs[message], tristateBuffs[message])
 }
 
 func (o *RunOptions) lists() map[string]*[]string {
@@ -179,6 +186,8 @@ func (o *RunOptions) apply(input map[string]any) {
 		for _, name := range *o.lists()[group.Group] {
 			if rankBuffs[group.Message][name] {
 				place[group.Group][name] = 1
+			} else if tristateBuffs[group.Message][name] {
+				place[group.Group][name] = "TristateEffectRegular"
 			} else {
 				place[group.Group][name] = true
 			}

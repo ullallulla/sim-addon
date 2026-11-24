@@ -87,8 +87,8 @@ func TestProtectionWarriorReferenceReproducesUpstreamRecordedTankMetrics(t *test
 		buffs         bool
 		dps, tps, dtp float64
 	}{
-		"no buffs":   {false, 232.66774, 547.62224, 375.13147},
-		"full buffs": {true, 474.5571, 1031.20685, 250.89035},
+		"no buffs":   {false, 332.29111, 1158.00861, 360.61785},
+		"full buffs": {true, 677.83022, 2151.36462, 263.919},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.WarriorProtection()), &job)
@@ -242,7 +242,10 @@ func TestShieldCandidatesAndEnchants(t *testing.T) {
 	}
 	// A plain (non-shield) enchant does not fit the shield.
 	runner, request = protectionRunner(t)
-	runner.catalog.enchants[1886][0].Kind = "EnchantTypeNormal"
+	shieldEnchant := *request.Character.Equipment[protocol.OffHand].Item.EnchantID
+	for index := range runner.catalog.enchants[shieldEnchant] {
+		runner.catalog.enchants[shieldEnchant][index].Kind = "EnchantTypeNormal"
+	}
 	if _, failure := runner.ConvertExport(request, protectionSettings); failure == nil || failure.Issues[0].Path != "character.equipment.off_hand" {
 		t.Fatalf("a plain enchant on a shield must be refused: %+v", failure)
 	}

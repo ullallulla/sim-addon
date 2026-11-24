@@ -110,8 +110,8 @@
    "feet": {
     "status": "equipped",
     "item": {
-     "id": 20715,
-     "link": "item:20715:0:0:0:0:0:0:0:60",
+     "id": 12553,
+     "link": "item:12553:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -197,7 +197,7 @@
     "node_id": 334390,
     "definition_id": 134390,
     "spell_id": 16819,
-    "rank": 2
+    "rank": 1
    },
    {
     "kind": "class",
@@ -301,7 +301,7 @@
     "node_id": 334414,
     "definition_id": 134414,
     "spell_id": 1223246,
-    "rank": 4
+    "rank": 5
    },
    {
     "kind": "class",

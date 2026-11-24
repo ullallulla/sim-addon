@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -14,7 +14,6 @@
           "damageSpread": 0.5,
           "level": 63,
           "minBaseDamage": 2601,
-          "mobType": "MobTypeMechanical",
           "parryHaste": true,
           "stats": [
             0,
@@ -60,8 +59,19 @@
               "class": "ClassShaman",
               "consumables": {
                 "conjuredId": 12662,
+                "elixirIds": [
+                  250343,
+                  9155,
+                  250338,
+                  250341,
+                  250335
+                ],
+                "extraIds": [
+                  8423
+                ],
                 "flaskId": 13512,
-                "mhImbueId": 20749,
+                "foodId": 13935,
+                "mhImbueId": 20750,
                 "resourcePotId": 13444
               },
               "distanceFromTarget": 0,
@@ -73,63 +83,61 @@
               "equipment": {
                 "items": [
                   {
-                    "enchant": 1509,
-                    "id": 252604
+                    "enchant": 2544,
+                    "id": 227002
                   },
                   {
                     "enchant": 8218,
-                    "id": 23125
+                    "id": 22403
                   },
                   {
-                    "id": 19050
+                    "id": 227003
                   },
                   {
                     "enchant": 2621,
-                    "id": 279270
+                    "id": 272411
                   },
                   {
-                    "enchant": 1893,
-                    "id": 10143,
-                    "randomSuffix": 12734
+                    "enchant": 8492,
+                    "id": 280057
                   },
                   {
-                    "enchant": 1901,
-                    "id": 10248,
-                    "randomSuffix": 12734
+                    "enchant": 7665,
+                    "id": 227001
                   },
                   {
                     "enchant": 8213,
-                    "id": 17721
+                    "id": 227006
                   },
                   {
-                    "id": 20047
+                    "id": 227008
                   },
                   {
-                    "enchant": 1509,
+                    "enchant": 2544,
                     "id": 252486
                   },
                   {
                     "enchant": 8492,
-                    "id": 254129
+                    "id": 227007
                   },
                   {
-                    "id": 272407
+                    "id": 272406
                   },
                   {
-                    "id": 19147
+                    "id": 22339
                   },
                   {
                     "id": 272438
                   },
                   {
-                    "id": 270225
+                    "id": 18471
                   },
                   {
                     "enchant": 8217,
-                    "id": 22688
+                    "id": 20214
                   },
                   {
-                    "id": 15968
+                    "id": 19315
                   },
                   {
                     "id": 23199
@@ -208,16 +216,8 @@
                         }
                       },
                       "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "numberTargets": {}
-                          },
-                          "op": "OpEq",
-                          "rhs": {
-                            "const": {
-                              "val": "1"
-                            }
-                          }
+                        "variableRef": {
+                          "name": "Single Target"
                         }
                       }
                     },
@@ -235,16 +235,8 @@
                         }
                       },
                       "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "numberTargets": {}
-                          },
-                          "op": "OpGt",
-                          "rhs": {
-                            "const": {
-                              "val": "1"
-                            }
-                          }
+                        "variableRef": {
+                          "name": "Multi Target"
                         }
                       }
                     },
@@ -302,11 +294,6 @@
                   },
                   {
                     "action": {
-                      "autocastOtherCooldowns": {}
-                    }
-                  },
-                  {
-                    "action": {
                       "castSpell": {
                         "spellId": {
                           "spellId": 1325256
@@ -325,6 +312,32 @@
                           }
                         }
                       }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 408510
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "auraIsActive": {
+                              "auraId": {
+                                "spellId": 408510
+                              },
+                              "includeReactionTime": true
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "autocastOtherCooldowns": {}
                     }
                   },
                   {
@@ -417,37 +430,12 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 408345
-                        }
-                      },
-                      "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "numberTargets": {}
-                          },
-                          "op": "OpGt",
-                          "rhs": {
-                            "const": {
-                              "val": "1"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
                           "spellId": 16166
                         }
                       },
                       "condition": {
-                        "dotIsActive": {
-                          "spellId": {
-                            "rank": 5,
-                            "spellId": 10448
-                          }
+                        "variableRef": {
+                          "name": "Use Cooldowns"
                         }
                       }
                     }
@@ -460,11 +448,8 @@
                         }
                       },
                       "condition": {
-                        "dotIsActive": {
-                          "spellId": {
-                            "rank": 5,
-                            "spellId": 10448
-                          }
+                        "variableRef": {
+                          "name": "Use Cooldowns"
                         }
                       }
                     }
@@ -477,11 +462,8 @@
                         }
                       },
                       "condition": {
-                        "dotIsActive": {
-                          "spellId": {
-                            "rank": 5,
-                            "spellId": 10448
-                          }
+                        "variableRef": {
+                          "name": "Use Cooldowns"
                         }
                       }
                     }
@@ -494,16 +476,45 @@
                         }
                       },
                       "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "numberTargets": {}
-                          },
-                          "op": "OpGt",
-                          "rhs": {
-                            "const": {
-                              "val": "1"
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentManaPercent": {}
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "40%"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "variableRef": {
+                                      "name": "Multi Target"
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "auraIsActive": {
+                                          "auraId": {
+                                            "spellId": 16166
+                                          },
+                                          "includeReactionTime": true
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
                             }
-                          }
+                          ]
                         }
                       }
                     }
@@ -512,15 +523,12 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 1326047
+                          "spellId": 408345
                         }
                       },
                       "condition": {
-                        "dotIsActive": {
-                          "spellId": {
-                            "rank": 5,
-                            "spellId": 10448
-                          }
+                        "variableRef": {
+                          "name": "Multi Target"
                         }
                       }
                     }
@@ -552,6 +560,11 @@
                       "condition": {
                         "and": {
                           "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Single Target"
+                              }
+                            },
                             {
                               "auraIsKnown": {
                                 "auraId": {
@@ -605,9 +618,61 @@
                     }
                   }
                 ],
-                "type": "TypeAPL"
+                "type": "TypeAPL",
+                "valueVariables": [
+                  {
+                    "name": "Single Target",
+                    "value": {
+                      "cmp": {
+                        "lhs": {
+                          "numberTargets": {}
+                        },
+                        "op": "OpEq",
+                        "rhs": {
+                          "const": {
+                            "val": "1"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "Multi Target",
+                    "value": {
+                      "not": {
+                        "val": {
+                          "variableRef": {
+                            "name": "Single Target"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Cooldowns",
+                    "value": {
+                      "or": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "Multi Target"
+                            }
+                          },
+                          {
+                            "dotIsActive": {
+                              "spellId": {
+                                "rank": 5,
+                                "spellId": 10448
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
               },
-              "talentsString": "5500331023001351-053002001-053"
+              "talentsString": "5500331023001351-05500001-053"
             }
           ]
         }
@@ -620,6 +685,6 @@
     },
     "type": "SimTypeIndividual"
   },
-  "request_id": "shaman-elemental-testing-reference-v1",
+  "request_id": "shaman-elemental-default-reference-v1",
   "worker_version": 1
 }

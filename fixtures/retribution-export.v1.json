@@ -47,8 +47,8 @@
    "shoulder": {
     "status": "equipped",
     "item": {
-     "id": 22093,
-     "link": "item:22093:0:0:0:0:0:0:0:60",
+     "id": 14503,
+     "link": "item:14503:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -65,8 +65,8 @@
    "chest": {
     "status": "equipped",
     "item": {
-     "id": 22089,
-     "link": "item:22089:1891:0:0:0:0:0:0:60",
+     "id": 252484,
+     "link": "item:252484:1891:0:0:0:0:0:0:60",
      "enchant_id": 1891,
      "random_suffix_id": 0
     }
@@ -74,8 +74,8 @@
    "wrist": {
     "status": "equipped",
     "item": {
-     "id": 22088,
-     "link": "item:22088:2566:0:0:0:0:0:0:60",
+     "id": 21184,
+     "link": "item:21184:2566:0:0:0:0:0:0:60",
      "enchant_id": 2566,
      "random_suffix_id": 0
     }
@@ -83,8 +83,8 @@
    "hands": {
     "status": "equipped",
     "item": {
-     "id": 22090,
-     "link": "item:22090:8206:0:0:0:0:0:0:60",
+     "id": 19049,
+     "link": "item:19049:8206:0:0:0:0:0:0:60",
      "enchant_id": 8206,
      "random_suffix_id": 0
     }
@@ -92,8 +92,8 @@
    "waist": {
     "status": "equipped",
     "item": {
-     "id": 22086,
-     "link": "item:22086:0:0:0:0:0:0:0:60",
+     "id": 19044,
+     "link": "item:19044:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -110,8 +110,8 @@
    "feet": {
     "status": "equipped",
     "item": {
-     "id": 22087,
-     "link": "item:22087:1887:0:0:0:0:0:0:60",
+     "id": 275618,
+     "link": "item:275618:1887:0:0:0:0:0:0:60",
      "enchant_id": 1887,
      "random_suffix_id": 0
     }

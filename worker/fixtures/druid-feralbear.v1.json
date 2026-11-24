@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -14,7 +14,6 @@
           "damageSpread": 0.5,
           "level": 63,
           "minBaseDamage": 2601,
-          "mobType": "MobTypeMechanical",
           "parryHaste": true,
           "stats": [
             0,
@@ -67,7 +66,6 @@
                 ],
                 "extraIds": [
                   10646,
-                  10309,
                   10310,
                   10305
                 ],
@@ -104,7 +102,7 @@
                     "id": 22749
                   },
                   {
-                    "id": 20715
+                    "id": 16459
                   },
                   {
                     "id": 21202
@@ -137,47 +135,251 @@
               "race": "RaceNightElf",
               "reactionTimeMs": 100,
               "rotation": {
-                "prepullActions": [
+                "groups": [
                   {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 9634
-                        }
-                      },
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "talentIsKnown": {
-                                "talentId": {
-                                  "spellId": 17056
-                                }
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "currentRage": {}
-                                },
-                                "op": "OpLt",
-                                "rhs": {
-                                  "const": {
-                                    "val": "10"
-                                  }
-                                }
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 21180
+                            }
+                          },
+                          "condition": {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 21180
                               }
                             }
-                          ]
-                        }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Earthstrike when equipped"
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 23041
+                            }
+                          },
+                          "condition": {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 23041
+                              }
+                            }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Slayer’s Crest when equipped"
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 21670
+                            }
+                          },
+                          "condition": {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 21670
+                              }
+                            }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Badge of the Swarmguard when equipped"
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 29602
+                            }
+                          },
+                          "condition": {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "spellId": 29602
+                              }
+                            }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Jom Gabbar when equipped"
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 22954
+                            }
+                          },
+                          "condition": {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 22954
+                              }
+                            }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Kiss of the Spider when equipped"
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 249470
+                            }
+                          },
+                          "condition": {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 249470
+                              }
+                            }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Molten Heart of the Mountain when equipped"
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 280071
+                            }
+                          },
+                          "condition": {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 280071
+                              }
+                            }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Flamebreak Talisman when equipped"
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 272437
+                            }
+                          },
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "spellIsKnown": {
+                                    "spellId": {
+                                      "itemId": 272437
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "currentHealthPercent": {}
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "40%"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Adaptive Combat Assistant at 40% health or lower"
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 11811
+                            }
+                          },
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "spellIsKnown": {
+                                    "spellId": {
+                                      "itemId": 11811
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "currentHealthPercent": {}
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "40%"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Smoking Heart of the Mountain at 40% health or lower"
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 19024
+                            }
+                          },
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "spellIsKnown": {
+                                    "spellId": {
+                                      "itemId": 19024
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "currentHealthPercent": {}
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "40%"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "hide": true,
+                        "notes": "Enable Arena Grand Master at 40% health or lower"
                       }
-                    },
-                    "doAtValue": {
-                      "const": {
-                        "val": "-10s"
-                      }
-                    }
-                  },
+                    ],
+                    "name": "Optional on-use items"
+                  }
+                ],
+                "prepullActions": [
                   {
                     "action": {
                       "castSpell": {
@@ -213,22 +415,22 @@
                   },
                   {
                     "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "itemId": 9449
-                        }
-                      },
                       "condition": {
-                        "spellIsKnown": {
-                          "spellId": {
-                            "itemId": 9449
+                        "not": {
+                          "val": {
+                            "activeItemSwapSet": {
+                              "swapSet": "Swap1"
+                            }
                           }
                         }
+                      },
+                      "itemSwap": {
+                        "swapSet": "Main"
                       }
                     },
                     "doAtValue": {
                       "const": {
-                        "val": "0s"
+                        "val": "-0.01s"
                       }
                     }
                   }
@@ -260,29 +462,16 @@
                   {
                     "action": {
                       "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "unitDistance": {}
-                                },
-                                "op": "OpGt",
-                                "rhs": {
-                                  "const": {
-                                    "val": "5"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "spellIsReady": {
-                                "spellId": {
-                                  "spellId": 16979
-                                }
-                              }
+                        "cmp": {
+                          "lhs": {
+                            "unitDistance": {}
+                          },
+                          "op": "OpGt",
+                          "rhs": {
+                            "const": {
+                              "val": "5"
                             }
-                          ]
+                          }
                         }
                       },
                       "move": {
@@ -336,6 +525,29 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "itemId": 9449
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "unitDistance": {}
+                          },
+                          "op": "OpLe",
+                          "rhs": {
+                            "const": {
+                              "val": "5"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Activate the equipped MCP once in melee"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
                           "spellId": 22812
                         }
                       },
@@ -363,8 +575,10 @@
                         }
                       },
                       "condition": {
-                        "variableRef": {
-                          "name": "Ready to use Elune's Light"
+                        "spellIsKnown": {
+                          "spellId": {
+                            "spellId": 1259799
+                          }
                         }
                       }
                     },
@@ -412,8 +626,40 @@
                         }
                       },
                       "condition": {
-                        "variableRef": {
-                          "name": "Offensive potion is useful without a defensive potion"
+                        "and": {
+                          "vals": [
+                            {
+                              "spellIsKnown": {
+                                "spellId": {
+                                  "otherId": "OtherActionOffensivePotion"
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "spellIsKnown": {
+                                    "spellId": {
+                                      "otherId": "OtherActionDefensivePotion"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentRage": {}
+                                },
+                                "op": "OpLt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "20"
+                                  }
+                                }
+                              }
+                            }
+                          ]
                         }
                       }
                     },
@@ -456,7 +702,15 @@
                         }
                       }
                     },
-                    "notes": "Use the selected Major Healthstone at 30% health or lower"
+                    "notes": "Use Major Healthstone at the low-health threshold"
+                  },
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "Optional on-use items"
+                      }
+                    },
+                    "notes": "Optional on-use items: enable the rows for equipped items"
                   },
                   {
                     "action": {
@@ -472,8 +726,8 @@
                           },
                           "op": "OpLt",
                           "rhs": {
-                            "variableRef": {
-                              "name": "Frenzied Regeneration health threshold"
+                            "const": {
+                              "val": "25%"
                             }
                           }
                         }
@@ -489,52 +743,44 @@
                         }
                       },
                       "condition": {
-                        "variableRef": {
-                          "name": "Enrage can rescue the next attack"
-                        }
-                      }
-                    },
-                    "notes": "Use Enrage when rage is blocking Primal Bite or Lacerate"
-                  },
-                  {
-                    "action": {
-                      "condition": {
                         "and": {
                           "vals": [
                             {
-                              "activeItemSwapSet": {
-                                "swapSet": "Swap1"
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "currentTime": {}
-                                },
-                                "op": "OpGe",
-                                "rhs": {
-                                  "const": {
-                                    "val": "30s"
-                                  }
+                              "spellIsKnown": {
+                                "spellId": {
+                                  "spellId": 1235827
                                 }
                               }
                             },
                             {
+                              "gcdIsReady": {}
+                            },
+                            {
                               "cmp": {
                                 "lhs": {
-                                  "autoTimeSinceLast": {
-                                    "autoType": "MainHandAuto"
-                                  }
+                                  "currentRage": {}
                                 },
-                                "op": "OpLe",
+                                "op": "OpLt",
                                 "rhs": {
-                                  "const": {
-                                    "val": "0.1s"
+                                  "spellCurrentCost": {
+                                    "spellId": {
+                                      "spellId": 1235827
+                                    }
                                   }
                                 }
                               }
                             }
                           ]
+                        }
+                      }
+                    },
+                    "notes": "Use Enrage when rage is below Lacerate’s cost"
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "variableRef": {
+                          "name": "Ready to return to the main weapon"
                         }
                       },
                       "itemSwap": {
@@ -551,27 +797,35 @@
                         }
                       },
                       "condition": {
-                        "variableRef": {
-                          "name": "Faerie Fire needs refreshing"
+                        "and": {
+                          "vals": [
+                            {
+                              "spellIsKnown": {
+                                "spellId": {
+                                  "spellId": 9907
+                                }
+                              }
+                            },
+                            {
+                              "auraShouldRefresh": {
+                                "auraId": {
+                                  "spellId": 9907
+                                },
+                                "maxOverlap": {
+                                  "const": {
+                                    "val": "0s"
+                                  }
+                                },
+                                "sourceUnit": {
+                                  "type": "CurrentTarget"
+                                }
+                              }
+                            }
+                          ]
                         }
                       }
                     },
                     "notes": "Apply Faerie Fire when missing; maintain it unless the raid supplies it"
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1235827
-                        }
-                      },
-                      "condition": {
-                        "variableRef": {
-                          "name": "Five-stack Lacerate is near expiry"
-                        }
-                      }
-                    },
-                    "notes": "Refresh five-stack Lacerate before it expires"
                   },
                   {
                     "action": {
@@ -613,38 +867,6 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 9908
-                        }
-                      },
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "numberTargets": {}
-                                },
-                                "op": "OpGe",
-                                "rhs": {
-                                  "const": {
-                                    "val": "2"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "druidBleedIsActive": {}
-                            }
-                          ]
-                        }
-                      }
-                    },
-                    "notes": "Swipe with more than one target once one bleeds, so Rend and Tear applies"
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
                           "spellId": 1235827
                         }
                       }
@@ -659,8 +881,27 @@
                         }
                       },
                       "condition": {
-                        "variableRef": {
-                          "name": "Enough rage to queue Maul"
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentRage": {}
+                                },
+                                "op": "OpGe",
+                                "rhs": {
+                                  "variableRef": {
+                                    "name": "Maul minimum rage"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "variableRef": {
+                                "name": "Maul leaves rage for a nearby Primal Bite"
+                              }
+                            }
+                          ]
                         }
                       }
                     },
@@ -683,14 +924,6 @@
                     }
                   },
                   {
-                    "name": "Mighty Rage potion rage threshold",
-                    "value": {
-                      "const": {
-                        "val": "20"
-                      }
-                    }
-                  },
-                  {
                     "name": "Barkskin health threshold",
                     "value": {
                       "const": {
@@ -703,58 +936,6 @@
                     "value": {
                       "const": {
                         "val": "20"
-                      }
-                    }
-                  },
-                  {
-                    "name": "Lacerate refresh window",
-                    "value": {
-                      "const": {
-                        "val": "3s"
-                      }
-                    }
-                  },
-                  {
-                    "name": "Frenzied Regeneration health threshold",
-                    "value": {
-                      "const": {
-                        "val": "25%"
-                      }
-                    }
-                  },
-                  {
-                    "name": "Lacerate has five stacks",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "dotIsActive": {
-                              "spellId": {
-                                "spellId": 1235827
-                              }
-                            }
-                          },
-                          {
-                            "cmp": {
-                              "lhs": {
-                                "auraNumStacks": {
-                                  "auraId": {
-                                    "spellId": 1235827
-                                  },
-                                  "sourceUnit": {
-                                    "type": "CurrentTarget"
-                                  }
-                                }
-                              },
-                              "op": "OpGe",
-                              "rhs": {
-                                "const": {
-                                  "val": "5"
-                                }
-                              }
-                            }
-                          }
-                        ]
                       }
                     }
                   },
@@ -812,28 +993,50 @@
                     }
                   },
                   {
-                    "name": "Five-stack Lacerate is near expiry",
+                    "name": "Ready to return to the main weapon",
                     "value": {
                       "and": {
                         "vals": [
                           {
-                            "variableRef": {
-                              "name": "Lacerate has five stacks"
+                            "activeItemSwapSet": {
+                              "swapSet": "Swap1"
                             }
                           },
                           {
                             "cmp": {
                               "lhs": {
-                                "dotRemainingTime": {
-                                  "spellId": {
-                                    "spellId": 1235827
-                                  }
+                                "currentTime": {}
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "const": {
+                                  "val": "30s"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeSinceLast": {
+                                  "autoType": "MainHandAuto"
                                 }
                               },
                               "op": "OpLe",
                               "rhs": {
-                                "variableRef": {
-                                  "name": "Lacerate refresh window"
+                                "const": {
+                                  "val": "0.1s"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "not": {
+                              "val": {
+                                "auraIsActive": {
+                                  "auraId": {
+                                    "spellId": 13494
+                                  }
                                 }
                               }
                             }
@@ -906,229 +1109,10 @@
                         ]
                       }
                     }
-                  },
-                  {
-                    "name": "Ready to use Elune's Light",
-                    "value": {
-                      "spellIsKnown": {
-                        "spellId": {
-                          "spellId": 1259799
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "Enrage can rescue the next attack",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "spellIsKnown": {
-                              "spellId": {
-                                "spellId": 5229
-                              }
-                            }
-                          },
-                          {
-                            "gcdIsReady": {}
-                          },
-                          {
-                            "or": {
-                              "vals": [
-                                {
-                                  "and": {
-                                    "vals": [
-                                      {
-                                        "and": {
-                                          "vals": [
-                                            {
-                                              "spellIsKnown": {
-                                                "spellId": {
-                                                  "spellId": 1238070
-                                                }
-                                              }
-                                            },
-                                            {
-                                              "spellIsReady": {
-                                                "spellId": {
-                                                  "spellId": 1238070
-                                                }
-                                              }
-                                            }
-                                          ]
-                                        }
-                                      },
-                                      {
-                                        "cmp": {
-                                          "lhs": {
-                                            "currentRage": {}
-                                          },
-                                          "op": "OpLt",
-                                          "rhs": {
-                                            "spellCurrentCost": {
-                                              "spellId": {
-                                                "spellId": 1238070
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    ]
-                                  }
-                                },
-                                {
-                                  "and": {
-                                    "vals": [
-                                      {
-                                        "not": {
-                                          "val": {
-                                            "and": {
-                                              "vals": [
-                                                {
-                                                  "spellIsKnown": {
-                                                    "spellId": {
-                                                      "spellId": 1238070
-                                                    }
-                                                  }
-                                                },
-                                                {
-                                                  "spellIsReady": {
-                                                    "spellId": {
-                                                      "spellId": 1238070
-                                                    }
-                                                  }
-                                                }
-                                              ]
-                                            }
-                                          }
-                                        }
-                                      },
-                                      {
-                                        "cmp": {
-                                          "lhs": {
-                                            "currentRage": {}
-                                          },
-                                          "op": "OpLt",
-                                          "rhs": {
-                                            "spellCurrentCost": {
-                                              "spellId": {
-                                                "spellId": 1235827
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    ]
-                                  }
-                                }
-                              ]
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
-                    "name": "Faerie Fire needs refreshing",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "spellIsKnown": {
-                              "spellId": {
-                                "spellId": 9907
-                              }
-                            }
-                          },
-                          {
-                            "auraShouldRefresh": {
-                              "auraId": {
-                                "spellId": 9907
-                              },
-                              "maxOverlap": {
-                                "const": {
-                                  "val": "0s"
-                                }
-                              },
-                              "sourceUnit": {
-                                "type": "CurrentTarget"
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
-                    "name": "Enough rage to queue Maul",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "cmp": {
-                              "lhs": {
-                                "currentRage": {}
-                              },
-                              "op": "OpGe",
-                              "rhs": {
-                                "variableRef": {
-                                  "name": "Maul minimum rage"
-                                }
-                              }
-                            }
-                          },
-                          {
-                            "variableRef": {
-                              "name": "Maul leaves rage for a nearby Primal Bite"
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  },
-                  {
-                    "name": "Offensive potion is useful without a defensive potion",
-                    "value": {
-                      "and": {
-                        "vals": [
-                          {
-                            "spellIsKnown": {
-                              "spellId": {
-                                "otherId": "OtherActionOffensivePotion"
-                              }
-                            }
-                          },
-                          {
-                            "not": {
-                              "val": {
-                                "spellIsKnown": {
-                                  "spellId": {
-                                    "otherId": "OtherActionDefensivePotion"
-                                  }
-                                }
-                              }
-                            }
-                          },
-                          {
-                            "cmp": {
-                              "lhs": {
-                                "currentRage": {}
-                              },
-                              "op": "OpLt",
-                              "rhs": {
-                                "variableRef": {
-                                  "name": "Mighty Rage potion rage threshold"
-                                }
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
                   }
                 ]
               },
-              "talentsString": "050022-2322030212310212501-055"
+              "talentsString": "050022-5023030212310112501-055"
             }
           ]
         }

@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -14,7 +14,6 @@
           "damageSpread": 0.5,
           "level": 63,
           "minBaseDamage": 2601,
-          "mobType": "MobTypeMechanical",
           "parryHaste": true,
           "stats": [
             0,
@@ -78,16 +77,18 @@
                   250335,
                   13454,
                   250337,
-                  250347
+                  9264,
+                  6373
                 ],
                 "extraIds": [
                   18269,
                   10309
                 ],
                 "flaskId": 13512,
-                "foodId": 13931,
+                "foodId": 13935,
                 "mhImbueId": 20750,
                 "mhWeaponImbueId": 13603,
+                "offensivePotId": 250937,
                 "potions": [
                   118,
                   858,
@@ -149,62 +150,71 @@
               "equipment": {
                 "items": [
                   {
-                    "id": 16698
+                    "enchant": 2544,
+                    "id": 22267
                   },
                   {
-                    "id": 22149
+                    "enchant": 8218,
+                    "id": 22403
                   },
                   {
-                    "id": 16701
+                    "id": 19050
                   },
                   {
-                    "id": 272413
+                    "enchant": 2621,
+                    "id": 272411
                   },
                   {
-                    "id": 14153
+                    "enchant": 8492,
+                    "id": 280057
                   },
                   {
-                    "id": 16703
+                    "enchant": 1901,
+                    "id": 18497
                   },
                   {
-                    "id": 16705
+                    "enchant": 8492,
+                    "id": 13253
                   },
                   {
-                    "id": 16702
+                    "id": 11662
                   },
                   {
-                    "id": 16699
+                    "enchant": 8492,
+                    "id": 13170
                   },
                   {
-                    "id": 16704
+                    "enchant": 911,
+                    "id": 11822
                   },
                   {
-                    "id": 275738
+                    "id": 272406
                   },
                   {
-                    "id": 19518
+                    "id": 12545
                   },
                   {
-                    "id": 272438
+                    "id": 18467
                   },
                   {
-                    "id": 270225
+                    "id": 13968
                   },
                   {
-                    "id": 22379
+                    "enchant": 8217,
+                    "id": 13964
                   },
                   {
-                    "id": 249455
+                    "id": 18316
                   },
                   {
-                    "id": 15283
+                    "id": 13938
                   }
                 ]
               },
               "name": "NeedSim Warlock reference",
               "profession1": "Engineering",
               "profession2": "Tailoring",
-              "race": "RaceHuman",
+              "race": "RaceOrc",
               "reactionTimeMs": 100,
               "rotation": {
                 "groups": [
@@ -214,10 +224,25 @@
                         "action": {
                           "castWarlockAssignedCurse": {},
                           "condition": {
-                            "not": {
-                              "val": {
-                                "warlockAssignedCurseIsActive": {}
-                              }
+                            "and": {
+                              "vals": [
+                                {
+                                  "not": {
+                                    "val": {
+                                      "warlockAssignedCurseIsActive": {}
+                                    }
+                                  }
+                                },
+                                {
+                                  "not": {
+                                    "val": {
+                                      "warlockIsAssignedCurse": {
+                                        "curseType": "NoCurse"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
                             }
                           }
                         }
@@ -394,7 +419,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
-                              "spellId": 25311
+                              "spellId": 11672
                             }
                           },
                           "condition": {
@@ -405,7 +430,7 @@
                                     "val": {
                                       "dotIsActive": {
                                         "spellId": {
-                                          "spellId": 25311
+                                          "spellId": 11672
                                         }
                                       }
                                     }
@@ -420,7 +445,7 @@
                                     "rhs": {
                                       "dotBaseDuration": {
                                         "spellId": {
-                                          "spellId": 25311
+                                          "spellId": 11672
                                         }
                                       }
                                     }
@@ -456,7 +481,7 @@
                                       {
                                         "dotIsActive": {
                                           "spellId": {
-                                            "spellId": 25311
+                                            "spellId": 11672
                                           }
                                         }
                                       },
@@ -465,7 +490,7 @@
                                           "val": {
                                             "dotIsActiveOnAllTargets": {
                                               "spellId": {
-                                                "spellId": 25311
+                                                "spellId": 11672
                                               }
                                             }
                                           }
@@ -549,7 +574,7 @@
                                           "rhs": {
                                             "dotBaseDuration": {
                                               "spellId": {
-                                                "spellId": 25311
+                                                "spellId": 11672
                                               }
                                             }
                                           }
@@ -576,7 +601,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
-                              "spellId": 25309
+                              "spellId": 11668
                             }
                           },
                           "condition": {
@@ -587,7 +612,7 @@
                                     "val": {
                                       "dotIsActive": {
                                         "spellId": {
-                                          "spellId": 25309
+                                          "spellId": 11668
                                         }
                                       }
                                     }
@@ -602,7 +627,7 @@
                                     "rhs": {
                                       "dotBaseDuration": {
                                         "spellId": {
-                                          "spellId": 25309
+                                          "spellId": 11668
                                         }
                                       }
                                     }
@@ -638,7 +663,7 @@
                                       {
                                         "dotIsActive": {
                                           "spellId": {
-                                            "spellId": 25309
+                                            "spellId": 11668
                                           }
                                         }
                                       },
@@ -647,7 +672,7 @@
                                           "val": {
                                             "dotIsActiveOnAllTargets": {
                                               "spellId": {
-                                                "spellId": 25309
+                                                "spellId": 11668
                                               }
                                             }
                                           }
@@ -716,7 +741,7 @@
                                             {
                                               "dotIsActive": {
                                                 "spellId": {
-                                                  "spellId": 25311
+                                                  "spellId": 11672
                                                 }
                                               }
                                             }
@@ -738,7 +763,7 @@
                                           "rhs": {
                                             "dotBaseDuration": {
                                               "spellId": {
-                                                "spellId": 25309
+                                                "spellId": 11668
                                               }
                                             }
                                           }
@@ -817,7 +842,7 @@
                                       {
                                         "dotIsActiveOnAllTargets": {
                                           "spellId": {
-                                            "spellId": 25311
+                                            "spellId": 11672
                                           }
                                         }
                                       },
@@ -835,7 +860,7 @@
                                                     "rhs": {
                                                       "dotBaseDuration": {
                                                         "spellId": {
-                                                          "spellId": 25311
+                                                          "spellId": 11672
                                                         }
                                                       }
                                                     }
@@ -864,7 +889,7 @@
                                       {
                                         "dotIsActiveOnAllTargets": {
                                           "spellId": {
-                                            "spellId": 25309
+                                            "spellId": 11668
                                           }
                                         }
                                       },
@@ -882,7 +907,7 @@
                                                     "rhs": {
                                                       "dotBaseDuration": {
                                                         "spellId": {
-                                                          "spellId": 25309
+                                                          "spellId": 11668
                                                         }
                                                       }
                                                     }
@@ -971,7 +996,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
-                              "spellId": 25311
+                              "spellId": 11672
                             }
                           },
                           "condition": {
@@ -982,7 +1007,7 @@
                                     "val": {
                                       "dotIsActive": {
                                         "spellId": {
-                                          "spellId": 25311
+                                          "spellId": 11672
                                         }
                                       }
                                     }
@@ -997,7 +1022,7 @@
                                     "rhs": {
                                       "dotBaseDuration": {
                                         "spellId": {
-                                          "spellId": 25311
+                                          "spellId": 11672
                                         }
                                       }
                                     }
@@ -1012,7 +1037,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
-                              "spellId": 25309
+                              "spellId": 11668
                             }
                           },
                           "condition": {
@@ -1023,7 +1048,7 @@
                                     "val": {
                                       "dotIsActive": {
                                         "spellId": {
-                                          "spellId": 25309
+                                          "spellId": 11668
                                         }
                                       }
                                     }
@@ -1038,7 +1063,7 @@
                                     "rhs": {
                                       "dotBaseDuration": {
                                         "spellId": {
-                                          "spellId": 25309
+                                          "spellId": 11668
                                         }
                                       }
                                     }
@@ -1383,7 +1408,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
-                              "spellId": 25307
+                              "spellId": 11661
                             }
                           },
                           "condition": {
@@ -1533,7 +1558,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 25307
+                          "spellId": 11661
                         }
                       }
                     },
@@ -1544,7 +1569,7 @@
                             "lhs": {
                               "spellCastTime": {
                                 "spellId": {
-                                  "spellId": 25307
+                                  "spellId": 11661
                                 }
                               }
                             },
@@ -1552,7 +1577,7 @@
                             "rhs": {
                               "spellTravelTime": {
                                 "spellId": {
-                                  "spellId": 25307
+                                  "spellId": 11661
                                 }
                               }
                             }
@@ -1581,7 +1606,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 25311
+                          "spellId": 11672
                         }
                       }
                     },
@@ -1819,7 +1844,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 25307
+                          "spellId": 11661
                         }
                       },
                       "condition": {
@@ -1877,7 +1902,7 @@
                                           "lhs": {
                                             "spellCastTime": {
                                               "spellId": {
-                                                "spellId": 25307
+                                                "spellId": 11661
                                               }
                                             }
                                           },
@@ -1885,7 +1910,7 @@
                                           "rhs": {
                                             "spellTravelTime": {
                                               "spellId": {
-                                                "spellId": 25307
+                                                "spellId": 11661
                                               }
                                             }
                                           }
@@ -1901,7 +1926,7 @@
                                 "val": {
                                   "spellIsCasting": {
                                     "spellId": {
-                                      "spellId": 25307
+                                      "spellId": 11661
                                     }
                                   }
                                 }
@@ -1940,7 +1965,7 @@
                               "lhs": {
                                 "spellCastTime": {
                                   "spellId": {
-                                    "spellId": 25307
+                                    "spellId": 11661
                                   }
                                 }
                               },
@@ -1948,7 +1973,7 @@
                               "rhs": {
                                 "spellTravelTime": {
                                   "spellId": {
-                                    "spellId": 25307
+                                    "spellId": 11661
                                   }
                                 }
                               }
@@ -1972,21 +1997,9 @@
                       "condition": {
                         "cmp": {
                           "lhs": {
-                            "math": {
-                              "lhs": {
-                                "spellCastTime": {
-                                  "spellId": {
-                                    "spellId": 17923
-                                  }
-                                }
-                              },
-                              "op": "OpAdd",
-                              "rhs": {
-                                "spellTravelTime": {
-                                  "spellId": {
-                                    "spellId": 17923
-                                  }
-                                }
+                            "spellCastTime": {
+                              "spellId": {
+                                "spellId": 17923
                               }
                             }
                           },
@@ -2043,7 +2056,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 25307
+                          "spellId": 11661
                         }
                       }
                     }
@@ -2066,19 +2079,6 @@
                       "dotBaseDuration": {
                         "spellId": {
                           "spellId": 603
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "name": "Improved Shadow Bolt Known",
-                    "value": {
-                      "auraIsKnown": {
-                        "auraId": {
-                          "spellId": 17794
-                        },
-                        "sourceUnit": {
-                          "type": "CurrentTarget"
                         }
                       }
                     }
@@ -2107,6 +2107,19 @@
                               "spellId": 603
                             }
                           }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "Improved Shadow Bolt Known",
+                    "value": {
+                      "auraIsKnown": {
+                        "auraId": {
+                          "spellId": 17794
+                        },
+                        "sourceUnit": {
+                          "type": "CurrentTarget"
                         }
                       }
                     }

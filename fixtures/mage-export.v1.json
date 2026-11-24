@@ -29,26 +29,26 @@
    "head": {
     "status": "equipped",
     "item": {
-     "id": 16686,
-     "link": "item:16686:0:0:0:0:0:0:0:60",
-     "enchant_id": 0,
+     "id": 226935,
+     "link": "item:226935:2544:0:0:0:0:0:0:60",
+     "enchant_id": 2544,
      "random_suffix_id": 0
     }
    },
    "neck": {
     "status": "equipped",
     "item": {
-     "id": 23057,
-     "link": "item:23057:0:0:0:0:0:0:0:60",
-     "enchant_id": 0,
+     "id": 22403,
+     "link": "item:22403:8218:0:0:0:0:0:0:60",
+     "enchant_id": 8218,
      "random_suffix_id": 0
     }
    },
    "shoulder": {
     "status": "equipped",
     "item": {
-     "id": 22068,
-     "link": "item:22068:0:0:0:0:0:0:0:60",
+     "id": 226936,
+     "link": "item:226936:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -56,8 +56,8 @@
    "back": {
     "status": "equipped",
     "item": {
-     "id": 21415,
-     "link": "item:21415:0:0:0:0:0:0:0:60",
+     "id": 272411,
+     "link": "item:272411:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -65,27 +65,27 @@
    "chest": {
     "status": "equipped",
     "item": {
-     "id": 16688,
-     "link": "item:16688:0:0:0:0:0:0:0:60",
-     "enchant_id": 0,
+     "id": 14152,
+     "link": "item:14152:1893:0:0:0:0:0:0:60",
+     "enchant_id": 1893,
      "random_suffix_id": 0
     }
    },
    "wrist": {
     "status": "equipped",
     "item": {
-     "id": 16683,
-     "link": "item:16683:0:0:0:0:0:0:0:60",
-     "enchant_id": 0,
+     "id": 226929,
+     "link": "item:226929:7665:0:0:0:0:0:0:60",
+     "enchant_id": 7665,
      "random_suffix_id": 0
     }
    },
    "hands": {
     "status": "equipped",
     "item": {
-     "id": 16684,
-     "link": "item:16684:0:0:0:0:0:0:0:60",
-     "enchant_id": 0,
+     "id": 226930,
+     "link": "item:226930:7647:0:0:0:0:0:0:60",
+     "enchant_id": 7647,
      "random_suffix_id": 0
     }
    },
@@ -119,8 +119,8 @@
    "finger1": {
     "status": "equipped",
     "item": {
-     "id": 275982,
-     "link": "item:275982:0:0:0:0:0:0:0:60",
+     "id": 272406,
+     "link": "item:272406:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -128,8 +128,8 @@
    "finger2": {
     "status": "equipped",
     "item": {
-     "id": 18543,
-     "link": "item:18543:0:0:0:0:0:0:0:60",
+     "id": 12543,
+     "link": "item:12543:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -137,8 +137,8 @@
    "trinket1": {
     "status": "equipped",
     "item": {
-     "id": 18820,
-     "link": "item:18820:0:0:0:0:0:0:0:60",
+     "id": 22268,
+     "link": "item:22268:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -146,8 +146,8 @@
    "trinket2": {
     "status": "equipped",
     "item": {
-     "id": 19379,
-     "link": "item:19379:0:0:0:0:0:0:0:60",
+     "id": 13968,
+     "link": "item:13968:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -155,17 +155,17 @@
    "main_hand": {
     "status": "equipped",
     "item": {
-     "id": 23451,
-     "link": "item:23451:0:0:0:0:0:0:0:60",
-     "enchant_id": 0,
+     "id": 22383,
+     "link": "item:22383:8217:0:0:0:0:0:0:60",
+     "enchant_id": 8217,
      "random_suffix_id": 0
     }
    },
    "off_hand": {
     "status": "equipped",
     "item": {
-     "id": 19366,
-     "link": "item:19366:0:0:0:0:0:0:0:60",
+     "id": 19315,
+     "link": "item:19315:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }
@@ -173,8 +173,8 @@
    "ranged": {
     "status": "equipped",
     "item": {
-     "id": 279246,
-     "link": "item:279246:0:0:0:0:0:0:0:60",
+     "id": 13938,
+     "link": "item:13938:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }

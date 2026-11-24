@@ -156,10 +156,10 @@ var druidFeralBear string
 
 func DruidFeralBear() string { return druidFeralBear }
 
-//go:embed shaman-elemental_testing.v1.json
-var shamanElementalTesting string
+//go:embed shaman-elemental_default.v1.json
+var shamanElementalDefault string
 
-func ShamanElemental() string { return shamanElementalTesting }
+func ShamanElemental() string { return shamanElementalDefault }
 
 //go:embed paladin-retribution.v1.json
 var paladinRetribution string
@@ -183,7 +183,7 @@ var druidFeralCat string
 
 func DruidFeralCat() string { return druidFeralCat }
 
-//go:embed shaman-enhancement_testing.v1.json
-var shamanEnhancementTesting string
+//go:embed shaman-enhancement_default.v1.json
+var shamanEnhancementDefault string
 
-func ShamanEnhancement() string { return shamanEnhancementTesting }
+func ShamanEnhancement() string { return shamanEnhancementDefault }

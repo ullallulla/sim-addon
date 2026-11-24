@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"math"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,8 +39,9 @@ func upstreamFullBuffsInput(input map[string]any) {
 	individual := truthy("greaterBlessingOfKings", "thorns")
 	individual["greaterBlessingOfWisdom"], individual["greaterBlessingOfMight"] = 1, 1
 	player["buffs"] = individual
-	raid["debuffs"] = truthy("judgementOfWisdom", "judgementOfLight", "judgementOfTheCrusader", "curseOfElements", "giftOfArthas", "exposeArmor", "faerieFire",
+	raid["debuffs"] = truthy("judgementOfWisdom", "judgementOfLight", "curseOfElements", "giftOfArthas", "exposeArmor", "faerieFire",
 		"sunderArmor", "curseOfRecklessness", "huntersMark", "demoralizingRoar", "thunderClap", "insectSwarm", "scorpidSting")
+	raid["debuffs"].(map[string]any)["judgementOfTheCrusader"] = "TristateEffectRegular"
 	input["encounter"].(map[string]any)["executeProportion35"] = 0.35
 }
 
@@ -61,19 +63,19 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		fixture string
 		dps     float64
 	}{
-		"rogue (Orc, p1_muti, default talents)": {fixtures.Rogue(), 673.99581},
-		"hunter default APL":                    {fixtures.Hunter("default"), 709.07935},
-		"warrior arms":                          {fixtures.WarriorArms(), 527.02261},
-		"mage arcane":                           {fixtures.Mage("arcane"), 890.65956},
-		"mage ffb":                              {fixtures.Mage("ffb"), 836.90361},
-		"mage deepFire":                         {fixtures.Mage("deepFire"), 888.917},
-		"mage frost":                            {fixtures.Mage("frost"), 808.88656},
-		"balance druid (Night Elf, p1)":         {fixtures.DruidBalance(), 891.84846},
-		"warlock aff_wrack":                     {fixtures.Warlock("aff_wrack"), 598.40083},
-		"warlock demo_fire_brand":               {fixtures.Warlock("demo_fire_brand"), 764.29581},
-		"warlock demo_shadow_brand":             {fixtures.Warlock("demo_shadow_brand"), 747.41967},
-		"warlock destro":                        {fixtures.Warlock("destro"), 701.83113},
-		"warlock sm_ruin":                       {fixtures.Warlock("sm_ruin"), 681.75397},
+		"rogue (Orc, muti, default talents)": {fixtures.Rogue(), 826.3621},
+		"hunter default APL":                 {fixtures.Hunter("default"), 943.07308},
+		"warrior arms":                       {fixtures.WarriorArms(), 552.35987},
+		"mage arcane":                        {fixtures.Mage("arcane"), 1021.73393},
+		"mage ffb":                           {fixtures.Mage("ffb"), 944.48391},
+		"mage deepFire":                      {fixtures.Mage("deepFire"), 1013.97209},
+		"mage frost":                         {fixtures.Mage("frost"), 901.47042},
+		"balance druid (Night Elf, p1)":      {fixtures.DruidBalance(), 931.70956},
+		"warlock aff_wrack":                  {fixtures.Warlock("aff_wrack"), 961.2579},
+		"warlock demo_fire_brand":            {fixtures.Warlock("demo_fire_brand"), 957.38846},
+		"warlock demo_shadow_brand":          {fixtures.Warlock("demo_shadow_brand"), 958.74747},
+		"warlock destro":                     {fixtures.Warlock("destro"), 966.96166},
+		"warlock sm_ruin":                    {fixtures.Warlock("sm_ruin"), 868.09528},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(tt.fixture), &job); err != nil {
@@ -88,7 +90,11 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		if failure != nil {
 			t.Fatalf("%s: %+v", name, failure)
 		}
-		if math.Abs(result.DPS-tt.dps) > 0.00001 {
+		want := tt.dps
+		if build, isWarlock := strings.CutPrefix(name, "warlock "); isWarlock {
+			want = warlockExpected(build, true, tt.dps)
+		}
+		if math.Abs(result.DPS-want) > 0.00001 {
 			t.Errorf("%s: DPS %.5f, upstream recorded %.5f", name, result.DPS, tt.dps)
 		}
 	}

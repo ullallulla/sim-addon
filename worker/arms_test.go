@@ -65,7 +65,7 @@ func TestArmsReferenceFixtureProvenanceAndShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	player := native.Raid.Parties[0].Players[0]
-	if player.TalentsString != "30325213132515201-0505-2" || len(player.Equipment.Items) != 17 || len(player.Equipment.Items[offHandIndex]) != 0 || player.Equipment.Items[mainHandIndex]["id"] != float64(12784) {
+	if player.TalentsString != "30303213132215201-55050000002-2" || len(player.Equipment.Items) != 17 || len(player.Equipment.Items[offHandIndex]) != 0 || player.Equipment.Items[mainHandIndex]["id"] != float64(12784) {
 		t.Fatalf("the Arms reference is not a two-hander with an empty off hand: %+v", player)
 	}
 }
@@ -156,7 +156,7 @@ func TestArmsExportConvertsToTheUpstreamTalentsAndRotation(t *testing.T) {
 		t.Fatal(err)
 	}
 	player := native.Raid.Parties[0].Players[0]
-	if player.TalentsString != "30325213132515201-0505-2" {
+	if player.TalentsString != "30303213132215201-55050000002-2" {
 		t.Fatalf("talents %q differ from upstream's DefaultArmsTalents", player.TalentsString)
 	}
 	var template Job

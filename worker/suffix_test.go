@@ -30,8 +30,22 @@ func TestCheckSuffixRules(t *testing.T) {
 	}
 }
 
+// withSeleniumLoop puts a Selenium Loop of Agility (11990, suffix 12728) on finger2: the Hunter reference gear has no
+// random-suffix item since engine f6ef2e6, so the suffix checks wear one. Given a runner with a stub catalog, the stub
+// learns the ring and the suffixes it can roll.
+func withSeleniumLoop(request *protocol.Request, runner *Runner) {
+	suffix := 12728
+	request.Character.Equipment[protocol.Finger2] = protocol.EquipmentEntry{Status: "equipped",
+		Item: &protocol.Item{ID: 11990, Link: "item:11990:0:0:0:0:0:12728:0:60", RandomSuffixID: &suffix}}
+	if runner != nil {
+		runner.catalog.items[11990] = catalogItem{ID: 11990, Name: "Selenium Loop", Type: "ItemTypeFinger", HasScaling: true,
+			ArmorType: "ArmorTypeMail", HasRandomSuffix: true, RandomSuffixOptions: []int{12728, 12729}}
+	}
+}
+
 func TestExportKeepsTheSuffixAndRefusesWhatTheEngineCannotTake(t *testing.T) {
 	runner, request := hunterRunner(t)
+	withSeleniumLoop(request, runner)
 	job, failure := runner.ConvertExport(request, hunterSettings("default"))
 	if failure != nil {
 		t.Fatalf("%v %+v", failure, failure.Issues)
@@ -72,6 +86,7 @@ func TestExportKeepsTheSuffixAndRefusesWhatTheEngineCannotTake(t *testing.T) {
 		},
 	} {
 		runner, request := hunterRunner(t)
+		withSeleniumLoop(request, runner)
 		change(request)
 		if _, failure := runner.ConvertExport(request, hunterSettings("default")); failure == nil ||
 			len(failure.Issues) != 1 || failure.Issues[0].Path != "character.equipment.finger2" {
@@ -84,6 +99,7 @@ func TestExportKeepsTheSuffixAndRefusesWhatTheEngineCannotTake(t *testing.T) {
 // labelled unverified, and the same item with another suffix is still a different item.
 func TestCandidateSuffixIsPlacedAndLabelled(t *testing.T) {
 	runner, request := hunterRunner(t)
+	withSeleniumLoop(request, runner)
 	runner.catalog.items[900070] = catalogItem{ID: 900070, Name: "Ring of Tests", Type: "ItemTypeFinger", HasScaling: true,
 		HasRandomSuffix: true, RandomSuffixOptions: []int{111, 112}}
 	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900070, Link: "item:900070:0:0:0:0:0:112:0:60"}, EquipLocation: "INVTYPE_FINGER"}
@@ -117,8 +133,6 @@ func TestCandidateSuffixIsPlacedAndLabelled(t *testing.T) {
 	}
 	// The equipped Selenium Loop with its own suffix is the same item, so finger2 is skipped
 	// (finger1 is still a real placement); with the other suffix finger2 is a real one too.
-	runner.catalog.items[11990] = catalogItem{ID: 11990, Name: "Selenium Loop", Type: "ItemTypeFinger", HasScaling: true,
-		HasRandomSuffix: true, RandomSuffixOptions: []int{12728, 12729}}
 	for link, wantFinger2 := range map[string]bool{"item:11990:0:0:0:0:0:12728:0:60": false, "item:11990:0:0:0:0:0:12729:0:60": true} {
 		request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 11990, Link: link}, EquipLocation: "INVTYPE_FINGER"}
 		comparison, failure := runner.ComparisonFromExport(request, hunterSettings("default"))
@@ -174,6 +188,7 @@ func TestRealSuffixChangesTheSimulation(t *testing.T) {
 	dps := map[int]float64{}
 	for _, suffix := range []int{12727, 12728} {
 		request := hunterExportRequest(t)
+		withSeleniumLoop(request, nil)
 		item := request.Character.Equipment[protocol.Finger2].Item
 		value := suffix
 		item.RandomSuffixID, item.Link = &value, "item:11990:0:0:0:0:0:"+itoa(suffix)+":0:60"
@@ -192,6 +207,7 @@ func TestRealSuffixChangesTheSimulation(t *testing.T) {
 	}
 	t.Logf("Selenium Loop: of the Tiger (12727) %.3f, of Agility (12728) %.3f", dps[12727], dps[12728])
 	request := hunterExportRequest(t)
+	withSeleniumLoop(request, nil)
 	item := request.Character.Equipment[protocol.Finger2].Item
 	bad := 12999
 	item.RandomSuffixID, item.Link = &bad, "item:11990:0:0:0:0:0:12999:0:60"

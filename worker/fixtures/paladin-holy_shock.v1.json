@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -14,7 +14,6 @@
           "damageSpread": 0.5,
           "level": 63,
           "minBaseDamage": 2601,
-          "mobType": "MobTypeMechanical",
           "parryHaste": true,
           "stats": [
             0,
@@ -62,20 +61,18 @@
                 "conjuredId": 12662,
                 "elixirIds": [
                   8423,
-                  250338,
                   13452,
-                  250337,
-                  250351,
                   250329,
                   13454,
                   250341,
-                  12460
+                  9206
                 ],
                 "extraIds": [
                   8410,
                   10646,
                   12217,
-                  18269
+                  18269,
+                  12460
                 ],
                 "flaskId": 13512,
                 "foodId": 13933,
@@ -408,18 +405,6 @@
                 "prepullActions": [
                   {
                     "action": {
-                      "groupReference": {
-                        "groupName": "Activate assigned aura"
-                      }
-                    },
-                    "doAtValue": {
-                      "const": {
-                        "val": "-20s"
-                      }
-                    }
-                  },
-                  {
-                    "action": {
                       "condition": {
                         "spellIsKnown": {
                           "spellId": {
@@ -434,6 +419,18 @@
                     "doAtValue": {
                       "const": {
                         "val": "-30s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "Activate assigned aura"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-20s"
                       }
                     }
                   },
@@ -1257,7 +1254,7 @@
                   }
                 ]
               },
-              "talentsString": "05025210221021--0523330110130033"
+              "talentsString": "05025210221001--0523330110130035"
             }
           ]
         }

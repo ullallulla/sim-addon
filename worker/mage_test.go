@@ -85,7 +85,7 @@ func TestMageReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	for apl, want := range map[string]float64{"arcane": 558.87955, "ffb": 488.16935, "deepFire": 596.26433, "frost": 525.98395} {
+	for apl, want := range map[string]float64{"arcane": 648.52596, "ffb": 570.77004, "deepFire": 693.00566, "frost": 595.94271} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.Mage(apl)), &job)
 		var input map[string]any
@@ -139,6 +139,11 @@ func mageRunner(t *testing.T) (*Runner, *protocol.Request) {
 			row.RangedType = "RangedWeaponTypeWand"
 		}
 		runner.catalog.items[entry.Item.ID] = row
+		if enchant := entry.Item.EnchantID; enchant != nil && *enchant != 0 {
+			// The reference gear's enchants, each fitting the slot it is on.
+			runner.catalog.enchants[*enchant] = append(runner.catalog.enchants[*enchant],
+				catalogEnchant{Types: map[string]bool{row.Type: true}, Kind: "EnchantTypeNormal", Supported: true})
+		}
 	}
 	return runner, request
 }

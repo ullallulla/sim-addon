@@ -36,10 +36,7 @@ func encounterPresets() []EncounterPreset {
 }
 
 // Stat indexes of the engine's UnitStats that a target uses.
-const (
-	statArmor  = 27
-	statHealth = 29
-)
+const statArmor = 27
 
 const maxTargets = 10
 
@@ -57,15 +54,13 @@ type EncounterOptions struct {
 	// 20% and 35% health.
 	Execute20Percent *float64 `json:"execute_20_percent,omitempty"`
 	Execute35Percent *float64 `json:"execute_35_percent,omitempty"`
-	// UseHealth ends the fight when the targets' health is gone instead of at the duration.
-	UseHealth bool `json:"use_health,omitempty"`
 	// AreaTypes are the zone kinds the fight is in (engine AreaType names), which some effects depend on.
 	AreaTypes []string `json:"area_types,omitempty"`
 }
 
 func (e *EncounterOptions) isZero() bool {
 	return e == nil || (e.Preset == "" && len(e.Targets) == 0 && e.DurationVariationSeconds == nil && e.Execute20Percent == nil &&
-		e.Execute35Percent == nil && !e.UseHealth && len(e.AreaTypes) == 0)
+		e.Execute35Percent == nil && len(e.AreaTypes) == 0)
 }
 
 // normalize validates the encounter and returns it in a form that fingerprints equally for equal choices.
@@ -76,7 +71,7 @@ func (e *EncounterOptions) normalize(engineRevision string) (*EncounterOptions, 
 	bad := func(message string) *protocol.Error {
 		return &protocol.Error{Code: "unsupported_export_settings", Message: message}
 	}
-	cleaned := &EncounterOptions{UseHealth: e.UseHealth}
+	cleaned := &EncounterOptions{}
 	if e.Preset != "" {
 		known := false
 		for _, preset := range encounterPresets() {
@@ -135,21 +130,6 @@ func (e *EncounterOptions) normalize(engineRevision string) (*EncounterOptions, 
 		}
 		cleaned.Targets = append(cleaned.Targets, normalized)
 	}
-	if e.UseHealth {
-		// The engine sums the targets' health; with none it would run a zero-length fight.
-		for _, target := range cleaned.Targets {
-			var fields struct {
-				Stats []float64 `json:"stats"`
-			}
-			_ = json.Unmarshal(target, &fields)
-			if len(fields.Stats) <= statHealth || fields.Stats[statHealth] <= 0 {
-				return nil, bad("Ending the fight by health needs every target to have health.")
-			}
-		}
-		if len(cleaned.Targets) == 0 {
-			return nil, bad("Ending the fight by health needs the targets listed with their health.")
-		}
-	}
 	if len(e.AreaTypes) > 0 {
 		names, err := schema.EnumNames(engineRevision, "AreaType")
 		if err != nil {
@@ -191,9 +171,6 @@ func (e *EncounterOptions) apply(encounter map[string]any) {
 	if e.Execute35Percent != nil {
 		encounter["executeProportion35"] = *e.Execute35Percent / 100
 	}
-	if e.UseHealth {
-		encounter["useHealth"] = true
-	}
 	if len(e.AreaTypes) > 0 {
 		areas := make([]any, 0, len(e.AreaTypes))
 		for _, name := range e.AreaTypes {
@@ -223,9 +200,6 @@ func (e *EncounterOptions) note() string {
 	}
 	if e.Execute35Percent != nil {
 		parts = append(parts, fmt.Sprintf("%g%% of the fight below 35%% health", *e.Execute35Percent))
-	}
-	if e.UseHealth {
-		parts = append(parts, "the fight ends when the targets' health runs out")
 	}
 	if len(e.AreaTypes) > 0 {
 		parts = append(parts, "area: "+strings.Join(e.AreaTypes, ", "))

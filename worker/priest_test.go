@@ -90,10 +90,10 @@ func TestShadowPriestReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		dps     float64
 		comment string
 	}{
-		{"RaceTroll", false, 532.10568, ""}, {"RaceTroll", true, 766.16235, ""},
-		{"RaceUndead", false, 538.49029, ""}, {"RaceUndead", true, 758.14371, ""},
-		{"RaceDwarf", false, 544.16055, ""}, {"RaceDwarf", true, 771.10656, ""},
-		{"RaceNightElf", false, 546.24346, ""}, {"RaceNightElf", true, 780.83154, ""},
+		{"RaceTroll", false, 524.64073, ""}, {"RaceTroll", true, 751.40148, ""},
+		{"RaceUndead", false, 532.45095, ""}, {"RaceUndead", true, 745.01558, ""},
+		{"RaceDwarf", false, 533.50218, ""}, {"RaceDwarf", true, 752.77831, ""},
+		{"RaceNightElf", false, 539.63883, ""}, {"RaceNightElf", true, 765.08384, ""},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.Priest("shadow_testing")), &job)

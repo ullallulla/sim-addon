@@ -78,10 +78,11 @@ func (s specDefinition) presetNames() []string {
 
 // upstreamStatus is how WoWSims Forever itself labels each spec's sim at the pinned revision
 // (ui/sim/player/specs, a Go test keeps this equal to it): "alpha" (bugs are expected), "unlaunched" (a work
-// in progress that should not be used for general purposes) or "gear_planner" (gear, enchants and talents only:
+// in progress that should not be used for general purposes; none since engine f6ef2e6, where Feral Bear became
+// alpha) or "gear_planner" (gear, enchants and talents only:
 // upstream says no simulation is planned, which is the case for every healer).
 var upstreamStatus = map[string]string{
-	"SpecBalanceDruid": "alpha", "SpecFeralCatDruid": "alpha", "SpecFeralBearDruid": "unlaunched", "SpecRestorationDruid": "gear_planner",
+	"SpecBalanceDruid": "alpha", "SpecFeralCatDruid": "alpha", "SpecFeralBearDruid": "alpha", "SpecRestorationDruid": "gear_planner",
 	"SpecHunter": "alpha", "SpecMage": "alpha",
 	"SpecHolyPaladin": "gear_planner", "SpecProtectionPaladin": "alpha", "SpecRetributionPaladin": "alpha",
 	"SpecDpsPriest": "alpha", "SpecHealerPriest": "gear_planner",

@@ -124,14 +124,14 @@ func smokeInput(source string, lock Lock) ([]byte, error) {
 		"profession1": "Engineering", "profession2": "Blacksmithing", "distanceFromTarget": 0,
 		"dpsWarrior": map[string]any{"options": map[string]any{"classOptions": map[string]any{
 			"defaultStance": "WarriorStanceBerserker", "useBattleShout": true}}},
-		"consumables": map[string]any{"resourcePotId": 13442, "flaskId": 274274, "foodId": 20452,
-			"explosiveId": 18588, "ohImbueId": 12404, "extraIds": []int{10646, 10309, 10310}},
+		"consumables": map[string]any{"resourcePotId": 13442, "foodId": 20452, "explosiveId": 260814,
+			"mhImbueId": 12643, "ohImbueId": 12404, "elixirIds": []int{13452}, "extraIds": []int{10646, 12451, 12460, 5206, 8410}},
 	}
 	return json.MarshalIndent(map[string]any{
 		"type": "SimTypeIndividual",
 		"raid": map[string]any{"parties": []any{map[string]any{"players": []any{player}}}},
 		"encounter": map[string]any{"apiVersion": lock.ProtoVersion, "duration": 60, "durationVariation": 0,
-			"executeProportion20": 0.2, "targets": []any{map[string]any{"level": 63, "mobType": "MobTypeMechanical",
+			"executeProportion20": 0.2, "targets": []any{map[string]any{"level": 63,
 				"stats": stats, "swingSpeed": 2, "minBaseDamage": 2601, "parryHaste": true, "canCrush": true, "damageSpread": 0.5}}},
 		// isTest makes the upstream concurrent runner use three splits instead of
 		// one per detected CPU, giving a stable small smoke workload.

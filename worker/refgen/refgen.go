@@ -49,7 +49,7 @@ const (
 	characterLevel = 60
 	// target is upstream's default test target (sim/core/test_utils.go, FreshDefaultTargetConfig); its file is
 	// among every recipe's sources, so a change there is reported.
-	target = `{"canCrush":true,"damageSpread":0.5,"level":63,"minBaseDamage":2601,"mobType":"MobTypeMechanical","parryHaste":true,"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,320,0,0,0,0,0,0,0,0,0,0,0,0,3731],"swingSpeed":2}`
+	target = `{"canCrush":true,"damageSpread":0.5,"level":63,"minBaseDamage":2601,"parryHaste":true,"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,320,0,0,0,0,0,0,0,0,0,0,0,0,3731],"swingSpeed":2}`
 )
 
 func decode(data []byte) (any, error) {

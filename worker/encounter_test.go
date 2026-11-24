@@ -50,28 +50,22 @@ func TestEncounterOptionsAreCheckedAgainstTheEngineSchema(t *testing.T) {
 
 	target := presetTarget(t, "Default/Raid Target", 0)
 	for name, encounter := range map[string]*EncounterOptions{
-		"unknown encounter":     {Preset: "Default/Nope"},
-		"unknown target field":  {Targets: []json.RawMessage{json.RawMessage(`{"level":63,"armour":5}`)}},
-		"wrong type":            {Targets: []json.RawMessage{json.RawMessage(`{"level":"high"}`)}},
-		"level zero":            {Targets: []json.RawMessage{json.RawMessage(`{"mobType":"MobTypeBeast"}`)}},
-		"unknown mob type":      {Targets: []json.RawMessage{json.RawMessage(`{"level":63,"mobType":"MobTypeDragon"}`)}},
-		"negative swing":        {Targets: []json.RawMessage{json.RawMessage(`{"level":63,"swingSpeed":-1}`)}},
-		"too many targets":      {Targets: []json.RawMessage{target, target, target, target, target, target, target, target, target, target, target}},
-		"variation too long":    {DurationVariationSeconds: f(100000)},
-		"execute over 100":      {Execute35Percent: f(101)},
-		"negative execute":      {Execute20Percent: f(-1)},
-		"unknown area":          {AreaTypes: []string{"AreaTypeMoon"}},
-		"unknown area marker":   {AreaTypes: []string{"AreaTypeUnknown"}},
-		"health without any":    {UseHealth: true},
-		"health target without": {UseHealth: true, Targets: []json.RawMessage{json.RawMessage(`{"level":63}`)}},
+		"unknown encounter":    {Preset: "Default/Nope"},
+		"unknown target field": {Targets: []json.RawMessage{json.RawMessage(`{"level":63,"armour":5}`)}},
+		"wrong type":           {Targets: []json.RawMessage{json.RawMessage(`{"level":"high"}`)}},
+		"level zero":           {Targets: []json.RawMessage{json.RawMessage(`{"mobType":"MobTypeBeast"}`)}},
+		"unknown mob type":     {Targets: []json.RawMessage{json.RawMessage(`{"level":63,"mobType":"MobTypeDragon"}`)}},
+		"negative swing":       {Targets: []json.RawMessage{json.RawMessage(`{"level":63,"swingSpeed":-1}`)}},
+		"too many targets":     {Targets: []json.RawMessage{target, target, target, target, target, target, target, target, target, target, target}},
+		"variation too long":   {DurationVariationSeconds: f(100000)},
+		"execute over 100":     {Execute35Percent: f(101)},
+		"negative execute":     {Execute20Percent: f(-1)},
+		"unknown area":         {AreaTypes: []string{"AreaTypeMoon"}},
+		"unknown area marker":  {AreaTypes: []string{"AreaTypeUnknown"}},
 	} {
 		if _, failure := (&RunOptions{Encounter: encounter}).Normalize(revision); failure == nil {
 			t.Errorf("%s must be refused", name)
 		}
-	}
-	// A fight that runs to the targets' health is fine when they have it.
-	if _, failure := (&RunOptions{Encounter: &EncounterOptions{UseHealth: true, Targets: []json.RawMessage{target}}}).Normalize(revision); failure != nil {
-		t.Fatalf("the raid target has health: %v", failure)
 	}
 	if !(&RunOptions{Encounter: &EncounterOptions{}}).IsZero() {
 		t.Fatal("an empty encounter changes nothing")
@@ -193,20 +187,16 @@ func TestEncounterFeaturesRunInTheEngine(t *testing.T) {
 			t.Errorf("%s: DPS %.3f, engine run gave %.2f", name, got, want)
 		}
 	}
-	// These values were produced by running the CLI directly on the same request with the encounter changed (engine 2990867).
-	same("the raid target preset is the default target", run(&EncounterOptions{Preset: "Default/Raid Target", Targets: []json.RawMessage{raid}}), 280.41)
-	same("movement", run(&EncounterOptions{Preset: "Default/Movement", Targets: []json.RawMessage{movement}}), 280.44)
-	same("two targets", run(&EncounterOptions{Targets: []json.RawMessage{raid, raid}}), 306.96)
-	same("dynamic adds", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Dynamic Adds", 0), presetTarget(t, "Default/Dynamic Adds", 1)}}), 297.58)
-	same("custom boss", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Custom Boss", 0)}}), 276.59)
-	same("variation", run(&EncounterOptions{DurationVariationSeconds: f(10)}), 277.52)
-	same("no execute", run(&EncounterOptions{Execute20Percent: f(0), Execute35Percent: f(0)}), 243.34)
-	if got := run(&EncounterOptions{AreaTypes: []string{"AreaTypeCavernous"}}); math.Abs(got-280.41) > 0.005 {
+	// These values were produced by running the CLI directly on the same request with the encounter changed (engine f6ef2e6).
+	same("the raid target preset is the default target", run(&EncounterOptions{Preset: "Default/Raid Target", Targets: []json.RawMessage{raid}}), 299.09)
+	same("movement", run(&EncounterOptions{Preset: "Default/Movement", Targets: []json.RawMessage{movement}}), 301.05)
+	same("two targets", run(&EncounterOptions{Targets: []json.RawMessage{raid, raid}}), 323.12)
+	same("dynamic adds", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Dynamic Adds", 0), presetTarget(t, "Default/Dynamic Adds", 1)}}), 316.05)
+	same("custom boss", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Custom Boss", 0)}}), 300.82)
+	same("variation", run(&EncounterOptions{DurationVariationSeconds: f(10)}), 295.76)
+	same("no execute", run(&EncounterOptions{Execute20Percent: f(0), Execute35Percent: f(0)}), 264.96)
+	if got := run(&EncounterOptions{AreaTypes: []string{"AreaTypeCavernous"}}); math.Abs(got-299.09) > 0.005 {
 		t.Errorf("an area type this build does not use must not change a Fury run: %.3f", got)
-	}
-	// Ending by health: the fight lasts as long as it takes to kill the target, so it differs from the 60 s fight.
-	if got := run(&EncounterOptions{UseHealth: true, Targets: []json.RawMessage{raid}}); got <= 0 {
-		t.Errorf("a health fight must produce DPS: %.3f", got)
 	}
 }
 

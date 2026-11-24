@@ -79,10 +79,10 @@ func TestFeralBearReferenceReproducesUpstreamRecordedTankMetrics(t *testing.T) {
 		bleed, buffs  bool
 		dps, tps, dtp float64
 	}{
-		"standard, no buffs":      {"", false, false, 232.31607, 0, 0},
-		"standard, full buffs":    {"", false, true, 562.9011, 0, 0},
-		"bleed assumed, no buffs": {"", true, false, 234.68596, 0, 0},
-		"hybrid, no buffs":        {"050022-50230332123110121011-055", false, false, 229.85884, 0, 0},
+		"standard, no buffs":      {"", false, false, 271.26597, 0, 0},
+		"standard, full buffs":    {"", false, true, 618.82936, 0, 0},
+		"bleed assumed, no buffs": {"", true, false, 274.91422, 0, 0},
+		"hybrid, no buffs":        {"050012-50230302123110125011-055", false, false, 257.38867, 0, 0},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.DruidFeralBear()), &job)

@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -14,7 +14,6 @@
           "damageSpread": 0.5,
           "level": 63,
           "minBaseDamage": 2601,
-          "mobType": "MobTypeMechanical",
           "parryHaste": true,
           "stats": [
             0,
@@ -60,23 +59,75 @@
               "class": "ClassShaman",
               "consumables": {
                 "conjuredId": 12662,
+                "conjuredItems": [
+                  11952,
+                  12662,
+                  15723,
+                  17747
+                ],
                 "elixirIds": [
-                  250337,
-                  250338,
-                  250341,
                   250343,
                   13454,
+                  250351,
+                  250341,
                   12820,
-                  250328,
-                  250350
+                  9187
                 ],
-                "explosiveId": 260817,
                 "extraIds": [
-                  10646
+                  12217,
+                  8410
                 ],
                 "flaskId": 13512,
                 "foodId": 20452,
-                "mhImbueId": 18262,
+                "mhImbueId": 12404,
+                "potions": [
+                  1072,
+                  2455,
+                  2456,
+                  3087,
+                  3385,
+                  3827,
+                  6048,
+                  6049,
+                  6050,
+                  6051,
+                  6052,
+                  6149,
+                  9144,
+                  9224,
+                  13443,
+                  13444,
+                  13456,
+                  13457,
+                  13458,
+                  13459,
+                  13460,
+                  13461,
+                  14894,
+                  17351,
+                  17352,
+                  18253,
+                  18841,
+                  250932,
+                  250933,
+                  250934,
+                  250935,
+                  250936,
+                  250937,
+                  250938,
+                  250939,
+                  250940,
+                  250941,
+                  250942,
+                  250943,
+                  250951,
+                  250953,
+                  250954,
+                  250955,
+                  255663,
+                  274935,
+                  282013
+                ],
                 "resourcePotId": 13444
               },
               "distanceFromTarget": 0,
@@ -90,62 +141,62 @@
               "equipment": {
                 "items": [
                   {
-                    "enchant": 1509,
-                    "id": 252604
+                    "enchant": 2543,
+                    "id": 227021
                   },
                   {
-                    "enchant": 8218,
-                    "id": 22149
+                    "enchant": 856,
+                    "id": 15411
                   },
                   {
-                    "id": 19050
+                    "id": 227003
                   },
                   {
-                    "enchant": 849,
-                    "id": 279270
+                    "enchant": 7667,
+                    "id": 272411
                   },
                   {
-                    "enchant": 1893,
-                    "id": 22102
+                    "enchant": 1891,
+                    "id": 227024
                   },
                   {
-                    "enchant": 1901,
-                    "id": 22095
+                    "enchant": 1885,
+                    "id": 227017
                   },
                   {
-                    "enchant": 8213,
-                    "id": 12632
+                    "enchant": 931,
+                    "id": 227022
                   },
                   {
-                    "id": 18405
+                    "id": 227018
                   },
                   {
-                    "enchant": 1509,
-                    "id": 252486
+                    "enchant": 2543,
+                    "id": 252606
                   },
                   {
-                    "enchant": 8492,
-                    "id": 22096
+                    "enchant": 1887,
+                    "id": 273336
                   },
                   {
-                    "id": 275972
+                    "id": 19325
                   },
                   {
                     "id": 272406
                   },
                   {
-                    "id": 272438
+                    "id": 22321
                   },
                   {
-                    "id": 249469
+                    "id": 13965
                   },
                   {
-                    "enchant": 8211,
-                    "id": 9449
+                    "enchant": 1900,
+                    "id": 13285
                   },
                   {},
                   {
-                    "id": 23199
+                    "id": 22395
                   }
                 ]
               },
@@ -187,6 +238,16 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
+                              "rank": 7,
+                              "spellId": 10414
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
                               "rank": 10,
                               "spellId": 15208
                             }
@@ -220,16 +281,6 @@
                                   }
                                 }
                               ]
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "rank": 7,
-                              "spellId": 10414
                             }
                           }
                         }
@@ -519,7 +570,9 @@
                         "not": {
                           "val": {
                             "auraIsActive": {
-                              "auraId": {},
+                              "auraId": {
+                                "spellId": 408510
+                              },
                               "includeReactionTime": true
                             }
                           }
@@ -726,7 +779,7 @@
                   }
                 ]
               },
-              "talentsString": "053303102-053030031005102251-03"
+              "talentsString": "053303102-053030310051012251-02"
             }
           ]
         }
@@ -739,6 +792,6 @@
     },
     "type": "SimTypeIndividual"
   },
-  "request_id": "shaman-enhancement-testing-reference-v1",
+  "request_id": "shaman-enhancement-default-reference-v1",
   "worker_version": 1
 }

@@ -1,13 +1,13 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "ad74be9c181ac0a3c51644c5a1dc0a558a1e89f1e29425ac71abb2be6398b0e2",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "906f74ccd7de89b17da940aeda28cf8dc8066d8f87d597873d8008c6ea971369",
   "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's only), gear default, DefaultTalents, the adaptive APL, the Standard spec options (the target is not assumed to bleed, no prepull Clearcasting, Shred allowed), Engineering as the only profession (the suite sets no other), a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). The consumables are the UI's DefaultConsumables (Major Mana Potion, Elixirs of the Mongoose and the Sages, Swiftstrike Steak, Dense Weightstone, Thistle Tea, Goblin Sapper Charge, Scroll of Strength IV). Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/druid/feralcat/feralcat_test.go": "a385bc67da9c01e7b923d665b6a9f0c46b10be778f52a93002bc1f892eea690e",
-    "ui/specs/druid/feralcat/apls/adaptive.apl.json": "a97e04ad91e9ccca2c42709e0eec059047f4dc19b1bcbf4a8ddf8d4ea7b55124",
-    "ui/specs/druid/feralcat/gear_sets/default.gear.json": "4137e32c0dcda38189545aa814789ac6a4ff042595f223d1c93a709552a73f25"
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/druid/feralcat/feralcat_test.go": "51f5bc6967348405747aa4e771ade5d3eccd7721463b5f554170dd9d99b583cf",
+    "ui/specs/druid/feralcat/apls/adaptive.apl.json": "2fc64059de4165d050cda8ac36d471cdfefef17f00eee6e683d6bf91c12d5994",
+    "ui/specs/druid/feralcat/gear_sets/default.gear.json": "a7bf9dacffb506ba3d6768d8aac9da7ee04361cb54d19978b594fdfabaca7fab"
   },
   "talents_source": "sim/druid/feralcat/feralcat_test.go (DefaultTalents, the cat UI's Cat preset; the suite also runs HybridTalents)",
   "target_source": "sim/core/test_utils.go",

@@ -92,8 +92,8 @@
    "waist": {
     "status": "equipped",
     "item": {
-     "id": 22086,
-     "link": "item:22086:0:0:0:0:0:0:0:60",
+     "id": 250572,
+     "link": "item:250572:0:0:0:0:0:0:0:60",
      "enchant_id": 0,
      "random_suffix_id": 0
     }

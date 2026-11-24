@@ -18,7 +18,7 @@ import (
 )
 
 func TestEnhancementShamanReferenceProvenanceAndShape(t *testing.T) {
-	provenance := readProvenance(t, "shaman-enhancement_testing.v1.provenance.json")
+	provenance := readProvenance(t, "shaman-enhancement_default.v1.provenance.json")
 	digest := sha256.Sum256([]byte(fixtures.ShamanEnhancement()))
 	if provenance.FixtureSHA256 != hex.EncodeToString(digest[:]) {
 		t.Fatal("the Enhancement Shaman fixture changed without its provenance")
@@ -45,7 +45,7 @@ func TestEnhancementShamanReferenceSourcesMatchThePinnedSource(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	provenance := readProvenance(t, "shaman-enhancement_testing.v1.provenance.json")
+	provenance := readProvenance(t, "shaman-enhancement_default.v1.provenance.json")
 	if provenance.Revision != runner.manifest.Revision {
 		t.Fatal("the fixture was built for another engine revision")
 	}
@@ -81,14 +81,14 @@ func TestEnhancementShamanReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		buffs       bool
 		dps         float64
 	}{
-		{"RaceOrc", "Windfury", false, 341.49546}, {"RaceOrc", "Windfury", true, 717.00361},
-		{"RaceOrc", "Flametongue", false, 422.97453}, {"RaceOrc", "Flametongue", true, 816.32033},
-		{"RaceOrc", "Frostbrand", false, 372.76137}, {"RaceOrc", "Frostbrand", true, 733.06397},
-		{"RaceOrc", "Rockbiter", false, 390.01919}, {"RaceOrc", "Rockbiter", true, 787.72681},
-		{"RaceTroll", "Windfury", false, 341.53882}, {"RaceTroll", "Windfury", true, 727.05398},
-		{"RaceTroll", "Flametongue", false, 421.04042}, {"RaceTroll", "Flametongue", true, 825.7099},
-		{"RaceTroll", "Frostbrand", false, 375.80585}, {"RaceTroll", "Frostbrand", true, 726.58396},
-		{"RaceTroll", "Rockbiter", false, 387.22476}, {"RaceTroll", "Rockbiter", true, 779.93639},
+		{"RaceOrc", "Windfury", false, 491.80644}, {"RaceOrc", "Windfury", true, 992.2139},
+		{"RaceOrc", "Flametongue", false, 450.84748}, {"RaceOrc", "Flametongue", true, 883.4121},
+		{"RaceOrc", "Frostbrand", false, 444.95805}, {"RaceOrc", "Frostbrand", true, 869.58348},
+		{"RaceOrc", "Rockbiter", false, 454.27399}, {"RaceOrc", "Rockbiter", true, 883.47141},
+		{"RaceTroll", "Windfury", false, 489.81392}, {"RaceTroll", "Windfury", true, 1001.52803},
+		{"RaceTroll", "Flametongue", false, 463.34126}, {"RaceTroll", "Flametongue", true, 886.1238},
+		{"RaceTroll", "Frostbrand", false, 444.90041}, {"RaceTroll", "Frostbrand", true, 875.00575},
+		{"RaceTroll", "Rockbiter", false, 455.91322}, {"RaceTroll", "Rockbiter", true, 888.19858},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.ShamanEnhancement()), &job)

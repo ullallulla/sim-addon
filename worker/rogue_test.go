@@ -111,9 +111,9 @@ func TestRogueReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		name, talents string
 		dps           float64
 	}{
-		{"combat (DefaultTalents)", "005323101012-32030320201515231", 267.40712},
-		{"assassination (Asn Muti)", "00532310151501031-302303202014", 193.90836},
-		{"subtlety (Subtlety BS)", "0053031-3203-4320203300013211051", 264.8065},
+		{"subtlety (DefaultTalents)", "00530301-320003-305230031321001151", 375.12608},
+		{"assassination (Mutilate)", "00530311231251031-32030302020103-001", 326.18139},
+		{"combat (Combat SS)", "00530320201-3200132202012321551", 320.64329},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(fixtures.Rogue()), &job); err != nil {
@@ -184,7 +184,7 @@ func TestRogueExportConvertsToTheUpstreamTalentsAndRotation(t *testing.T) {
 	got, want := nativePlayerFields(t, job.Input), nativePlayerFields(t, reference.native)
 	var talents string
 	_ = json.Unmarshal(got["talentsString"], &talents)
-	if talents != "005323101012-32030320201515231" {
+	if talents != "00530301-320003-305230031321001151" {
 		t.Fatalf("talents %q differ from upstream's DefaultTalents", talents)
 	}
 	for _, field := range []string{"rotation", "consumables", "reactionTimeMs", "rogue"} {
@@ -231,10 +231,10 @@ func TestRogueLoadoutRules(t *testing.T) {
 			row.WeaponType = "WeaponTypeStaff"
 			w.catalog.items[row.ID] = row
 		}, "character.equipment.main_hand", "cannot wield"},
-		"plate armor": {func(_ *protocol.Request, w *Runner) {
-			row := w.catalog.items[22005]
+		"plate armor": {func(r *protocol.Request, w *Runner) {
+			row := w.catalog.items[r.Character.Equipment[protocol.Head].Item.ID]
 			row.ArmorType = "ArmorTypePlate"
-			w.catalog.items[22005] = row
+			w.catalog.items[row.ID] = row
 		}, "character.equipment.head", "cannot wear"},
 	} {
 		runner, request := rogueRunner(t)

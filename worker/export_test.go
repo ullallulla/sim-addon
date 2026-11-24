@@ -100,8 +100,8 @@ func TestExportChangesArePreservedAndSnapshotsAreIndependent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Reduce a talent whose tier contribution does not invalidate this build.
-	request.Character.Talents[0].Rank--
+	// Reduce a talent whose tier contribution does not invalidate this build: a deep one, with points to spare below it.
+	request.Character.Talents[17].Rank--
 	request.Character.WeaponSkills[1].Rank = 237
 	request.Character.Professions[0].Rank = 280
 	*request.Character.Warrior.HasBattleShoutRank7 = true
@@ -111,7 +111,7 @@ func TestExportChangesArePreservedAndSnapshotsAreIndependent(t *testing.T) {
 	entry.Item.EnchantID = &enchant
 	second, err := runner.ConvertExport(request, settings)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("%v %+v", err, err.Issues)
 	}
 	var firstInput, secondInput map[string]any
 	_ = json.Unmarshal(first.Input, &firstInput)
@@ -647,7 +647,8 @@ func TestTalentMappingsMatchTheEnginesPositionalProtoFields(t *testing.T) {
 		t.Fatal(failure)
 	}
 	source := runner.manifest.SourcePath
-	field := regexp.MustCompile(`(?m)^\s*(?:int32|bool)\s+\w+\s*=\s*(\d+)\s*\[\(talent_spell_id\)\s*=\s*(\d+)\]`)
+	// Since engine f6ef2e6 a field may carry its maximum rank after the spell: [(talent_spell_id) = 16814, (talent_max_rank) = 5].
+	field := regexp.MustCompile(`(?m)^\s*(?:int32|bool)\s+\w+\s*=\s*(\d+)\s*\[\(talent_spell_id\)\s*=\s*(\d+)(?:\s*,\s*\(talent_max_rank\)\s*=\s*\d+)?\]`)
 	for _, class := range talents.Classes {
 		proto, err := os.ReadFile(filepath.Join(source, "proto", class+".proto"))
 		if err != nil {

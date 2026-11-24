@@ -1,13 +1,13 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "e418bdd7948a754603ee1b2603ae962cf0f240bc14c48c620af4fa2e04a5f808",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "b4eeff0ddc7c6fa49a6a77ef3a3741a80cbcd10d48314e87d73cbcda067afe6d",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. No weapon imbue is set in the class options (the suite sets none); the Wizard Oil is a consumable.",
   "recipe": "The Fury reference fixture with the Shaman class, Orc race (one of the races the suite records; its primary, Windshaper Skyborne, is unknown to the converter), the testing build file's gear, talents and rotation taken unchanged, empty Elemental options (no shield proc rate), the suite's consumables (a Major Mana Potion, Flask of Supreme Power, Demonic Rune and Brilliant Wizard Oil), Leatherworking and Enchanting, a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). The build file's own encounter, buffs and distance are not used. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/shaman/elemental/elemental_test.go": "38ff151a5de30a312eaec3aa3c30266a82fc3ae829d492aef515218caed235a3",
-    "ui/specs/shaman/elemental/builds/testing.build.json": "57cfcf6bdec0b6d338d066986af2fc3ec5de5fc7e9d16cc41c74fd84caccfe2a"
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/shaman/elemental/elemental_test.go": "b1dc2f3eee39f43c11595453bd079dd6e131e714c33763750bded967c28b0fe2",
+    "ui/specs/shaman/elemental/builds/default.build.json": "17136ca97802508ca2b968458866fd26e6555691f1bc5f5b59a15356bb0ca47f"
   },
   "talents_source": "ui/specs/shaman/elemental/builds/testing.build.json (the file the UI's build of that name reads; the suite's DefaultTalents is that build's)",
   "target_source": "sim/core/test_utils.go",

@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "input": {
     "encounter": {
       "apiVersion": 2,
@@ -14,7 +14,6 @@
           "damageSpread": 0.5,
           "level": 63,
           "minBaseDamage": 2601,
-          "mobType": "MobTypeMechanical",
           "parryHaste": true,
           "stats": [
             0,
@@ -75,73 +74,73 @@
                 "foodId": 250072,
                 "mhImbueId": 18262,
                 "offensivePotId": 250943,
-                "ohImbueId": 18262,
+                "ohImbueId": 12404,
                 "resourcePotId": 13444
               },
               "distanceFromTarget": 5,
               "equipment": {
                 "items": [
                   {
-                    "id": 16677
+                    "enchant": 2543,
+                    "id": 252605
                   },
                   {
                     "enchant": 904,
-                    "id": 19620
+                    "id": 15411
                   },
                   {
-                    "id": 16679
+                    "id": 272106
                   },
                   {
-                    "enchant": 849,
-                    "id": 18511
+                    "enchant": 7667,
+                    "id": 13340
                   },
                   {
                     "enchant": 1891,
-                    "id": 16674
+                    "id": 252483
                   },
                   {
                     "enchant": 7656,
-                    "id": 16681
+                    "id": 18375
                   },
                   {
-                    "enchant": 2564,
-                    "id": 16676
+                    "enchant": 931,
+                    "id": 15063
                   },
                   {
-                    "id": 16680
+                    "id": 272397
                   },
                   {
-                    "enchant": 8491,
-                    "id": 16678
+                    "enchant": 2543,
+                    "id": 15062
                   },
                   {
                     "enchant": 1887,
-                    "id": 16675
+                    "id": 226881
                   },
                   {
                     "id": 272408
                   },
                   {
-                    "id": 11990,
-                    "randomSuffix": 12728
+                    "id": 13098
                   },
                   {
-                    "id": 272437
+                    "id": 22321
                   },
                   {
-                    "id": 19120
+                    "id": 19289
+                  },
+                  {
+                    "enchant": 1900,
+                    "id": 1728
                   },
                   {
                     "enchant": 2564,
-                    "id": 12798
+                    "id": 18392
                   },
                   {
-                    "enchant": 2564,
-                    "id": 12783
-                  },
-                  {
-                    "enchant": 2523,
-                    "id": 22347
+                    "enchant": 8720,
+                    "id": 18323
                   }
                 ]
               },
@@ -159,7 +158,8 @@
               "profession1": "Engineering",
               "profession2": "Blacksmithing",
               "race": "RaceOrc",
-              "reactionTimeMs": 250,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rotation": {
                 "groups": [
                   {
@@ -383,6 +383,56 @@
                   {
                     "action": {
                       "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "auraIsActive": {
+                                "auraId": {
+                                  "spellId": 1317257
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "dotIsActive": {
+                                    "spellId": {
+                                      "rank": 8,
+                                      "spellId": 13555
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentManaPercent": {}
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "30%"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "move": {
+                        "rangeFromTarget": {
+                          "variableRef": {
+                            "name": "Shoot spot"
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Strider Kick's speed is up, Serpent Sting is down and I have mana to spare: run out past the dead zone and sting."
+                  },
+                  {
+                    "action": {
+                      "condition": {
                         "cmp": {
                           "lhs": {
                             "unitDistance": {
@@ -403,7 +453,17 @@
                         "groupName": "Walk in"
                       }
                     },
-                    "notes": "Start of the fight: walk into melee, shooting on the way without losing an Auto Shot."
+                    "notes": "Start of the fight and back from the Sting: walk into melee, shooting on the way without losing an Auto Shot."
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 5,
+                          "spellId": 14305
+                        }
+                      }
+                    }
                   },
                   {
                     "action": {
@@ -421,16 +481,6 @@
                         "spellId": {
                           "rank": 1,
                           "spellId": 1317257
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "rank": 5,
-                          "spellId": 14305
                         }
                       }
                     }
@@ -476,6 +526,14 @@
                     "value": {
                       "const": {
                         "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Shoot spot",
+                    "value": {
+                      "const": {
+                        "val": "13.19"
                       }
                     }
                   },
@@ -552,7 +610,7 @@
                   }
                 ]
               },
-              "talentsString": "53200005021-005003-5502000300500221"
+              "talentsString": "53200005001-005005-5302002300500221"
             }
           ]
         }

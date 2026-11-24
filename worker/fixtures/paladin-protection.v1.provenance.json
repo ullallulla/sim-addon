@@ -1,14 +1,14 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "290ac0a15b0770a6461d597130a6b42741ed109dcdacaca792d822a691121c6a",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "df4f045d2d12f92821f6aa9ae44618edb7c8a4ad5599d423c3b1d8be03d6305b",
   "name_note": "For the Protection Paladin the player's name changes the result (248.51437 DPS with a name against 267.31751 without, same job otherwise): the engine's random streams depend on it for this spec. Upstream's test player has no name; our worker requires one, so a named job is statistically equivalent but not bit-identical to the recorded lines, and the test that checks them runs the engine without the name.",
   "recipe": "The Fury reference fixture with the Paladin class, Undead race (the suite's primary), gear default, DefaultProtectionTalents, the default APL, empty PaladinOptions, upstream's DefaultConsumables (a Demonic Rune), Engineering and Enchanting, a 5 yard start, raid.tanks naming the player, and a 100 ms reaction time, 50 ms channel clip delay and 35% execute threshold (as upstream's settings generator sets them). The player is not in front of the target. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight against the standard level-63 target, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/paladin/protection/protection_test.go": "d1c880ee3f98fa6d6760ae97bb425e6a9922b8dd097150e078d89a5600a6d11f",
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/paladin/protection/protection_test.go": "75c70d006b8fffe7faba4bea6198762e9a818e41329536eeda2ce595e39a385c",
     "ui/specs/paladin/protection/apls/default.apl.siml": "af79204fb1eb1c80dcc4460aeffa95c37e65d154339f7ed091980d28cc5d4ad9",
-    "ui/specs/paladin/protection/gear_sets/default.gear.siml": "7514710b3336a7be22e416acc7e0737052df8d3a519388ec08e0ae7c769480a6"
+    "ui/specs/paladin/protection/gear_sets/default.gear.siml": "f5d0c99a1f48ae9e47103e5e7875e7facc3dab936bb41a7ebcb14ec83c02b383"
   },
   "talents_source": "sim/paladin/protection/protection_test.go (DefaultProtectionTalents)",
   "target_source": "sim/core/test_utils.go",

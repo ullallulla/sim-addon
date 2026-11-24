@@ -122,8 +122,8 @@ func TestProtectionPaladinReferenceReproducesUpstreamRecordedTankMetrics(t *test
 		buffs         bool
 		dps, tps, dtp float64
 	}{
-		"no buffs":   {false, 267.31751, 652.01786, 482.98929},
-		"full buffs": {true, 444.27019, 1037.00489, 289.49491},
+		"no buffs":   {false, 247.38079, 596.74732, 471.81523},
+		"full buffs": {true, 446.28181, 1040.7946, 280.90473},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.PaladinProtection()), &job)

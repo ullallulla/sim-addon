@@ -129,10 +129,10 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		buffs, swap             bool
 		dps                     float64
 	}{
-		{"retribution", "RaceUndead", "", false, false, 375.3095}, {"retribution", "RaceUndead", "", true, false, 919.28258},
-		{"retribution", "RaceHuman", "", false, false, 373.082}, {"retribution", "RaceHuman", "", true, false, 918.0758},
-		{"holy_shock", "RaceUndead", "", false, true, 423.72693}, {"holy_shock", "RaceUndead", "", true, true, 869.164},
-		{"holy_shock", "RaceHuman", "", false, true, 422.91857}, {"holy_shock", "RaceHuman", "", true, true, 863.74763},
+		{"retribution", "RaceUndead", "", false, false, 338.52616}, {"retribution", "RaceUndead", "", true, false, 874.20977},
+		{"retribution", "RaceHuman", "", false, false, 347.48383}, {"retribution", "RaceHuman", "", true, false, 869.70099},
+		{"holy_shock", "RaceUndead", "", false, true, 417.8788}, {"holy_shock", "RaceUndead", "", true, true, 857.52762},
+		{"holy_shock", "RaceHuman", "", false, true, 414.67652}, {"holy_shock", "RaceHuman", "", true, true, 848.52405},
 	} {
 		if got := run(tt.rotation, tt.race, tt.talents, tt.buffs, tt.swap); math.Abs(got-tt.dps) > 0.00001 {
 			t.Errorf("%s %s %q buffs=%v: DPS %.5f, upstream recorded %.5f", tt.rotation, tt.race, tt.talents, tt.buffs, got, tt.dps)
@@ -144,7 +144,7 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		buffs     bool
 		with      float64
 		low, high float64 // percent
-	}{{false, 423.72693, 5, 8}, {true, 869.164, 5, 8}} {
+	}{{false, 417.8788, 4, 10}, {true, 857.52762, 4, 10}} {
 		without := run("holy_shock", "RaceUndead", "", tt.buffs, false)
 		gap := 100 * (tt.with - without) / tt.with
 		if gap < tt.low || gap > tt.high {

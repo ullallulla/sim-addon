@@ -1,16 +1,16 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "9511538eb414b869f7c9e70cf2d378474b9e4f237ff1414dac5e6720454c4929",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "02c914c2752af545e57c3f5a729fb985191f2ec2c10dc1a05bedb8c87edcaa93",
   "note": "channelClipDelayMs 50 matters: without it the Arcane, Fire and Frost builds miss upstream's recorded numbers by a few DPS (their channelled spells); FFB has none.",
   "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear p1Arcane, the frost APL and its talents, Mage Armor, upstream's DefaultConsumables, Engineering and Tailoring, a 100 ms reaction time and 50 ms channel clip delay (as upstream's settings generator sets them) and a 30 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/mage/mage_test.go": "8596dbcbf66f321006c5ed6ebab4b888784b0f1c0492cc403c7a98798a4769d4",
-    "ui/specs/mage/dps/apls/frost.apl.json": "666168c895ca5b61fc468310ae35ae2e38e09d71d0716617a5f5c21d4e27e8a0",
-    "ui/specs/mage/dps/gear_sets/p1Arcane.gear.json": "48a6b7ebe5bd48ef6e7a335d9c41c5cfef326daca06fd8c656543b4dc9db4ded",
-    "ui/specs/mage/dps/presets.ts": "4037c8236cdeff59cbf42585f2d367a96e0559c5597f2dc6db2c3a57432f609b"
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/mage/mage_test.go": "9514ff0996de0fffeedfaae01890fb79a63677bcba62a778cf4f173878ed3dd5",
+    "ui/specs/mage/dps/apls/frost.apl.json": "97b3c19c8e9c8effc9ac1178d5d10a2d5e9cafd3127eec03ed1b19833a37788a",
+    "ui/specs/mage/dps/gear_sets/preraid.gear.json": "4b402e4608d9a6ab593df075b97039489e0312a17014277e30320a91a8e4de98",
+    "ui/specs/mage/dps/presets.ts": "ac2ba1b762936f5c6ce05f78b02f567d5479c33ba828fbe34149544009924085"
   },
   "talents_source": "sim/mage/mage_test.go (FrostTalents)",
   "target_source": "sim/core/test_utils.go",

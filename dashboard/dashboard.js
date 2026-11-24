@@ -1257,7 +1257,6 @@ function updateConsumablesSummary() {
 // The targets are native Target messages (copied from the engine's saved encounters). They are sent only when they
 // differ from the default Raid Target, so an untouched editor changes nothing.
 const STAT_ARMOR = 27;
-const STAT_HEALTH = 29;
 const STAT_COUNT = 39;
 const INPUT_TYPES = ["Bool", "Number", "Enum"];
 let encTargets = null; // null = the default target
@@ -1289,7 +1288,6 @@ function readEncounter() {
   if (variation) encounter.duration_variation_seconds = variation;
   if (exec20 !== undefined) encounter.execute_20_percent = exec20;
   if (exec35 !== undefined) encounter.execute_35_percent = exec35;
-  if (byId("enc-health").checked) encounter.use_health = true;
   const areas = [...document.querySelectorAll("#enc-areas input:checked")].map((box) => box.value);
   if (areas.length) encounter.area_types = areas;
   return Object.keys(encounter).length ? encounter : undefined;
@@ -1301,7 +1299,6 @@ function writeEncounter(encounter) {
   byId("enc-variation").value = encounter?.duration_variation_seconds ?? "";
   byId("enc-exec20").value = encounter?.execute_20_percent ?? "";
   byId("enc-exec35").value = encounter?.execute_35_percent ?? "";
-  byId("enc-health").checked = Boolean(encounter?.use_health);
   document.querySelectorAll("#enc-areas input").forEach((box) => { box.checked = Boolean(encounter?.area_types?.includes(box.value)); });
   byId("enc-preset").value = encPreset && [...byId("enc-preset").options].some((option) => option.value === encPreset) ? encPreset : (encTargets ? "Custom" : optionChoices?.encounters?.[0]?.path || "");
   renderTargets();
@@ -1313,7 +1310,6 @@ function summarizeEncounter(encounter) {
   if (encounter.duration_variation_seconds) parts.push(`length varies by ${encounter.duration_variation_seconds} s`);
   if (encounter.execute_20_percent !== undefined) parts.push(`${encounter.execute_20_percent}% below 20% health`);
   if (encounter.execute_35_percent !== undefined) parts.push(`${encounter.execute_35_percent}% below 35% health`);
-  if (encounter.use_health) parts.push("fight ends on health");
   if (encounter.area_types) parts.push(`area ${encounter.area_types.map((name) => words(name.replace("AreaType", ""))).join(", ")}`);
   return parts.join(", ");
 }
@@ -1389,9 +1385,8 @@ function renderTargets() {
     text.append("Name ", name);
     box.append(text,
       numberField("Level (1–73)", target.level, set("level")),
-      selectField("Creature type", optionChoices.mob_types.filter((entry) => entry !== "MobTypeUnknown"), target.mobType || "MobTypeMechanical", set("mobType")),
+      selectField("Creature type", optionChoices.mob_types, target.mobType || "MobTypeUnknown", set("mobType")),
       numberField("Armor", target.stats?.[STAT_ARMOR], (value) => edit((all) => { statArray(all[index])[STAT_ARMOR] = value; })),
-      numberField("Health (used when the fight ends on health)", target.stats?.[STAT_HEALTH], (value) => edit((all) => { statArray(all[index])[STAT_HEALTH] = value; })),
       numberField("Melee hit damage", target.minBaseDamage, set("minBaseDamage")),
       numberField("Damage spread (0–1)", target.damageSpread, set("damageSpread")),
       numberField("Swing time (seconds)", target.swingSpeed, set("swingSpeed")),
@@ -1454,7 +1449,6 @@ function initializeEncounter() {
     saveOptions();
   });
   for (const id of ["enc-variation", "enc-exec20", "enc-exec35"]) byId(id).addEventListener("input", saveOptions);
-  byId("enc-health").addEventListener("change", saveOptions);
   byId("enc-add").addEventListener("click", () => {
     edit((all) => { all.push(JSON.parse(JSON.stringify(all[all.length - 1] || defaultTargets()[0]))); });
     renderTargets();

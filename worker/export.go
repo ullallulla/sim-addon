@@ -272,6 +272,11 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		// Upstream's own tests set a 100 ms reaction time; a template that records one keeps it.
 		player["reactionTimeMs"] = reaction
 	}
+	if reactionMax, ok := presetPlayer["reactionTimeMaxMs"]; ok {
+		// A template may record a reaction time range instead (the Hunter melee build's 150 to 350 ms, since engine
+		// f6ef2e6): reactionTimeMs is then its low end and this its high end.
+		player["reactionTimeMaxMs"] = reactionMax
+	}
 	templateRaid := input["raid"].(map[string]any)
 	input["raid"] = map[string]any{"parties": []any{map[string]any{"players": []any{player}}}}
 	if tanks, ok := templateRaid["tanks"]; ok {

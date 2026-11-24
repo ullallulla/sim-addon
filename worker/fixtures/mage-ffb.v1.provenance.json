@@ -1,16 +1,16 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "b66aeab86569aa7fb5929fcfaa50f0a971875edc8bcaad756f92e2e6c5850939",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "d4dec35491a23c151b30957b45e4b7a0a0c2adfda1816ce5ff8ad5e3eb5f8d0e",
   "note": "channelClipDelayMs 50 matters: without it the Arcane, Fire and Frost builds miss upstream's recorded numbers by a few DPS (their channelled spells); FFB has none.",
   "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear p1Arcane, the ffb APL and its talents, Mage Armor, upstream's DefaultConsumables, Engineering and Tailoring, a 100 ms reaction time and 50 ms channel clip delay (as upstream's settings generator sets them) and a 0 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/mage/mage_test.go": "8596dbcbf66f321006c5ed6ebab4b888784b0f1c0492cc403c7a98798a4769d4",
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/mage/mage_test.go": "9514ff0996de0fffeedfaae01890fb79a63677bcba62a778cf4f173878ed3dd5",
     "ui/specs/mage/dps/apls/ffb.apl.json": "493d26823ffb901cf89565a39fb8dbb63be9ea27cc87803838f7c2e003ccbd52",
-    "ui/specs/mage/dps/gear_sets/p1Arcane.gear.json": "48a6b7ebe5bd48ef6e7a335d9c41c5cfef326daca06fd8c656543b4dc9db4ded",
-    "ui/specs/mage/dps/presets.ts": "4037c8236cdeff59cbf42585f2d367a96e0559c5597f2dc6db2c3a57432f609b"
+    "ui/specs/mage/dps/gear_sets/preraid.gear.json": "4b402e4608d9a6ab593df075b97039489e0312a17014277e30320a91a8e4de98",
+    "ui/specs/mage/dps/presets.ts": "ac2ba1b762936f5c6ce05f78b02f567d5479c33ba828fbe34149544009924085"
   },
   "talents_source": "sim/mage/mage_test.go (FFBTalents)",
   "target_source": "sim/core/test_utils.go",

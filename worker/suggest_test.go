@@ -32,7 +32,7 @@ func TestEachExportIsSuggestedItsRotation(t *testing.T) {
 		"warrior-export.v1.json":            {"fury", true},
 		"warrior-arms-export.v1.json":       {"arms", true},
 		"protection-export.v1.json":         {"protection", true},
-		"rogue-export.v1.json":              {"combat", true},
+		"rogue-export.v1.json":              {"subtlety", true}, // upstream's DefaultTalents are 12/8/31 since engine f6ef2e6
 		"balance-export.v1.json":            {"balance", true},
 		"feralcat-export.v1.json":           {"feral_cat", true},
 		"feralbear-export.v1.json":          {"feral_bear", false}, // the feral tree holds both forms

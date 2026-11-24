@@ -18,7 +18,7 @@ import (
 )
 
 func TestElementalShamanReferenceProvenanceAndShape(t *testing.T) {
-	provenance := readProvenance(t, "shaman-elemental_testing.v1.provenance.json")
+	provenance := readProvenance(t, "shaman-elemental_default.v1.provenance.json")
 	digest := sha256.Sum256([]byte(fixtures.ShamanElemental()))
 	if provenance.FixtureSHA256 != hex.EncodeToString(digest[:]) {
 		t.Fatal("the Elemental Shaman fixture changed without its provenance")
@@ -45,7 +45,7 @@ func TestElementalShamanReferenceSourcesMatchThePinnedSource(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	provenance := readProvenance(t, "shaman-elemental_testing.v1.provenance.json")
+	provenance := readProvenance(t, "shaman-elemental_default.v1.provenance.json")
 	if provenance.Revision != runner.manifest.Revision {
 		t.Fatal("the fixture was built for another engine revision")
 	}
@@ -80,10 +80,10 @@ func TestElementalShamanReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		buffs bool
 		dps   float64
 	}{
-		{"RaceWindshaperSkyborne", false, 325.66569}, {"RaceWindshaperSkyborne", true, 573.67533},
-		{"RaceTroll", false, 319.58509}, {"RaceTroll", true, 565.27027},
-		{"RaceOrc", false, 322.88659}, {"RaceOrc", true, 575.18333},
-		{"RaceDwarf", false, 329.72708}, {"RaceDwarf", true, 570.27863},
+		{"RaceWindshaperSkyborne", false, 538.71243}, {"RaceWindshaperSkyborne", true, 906.48431},
+		{"RaceTroll", false, 539.02001}, {"RaceTroll", true, 907.01321},
+		{"RaceOrc", false, 533.98015}, {"RaceOrc", true, 910.79047},
+		{"RaceDwarf", false, 532.62279}, {"RaceDwarf", true, 896.65526},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.ShamanElemental()), &job)

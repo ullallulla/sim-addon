@@ -82,6 +82,16 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 The first real bump (f2a4871 to 2990867) was done on 2026-11-04 on branch `engine-bump-2990867`; what it needed by hand is in
 docs/RELEASING.md. When upstream moves again, run `go run ./scripts/engine-bump -revision <commit>`.
 
+**Bump to f6ef2e6 (2026-11-24, branch `engine-bump-f6ef2e6`, not committed yet): left for later.** Every test passes against the new
+engine. Still to do:
+- Rewrite the hand-written provenance text (`recipe`, `upstream_check`, `note`, `talents_source`) of every reference fixture except
+  Hunter's, which is done. The text still names the old gear (Rogue `p1_muti`, Mage `p1Arcane`, Warrior Protection `prebis`, Warlock
+  `preraid`, Shaman `testing` builds) and quotes the old recorded numbers; the new ones are in the engine-gated tests.
+- Add "what the f6ef2e6 bump needed by hand" to docs/RELEASING.md and an entry to docs/IMPLEMENTATION_CHUNKS.md.
+- Upstream's Warlock `.results` predate its item database update, so six Warlock lines don't reproduce at f6ef2e6; the tests check
+  the engine's values (`staleWarlockLines` in worker/warlock_test.go). Drop entries when upstream regenerates them.
+- The browser smoke scripts were not run (Playwright not installed).
+
 New upstream rotations from that bump, not offered here yet (say if you want any). None of them is in upstream's recorded test results,
 so like `arcaneFireFill` they could only be offered unverified:
 - Hunter: `default_hawks` (Melee Weave with hawks), `default_mm` (Melee Weave, MM) and `turret_multi` (Turret with Multi-Shot), and the

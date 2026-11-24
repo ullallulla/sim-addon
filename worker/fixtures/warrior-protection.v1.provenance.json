@@ -1,13 +1,13 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "6da80ca72b288bc3d75505e1d7cb0c90b1fd1af1168ea51906a8e2b6a2c23611",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "c361d36a8d10d5cd6361b73c8096a88b6d5f5d94fb6687a167f7372f112cf15a",
   "recipe": "The Fury reference fixture with the Protection spec block (Defensive stance, queue delay 250, stance snapshot, Battle Shout, T2 shout bonus assumed as upstream's DefaultOptions has it), gear prebis, DefaultProtectionTalents, the default APL, upstream's tank DefaultConsumables, Orc, Engineering and Blacksmithing, raid.tanks naming the player, and a 100 ms reaction time, 50 ms channel clip delay and 35% execute threshold (as upstream's settings generator sets them). The player is not in front of the target: upstream's settings generator never sets it, and its UI leaves it a toggle. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight against the standard level-63 target, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/warrior/protection/protection_test.go": "23958a0b4570f47ad636db6d8a72cd1c5bb1a4de70d9efe3874fe2fbdbb6b024",
-    "ui/specs/warrior/protection/apls/default.apl.json": "84d6513eba9a3e3b0c483a0ea41afca254e2b6b978924352cafe13521f4eabc6",
-    "ui/specs/warrior/protection/gear_sets/prebis.gear.json": "21ba1f3f145900d4e32500fa9bfd7a16252bea120c50751933e9d3e412788402"
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/warrior/protection/protection_test.go": "30ff6e25ffe7715b289c39701605c1de755c6d7f9a0ca65b070d635afc954ef6",
+    "ui/specs/warrior/protection/apls/default.apl.json": "7665e359694fa682f847193c29d4437b210892929d440a10ed7747527215ebbe",
+    "ui/specs/warrior/protection/gear_sets/prebis_balanced.gear.json": "4a6fe3162dbdaec871a1e7cb9ba5a3b1c6f89b3bd241adde2fba151c9bbd69c2"
   },
   "talents_source": "sim/warrior/protection/protection_test.go (DefaultProtectionTalents)",
   "target_source": "sim/core/test_utils.go",

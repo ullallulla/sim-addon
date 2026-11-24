@@ -1,15 +1,15 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
-  "fixture_sha256": "bd4ea1f226f0c585b4fb5fe8952495b00fe05072880639f5d8699c90f73bb40f",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "fixture_sha256": "8250b6441f858cbb0d696ab9460aa7edba2e1b86599aafc118921723cf2beaaf",
   "note": "Poisons (mhWeaponImbueId 8928, ohWeaponImbueId 8985, the fields upstream's DefaultConsumables uses) are part of the consumables, so Rogue has no unbuffed preset: it would silently drop them.",
   "recipe": "The Fury reference fixture with the Rogue class, Orc race (the export fixture is horde: p1_muti holds horde-only items), gear p1_muti, DefaultTalents, the default APL, empty RogueOptions, reactionTimeMs 100 (as the upstream settings generator sets it) and the upstream DefaultConsumables substituted; target and encounter unchanged. Shipped at 100 iterations; verified at upstream's 20.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "8e8d07b921cd00483da19fd2e7ea85e9fb87fc70137a4cc3081e7ea51effe9ff",
-    "sim/rogue/rogue_test.go": "a0bf0e33738f7bb97b79a3e04459da394b7a8346dea575fee9f1db1a82f234cf",
-    "ui/specs/rogue/dps/apls/default.apl.json": "e65d0c09d5436156f80cee4418432c6dbff108b914a6323b10db7b38ceeb9429",
-    "ui/specs/rogue/dps/gear_sets/p1_muti.gear.json": "c1d79eec9feea07ab927416d995e3f37e8d5a09fc88a839098844ea6a64e2fd3"
+    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/rogue/rogue_test.go": "895c5bcd290ad318fbf8c0ebc8d95462a31bece98545eba03f1a11c4514e7d10",
+    "ui/specs/rogue/dps/apls/default.apl.json": "c1eaacd6101d81199e4ab2f0df0d485d1fb8f668c0e327d98d0c4cc486c71c54",
+    "ui/specs/rogue/dps/gear_sets/muti.gear.json": "bc9b4c2373ef8d23db1d919b6f96d1b1eed319b4cc50a2150d38a68bc56aabfb"
   },
   "talents_source": "sim/rogue/rogue_test.go (DefaultTalents; the Asn Muti and Subtlety BS sets are its OtherTalentSets)",
   "target_source": "sim/core/test_utils.go",

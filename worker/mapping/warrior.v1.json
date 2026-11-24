@@ -1,7 +1,7 @@
 {
-  "engine_revision": "2990867a89b6227203113aacd6d9ee0c02c57069",
+  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "source_path": "ui/sim/talents/trees/warrior.json",
-  "source_sha256": "b5d2b91751245fca42f1ab8fbfa64d9924c23af52de40d23e1aa522b936195c0",
+  "source_sha256": "0e8dd79d3bdce660bc5ec9b6cc07dd730752faa6fd331a84f518e87efd0c5480",
   "trees": [
     [
       {
@@ -35,7 +35,7 @@
       {
         "definition_id": 135485,
         "spell_id": 12295,
-        "max_rank": 5,
+        "max_rank": 3,
         "row": 1,
         "column": 1
       },
@@ -96,7 +96,7 @@
       {
         "definition_id": 141974,
         "spell_id": 1289682,
-        "max_rank": 5,
+        "max_rank": 2,
         "row": 4,
         "column": 0
       },
@@ -191,6 +191,13 @@
         "column": 2
       },
       {
+        "definition_id": 135462,
+        "spell_id": 12317,
+        "max_rank": 5,
+        "row": 2,
+        "column": 3
+      },
+      {
         "definition_id": 135464,
         "spell_id": 23584,
         "max_rank": 5,
@@ -198,18 +205,11 @@
         "column": 0
       },
       {
-        "definition_id": 135508,
-        "spell_id": 1310315,
+        "definition_id": 145966,
+        "spell_id": 1329555,
         "max_rank": 1,
         "row": 3,
         "column": 1
-      },
-      {
-        "definition_id": 135462,
-        "spell_id": 12317,
-        "max_rank": 5,
-        "row": 3,
-        "column": 2
       },
       {
         "definition_id": 135463,
@@ -233,6 +233,17 @@
         "column": 1
       },
       {
+        "definition_id": 145863,
+        "spell_id": 1323967,
+        "max_rank": 2,
+        "row": 4,
+        "column": 2,
+        "prerequisite": {
+          "rowIdx": 2,
+          "colIdx": 2
+        }
+      },
+      {
         "definition_id": 135457,
         "spell_id": 20504,
         "max_rank": 2,
@@ -240,33 +251,29 @@
         "column": 3
       },
       {
-        "definition_id": 135459,
-        "spell_id": 12319,
-        "max_rank": 5,
-        "row": 5,
-        "column": 1,
-        "prerequisite": {
-          "rowIdx": 4,
-          "colIdx": 1
-        }
-      },
-      {
-        "definition_id": 145863,
-        "spell_id": 1323967,
+        "definition_id": 135508,
+        "spell_id": 1310315,
         "max_rank": 2,
         "row": 5,
-        "column": 2,
-        "prerequisite": {
-          "rowIdx": 3,
-          "colIdx": 2
-        }
+        "column": 0
+      },
+      {
+        "definition_id": 135459,
+        "spell_id": 12319,
+        "max_rank": 3,
+        "row": 5,
+        "column": 2
       },
       {
         "definition_id": 135461,
         "spell_id": 23881,
         "max_rank": 1,
         "row": 6,
-        "column": 1
+        "column": 1,
+        "prerequisite": {
+          "rowIdx": 4,
+          "colIdx": 1
+        }
       }
     ],
     [
