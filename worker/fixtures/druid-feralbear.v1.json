@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "input": {
     "encounter": {
-      "apiVersion": 2,
+      "apiVersion": 3,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 2,
+              "apiVersion": 3,
               "channelClipDelayMs": 50,
               "class": "ClassDruid",
               "consumables": {
@@ -748,6 +748,7 @@
                             {
                               "spellIsKnown": {
                                 "spellId": {
+                                  "rank": 3,
                                   "spellId": 1235827
                                 }
                               }
@@ -764,6 +765,7 @@
                                 "rhs": {
                                   "spellCurrentCost": {
                                     "spellId": {
+                                      "rank": 3,
                                       "spellId": 1235827
                                     }
                                   }
@@ -793,6 +795,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 9907
                         }
                       },
@@ -802,6 +805,7 @@
                             {
                               "spellIsKnown": {
                                 "spellId": {
+                                  "rank": 4,
                                   "spellId": 9907
                                 }
                               }
@@ -831,6 +835,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 5,
                           "spellId": 9898
                         }
                       },
@@ -850,12 +855,14 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 3,
                           "spellId": 1238070
                         }
                       },
                       "condition": {
                         "spellIsKnown": {
                           "spellId": {
+                            "rank": 3,
                             "spellId": 1238070
                           }
                         }
@@ -867,11 +874,52 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 3,
                           "spellId": 1235827
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "targetIsBleedImmune": {}
+                          }
                         }
                       }
                     },
-                    "notes": "Build or refresh Lacerate when no higher-priority attack needs the global"
+                    "notes": "Build or refresh Lacerate when no higher-priority attack needs the global and bleeds can land"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 5,
+                          "spellId": 9908
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "targetIsBleedImmune": {}
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentRage": {}
+                                },
+                                "op": "OpGe",
+                                "rhs": {
+                                  "variableRef": {
+                                    "name": "Bleed-immune Swipe minimum rage"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "notes": "Bleeds cannot land on this target: Swipe takes Lacerate's global when rage allows"
                   },
                   {
                     "action": {
@@ -911,7 +959,8 @@
                 "simple": {
                   "cooldowns": {
                     "hpPercentForDefensives": 0.4
-                  }
+                  },
+                  "specRotationJson": "{}"
                 },
                 "type": "TypeAPL",
                 "valueVariables": [
@@ -940,6 +989,14 @@
                     }
                   },
                   {
+                    "name": "Bleed-immune Swipe minimum rage",
+                    "value": {
+                      "const": {
+                        "val": "30"
+                      }
+                    }
+                  },
+                  {
                     "name": "Attack-power reduction is covered",
                     "value": {
                       "or": {
@@ -955,6 +1012,9 @@
                                     "const": {
                                       "val": "0s"
                                     }
+                                  },
+                                  "sourceUnit": {
+                                    "type": "CurrentTarget"
                                   }
                                 }
                               }
@@ -1055,6 +1115,7 @@
                               "val": {
                                 "spellIsKnown": {
                                   "spellId": {
+                                    "rank": 3,
                                     "spellId": 1238070
                                   }
                                 }
@@ -1066,6 +1127,7 @@
                               "lhs": {
                                 "spellTimeToReady": {
                                   "spellId": {
+                                    "rank": 3,
                                     "spellId": 1238070
                                   }
                                 }
@@ -1089,6 +1151,7 @@
                                   "rhs": {
                                     "spellCurrentCost": {
                                       "spellId": {
+                                        "rank": 7,
                                         "spellId": 9881,
                                         "tag": 1
                                       }
@@ -1100,6 +1163,7 @@
                               "rhs": {
                                 "spellCurrentCost": {
                                   "spellId": {
+                                    "rank": 3,
                                     "spellId": 1238070
                                   }
                                 }

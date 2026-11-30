@@ -1,15 +1,15 @@
 {
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
-  "fixture_sha256": "da3d76c25509a40fd45b76e8926ac8ac89c6265733ad8f14ca01c11c6a3d9c1c",
-  "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's primary), gear default, DefaultTalents, the adaptive APL, the Standard spec options (25 starting rage; the target is not assumed to bleed), upstream's DefaultConsumables (Scroll of Agility IV dropped at f6ef2e6), Engineering and Enchanting, a 0 yard start, raid.tanks naming the player, and a 100 ms reaction time, 50 ms channel clip delay and 35% execute threshold (as upstream's settings generator sets them). The player is not in front of the target. Shipped at 100 iterations.",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "fixture_sha256": "35f399fdde89740f2103fc2eb244ecc702f21dbed85f0d87f4cc00fccfaf35a4",
+  "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's primary), gear default (default.gear.siml since engine 98707e9), DefaultTalents, the adaptive APL (adaptive.apl.siml since 98707e9), the Standard spec options (25 starting rage; the target is not assumed to bleed), upstream's DefaultConsumables, Engineering and Enchanting, a 0 yard start, raid.tanks naming the player, and a 100 ms reaction time, 50 ms channel clip delay and 35% execute threshold (as upstream's settings generator sets them). The player is not in front of the target. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight against the standard level-63 target, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
     "sim/druid/feralbear/feralbear_test.go": "a2318bbe8960f2769c81d481800c610ec73e602d6900ae0839f6ddf7d557e6dd",
-    "ui/specs/druid/feralbear/apls/adaptive.apl.json": "d4e97f6a3893644773988484fa46bf3bbbab7c1640244841fa1ee83817fccc58",
-    "ui/specs/druid/feralbear/gear_sets/default.gear.json": "0696fec2234727c79ea9628c1196e99a02ec0770c2bea35dffd11bec46d3fd9e"
+    "ui/specs/druid/feralbear/apls/adaptive.apl.siml": "7f836de3c51251708484350542d9696848c91457acfe4cf76a0f7866738ccc7d",
+    "ui/specs/druid/feralbear/gear_sets/default.gear.siml": "4a5cb154e9e9fef268a8d61aa5b6c89b1ec8b813b52ec0f3c9235c806b7e03b7"
   },
   "talents_source": "sim/druid/feralbear/feralbear_test.go (DefaultTalents, a new string at engine f6ef2e6; the suite also runs HybridTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Night Elf, these ShortSingleTarget lines of sim/druid/feralbear/TestFeralBear.results reproduce on dps to five decimals (engine f6ef2e6): DefaultTalents Standard 271.26597 with no buffs and 618.82936 with upstream's full buffs plus the consumables, BleedAssumed 274.91422 and Hybrid 257.38867 with no buffs. The suite also records Tauren; those lines are not rerun here. This spec's results do not depend on the player's name."
+  "upstream_check": "At 20 iterations, 60 s, Night Elf, these ShortSingleTarget lines of sim/druid/feralbear/TestFeralBear.results reproduce on dps to five decimals (engine 98707e9): DefaultTalents Standard 271.26597 with no buffs and 615.12802 with upstream's full buffs plus the consumables, BleedAssumed 274.91422 and Hybrid 257.38867 with no buffs. The suite also records Tauren; those lines are not rerun here. This spec's results do not depend on the player's name."
 }

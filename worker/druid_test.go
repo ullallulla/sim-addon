@@ -85,8 +85,8 @@ func TestBalanceDruidReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	if math.Abs(result.DPS-593.27188) > 0.00001 {
-		t.Fatalf("DPS %.5f, upstream recorded 593.27188", result.DPS)
+	if math.Abs(result.DPS-619.68516) > 0.00001 {
+		t.Fatalf("DPS %.5f, upstream recorded 619.68516", result.DPS)
 	}
 }
 
@@ -153,7 +153,7 @@ func TestBalanceDruidExportConvertsToTheUpstreamRotation(t *testing.T) {
 	}
 	var talents string
 	_ = json.Unmarshal(got["talentsString"], &talents)
-	if talents != "5232220115501351--5053" {
+	if talents != "5532220115001321--5553" {
 		t.Fatalf("talents %q differ from upstream's DefaultTalents", talents)
 	}
 }
@@ -221,7 +221,7 @@ func TestRealBalanceDruidExportMatchesTheReferenceAndComparesRealItems(t *testin
 	_ = json.Unmarshal(reference.Input, &input)
 	player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
 	converted := nativePlayerFields(t, job.Input)
-	for _, field := range []string{"equipment", "talentsString"} {
+	for _, field := range []string{"equipment", "talentsString", "race", "profession1", "profession2"} {
 		var value any
 		_ = json.Unmarshal(converted[field], &value)
 		player[field] = value

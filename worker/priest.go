@@ -7,12 +7,12 @@ import (
 	"needsim/worker/fixtures"
 )
 
-// The Shadow Priest's rotations are upstream's build files (testing and smite_testing), each taken unchanged. Their
+// The Shadow Priest's rotation is upstream's default build (ui/specs/priest/dps/defaults.siml), taken unchanged. Its
 // armor and whether the priest starts in Shadowform are the options upstream's own suite sets; the export carries
 // neither, so the template's are used and said in every result.
-func priestTemplateOptions(rotation string) map[string]any {
+func priestTemplateOptions() map[string]any {
 	var job Job
-	if json.Unmarshal([]byte(fixtures.Priest(rotation)), &job) != nil {
+	if json.Unmarshal([]byte(fixtures.PriestShadow()), &job) != nil {
 		return nil
 	}
 	var input struct {
@@ -30,8 +30,8 @@ func priestTemplateOptions(rotation string) map[string]any {
 	return input.Raid.Parties[0].Players[0].DpsPriest
 }
 
-func priestOptions(rotation string) func(protocol.Character) map[string]any {
-	return func(protocol.Character) map[string]any { return priestTemplateOptions(rotation) }
+func priestOptions(protocol.Character) map[string]any {
+	return priestTemplateOptions()
 }
 
 func validatePriestOptions(player map[string]json.RawMessage) *protocol.Error {
@@ -46,9 +46,7 @@ func validatePriestOptions(player map[string]json.RawMessage) *protocol.Error {
 	return nil
 }
 
-func priestAssumptions(rotation string) func(protocol.Character, *RunOptions, *itemCatalog) []string {
-	return func(c protocol.Character, _ *RunOptions, catalog *itemCatalog) []string {
-		notes := []string{"The priest's Inner Fire and starting in Shadowform are upstream's test settings, not read from the game; Power Infusion and Shadowfiend are not used unless the " + rotation + " rotation casts them."}
-		return append(notes, wandAssumption(c, catalog)...)
-	}
+func priestAssumptions(c protocol.Character, _ *RunOptions, catalog *itemCatalog) []string {
+	notes := []string{"The priest's Inner Fire and starting in Shadowform are upstream's test settings, not read from the game; Power Infusion and Shadowfiend are not used unless the shadow rotation casts them."}
+	return append(notes, wandAssumption(c, catalog)...)
 }

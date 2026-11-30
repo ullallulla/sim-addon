@@ -82,10 +82,9 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 The first real bump (f2a4871 to 2990867) was done on 2026-11-04 on branch `engine-bump-2990867`; what it needed by hand is in
 docs/RELEASING.md. When upstream moves again, run `go run ./scripts/engine-bump -revision <commit>`.
 
-**Bump to f6ef2e6 (2026-11-24, branch `engine-bump-f6ef2e6`).** Every test passes against the new engine, and the provenance text,
-docs/RELEASING.md and docs/IMPLEMENTATION_CHUNKS.md are updated (2026-11-25). Still open:
-- Upstream's Warlock `.results` predate its item database update, so six Warlock lines don't reproduce at f6ef2e6; the tests check
-  the engine's values (`staleWarlockLines` in worker/warlock_test.go). Drop entries when upstream regenerates them.
+**Bump to 98707e9 (2026-11-30).** Every test passes against the new engine (including all five Warlock builds directly against upstream's
+regenerated `.results` files, removing `staleWarlockLines`), and the provenance text and docs/RELEASING.md are updated. Upstream removed
+the Smite Priest testing build and moved Balance Druid, Shadow Priest and Elemental Shaman to `defaults.siml` (30 verified rotations total). Still open:
 - The browser smoke scripts were not run (Playwright not installed).
 
 New upstream rotations from that bump, not offered here yet (say if you want any):

@@ -1,7 +1,7 @@
 {
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "source_path": "ui/sim/talents/trees/druid.json",
-  "source_sha256": "b841cad6df7b32b5576f11643596d6c5bcc7a7aefda5d752df8adba2da5a27c7",
+  "source_sha256": "0c8607eebb5fe0781a9e367cf55b9c4727960feaea7eabc0914d3f44481c58e3",
   "trees": [
     [
       {
@@ -85,7 +85,7 @@
       {
         "definition_id": 134394,
         "spell_id": 16850,
-        "max_rank": 5,
+        "max_rank": 2,
         "row": 3,
         "column": 2
       },
@@ -112,7 +112,7 @@
       },
       {
         "definition_id": 134397,
-        "spell_id": 16896,
+        "spell_id": 408258,
         "max_rank": 5,
         "row": 5,
         "column": 1

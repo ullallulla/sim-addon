@@ -153,3 +153,20 @@ JSON to SIML, the preview stops with "no such file" for the old `.json` path: ch
   item needs a race of that faction (the Elemental export is an Orc for its Horde-only Mindfang).
 - The descriptive provenance text: every changed gear set, talent string, consumable and recorded number in `recipe`, `upstream_check`, `note`
   and `talents_source`. Quote only the lines the engine-gated tests rerun, or rerun any other line before quoting it.
+
+**What the third bump (f6ef2e6 to 98707e9, 2026-11-30) needed by hand**, beyond the steps and the lists above:
+- Bumped `proto_version` (2 → 3) in `worker/engine/engine.lock.json`, `worker/refgen/recipes.go`, `worker/refgen/refgen.go`, `worker/CONTRACT.md`,
+  and the two warrior export baselines (`worker/fixtures/warrior-*-export-baseline.v1.json`) because `proto/druid.proto` renamed Balance talents
+  and lowered `improved_starfire` max rank from 5 to 2.
+- Specs migrated to single-file `defaults.siml` (Balance Druid, Shadow Priest, Elemental Shaman) and `.gear.siml`/`.apl.siml` (Feral Bear, Feral Cat):
+  switch their recipes in `worker/refgen/recipes.go` to `Build: ".../defaults.siml"` or the `.siml` paths, keeping `channelClipDelayMs: 50`
+  (which upstream's `SettingsCombos` still uses). Balance Druid and Shadow Priest suites also pass `defaults.siml`'s own buffs/debuffs into
+  `FullBuffs` instead of `core.Full*Buffs` (`defaultsBuffsInput` in `worker/fullbuffs_test.go`).
+- Removed upstream build (`priest-smite_testing`) and renamed `priest-shadow_testing` → `priest-shadow` (`shadow` rotation): remove the fixture,
+  provenance, spec entry and menu item; update `worker/refgen/refgen_test.go` recipe count (29 → 28), `worker/specs_test.go`, `worker/suggest_test.go`,
+  and `addon/contract_test.go`.
+- Retribution `default.apl.siml` gained an inert Manual Crowd Pummeler swap check in the rotation, so `retribution_test.go` checks the player's
+  `itemSwap` field rather than searching the full job JSON for `"itemSwap"`.
+- Mage's `DefaultConsumables` switched food from Nightfin Soup (13931) to Baked Salmon (13935).
+- Balance Druid export fixture (`fixtures/balance-export.v1.json`) re-expanded for the updated Balance talent mapping (`5532220115001321--5553`).
+- Upstream regenerated all Warlock `.results` files, so `staleWarlockLines` was removed from `worker/warlock_test.go`.

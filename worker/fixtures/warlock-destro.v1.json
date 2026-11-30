@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "input": {
     "encounter": {
-      "apiVersion": 2,
+      "apiVersion": 3,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 2,
+              "apiVersion": 3,
               "channelClipDelayMs": 50,
               "class": "ClassWarlock",
               "consumables": {
@@ -157,7 +157,7 @@
                     "id": 22403
                   },
                   {
-                    "id": 19050
+                    "id": 18681
                   },
                   {
                     "enchant": 2621,
@@ -165,46 +165,44 @@
                   },
                   {
                     "enchant": 8492,
-                    "id": 280057
+                    "id": 14153
                   },
                   {
-                    "enchant": 1901,
+                    "enchant": 7665,
                     "id": 18497
                   },
                   {
                     "enchant": 8492,
-                    "id": 18408
+                    "id": 14146
                   },
                   {
-                    "id": 11662
+                    "id": 18405
                   },
                   {
-                    "enchant": 8492,
+                    "enchant": 2544,
                     "id": 13170
                   },
                   {
-                    "enchant": 911,
+                    "enchant": 8492,
                     "id": 11822
                   },
                   {
                     "id": 272406
                   },
                   {
-                    "id": 12545
-                  },
-                  {
-                    "id": 18467
+                    "id": 22339
                   },
                   {
                     "id": 13968
                   },
                   {
-                    "enchant": 8217,
-                    "id": 13964
+                    "id": 272438
                   },
                   {
-                    "id": 11904
+                    "enchant": 7662,
+                    "id": 13937
                   },
+                  {},
                   {
                     "id": 13938
                   }
@@ -559,7 +557,7 @@
                                     "rhs": {
                                       "dotBaseDuration": {
                                         "spellId": {
-                                          "rank": 8,
+                                          "rank": 7,
                                           "spellId": 11668
                                         }
                                       }
@@ -1581,7 +1579,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
-                              "rank": 8,
+                              "rank": 7,
                               "spellId": 11668
                             }
                           },
@@ -1636,7 +1634,7 @@
                                     "lhs": {
                                       "dotRemainingTime": {
                                         "spellId": {
-                                          "rank": 8,
+                                          "rank": 7,
                                           "spellId": 11668
                                         }
                                       }
@@ -2082,7 +2080,7 @@
                             {
                               "dotIsActive": {
                                 "spellId": {
-                                  "rank": 8,
+                                  "rank": 7,
                                   "spellId": 11668
                                 }
                               }
@@ -2297,7 +2295,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "rank": 8,
+                          "rank": 7,
                           "spellId": 11668
                         }
                       },
@@ -2306,7 +2304,7 @@
                           "lhs": {
                             "dotRemainingTime": {
                               "spellId": {
-                                "rank": 8,
+                                "rank": 7,
                                 "spellId": 11668
                               }
                             }

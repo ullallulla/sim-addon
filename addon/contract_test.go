@@ -242,7 +242,7 @@ func TestEveryClassExportsAndTheWorkerNamesWhatIsNotVerifiedYet(t *testing.T) {
 		if class == "WARRIOR" {
 			continue
 		}
-		if listed := map[string]string{"ROGUE": "assassination, combat, subtlety", "HUNTER": "default, clean_weave, melee, turret, turret_hawk", "MAGE": "arcane, arcaneFireFill, ffb, deepFire, frost", "DRUID": "balance, feral_cat, feral_bear", "WARLOCK": "aff_wrack, demo_fire_brand, demo_shadow_brand, destro, sm_ruin", "PALADIN": "protection_paladin", "PRIEST": "shadow_testing, smite_testing", "SHAMAN": "elemental, enhancement"}[class]; listed != "" {
+		if listed := map[string]string{"ROGUE": "assassination, combat, subtlety", "HUNTER": "default, clean_weave, melee, turret, turret_hawk", "MAGE": "arcane, arcaneFireFill, ffb, deepFire, frost", "DRUID": "balance, feral_cat, feral_bear", "WARLOCK": "aff_wrack, demo_fire_brand, demo_shadow_brand, destro, sm_ruin", "PALADIN": "protection_paladin", "PRIEST": "shadow", "SHAMAN": "elemental, enhancement"}[class]; listed != "" {
 			// Verified: an unknown rotation is refused with the rotations to pick from.
 			_, failure = runner.ConvertExport(request, worker.ExportSettings{Rotation: "fire", Preset: "unbuffed-v1"})
 			if failure == nil || failure.Code != "unsupported_export_settings" || !strings.Contains(failure.Message, listed) {

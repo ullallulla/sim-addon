@@ -39,7 +39,7 @@ func TestRetributionReferencesProvenanceAndShape(t *testing.T) {
 		if !ok || spec.EngineSpec != "SpecRetributionPaladin" || validated.tank {
 			t.Fatalf("%s: not recognized as a verified Retribution Paladin: %+v", rotation, spec)
 		}
-		if strings.Contains(string(validated.native), "itemSwap") && rotation != "holy_shock" {
+		if _, hasSwap := nativePlayerFields(t, validated.native)["itemSwap"]; hasSwap {
 			t.Fatalf("%s must carry no swap set", rotation)
 		}
 		if bytes.Contains(validated.native, []byte(`"enableItemSwap"`)) || bytes.Contains(validated.native, []byte(`"swapMhImbueId"`)) {
@@ -129,10 +129,10 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		buffs, swap             bool
 		dps                     float64
 	}{
-		{"retribution", "RaceUndead", "", false, false, 338.52616}, {"retribution", "RaceUndead", "", true, false, 874.20977},
-		{"retribution", "RaceHuman", "", false, false, 347.48383}, {"retribution", "RaceHuman", "", true, false, 869.70099},
-		{"holy_shock", "RaceUndead", "", false, true, 417.8788}, {"holy_shock", "RaceUndead", "", true, true, 857.52762},
-		{"holy_shock", "RaceHuman", "", false, true, 414.67652}, {"holy_shock", "RaceHuman", "", true, true, 848.52405},
+		{"retribution", "RaceUndead", "", false, false, 418.16807}, {"retribution", "RaceUndead", "", true, false, 944.69678},
+		{"retribution", "RaceHuman", "", false, false, 416.37857}, {"retribution", "RaceHuman", "", true, false, 944.42122},
+		{"holy_shock", "RaceUndead", "", false, true, 457.41035}, {"holy_shock", "RaceUndead", "", true, true, 982.22771},
+		{"holy_shock", "RaceHuman", "", false, true, 453.20157}, {"holy_shock", "RaceHuman", "", true, true, 980.84595},
 	} {
 		if got := run(tt.rotation, tt.race, tt.talents, tt.buffs, tt.swap); math.Abs(got-tt.dps) > 0.00001 {
 			t.Errorf("%s %s %q buffs=%v: DPS %.5f, upstream recorded %.5f", tt.rotation, tt.race, tt.talents, tt.buffs, got, tt.dps)
@@ -144,7 +144,7 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		buffs     bool
 		with      float64
 		low, high float64 // percent
-	}{{false, 417.8788, 4, 10}, {true, 857.52762, 4, 10}} {
+	}{{false, 457.41035, 4, 10}, {true, 982.22771, 4, 10}} {
 		without := run("holy_shock", "RaceUndead", "", tt.buffs, false)
 		gap := 100 * (tt.with - without) / tt.with
 		if gap < tt.low || gap > tt.high {

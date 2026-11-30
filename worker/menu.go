@@ -64,7 +64,7 @@ var rotationMenu = []menuGroup{
 		{"holy_shock", "Retribution Paladin: Holy Shock (its weapon swaps need a swap set)"}}},
 	{"Shaman", []menuEntry{{"elemental", "Elemental Shaman"}, {"enhancement", "Enhancement Shaman (Windfury imbue assumed)"}}},
 	{"Shadow Priest (Inner Fire and starting in Shadowform are assumed)", []menuEntry{
-		{"shadow_testing", "Shadow Priest: shadow testing build"}, {"smite_testing", "Shadow Priest: smite testing build"}}},
+		{"shadow", "Shadow Priest"}}},
 	{"Warlock (the demon, curse and shards are assumed from each build)", []menuEntry{
 		{"aff_wrack", "Warlock: affliction, Wrack"}, {"sm_ruin", "Warlock: affliction, Shadow Mastery and Ruin"},
 		{"demo_fire_brand", "Warlock: demonology, Fire Brand"}, {"demo_shadow_brand", "Warlock: demonology, Shadow Brand"},

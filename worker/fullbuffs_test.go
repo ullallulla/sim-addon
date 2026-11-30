@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"math"
 	"os"
-	"strings"
 	"testing"
 	"time"
 
 	"needsim/worker/fixtures"
+	"needsim/worker/refgen"
 )
 
 // upstreamFullBuffs applies the buffs and debuffs upstream's test suite calls "FullBuffs"
@@ -45,6 +45,38 @@ func upstreamFullBuffsInput(input map[string]any) {
 	input["encounter"].(map[string]any)["executeProportion35"] = 0.35
 }
 
+// defaultsBuffsInput applies the raid buffs, party buffs, debuffs and individual buffs from an upstream
+// defaults.siml file, for specs whose upstream test suite passes those into FullBuffs instead of core.Full*Buffs.
+func defaultsBuffsInput(t *testing.T, runner *Runner, simlPath string, input map[string]any) {
+	t.Helper()
+	raw, _, err := refgen.ReadSIML(runner.manifest.BinaryPath, runner.manifest.SourcePath, simlPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		t.Fatal(err)
+	}
+	raid := input["raid"].(map[string]any)
+	party := raid["parties"].([]any)[0].(map[string]any)
+	player := party["players"].([]any)[0].(map[string]any)
+	if v, ok := parsed["raidBuffs"]; ok {
+		raid["buffs"] = v
+	}
+	if v, ok := parsed["partyBuffs"]; ok {
+		party["buffs"] = v
+	}
+	if v, ok := parsed["debuffs"]; ok {
+		raid["debuffs"] = v
+	}
+	if parsedPlayer, ok := parsed["player"].(map[string]any); ok {
+		if v, ok := parsedPlayer["buffs"]; ok {
+			player["buffs"] = v
+		}
+	}
+	input["encounter"].(map[string]any)["executeProportion35"] = 0.35
+}
+
 // Each template's consumables, with upstream's full buffs, reproduce the DPS upstream recorded for the
 // FullBuffs ShortSingleTarget run of that setup (20 iterations, 60 s, seed 101): the consumables are
 // the part no no-buffs line could check.
@@ -60,22 +92,23 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		t.Fatal(failure)
 	}
 	for name, tt := range map[string]struct {
-		fixture string
-		dps     float64
+		fixture   string
+		buffsSIML string
+		dps       float64
 	}{
-		"rogue (Orc, muti, default talents)": {fixtures.Rogue(), 826.3621},
-		"hunter default APL":                 {fixtures.Hunter("default"), 943.07308},
-		"warrior arms":                       {fixtures.WarriorArms(), 552.35987},
-		"mage arcane":                        {fixtures.Mage("arcane"), 1021.73393},
-		"mage ffb":                           {fixtures.Mage("ffb"), 944.48391},
-		"mage deepFire":                      {fixtures.Mage("deepFire"), 1013.97209},
-		"mage frost":                         {fixtures.Mage("frost"), 901.47042},
-		"balance druid (Night Elf, p1)":      {fixtures.DruidBalance(), 931.70956},
-		"warlock aff_wrack":                  {fixtures.Warlock("aff_wrack"), 961.2579},
-		"warlock demo_fire_brand":            {fixtures.Warlock("demo_fire_brand"), 957.38846},
-		"warlock demo_shadow_brand":          {fixtures.Warlock("demo_shadow_brand"), 958.74747},
-		"warlock destro":                     {fixtures.Warlock("destro"), 966.96166},
-		"warlock sm_ruin":                    {fixtures.Warlock("sm_ruin"), 868.09528},
+		"rogue (Orc, muti, default talents)":  {fixtures.Rogue(), "", 835.55458},
+		"hunter default APL":                  {fixtures.Hunter("default"), "", 927.1836},
+		"warrior arms":                        {fixtures.WarriorArms(), "", 547.69054},
+		"mage arcane":                         {fixtures.Mage("arcane"), "", 1018.24182},
+		"mage ffb":                            {fixtures.Mage("ffb"), "", 961.18127},
+		"mage deepFire":                       {fixtures.Mage("deepFire"), "", 1021.08134},
+		"mage frost":                          {fixtures.Mage("frost"), "", 906.65168},
+		"balance druid (Night Elf, default)":  {fixtures.DruidBalance(), "ui/specs/druid/balance/defaults.siml", 913.6231},
+		"warlock aff_wrack":                   {fixtures.Warlock("aff_wrack"), "", 1024.9001},
+		"warlock demo_fire_brand":             {fixtures.Warlock("demo_fire_brand"), "", 1015.69974},
+		"warlock demo_shadow_brand":           {fixtures.Warlock("demo_shadow_brand"), "", 1044.60992},
+		"warlock destro":                      {fixtures.Warlock("destro"), "", 1042.3259},
+		"warlock sm_ruin":                     {fixtures.Warlock("sm_ruin"), "", 928.35825},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(tt.fixture), &job); err != nil {
@@ -83,18 +116,18 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		}
 		var input map[string]any
 		_ = json.Unmarshal(job.Input, &input)
-		upstreamFullBuffsInput(input)
+		if tt.buffsSIML != "" {
+			defaultsBuffsInput(t, runner, tt.buffsSIML, input)
+		} else {
+			upstreamFullBuffsInput(input)
+		}
 		input["simOptions"].(map[string]any)["iterations"] = 20
 		job.Input, _ = json.Marshal(input)
 		result, failure := runner.Run(ctx, &job)
 		if failure != nil {
 			t.Fatalf("%s: %+v", name, failure)
 		}
-		want := tt.dps
-		if build, isWarlock := strings.CutPrefix(name, "warlock "); isWarlock {
-			want = warlockExpected(build, true, tt.dps)
-		}
-		if math.Abs(result.DPS-want) > 0.00001 {
+		if math.Abs(result.DPS-tt.dps) > 0.00001 {
 			t.Errorf("%s: DPS %.5f, upstream recorded %.5f", name, result.DPS, tt.dps)
 		}
 	}

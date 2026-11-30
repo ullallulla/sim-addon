@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "input": {
     "encounter": {
-      "apiVersion": 2,
+      "apiVersion": 3,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 2,
+              "apiVersion": 3,
               "channelClipDelayMs": 50,
               "class": "ClassDruid",
               "consumables": {
@@ -133,7 +133,6 @@
               "race": "RaceNightElf",
               "reactionTimeMs": 100,
               "rotation": {
-                "groups": [],
                 "prepullActions": [
                   {
                     "action": {
@@ -158,6 +157,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 3,
                           "spellId": 9913
                         }
                       }
@@ -193,6 +193,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 2,
                           "spellId": 9821
                         }
                       }
@@ -222,6 +223,7 @@
                     "action": {
                       "cancelAura": {
                         "auraId": {
+                          "rank": 3,
                           "spellId": 9913
                         }
                       },
@@ -237,6 +239,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 9907
                         }
                       },
@@ -246,6 +249,7 @@
                             {
                               "spellIsKnown": {
                                 "spellId": {
+                                  "rank": 4,
                                   "spellId": 9907
                                 }
                               }
@@ -259,6 +263,9 @@
                                   "const": {
                                     "val": "0s"
                                   }
+                                },
+                                "sourceUnit": {
+                                  "type": "CurrentTarget"
                                 }
                               }
                             }
@@ -334,12 +341,14 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 9867
                         }
                       },
                       "condition": {
                         "auraIsActive": {
                           "auraId": {
+                            "rank": 3,
                             "spellId": 9913
                           }
                         }
@@ -387,6 +396,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 5,
                           "spellId": 22829
                         }
                       },
@@ -443,6 +453,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 5,
                           "spellId": 22829
                         }
                       },
@@ -453,6 +464,22 @@
                       }
                     },
                     "notes": "Bite while Rip has time left, using the energy pool for your talents and combo points"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 5,
+                          "spellId": 22829
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Bleed-immune Bite is ready"
+                        }
+                      }
+                    },
+                    "notes": "Bleeds cannot land on this target: Bite is the only finisher"
                   },
                   {
                     "action": {
@@ -520,6 +547,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 5,
                           "spellId": 22829
                         }
                       },
@@ -535,6 +563,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 5,
                           "spellId": 9830
                         }
                       },
@@ -565,6 +594,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 6,
                           "spellId": 9896
                         }
                       },
@@ -593,6 +623,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 9904
                         }
                       },
@@ -621,6 +652,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 5,
                           "spellId": 9830
                         }
                       },
@@ -650,6 +682,7 @@
                                 "rhs": {
                                   "spellCurrentCost": {
                                     "spellId": {
+                                      "rank": 5,
                                       "spellId": 9830
                                     }
                                   }
@@ -671,6 +704,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 5,
                           "spellId": 9850
                         }
                       },
@@ -704,6 +738,7 @@
                                 "rhs": {
                                   "spellCurrentCost": {
                                     "spellId": {
+                                      "rank": 5,
                                       "spellId": 9850
                                     }
                                   }
@@ -725,6 +760,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 5,
                           "spellId": 9850
                         }
                       },
@@ -745,6 +781,7 @@
                                 "rhs": {
                                   "spellCurrentCost": {
                                     "spellId": {
+                                      "rank": 5,
                                       "spellId": 9850
                                     }
                                   }
@@ -936,6 +973,22 @@
                     }
                   },
                   {
+                    "name": "Bleed-immune Bite CP",
+                    "value": {
+                      "const": {
+                        "val": "5"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Bleed-immune Bite energy",
+                    "value": {
+                      "const": {
+                        "val": "95"
+                      }
+                    }
+                  },
+                  {
                     "name": "Shifting Power ready",
                     "value": {
                       "and": {
@@ -977,6 +1030,13 @@
                       "and": {
                         "vals": [
                           {
+                            "not": {
+                              "val": {
+                                "targetIsBleedImmune": {}
+                              }
+                            }
+                          },
+                          {
                             "auraIsInactive": {
                               "auraId": {
                                 "spellId": 9904
@@ -1013,6 +1073,13 @@
                     "value": {
                       "and": {
                         "vals": [
+                          {
+                            "not": {
+                              "val": {
+                                "targetIsBleedImmune": {}
+                              }
+                            }
+                          },
                           {
                             "cmp": {
                               "lhs": {
@@ -1231,6 +1298,7 @@
                               "val": {
                                 "auraIsActive": {
                                   "auraId": {
+                                    "rank": 3,
                                     "spellId": 9913
                                   }
                                 }
@@ -1552,6 +1620,7 @@
                               "val": {
                                 "spellCanCast": {
                                   "spellId": {
+                                    "rank": 5,
                                     "spellId": 9830
                                   }
                                 }
@@ -1567,6 +1636,7 @@
                               "rhs": {
                                 "spellCurrentCost": {
                                   "spellId": {
+                                    "rank": 5,
                                     "spellId": 9830
                                   }
                                 }
@@ -1608,6 +1678,15 @@
                                   }
                                 }
                               ]
+                            }
+                          },
+                          {
+                            "not": {
+                              "val": {
+                                "variableRef": {
+                                  "name": "Pool combo points for a bleed-immune Bite"
+                                }
+                              }
                             }
                           }
                         ]
@@ -1829,6 +1908,7 @@
                           {
                             "auraIsActive": {
                               "auraId": {
+                                "rank": 3,
                                 "spellId": 9913
                               }
                             }
@@ -1866,6 +1946,7 @@
                                           "val": {
                                             "spellCanCast": {
                                               "spellId": {
+                                                "rank": 4,
                                                 "spellId": 9867
                                               }
                                             }
@@ -1930,6 +2011,7 @@
                                       {
                                         "spellCanCast": {
                                           "spellId": {
+                                            "rank": 5,
                                             "spellId": 9830
                                           }
                                         }
@@ -1955,6 +2037,7 @@
                                               "lhs": {
                                                 "spellCurrentCost": {
                                                   "spellId": {
+                                                    "rank": 5,
                                                     "spellId": 9830
                                                   }
                                                 }
@@ -1963,6 +2046,7 @@
                                               "rhs": {
                                                 "spellCurrentCost": {
                                                   "spellId": {
+                                                    "rank": 6,
                                                     "spellId": 9896
                                                   }
                                                 }
@@ -1991,6 +2075,7 @@
                                       {
                                         "spellCanCast": {
                                           "spellId": {
+                                            "rank": 5,
                                             "spellId": 9850
                                           }
                                         }
@@ -2016,6 +2101,7 @@
                                               "lhs": {
                                                 "spellCurrentCost": {
                                                   "spellId": {
+                                                    "rank": 5,
                                                     "spellId": 9850
                                                   }
                                                 }
@@ -2024,6 +2110,7 @@
                                               "rhs": {
                                                 "spellCurrentCost": {
                                                   "spellId": {
+                                                    "rank": 6,
                                                     "spellId": 9896
                                                   }
                                                 }
@@ -2160,6 +2247,7 @@
                                           "lhs": {
                                             "dotRemainingTime": {
                                               "spellId": {
+                                                "rank": 6,
                                                 "spellId": 9896
                                               }
                                             }
@@ -2205,6 +2293,7 @@
                                                       "lhs": {
                                                         "dotRemainingTime": {
                                                           "spellId": {
+                                                            "rank": 6,
                                                             "spellId": 9896
                                                           }
                                                         }
@@ -2237,6 +2326,7 @@
                                                       "lhs": {
                                                         "dotRemainingTime": {
                                                           "spellId": {
+                                                            "rank": 6,
                                                             "spellId": 9896
                                                           }
                                                         }
@@ -2290,6 +2380,15 @@
                                       }
                                     }
                                   ]
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "not": {
+                              "val": {
+                                "variableRef": {
+                                  "name": "Pool combo points for a bleed-immune Bite"
                                 }
                               }
                             }
@@ -2622,6 +2721,76 @@
                               "rhs": {
                                 "variableRef": {
                                   "name": "Short-fight Claw Bite duration ceiling"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Bleed-immune Bite is ready",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "auraIsActive": {
+                              "auraId": {
+                                "spellId": 768
+                              }
+                            }
+                          },
+                          {
+                            "targetIsBleedImmune": {}
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "currentComboPoints": {}
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "variableRef": {
+                                  "name": "Bleed-immune Bite CP"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "currentEnergy": {}
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "variableRef": {
+                                  "name": "Bleed-immune Bite energy"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Pool combo points for a bleed-immune Bite",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "targetIsBleedImmune": {}
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "currentComboPoints": {}
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "variableRef": {
+                                  "name": "Bleed-immune Bite CP"
                                 }
                               }
                             }

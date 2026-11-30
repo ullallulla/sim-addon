@@ -1,18 +1,18 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
-  "fixture_sha256": "02c914c2752af545e57c3f5a729fb985191f2ec2c10dc1a05bedb8c87edcaa93",
-  "note": "channelClipDelayMs 50 matters for the Arcane and Fire builds: without it they give 655.27668 and 697.67095 instead of upstream's 648.52596 and 693.00566 (no buffs, 20 iterations, engine f6ef2e6). FFB and Frost give the same either way.",
-  "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear preraid (the suites' gear since engine f6ef2e6, replacing p1Arcane), the frost APL and its talents, Mage Armor, upstream's DefaultConsumables (Elixir of the Sages dropped at f6ef2e6), Engineering and Tailoring, a 100 ms reaction time and 50 ms channel clip delay (as upstream's settings generator sets them) and a 30 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "fixture_sha256": "024581d074f4a1be0f28f69728ce6c550cc70e1f0ed471e1b51359bb2632715d",
+  "note": "channelClipDelayMs 50 matters for the Arcane and Fire builds: without it they miss upstream's recorded lines by a few DPS, whereas FFB and Frost give the same either way.",
+  "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear preraid (the suites' gear since engine f6ef2e6, replacing p1Arcane), the frost APL and its talents, Mage Armor, upstream's DefaultConsumables (Baked Salmon since engine 98707e9, replacing Nightfin Soup), Engineering and Tailoring, a 100 ms reaction time and 50 ms channel clip delay (as upstream's settings generator sets them) and a 30 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
-    "sim/mage/mage_test.go": "9514ff0996de0fffeedfaae01890fb79a63677bcba62a778cf4f173878ed3dd5",
+    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
+    "sim/mage/mage_test.go": "0d385df449873a86e5cc3e445d5bdfd05c6822248747e75e149cec3fa0e99a67",
     "ui/specs/mage/dps/apls/frost.apl.json": "97b3c19c8e9c8effc9ac1178d5d10a2d5e9cafd3127eec03ed1b19833a37788a",
     "ui/specs/mage/dps/gear_sets/preraid.gear.json": "4b402e4608d9a6ab593df075b97039489e0312a17014277e30320a91a8e4de98",
-    "ui/specs/mage/dps/presets.ts": "ac2ba1b762936f5c6ce05f78b02f567d5479c33ba828fbe34149544009924085"
+    "ui/specs/mage/dps/presets.ts": "1aa1a404d2319c6656af43a9768da85f82162d96e985430dad63b6848200951e"
   },
   "talents_source": "sim/mage/mage_test.go (FrostTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Gnome, preraid, Default options, 30 yards: the native job with no consumables or buffs gave 595.94271 DPS and with upstream's full buffs plus the suite's consumables 901.47042 DPS, both identical to the NoBuffs and FullBuffs ShortSingleTarget lines for this APL in sim/mage/TestFrost.results (engine f6ef2e6)."
+  "upstream_check": "At 20 iterations, 60 s, Gnome, preraid, Default options, 30 yards: the native job with no consumables or buffs gave 596.35879 DPS and with upstream's full buffs plus the suite's consumables 906.65168 DPS, both identical to the NoBuffs and FullBuffs ShortSingleTarget lines for this APL in sim/mage/TestFrost.results (engine 98707e9)."
 }

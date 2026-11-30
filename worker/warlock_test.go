@@ -85,7 +85,7 @@ func TestWarlockReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	for build, want := range map[string]float64{"aff_wrack": 600.81386, "demo_fire_brand": 594.20488, "demo_shadow_brand": 542.71602, "destro": 541.9724, "sm_ruin": 474.21629} {
+	for build, want := range map[string]float64{"aff_wrack": 653.2143, "demo_fire_brand": 658.09184, "demo_shadow_brand": 616.15501, "destro": 604.48407, "sm_ruin": 520.10572} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.Warlock(build)), &job)
 		var input map[string]any
@@ -97,7 +97,7 @@ func TestWarlockReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		if failure != nil {
 			t.Fatalf("%s: %+v", build, failure)
 		}
-		if math.Abs(result.DPS-warlockExpected(build, false, want)) > 0.00001 {
+		if math.Abs(result.DPS-want) > 0.00001 {
 			t.Errorf("%s: DPS %.5f, upstream recorded %.5f", build, result.DPS, want)
 		}
 	}
@@ -291,31 +291,4 @@ func withRolledSuffixes(request *protocol.Request, catalog *itemCatalog) {
 			entry.Item.Link = "item:" + itoa(entry.Item.ID) + ":0:0:0:0:0:" + itoa(suffix) + ":0:60"
 		}
 	}
-}
-
-// staleWarlockLines are upstream Warlock lines that upstream's own engine no longer gives at the pinned revision:
-// upstream last regenerated sim/warlock's .results in 490b3bc5, before its item database update (pull request 1194) and
-// proc-rate sweep (1198) merged, while every other class's results were regenerated after them. These lines are checked
-// against the pinned engine's own result instead; upstream's are kept beside them. Drop an entry when a bump finds upstream
-// recording the engine's value again.
-var staleWarlockLines = map[string]struct{ upstream, engine float64 }{
-	"sm_ruin NoBuffs":             {474.21629, 474.22285},
-	"demo_fire_brand NoBuffs":     {594.20488, 605.98006},
-	"demo_shadow_brand NoBuffs":   {542.71602, 548.09274},
-	"sm_ruin FullBuffs":           {868.09528, 869.67506},
-	"demo_fire_brand FullBuffs":   {957.38846, 968.74630},
-	"demo_shadow_brand FullBuffs": {958.74747, 972.95130},
-}
-
-// warlockExpected is the DPS a Warlock reference line must give: upstream's recorded value, or for a stale line the
-// pinned engine's.
-func warlockExpected(build string, buffs bool, recorded float64) float64 {
-	key := build + " NoBuffs"
-	if buffs {
-		key = build + " FullBuffs"
-	}
-	if stale, ok := staleWarlockLines[key]; ok && stale.upstream == recorded {
-		return stale.engine
-	}
-	return recorded
 }

@@ -1,15 +1,15 @@
 {
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
-  "fixture_sha256": "906f74ccd7de89b17da940aeda28cf8dc8066d8f87d597873d8008c6ea971369",
-  "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's only), gear default, DefaultTalents, the adaptive APL, the Standard spec options (the target is not assumed to bleed, no prepull Clearcasting, Shred allowed), Engineering as the only profession (the suite sets no other), a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). The consumables are the UI's DefaultConsumables (Major Mana Potion, Elixirs of the Mongoose and the Sages, Swiftstrike Steak, Dense Weightstone, Thistle Tea, Goblin Sapper Charge, Scroll of Strength IV). Shipped at 100 iterations.",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "fixture_sha256": "459a1b14640514c8b868bfd31c43e576c0740b278203696896d415c00fd55053",
+  "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's only), gear default (default.gear.siml since engine 98707e9), DefaultTalents, the adaptive APL (adaptive.apl.siml since 98707e9), the Standard spec options (the target is not assumed to bleed, no prepull Clearcasting, Shred allowed), Engineering as the only profession (the suite sets no other), a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). The consumables are the UI's DefaultConsumables (Major Mana Potion, Elixirs of the Mongoose and the Sages, Swiftstrike Steak, Dense Weightstone, Thistle Tea, Goblin Sapper Charge, Scroll of Strength IV). Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
     "sim/druid/feralcat/feralcat_test.go": "51f5bc6967348405747aa4e771ade5d3eccd7721463b5f554170dd9d99b583cf",
-    "ui/specs/druid/feralcat/apls/adaptive.apl.json": "2fc64059de4165d050cda8ac36d471cdfefef17f00eee6e683d6bf91c12d5994",
-    "ui/specs/druid/feralcat/gear_sets/default.gear.json": "a7bf9dacffb506ba3d6768d8aac9da7ee04361cb54d19978b594fdfabaca7fab"
+    "ui/specs/druid/feralcat/apls/adaptive.apl.siml": "f54a48bdb1cb805fb5d61f88c66b8571fad64380cfb2076dd14d5449d6e7afc7",
+    "ui/specs/druid/feralcat/gear_sets/default.gear.siml": "4d0fdcde531d0e2ac3445d260ebf8d8bb654ab69a73fe937c50e6b4c7670345c"
   },
   "talents_source": "sim/druid/feralcat/feralcat_test.go (DefaultTalents, the cat UI's Cat preset, a new string at engine f6ef2e6; the suite also runs HybridTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "All 12 ShortSingleTarget lines of sim/druid/feralcat/TestFeralCat.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards (engine f6ef2e6): both talent sets (DefaultTalents and Hybrid), the Standard, BleedAssumed and PrepullClearcasting option sets, with no buffs and with upstream's full buffs; for example DefaultTalents Standard 463.65134 and 843.16168. The suite runs the cat with an EMPTY consumables spec, so no recorded line covers the consumables above: they are the UI's defaults, taken unverified. This spec's results do not depend on the player's name."
+  "upstream_check": "All 12 ShortSingleTarget lines of sim/druid/feralcat/TestFeralCat.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards (engine 98707e9): both talent sets (DefaultTalents and Hybrid), the Standard, BleedAssumed and PrepullClearcasting option sets, with no buffs and with upstream's full buffs; for example DefaultTalents Standard 463.65134 and 835.30434. The suite runs the cat with an EMPTY consumables spec, so no recorded line covers the consumables above: they are the UI's defaults, taken unverified. This spec's results do not depend on the player's name."
 }

@@ -81,14 +81,14 @@ func TestEnhancementShamanReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		buffs       bool
 		dps         float64
 	}{
-		{"RaceOrc", "Windfury", false, 491.80644}, {"RaceOrc", "Windfury", true, 992.2139},
-		{"RaceOrc", "Flametongue", false, 450.84748}, {"RaceOrc", "Flametongue", true, 883.4121},
-		{"RaceOrc", "Frostbrand", false, 444.95805}, {"RaceOrc", "Frostbrand", true, 869.58348},
-		{"RaceOrc", "Rockbiter", false, 454.27399}, {"RaceOrc", "Rockbiter", true, 883.47141},
-		{"RaceTroll", "Windfury", false, 489.81392}, {"RaceTroll", "Windfury", true, 1001.52803},
-		{"RaceTroll", "Flametongue", false, 463.34126}, {"RaceTroll", "Flametongue", true, 886.1238},
-		{"RaceTroll", "Frostbrand", false, 444.90041}, {"RaceTroll", "Frostbrand", true, 875.00575},
-		{"RaceTroll", "Rockbiter", false, 455.91322}, {"RaceTroll", "Rockbiter", true, 888.19858},
+		{"RaceOrc", "Windfury", false, 478.22126}, {"RaceOrc", "Windfury", true, 973.07635},
+		{"RaceOrc", "Flametongue", false, 448.78076}, {"RaceOrc", "Flametongue", true, 878.61507},
+		{"RaceOrc", "Frostbrand", false, 442.88695}, {"RaceOrc", "Frostbrand", true, 864.70345},
+		{"RaceOrc", "Rockbiter", false, 452.17663}, {"RaceOrc", "Rockbiter", true, 878.71588},
+		{"RaceTroll", "Windfury", false, 481.9238}, {"RaceTroll", "Windfury", true, 978.77447},
+		{"RaceTroll", "Flametongue", false, 461.13443}, {"RaceTroll", "Flametongue", true, 881.01969},
+		{"RaceTroll", "Frostbrand", false, 442.7505}, {"RaceTroll", "Frostbrand", true, 869.90994},
+		{"RaceTroll", "Rockbiter", false, 453.69764}, {"RaceTroll", "Rockbiter", true, 883.17746},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.ShamanEnhancement()), &job)

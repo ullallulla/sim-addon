@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "input": {
     "encounter": {
-      "apiVersion": 2,
+      "apiVersion": 3,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 2,
+              "apiVersion": 3,
               "class": "ClassHunter",
               "consumables": {
                 "conjuredId": 12662,
@@ -82,7 +82,7 @@
                     "id": 15411
                   },
                   {
-                    "id": 272106
+                    "id": 272640
                   },
                   {
                     "enchant": 7667,
@@ -98,24 +98,24 @@
                   },
                   {
                     "enchant": 8206,
-                    "id": 272099
+                    "id": 15063
                   },
                   {
                     "id": 272397
                   },
                   {
                     "enchant": 1508,
-                    "id": 18736
+                    "id": 15062
                   },
                   {
-                    "enchant": 1887,
-                    "id": 13967
+                    "enchant": 911,
+                    "id": 272496
                   },
                   {
                     "id": 272408
                   },
                   {
-                    "id": 18500
+                    "id": 19325
                   },
                   {
                     "id": 22321
@@ -125,12 +125,12 @@
                   },
                   {
                     "enchant": 2646,
-                    "id": 13285
+                    "id": 12784
                   },
                   {},
                   {
-                    "enchant": 8720,
-                    "id": 19107
+                    "enchant": 664,
+                    "id": 280020
                   }
                 ]
               },
@@ -211,9 +211,89 @@
                       }
                     ],
                     "name": "Walk in"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 1494
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19878
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19879
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19880
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19882
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19883
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19884
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Track the target"
                   }
                 ],
                 "prepullActions": [
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "Track the target"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-24s"
+                      }
+                    }
+                  },
                   {
                     "action": {
                       "castSpell": {

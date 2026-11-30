@@ -1,16 +1,16 @@
 {
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
-  "fixture_sha256": "c03266993abafc9d0a22cdb9d079ad4a6ec3a8cab5576ca1a672fb489f1ddb8b",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "fixture_sha256": "81956d27ba464793f40fae922c88b811b82d00ea7c23892019bbc44d80169f0a",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. The demon, sacrifice, armor, curse and shards are the build's, not read from the game, and every result says so.",
   "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Orc since engine f6ef2e6, Human before), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file demo_fire_brand, the gear set of the same name (demo_fire_brand.gear.json; the suites shared preraid before engine f6ef2e6), a 20 yard start (the suite's), a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
-    "sim/warlock/warlock_test.go": "45197dda85a902799c2abb41a94e4789a11e2a5596da95ba9ea77265bda1a487",
-    "ui/specs/warlock/dps/builds/demo_fire_brand.build.json": "0faa6f1e9ccc14d8b771ab0580a1f401d252e8a4f7b9cd96339daf896b3b0a00",
-    "ui/specs/warlock/dps/gear_sets/demo_fire_brand.gear.json": "a30989a61e0a1a8b0e081759e48bce0ec1e9eb9969cd41da70e31a12fa79e3d7"
+    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
+    "sim/warlock/warlock_test.go": "d6f0476b30473fef0732369f2dbd10dd863a37ffd917e2e9c237d2b52b7001c0",
+    "ui/specs/warlock/dps/builds/demo_fire_brand.build.json": "a5d48f3fc8d41ab1736cd9c54a3c44d9172e4c456be411e031b8f11e59079eb3",
+    "ui/specs/warlock/dps/gear_sets/demo_fire_brand.gear.json": "35be525452ce9bee3f2a3235fcc9fd77d3adf9c5d4a8869ee625c50daaa57bf6"
   },
   "talents_source": "ui/specs/warlock/dps/builds/demo_fire_brand.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Orc, the demo_fire_brand gear set, 20 yards: the native job gives 605.98006 with no consumables or buffs and 968.7463 with upstream's full buffs plus the build's consumables. sim/warlock/TestDemonologyFireBrand.results records 594.20488 and 957.38846: upstream last regenerated its Warlock results before its item database update (pull request 1194) and proc-rate sweep (1198), so its own engine at f6ef2e6 no longer gives these two lines. The test checks the engine's values instead and keeps upstream's beside them (staleWarlockLines in worker/warlock_test.go); drop the entry when upstream regenerates them."
+  "upstream_check": "At 20 iterations, 60 s, Orc, the demo_fire_brand gear set, 20 yards: 658.09184 with no consumables or buffs and 1015.69974 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestDemonologyFireBrand.results (engine 98707e9)."
 }

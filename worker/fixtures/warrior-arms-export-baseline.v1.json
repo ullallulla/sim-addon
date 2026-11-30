@@ -1,11 +1,11 @@
 {
   "worker_version": 1,
   "request_id": "warrior-arms-export-reference-001",
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "character_level": 60,
   "input": {
     "encounter": {
-      "apiVersion": 2,
+      "apiVersion": 3,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -56,7 +56,7 @@
         {
           "players": [
             {
-              "apiVersion": 2,
+              "apiVersion": 3,
               "class": "ClassWarrior",
               "consumables": {
                 "explosiveId": 260814,

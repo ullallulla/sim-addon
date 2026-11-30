@@ -1,13 +1,13 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
-  "fixture_sha256": "ba3a766d0b9ae231d31a7328e4538b2fcc7b2645bffc6f5d1def5fc020e371d4",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "fixture_sha256": "22ce8ad705bcb2a06b60d31716f2b494df5203d98dea5da0d2c87adf00870ed8",
   "note": "The upstream test applies DefaultConsumables, including ohImbueId 12404, to Arms although its off hand is empty; kept verbatim so the fixture matches an upstream run.",
-  "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (552.35987 at engine f6ef2e6); before, the reference ran with no reaction delay.",
+  "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (547.69054 at engine 98707e9); before, the reference ran with no reaction delay.",
   "recipe": "The Fury reference fixture with gear p1_arms, the arms APL and DefaultArmsTalents substituted, as the upstream dpsWarriorSuite does for its Arms combination; every other setting (options, consumables, target, encounter, iterations, seed) is unchanged.",
   "settings": "100 iterations, seed 101, isTest concurrency, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
     "sim/warrior/dps/dps_test.go": "eec90eef112eaaa55a060bc77cffb62fcf6c5f984444fa803c32735ba847b811",
     "ui/specs/warrior/dps/apls/arms.apl.json": "0ea3f4ba1ee9c9ad1ac12b5fa90339ac20d400675a5503efda27de6bced4c304",
     "ui/specs/warrior/dps/gear_sets/p1_arms.gear.json": "e30befed8737172a87eab9c9391ba75c652dc5c553a5afaa2ee5c9aa06e7e759"

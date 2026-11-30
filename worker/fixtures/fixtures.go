@@ -92,22 +92,10 @@ var druidBalance string
 
 func DruidBalance() string { return druidBalance }
 
-//go:embed priest-shadow_testing.v1.json
-var priestShadowTesting string
+//go:embed priest-shadow.v1.json
+var priestShadow string
 
-//go:embed priest-smite_testing.v1.json
-var priestSmiteTesting string
-
-// Priest returns the reference job of one of upstream's Shadow Priest builds, by rotation name.
-func Priest(build string) string {
-	switch build {
-	case "shadow_testing":
-		return priestShadowTesting
-	case "smite_testing":
-		return priestSmiteTesting
-	}
-	return ""
-}
+func PriestShadow() string { return priestShadow }
 
 //go:embed warlock-aff_wrack.v1.json
 var warlockAffWrack string

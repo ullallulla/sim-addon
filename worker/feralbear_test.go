@@ -80,7 +80,7 @@ func TestFeralBearReferenceReproducesUpstreamRecordedTankMetrics(t *testing.T) {
 		dps, tps, dtp float64
 	}{
 		"standard, no buffs":      {"", false, false, 271.26597, 0, 0},
-		"standard, full buffs":    {"", false, true, 618.82936, 0, 0},
+		"standard, full buffs":    {"", false, true, 615.12802, 0, 0},
 		"bleed assumed, no buffs": {"", true, false, 274.91422, 0, 0},
 		"hybrid, no buffs":        {"050012-50230302123110125011-055", false, false, 257.38867, 0, 0},
 	} {

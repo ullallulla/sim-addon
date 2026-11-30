@@ -1,15 +1,15 @@
 {
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
-  "fixture_sha256": "0bd924e77ccb180c01ff8f223e73e26bf78a70f41d35269ef51b3ba6e7589a29",
-  "note": "Two-handed weapon build (The Blackrock Slicer). The imbue is a real choice that moves DPS (Orc, no buffs, 20 iterations, engine f6ef2e6: Windfury 492, Rockbiter 454, Flametongue 451, Frostbrand 445); the reference uses Windfury, the suite's primary option set, and says so.",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "fixture_sha256": "02e3f53d1a349b38b0920a5236cf24631cee430b37ccbb61983fa97b92780472",
+  "note": "Two-handed weapon build (The Blackrock Slicer). The imbue is a real choice that moves DPS (Orc, no buffs, 20 iterations, engine 98707e9: Windfury 478, Rockbiter 452, Flametongue 449, Frostbrand 443); the reference uses Windfury, the suite's primary option set, and says so.",
   "recipe": "The Fury reference fixture with the Shaman class, Orc race (the suite's primary), Engineering and Leatherworking, the Windfury Weapon main-hand imbue (the suite's primary option set), the default build's talents, gear, consumables and APL taken unchanged (upstream's suite runs the default build since engine f6ef2e6, replacing testing, and takes its consumables from it: Flask of Supreme Power, Smoked Desert Dumplings, Demonic Rune, Dense Sharpening Stone, Dragonbreath Chili, R.O.I.D.S., the Elixirs of Nature Power, the Grizzly and Greater Agility, Greater Arcane Elixir, Greater Mageblood Elixir, Winterfall Firewater and a Major Mana Potion; no explosive, so it needs no Engineering), a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
+    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
     "sim/shaman/enhancement/enhancement_test.go": "cb15b2e293268af27870a0160e9efc517aec530b7989c14d28e78a34c2e18d78",
     "ui/specs/shaman/enhancement/builds/default.build.json": "aae0414a0b41a6f03367cb98584d0338af1d5b3653c3c33c4ca6f4d12eadcc26"
   },
   "talents_source": "ui/specs/shaman/enhancement/builds/default.build.json (talents, rotation, consumables and gear taken unchanged)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "All 16 ShortSingleTarget lines of sim/shaman/enhancement/TestEnhancement.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards (engine f6ef2e6): Orc and Troll, the Windfury, Flametongue, Frostbrand and Rockbiter imbues, with no consumables or buffs and with the build's consumables plus upstream's full buffs; for example Orc Windfury 491.80644 and 992.2139. The build's item-swap set is not used by upstream's suite either, so the APL's swap actions do nothing there as here."
+  "upstream_check": "All 16 ShortSingleTarget lines of sim/shaman/enhancement/TestEnhancement.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards (engine 98707e9): Orc and Troll, the Windfury, Flametongue, Frostbrand and Rockbiter imbues, with no consumables or buffs and with the build's consumables plus upstream's full buffs; for example Orc Windfury 478.22126 and 973.07635. The build's item-swap set is not used by upstream's suite either, so the APL's swap actions do nothing there as here."
 }

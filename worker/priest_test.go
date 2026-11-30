@@ -17,29 +17,25 @@ import (
 	"needsim/worker/fixtures"
 )
 
-var priestRotations = []string{"shadow_testing", "smite_testing"}
-
-func TestShadowPriestReferencesProvenanceAndShape(t *testing.T) {
-	for _, rotation := range priestRotations {
-		provenance := readProvenance(t, "priest-"+rotation+".v1.provenance.json")
-		digest := sha256.Sum256([]byte(fixtures.Priest(rotation)))
-		if provenance.FixtureSHA256 != hex.EncodeToString(digest[:]) {
-			t.Fatalf("the %s fixture changed without its provenance", rotation)
-		}
-		var job Job
-		if err := json.Unmarshal([]byte(fixtures.Priest(rotation)), &job); err != nil {
-			t.Fatal(err)
-		}
-		validated, failure := validateJob(&job)
-		if failure != nil {
-			t.Fatalf("%s: not a valid native job: %+v", rotation, failure)
-		}
-		if spec, ok := specForNativePlayer("ClassPriest", nativePlayerFields(t, validated.native)); !ok || spec.Class != "PRIEST" {
-			t.Fatalf("%s: not recognized as a verified Shadow Priest: %+v", rotation, spec)
-		}
-		if priestTemplateOptions(rotation) == nil {
-			t.Fatalf("%s: options unreadable", rotation)
-		}
+func TestShadowPriestReferenceProvenanceAndShape(t *testing.T) {
+	provenance := readProvenance(t, "priest-shadow.v1.provenance.json")
+	digest := sha256.Sum256([]byte(fixtures.PriestShadow()))
+	if provenance.FixtureSHA256 != hex.EncodeToString(digest[:]) {
+		t.Fatal("the shadow fixture changed without its provenance")
+	}
+	var job Job
+	if err := json.Unmarshal([]byte(fixtures.PriestShadow()), &job); err != nil {
+		t.Fatal(err)
+	}
+	validated, failure := validateJob(&job)
+	if failure != nil {
+		t.Fatalf("not a valid native job: %+v", failure)
+	}
+	if spec, ok := specForNativePlayer("ClassPriest", nativePlayerFields(t, validated.native)); !ok || spec.Class != "PRIEST" {
+		t.Fatalf("not recognized as a verified Shadow Priest: %+v", spec)
+	}
+	if priestTemplateOptions() == nil {
+		t.Fatal("options unreadable")
 	}
 }
 
@@ -52,27 +48,25 @@ func TestShadowPriestReferenceSourcesMatchThePinnedSource(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	for _, rotation := range priestRotations {
-		provenance := readProvenance(t, "priest-"+rotation+".v1.provenance.json")
-		if provenance.Revision != runner.manifest.Revision {
-			t.Fatalf("%s was built for another engine revision", rotation)
+	provenance := readProvenance(t, "priest-shadow.v1.provenance.json")
+	if provenance.Revision != runner.manifest.Revision {
+		t.Fatal("shadow was built for another engine revision")
+	}
+	for path, want := range provenance.SourceFiles {
+		data, err := os.ReadFile(filepath.Join(runner.manifest.SourcePath, filepath.FromSlash(path)))
+		if err != nil {
+			t.Fatal(err)
 		}
-		for path, want := range provenance.SourceFiles {
-			data, err := os.ReadFile(filepath.Join(runner.manifest.SourcePath, filepath.FromSlash(path)))
-			if err != nil {
-				t.Fatal(err)
-			}
-			digest := sha256.Sum256(data)
-			if hex.EncodeToString(digest[:]) != want {
-				t.Fatalf("%s changed since the %s fixture was built", path, rotation)
-			}
+		digest := sha256.Sum256(data)
+		if hex.EncodeToString(digest[:]) != want {
+			t.Fatalf("%s changed since the shadow fixture was built", path)
 		}
 	}
 }
 
-// sim/priest records these lines for the testing build (Troll, Undead, Dwarf and Night Elf; 0 yards,
+// sim/priest records these lines for the default build (Human, Troll, Undead, Dwarf, Night Elf and Gnome; 20 yards,
 // ShortSingleTarget, 20 iterations, seed 101): the no-buffs lines check the rotation and gear, the full-buffs
-// lines the consumables. The smite build has no recorded run.
+// lines the consumables.
 func TestShadowPriestReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
 	if cache == "" {
@@ -85,25 +79,26 @@ func TestShadowPriestReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		t.Fatal(failure)
 	}
 	for _, tt := range []struct {
-		race    string
-		buffs   bool
-		dps     float64
-		comment string
+		race  string
+		buffs bool
+		dps   float64
 	}{
-		{"RaceTroll", false, 524.64073, ""}, {"RaceTroll", true, 751.40148, ""},
-		{"RaceUndead", false, 532.45095, ""}, {"RaceUndead", true, 745.01558, ""},
-		{"RaceDwarf", false, 533.50218, ""}, {"RaceDwarf", true, 752.77831, ""},
-		{"RaceNightElf", false, 539.63883, ""}, {"RaceNightElf", true, 765.08384, ""},
+		{"RaceHuman", false, 598.01398}, {"RaceHuman", true, 842.39185},
+		{"RaceTroll", false, 597.39449}, {"RaceTroll", true, 850.56006},
+		{"RaceUndead", false, 577.7077}, {"RaceUndead", true, 841.82364},
+		{"RaceDwarf", false, 596.46413}, {"RaceDwarf", true, 841.68118},
+		{"RaceNightElf", false, 604.17756}, {"RaceNightElf", true, 852.19963},
+		{"RaceGnome", false, 600.21053}, {"RaceGnome", true, 845.73971},
 	} {
 		var job Job
-		_ = json.Unmarshal([]byte(fixtures.Priest("shadow_testing")), &job)
+		_ = json.Unmarshal([]byte(fixtures.PriestShadow()), &job)
 		var input map[string]any
 		_ = json.Unmarshal(job.Input, &input)
 		input["simOptions"].(map[string]any)["iterations"] = 20
 		player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
 		player["race"] = tt.race
 		if tt.buffs {
-			upstreamFullBuffsInput(input)
+			defaultsBuffsInput(t, runner, "ui/specs/priest/dps/defaults.siml", input)
 		} else {
 			delete(player, "consumables")
 		}
@@ -166,37 +161,33 @@ func priestRunner(t *testing.T) (*Runner, *protocol.Request) {
 	return runner, request
 }
 
-func priestSettings(rotation string) ExportSettings {
-	return ExportSettings{Rotation: rotation, Preset: rotation + "-reference-v1"}
-}
+var priestSettings = ExportSettings{Rotation: "shadow", Preset: "shadow-reference-v1"}
 
-func TestShadowPriestExportConvertsToEachUpstreamBuild(t *testing.T) {
-	for _, rotation := range priestRotations {
-		runner, request := priestRunner(t)
-		job, failure := runner.ConvertExport(request, priestSettings(rotation))
-		if failure != nil {
-			t.Fatalf("%s: %v %+v", rotation, failure, failure.Issues)
-		}
-		var template Job
-		_ = json.Unmarshal([]byte(fixtures.Priest(rotation)), &template)
-		reference, failure := validateJob(&template)
-		if failure != nil {
-			t.Fatal(failure)
-		}
-		got, want := nativePlayerFields(t, job.Input), nativePlayerFields(t, reference.native)
-		for _, field := range []string{"rotation", "consumables", "reactionTimeMs", "channelClipDelayMs", "distanceFromTarget", "dpsPriest"} {
-			var a, b bytes.Buffer
-			_ = json.Compact(&a, got[field])
-			_ = json.Compact(&b, want[field])
-			if a.String() != b.String() {
-				t.Fatalf("%s: %s differs from the pinned reference:\n%s\n%s", rotation, field, a.String(), b.String())
-			}
+func TestShadowPriestExportConvertsToUpstreamBuild(t *testing.T) {
+	runner, request := priestRunner(t)
+	job, failure := runner.ConvertExport(request, priestSettings)
+	if failure != nil {
+		t.Fatalf("%v %+v", failure, failure.Issues)
+	}
+	var template Job
+	_ = json.Unmarshal([]byte(fixtures.PriestShadow()), &template)
+	reference, failure := validateJob(&template)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	got, want := nativePlayerFields(t, job.Input), nativePlayerFields(t, reference.native)
+	for _, field := range []string{"rotation", "consumables", "reactionTimeMs", "channelClipDelayMs", "distanceFromTarget", "dpsPriest"} {
+		var a, b bytes.Buffer
+		_ = json.Compact(&a, got[field])
+		_ = json.Compact(&b, want[field])
+		if a.String() != b.String() {
+			t.Fatalf("%s differs from the pinned reference:\n%s\n%s", field, a.String(), b.String())
 		}
 	}
-	runner, request := priestRunner(t)
+	runner, request = priestRunner(t)
 	runner.catalog.items[900160] = catalogItem{ID: 900160, Name: "Test Ring", Type: "ItemTypeFinger", HasScaling: true}
 	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900160, Link: "item:900160:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_FINGER"}
-	comparison, failure := runner.ComparisonFromExport(request, priestSettings("shadow_testing"))
+	comparison, failure := runner.ComparisonFromExport(request, priestSettings)
 	if failure != nil {
 		t.Fatalf("%v %+v", failure, failure.Issues)
 	}
@@ -207,11 +198,11 @@ func TestShadowPriestExportConvertsToEachUpstreamBuild(t *testing.T) {
 
 func TestShadowPriestExportNativeInputIsUnchanged(t *testing.T) {
 	runner, request := priestRunner(t)
-	job, failure := runner.ConvertExport(request, priestSettings("shadow_testing"))
+	job, failure := runner.ConvertExport(request, priestSettings)
 	if failure != nil {
 		t.Fatalf("%v %+v", failure, failure.Issues)
 	}
-	path := filepath.Join("fixtures", "golden", "priest-shadow_testing-reference-v1.baseline.json")
+	path := filepath.Join("fixtures", "golden", "priest-shadow-reference-v1.baseline.json")
 	if os.Getenv("UPDATE_GOLDEN") != "" {
 		if err := os.WriteFile(path, job.Input, 0644); err != nil {
 			t.Fatal(err)
@@ -224,7 +215,7 @@ func TestShadowPriestExportNativeInputIsUnchanged(t *testing.T) {
 	}
 }
 
-func TestRealShadowPriestExportMatchesEachReferenceJob(t *testing.T) {
+func TestRealShadowPriestExportMatchesReferenceJob(t *testing.T) {
 	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
 	if cache == "" {
 		t.Skip("set NEEDSIM_ENGINE_CACHE to run the pinned native Shadow Priest parity check")
@@ -235,39 +226,37 @@ func TestRealShadowPriestExportMatchesEachReferenceJob(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	for _, rotation := range priestRotations {
-		job, failure := runner.ConvertExport(priestExportRequest(t), priestSettings(rotation))
-		if failure != nil {
-			t.Fatalf("%s: %v %+v", rotation, failure, failure.Issues)
-		}
-		var reference Job
-		_ = json.Unmarshal([]byte(fixtures.Priest(rotation)), &reference)
-		var input map[string]any
-		_ = json.Unmarshal(reference.Input, &input)
-		player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
-		converted := nativePlayerFields(t, job.Input)
-		for _, field := range []string{"equipment", "talentsString", "race", "profession1", "profession2"} {
-			var value any
-			_ = json.Unmarshal(converted[field], &value)
-			player[field] = value
-		}
-		reference.Input, _ = json.Marshal(input)
-		want, failure := runner.Run(ctx, &reference)
-		if failure != nil {
-			t.Fatal(failure)
-		}
-		got, failure := runner.Run(ctx, job)
-		if failure != nil {
-			t.Fatal(failure)
-		}
-		if got.DPS != want.DPS || got.DPSStdev != want.DPSStdev || got.DPS <= 0 {
-			t.Fatalf("%s parity failed: converted %+v, reference %+v", rotation, got, want)
-		}
-		t.Logf("%s: DPS %.1f, stdev %.1f", rotation, got.DPS, got.DPSStdev)
+	job, failure := runner.ConvertExport(priestExportRequest(t), priestSettings)
+	if failure != nil {
+		t.Fatalf("%v %+v", failure, failure.Issues)
 	}
+	var reference Job
+	_ = json.Unmarshal([]byte(fixtures.PriestShadow()), &reference)
+	var input map[string]any
+	_ = json.Unmarshal(reference.Input, &input)
+	player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
+	converted := nativePlayerFields(t, job.Input)
+	for _, field := range []string{"equipment", "talentsString", "race", "profession1", "profession2"} {
+		var value any
+		_ = json.Unmarshal(converted[field], &value)
+		player[field] = value
+	}
+	reference.Input, _ = json.Marshal(input)
+	want, failure := runner.Run(ctx, &reference)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	got, failure := runner.Run(ctx, job)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	if got.DPS != want.DPS || got.DPSStdev != want.DPSStdev || got.DPS <= 0 {
+		t.Fatalf("parity failed: converted %+v, reference %+v", got, want)
+	}
+	t.Logf("shadow: DPS %.1f, stdev %.1f", got.DPS, got.DPSStdev)
 	request := priestExportRequest(t)
 	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 21189, Link: "item:21189:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_FINGER"}
-	comparison, failure := runner.ComparisonFromExport(request, priestSettings("shadow_testing"))
+	comparison, failure := runner.ComparisonFromExport(request, priestSettings)
 	if failure != nil {
 		t.Fatalf("%v %+v", failure, failure.Issues)
 	}

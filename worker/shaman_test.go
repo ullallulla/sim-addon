@@ -80,10 +80,10 @@ func TestElementalShamanReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		buffs bool
 		dps   float64
 	}{
-		{"RaceWindshaperSkyborne", false, 538.71243}, {"RaceWindshaperSkyborne", true, 906.48431},
-		{"RaceTroll", false, 539.02001}, {"RaceTroll", true, 907.01321},
-		{"RaceOrc", false, 533.98015}, {"RaceOrc", true, 910.79047},
-		{"RaceDwarf", false, 532.62279}, {"RaceDwarf", true, 896.65526},
+		{"RaceWindshaperSkyborne", false, 552.91099}, {"RaceWindshaperSkyborne", true, 910.59911},
+		{"RaceTroll", false, 541.53392}, {"RaceTroll", true, 904.79492},
+		{"RaceOrc", false, 561.32196}, {"RaceOrc", true, 908.4093},
+		{"RaceDwarf", false, 560.54088}, {"RaceDwarf", true, 901.86997},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.ShamanElemental()), &job)

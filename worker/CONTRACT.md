@@ -44,7 +44,7 @@ by the shared transport decoder. Required worker settings are:
   needs Bloodthirst (Fury) or Mortal Strike (Arms) and not both. A job with neither is
   refused with `unsupported_character`, as it would otherwise run a rotation built for
   talents it does not have. (Before Arms was verified such jobs were accepted.)
-- Player and encounter `apiVersion` matching the pinned schema version, currently 2.
+- Player and encounter `apiVersion` matching the pinned schema version, currently 3.
 - One level-60–63 target and a fixed 1–600 second encounter.
 - 3–100,000 iterations and an explicit nonzero signed 64-bit `randomSeed`.
 - `isTest: true`, which fixes this engine's concurrent runner at three splits.

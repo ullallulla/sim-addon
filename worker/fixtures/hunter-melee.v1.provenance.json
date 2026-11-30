@@ -1,16 +1,17 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
-  "fixture_sha256": "e5a68deb302dd6cef9b08902c80985acdbc6fe75663cf76855c7a47e9c79072f",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "fixture_sha256": "bd8b4861cb881195bbd9948a77bae769f7da77d620621a2cc408894268a86e8f",
   "recipe": "The Hunter reference fixture with the melee APL swapped in and the rest taken from upstream's own 'SV Melee' build (ui/specs/hunter/dps/builds/sv_melee.siml): prebis_melee gear (since engine f6ef2e6, replacing p1_melee), its talents, a Raptor pet out the whole fight, a 5 yard start, its reaction time range of 150 to 350 ms (reactionTimeMs and reactionTimeMaxMs, since f6ef2e6; a fixed 250 ms before) and its dual-wield consumables (an Elemental Sharpening Stone on the main hand and, since f6ef2e6, a Dense Sharpening Stone on the off hand). Pet training (Faster Attack II in the build) is left untrained, as for every Hunter export that does not report it; the engine has no Pet Aggression since 2990867. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
-    "sim/hunter/hunter_test.go": "e329565cc27be682f6068e5202b69619f82aec670b936b425ba9da9f206b3a58",
+    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
+    "sim/hunter/hunter_test.go": "1ce928d5849b3c14a16a75e105b499d00302a26d858ce44ca15ee4bd57d55f94",
     "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
-    "ui/specs/hunter/dps/apls/melee.apl.siml": "5f59c466eecfebf8bf664bb792f9263f88dc8725dd16fa42b4cc2b57474ef951",
-    "ui/specs/hunter/dps/builds/sv_melee.siml": "429d35e1cb81c4d13090d0b8f1c5a0ecb2e079625195e1b14d02db6e40a0655e",
-    "ui/specs/hunter/dps/gear_sets/prebis_melee.gear.siml": "b37d6469b9a21ac30063c8c78c87e42f877d23fbfdc8954bd0fdaab13fca5020"
+    "ui/specs/hunter/dps/apls/melee.apl.siml": "589093e377dcb2bdc678d5afbcd69354e37a9236ccef682a4ff8f86ce46fa131",
+    "ui/specs/hunter/dps/apls/track.apl.siml": "134fbd94a68a2f39959d50b50af08dd3387b9f288a2af3d6b2175c4d24c5d09d",
+    "ui/specs/hunter/dps/builds/sv_melee.siml": "6d7050efef8e27fb6e84b7d29e11e0fef9376c451547d73c3719270a2fbc79bc",
+    "ui/specs/hunter/dps/gear_sets/prebis_melee.gear.siml": "e9406009f0a723a5a300e8c02fb502ad570c2c3b4f0cc2c674eb02c6e3fe1d12"
   },
   "talents_source": "ui/specs/hunter/dps/builds/sv_melee.siml",
   "target_source": "sim/core/test_utils.go",

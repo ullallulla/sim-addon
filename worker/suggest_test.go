@@ -40,7 +40,7 @@ func TestEachExportIsSuggestedItsRotation(t *testing.T) {
 		"retribution-export.v1.json":        {"retribution", true},
 		"elemental-export.v1.json":          {"elemental", true},
 		"enhancement-export.v1.json":        {"enhancement", true},
-		"priest-export.v1.json":             {"shadow_testing", true},
+		"priest-export.v1.json":             {"shadow", true},
 		"hunter-export.v1.json":             {"default", true},
 		"mage-export.v1.json":               {"arcane", false}, // every tree runs every Mage rotation
 		"warlock-export.v1.json":            {"destro", false},

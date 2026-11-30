@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
+  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "input": {
     "encounter": {
-      "apiVersion": 2,
+      "apiVersion": 3,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 2,
+              "apiVersion": 3,
               "channelClipDelayMs": 50,
               "class": "ClassPaladin",
               "consumables": {
@@ -88,58 +88,58 @@
                     "id": 12640
                   },
                   {
-                    "enchant": 904,
-                    "id": 22150
+                    "enchant": 8218,
+                    "id": 15411
                   },
                   {
-                    "id": 14503
+                    "id": 226969
                   },
                   {
-                    "enchant": 849,
-                    "id": 279269
+                    "enchant": 7667,
+                    "id": 272411
                   },
                   {
                     "enchant": 1891,
-                    "id": 252484
+                    "id": 226973
                   },
                   {
-                    "enchant": 2566,
-                    "id": 21184
+                    "enchant": 7665,
+                    "id": 226970
                   },
                   {
-                    "enchant": 8206,
-                    "id": 19049
+                    "enchant": 7646,
+                    "id": 226975
                   },
                   {
-                    "id": 19044
+                    "id": 226971
                   },
                   {
                     "enchant": 2543,
-                    "id": 22385
+                    "id": 252606
                   },
                   {
                     "enchant": 1887,
-                    "id": 275618
-                  },
-                  {
-                    "id": 21182
+                    "id": 226974
                   },
                   {
                     "id": 19325
                   },
                   {
-                    "id": 274759
+                    "id": 272406
+                  },
+                  {
+                    "id": 22321
                   },
                   {
                     "id": 272437
                   },
                   {
                     "enchant": 1900,
-                    "id": 12784
+                    "id": 647
                   },
                   {},
                   {
-                    "id": 272435
+                    "id": 23203
                   }
                 ]
               },
@@ -216,6 +216,15 @@
                                   "variableRef": {
                                     "name": "Use Seal of Command"
                                   }
+                                },
+                                {
+                                  "not": {
+                                    "val": {
+                                      "variableRef": {
+                                        "name": "MCP twist"
+                                      }
+                                    }
+                                  }
                                 }
                               ]
                             }
@@ -248,32 +257,49 @@
                                   }
                                 },
                                 {
-                                  "variableRef": {
-                                    "name": "Use Seal of Righteousness"
-                                  }
-                                },
-                                {
                                   "or": {
                                     "vals": [
                                       {
-                                        "not": {
-                                          "val": {
-                                            "variableRef": {
-                                              "name": "Use Seal of Command"
-                                            }
-                                          }
+                                        "variableRef": {
+                                          "name": "MCP twist"
                                         }
                                       },
                                       {
-                                        "not": {
-                                          "val": {
-                                            "talentIsKnown": {
-                                              "talentId": {
-                                                "rank": 1,
-                                                "spellId": 20375
+                                        "and": {
+                                          "vals": [
+                                            {
+                                              "variableRef": {
+                                                "name": "Use Seal of Righteousness"
+                                              }
+                                            },
+                                            {
+                                              "or": {
+                                                "vals": [
+                                                  {
+                                                    "not": {
+                                                      "val": {
+                                                        "variableRef": {
+                                                          "name": "Use Seal of Command"
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "not": {
+                                                      "val": {
+                                                        "talentIsKnown": {
+                                                          "talentId": {
+                                                            "rank": 1,
+                                                            "spellId": 20375
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                ]
                                               }
                                             }
-                                          }
+                                          ]
                                         }
                                       }
                                     ]
@@ -286,6 +312,23 @@
                       }
                     ],
                     "name": "Prep Seal of Righteousness"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "condition": {
+                            "variableRef": {
+                              "name": "Should swap from MCP"
+                            }
+                          },
+                          "itemSwap": {
+                            "swapSet": "Main"
+                          }
+                        }
+                      }
+                    ],
+                    "name": "MCP swap"
                   },
                   {
                     "actions": [
@@ -332,6 +375,15 @@
                                         }
                                       }
                                     ]
+                                  }
+                                },
+                                {
+                                  "not": {
+                                    "val": {
+                                      "variableRef": {
+                                        "name": "MCP twist"
+                                      }
+                                    }
                                   }
                                 },
                                 {
@@ -420,6 +472,11 @@
                                 {
                                   "or": {
                                     "vals": [
+                                      {
+                                        "variableRef": {
+                                          "name": "MCP twist"
+                                        }
+                                      },
                                       {
                                         "not": {
                                           "val": {
@@ -663,6 +720,49 @@
                 "prepullActions": [
                   {
                     "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "talentIsKnown": {
+                                "talentId": {
+                                  "spellId": 1310735
+                                }
+                              }
+                            },
+                            {
+                              "spellIsKnown": {
+                                "spellId": {
+                                  "itemId": 9449
+                                }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "spellCanCast": {
+                                    "spellId": {
+                                      "itemId": 9449
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "itemSwap": {
+                        "swapSet": "Swap1"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-30s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
                       "groupReference": {
                         "groupName": "Activate assigned aura"
                       }
@@ -748,9 +848,23 @@
                   },
                   {
                     "action": {
+                      "groupReference": {
+                        "groupName": "MCP swap"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
                       "castSpell": {
                         "spellId": {
                           "spellId": 20271
+                        }
+                      },
+                      "condition": {
+                        "auraIsInactive": {
+                          "auraId": {
+                            "spellId": 20423
+                          }
                         }
                       }
                     }
@@ -833,6 +947,36 @@
                       "condition": {
                         "variableRef": {
                           "name": "Judge realism protection"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 7,
+                          "spellId": 20423
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Should swap to SoF"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 20293
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Should swap to SoR from SoF"
                         }
                       }
                     }
@@ -949,10 +1093,301 @@
                     }
                   },
                   {
+                    "name": "MCP Max Seal of Righteousness Stacks",
+                    "value": {
+                      "const": {
+                        "val": "3"
+                      }
+                    }
+                  },
+                  {
+                    "name": "MCP Max Seal of Fury Stacks",
+                    "value": {
+                      "const": {
+                        "val": "1"
+                      }
+                    }
+                  },
+                  {
+                    "name": "MCP twist",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "talentIsKnown": {
+                              "talentId": {
+                                "spellId": 1310735
+                              }
+                            }
+                          },
+                          {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 9449
+                              }
+                            }
+                          },
+                          {
+                            "or": {
+                              "vals": [
+                                {
+                                  "activeItemSwapSet": {
+                                    "swapSet": "Swap1"
+                                  }
+                                },
+                                {
+                                  "const": {
+                                    "val": "false"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Should swap",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "talentIsKnown": {
+                              "talentId": {
+                                "spellId": 1310735
+                              }
+                            }
+                          },
+                          {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 9449
+                              }
+                            }
+                          },
+                          {
+                            "auraIsInactive": {
+                              "auraId": {
+                                "spellId": 13494
+                              },
+                              "includeReactionTime": true
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeSinceLast": {
+                                  "autoType": "MainHandAuto"
+                                }
+                              },
+                              "op": "OpLe",
+                              "rhs": {
+                                "const": {
+                                  "val": "0.1s"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Should swap from MCP",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "Should swap"
+                            }
+                          },
+                          {
+                            "activeItemSwapSet": {
+                              "swapSet": "Swap1"
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "spellTimeToReady": {
+                                  "spellId": {
+                                    "itemId": 9449
+                                  }
+                                }
+                              },
+                              "op": "OpGt",
+                              "rhs": {
+                                "const": {
+                                  "val": "40s"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Should swap to SoF",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "MCP twist"
+                            }
+                          },
+                          {
+                            "auraIsInactive": {
+                              "auraId": {
+                                "spellId": 20423
+                              },
+                              "includeReactionTime": true
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "auraNumStacks": {
+                                  "auraId": {
+                                    "spellId": 1311704
+                                  },
+                                  "includeReactionTime": true
+                                }
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "variableRef": {
+                                  "name": "MCP Max Seal of Righteousness Stacks"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Judge realism protection"
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Judgement outlasts the swap"
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Can pay for both swaps"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Should swap to SoR from SoF",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "MCP twist"
+                            }
+                          },
+                          {
+                            "auraIsInactive": {
+                              "auraId": {
+                                "spellId": 20293
+                              },
+                              "includeReactionTime": true
+                            }
+                          },
+                          {
+                            "or": {
+                              "vals": [
+                                {
+                                  "auraIsInactive": {
+                                    "auraId": {
+                                      "spellId": 20423
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "auraNumStacks": {
+                                        "auraId": {
+                                          "spellId": 1311701
+                                        },
+                                        "includeReactionTime": true
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "variableRef": {
+                                        "name": "MCP Max Seal of Fury Stacks"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Judge realism protection"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Can pay for both swaps",
+                    "value": {
+                      "cmp": {
+                        "lhs": {
+                          "currentMana": {}
+                        },
+                        "op": "OpGe",
+                        "rhs": {
+                          "math": {
+                            "lhs": {
+                              "spellCurrentCost": {
+                                "spellId": {
+                                  "rank": 7,
+                                  "spellId": 20423
+                                }
+                              }
+                            },
+                            "op": "OpAdd",
+                            "rhs": {
+                              "spellCurrentCost": {
+                                "spellId": {
+                                  "rank": 8,
+                                  "spellId": 20293
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
                     "name": "Should refresh SoC",
                     "value": {
                       "and": {
                         "vals": [
+                          {
+                            "not": {
+                              "val": {
+                                "variableRef": {
+                                  "name": "MCP twist"
+                                }
+                              }
+                            }
+                          },
                           {
                             "or": {
                               "vals": [
@@ -1091,6 +1526,15 @@
                     "value": {
                       "and": {
                         "vals": [
+                          {
+                            "not": {
+                              "val": {
+                                "variableRef": {
+                                  "name": "MCP twist"
+                                }
+                              }
+                            }
+                          },
                           {
                             "or": {
                               "vals": [
