@@ -73,7 +73,7 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 - History (added 2026-11-04): Open on an older row retitles the panel "Earlier comparison: <item>, <time>", highlights that
   row with its button reading "Shown", and shows "Back to the latest comparison", which returns; checked only against a fake page in Node;
 - the rotation and preset menus, now loaded from the service (`GET /api/v1/rotations`): they fill in on page load with
-  all 31 rotations in their groups, the Fury reference preset says "needs Engineering 300" (Enhancement's no longer does since engine f6ef2e6), a Rogue rotation
+  all 30 rotations in their groups, the Fury reference preset says "needs Engineering 300" (Enhancement's no longer does since engine f6ef2e6), a Rogue rotation
   offers only "Reference consumables and poisons", and picking a reference preset then another rotation keeps a
   reference preset; with the service stopped, the menu says rotations are unavailable and fills in once it is back.
 
@@ -87,12 +87,15 @@ regenerated `.results` files, removing `staleWarlockLines`), and the provenance 
 the Smite Priest testing build and moved Balance Druid, Shadow Priest and Elemental Shaman to `defaults.siml` (30 verified rotations total). Still open:
 - The browser smoke scripts were not run (Playwright not installed).
 
-New upstream rotations from that bump, not offered here yet (say if you want any):
-- Hunter: `default_hawks` (Melee Weave with hawks), `default_mm` (Melee Weave, MM) and `turret_multi` (Turret with Multi-Shot), and the
-  Hunter build files `bm`, `bm_weave`, `mm`, `mm_weave`, `sv` and `sv_weave`. None of them is in upstream's recorded test results, so
-  like `arcaneFireFill` they could only be offered unverified.
-- Two new rotations that ARE in upstream's recorded results, so they could be offered verified like the others: Retribution
-  `uw_sor_sof` (the Retribution suite's second rotation) and Fury `fury_2h` with its `DefaultFury2HTalents` (the DPS Warrior suite's).
-  Warrior Protection's suite also records an Offensive talent set and the `prebis_offensive` gear.
-- Upstream's suites also run "book rank" variants of the Hunter, Mage, Warrior and Enhancement rotations (the same APL with a
-  higher-rank spell from a book). Ours cast what the APL names.
+Rotation audit at 98707e9 (not applied yet; say if you want any):
+- **Add (verified in upstream `.results`):**
+  - Warrior `fury_2h` (`ui/specs/warrior/dps/apls/fury_2h.apl.json`, UI label "Fury 2H", tested in `TestDpsWarrior.results` with `DefaultFury2HTalents` and `p1_arms` gear).
+  - Retribution Paladin `uw_sor_sof` (`ui/specs/paladin/retribution/apls/uw_sor_sof.apl.siml`, UI label "Unsealed Wrath SoR/SoF", tested in `TestRetribution.results` with `default` gear and `UnsealedWrathTalents`; twists SoR/SoF instead of SoC).
+- **Add (UI-only / unverified, like `mage/arcaneFireFill` and `hunter/turret`):**
+  - Hunter `normal_weave` (`ui/specs/hunter/dps/apls/normal_weave.apl.siml`, UI label "Melee Weave (Normal)"; if added, consider renaming `default` label to "Melee Weave (Max)" to match upstream).
+  - Hunter `turret_multi` (`ui/specs/hunter/dps/apls/turret_multi.apl.siml`, UI label "Turret (Multi-Shot)", `turret.apl.siml` with `$use_aimed_shot = false, $use_multi_shot = true`).
+  - (Upstream also has Hunter build presets `bm`, `mm`, `sv`, `sv_weave` reusing the existing APLs, Warrior Protection's `prebis_offensive` / Offensive talent set, and book-rank variants of Hunter, Mage, Warrior and Enhancement rotations; healers remain `gear_planner` only.)
+- **Modify existing:**
+  - `hunter-melee` (`worker/refgen/recipes.go`): `ui/specs/hunter/dps/builds/sv_melee.siml` changed talents from `53200005001-005005-5302002300500221` to `53200005001-005005-5002302300500221` and removed `pet_attack_speed faster_attack_ii` (still noted in provenance). Consider switching the recipe to `Build: "ui/specs/hunter/dps/builds/sv_melee.siml"` so it stays in sync automatically.
+  - `mage/deepFire` (optional trade-off): upstream's UI `FireBuild` switched `mhWeaponImbueId` to `ScrollOfImbueGreaterFlame`, while `sim/mage/mage_test.go` still runs `DefaultConsumables` (`ScrollOfImbuePrecision`). Keeping `ScrollOfImbuePrecision` keeps exact 5-decimal verification against `TestFire.results`.
+- **Remove:** none (all 30 rotations match active upstream APLs/builds after removing `priest/smite_testing`).
