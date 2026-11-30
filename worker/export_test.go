@@ -175,8 +175,10 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 			entry.Item.Link = "item:900001:0:0:0:0:0:0"
 			w.catalog.items[900001] = catalogItem{ID: 900001, Type: "ItemTypeChest", HasScaling: true, HasRandomSuffix: true}
 		}, "unsupported_export"},
-		{"cosmetic effects", func(r *protocol.Request, _ *Runner) {
-			r.Character.Equipment[protocol.Shirt] = r.Character.Equipment[protocol.Chest]
+		{"unknown bonus ID on plain item", func(r *protocol.Request, _ *Runner) {
+			entry := r.Character.Equipment[protocol.Chest]
+			entry.Item.RandomSuffixID = nil
+			entry.Item.Link = "|cnIQ3:|Hitem:11604::::::::60:1491::1:1:99999:1:28:5245:::::|h[Chest]|h|r"
 		}, "unsupported_export"},
 		{"two handed main hand with an off hand", func(_ *protocol.Request, w *Runner) {
 			row := w.catalog.items[12774]
@@ -201,10 +203,42 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 	}
 }
 
+func TestEquippedShirtAndTabardAreIgnored(t *testing.T) {
+	runner := exportRunner(t)
+	plain, err := runner.ConvertExport(exportRequest(t), ExportSettings{Rotation: "fury", Preset: "fury-reference-v1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dressed := exportRequest(t)
+	dressed.Character.Equipment[protocol.Shirt] = protocol.EquipmentEntry{
+		Status: "equipped",
+		Item:   &protocol.Item{ID: 38, Link: "|cnIQ1:|Hitem:38::::::::60:1491::75:::::::|h[Recruit's Shirt]|h|r"},
+	}
+	dressed.Character.Equipment[protocol.Tabard] = protocol.EquipmentEntry{
+		Status: "equipped",
+		Item:   &protocol.Item{ID: 275042, Link: "|cnIQ1:|Hitem:275042::::::::60:1491::11:::::::|h[Farholde Keep Tabard]|h|r"},
+	}
+	converted, err := runner.ConvertExport(dressed, ExportSettings{Rotation: "fury", Preset: "fury-reference-v1"})
+	if err != nil {
+		t.Fatalf("equipped shirt/tabard refused: %+v", err)
+	}
+	if !bytes.Equal(plain.Input, converted.Input) {
+		t.Fatal("equipped shirt/tabard altered native input")
+	}
+}
+
 func TestItemLinkVariantsAndMetadataCannotBeDiscarded(t *testing.T) {
 	for _, link := range []string{"item:1", "item:1:::::", "item:1:0:0:0:0:0:-12",
 		"item:1::::::::60:1491::::::::Player-0000-0000000A:5", "item:1::::::::60:1491::::::::Somebody:",
-		"item:1::::::::60:1491:::::::Player-0000-0000000A::", "item:1::::::::60:1491::-1:", "item:1:0:1:0:0:0:0", "item:1:0:0:0:0:0:0:0:59", "item:1:0:0:0:0:0:0:0:60:0:0:2:7:9", "item:1:0:0:0:0:0:0:0:60:72:1", "item:2:0:0:0:0:0:0", "item:1:0:0:0:0:0:0junk"} {
+		"item:1::::::::60:1491:::::::Player-0000-0000000A::", "item:1::::::::60:1491::-1:", "item:1:0:1:0:0:0:0", "item:1:0:0:0:0:0:0:0:59", "item:1:0:0:0:0:0:0:0:60:0:0:2:7:9", "item:1:0:0:0:0:0:0:0:60:72:1", "item:2:0:0:0:0:0:0", "item:1:0:0:0:0:0:0junk",
+		// Unknown modifier types, zero/negative ContentTuningID, multiple bonus IDs, conflicting legacy+bonus suffix, truncated tails, relics.
+		"|cnIQ3:|Hitem:1::::::::60:1491::1::1:9:60:::::|h[Drop Level Mod]|h|r",
+		"|cnIQ3:|Hitem:1::::::::60:1491::1::1:28:0:::::|h[Zero ContentTuning]|h|r",
+		"|cnIQ3:|Hitem:1::::::::60:1491::1:2:13179:13015::::::|h[Two Bonuses]|h|r",
+		"|cnIQ3:|Hitem:1::::::13015::60:1491::1:1:13179::::::|h[Both Suffixes]|h|r",
+		"|cnIQ3:|Hitem:1::::::::60:1491::1::1:28|h[Truncated Mod]|h|r",
+		"|cnIQ3:|Hitem:1::::::::60:1491::1:::1::::|h[Relic]|h|r",
+	} {
 		if _, err := convertItem(protocol.Item{ID: 1, Link: link}, "test"); err == nil {
 			t.Fatalf("lossy link accepted: %s", link)
 		}
@@ -213,18 +247,41 @@ func TestItemLinkVariantsAndMetadataCannotBeDiscarded(t *testing.T) {
 	if _, err := convertItem(protocol.Item{ID: 1, Link: "item:1:0:0:0:0:0:0", EnchantID: &value}, "test"); err == nil {
 		t.Fatal("conflicting metadata accepted")
 	}
+	zero := 0
+	if _, err := convertItem(protocol.Item{ID: 1, Link: "|cnIQ3:|Hitem:1::::::::60:1491::1:1:13179:1:28:5239:::::|h[Suffixed]|h|r", RandomSuffixID: &zero}, "test"); err == nil {
+		t.Fatal("conflicting random_suffix_id metadata accepted")
+	}
 	for _, link := range []string{"item:1:0:0:0:0:0:0", "|cffa335ee|Hitem:1:0:0:0:0:0:0:12345:60|h[Localized item]|h|r", "item:1:0:0:0:0:0:0:0:60:72",
 		"item:1::0:0:0:0:0",
-		// Shapes captured from the live Forever client (1.60.1, build 70790) at level 60.
+		// Shapes captured from the live Forever client (1.60.1, builds 70790 and 71139) at level 60.
 		"|cnIQ2:|Hitem:1::::::::60:1491:::::::::|h[Lithe Boots]|h|r",
 		"|cnIQ1:|Hitem:1::::::::60:1491::75:::::::|h[Recruit's Shirt]|h|r",
-		"|cnIQ3:|Hitem:1::::::::60:1491::::::::Player-0000-0000000A:|h[Gemmed Copper Boots]|h|r"} {
+		"|cnIQ3:|Hitem:1::::::::60:1491::::::::Player-0000-0000000A:|h[Gemmed Copper Boots]|h|r",
+		"|cnIQ3:|Hitem:1::::::::60:1491::1::1:28:6061:::::|h[Sentimental Locket]|h|r",
+		"|cnIQ3:|Hitem:1::::::::60:1491::1::1:28:5245::::Player-0000-0000000A:|h[Dungeon Crafted]|h|r"} {
 		spec, err := convertItem(protocol.Item{ID: 1, Link: link}, "test")
 		if err != nil {
 			t.Fatal(link, err)
 		}
 		if spec["enchant"] != 0 || spec["randomSuffix"] != 0 {
 			t.Fatalf("%s: empty enchant and suffix must mean none: %v", link, spec)
+		}
+	}
+	// Forever 1.60.1 carries random suffixes as a single ItemBonusListID alongside ContentTuningID (28).
+	for _, tc := range []struct {
+		link   string
+		suffix int
+	}{
+		{"|cnIQ3:|Hitem:1::::::::60:1491::1:1:13179:1:28:5239:::::|h[Slaghide Gauntlets of Frost Protection]|h|r", 13179},
+		{"|cnIQ3:|Hitem:1::::::::60:1491::1:1:13015:1:28:5255:::::|h[Vice Grips of the Bear]|h|r", 13015},
+		{"|cnIQ3:|Hitem:1::::::::60:1491::1:1:13015:::::Player-0000-0000000A:|h[Crafted of the Bear]|h|r", 13015},
+	} {
+		spec, err := convertItem(protocol.Item{ID: 1, Link: tc.link}, "test")
+		if err != nil {
+			t.Fatalf("%s refused: %+v", tc.link, err)
+		}
+		if spec["enchant"] != 0 || spec["randomSuffix"] != tc.suffix {
+			t.Fatalf("%s: want suffix %d, got %v", tc.link, tc.suffix, spec)
 		}
 	}
 }

@@ -1062,6 +1062,7 @@ function writeOptions(options) {
 function saveOptions() {
   try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(readOptions(true))); } catch { /* storage may be unavailable */ }
   updateBuffSummary();
+  refreshBulkForSettingsChange();
 }
 
 
@@ -1648,6 +1649,7 @@ function rotationChanged(byUser) {
     if (byUser && exportClass) localStorage.setItem(CLASS_ROTATION_KEY + exportClass, byId("rotation").value);
   } catch { /* ignore */ }
   if (byUser) byId("rotation-note").hidden = true; // it described the automatic choice
+  refreshBulkForSettingsChange();
 }
 
 function resetImportView() {
@@ -2376,10 +2378,22 @@ function refreshBulkForSettingsChange() {
   if (bulkInspection) scheduleBulkEstimate();
 }
 
-function showBulkError(message) {
-  const el = byId("bulk-error");
-  el.textContent = message || "";
-  el.hidden = !message;
+function showBulkError(message, details = []) {
+  const box = byId("bulk-error-box");
+  byId("bulk-error").textContent = message || "";
+  const list = byId("bulk-issues");
+  list.replaceChildren();
+  for (const text of details.slice(0, MAX_LISTED)) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    list.append(li);
+  }
+  if (details.length > MAX_LISTED) {
+    const more = document.createElement("li");
+    more.textContent = `And ${details.length - MAX_LISTED} more issues.`;
+    list.append(more);
+  }
+  box.hidden = !message;
 }
 
 function renderBulkBuilder() {
@@ -2752,7 +2766,8 @@ function scheduleBulkEstimate() {
       if (!response.ok) {
         bulkLastEstimate = null;
         statusEl.textContent = "Could not count combinations.";
-        showBulkError(data?.error?.message || `Estimate failed (${response.status}).`);
+        const [summary, details] = describeServerError(response.status, data?.error, byId("export-text").value);
+        showBulkError(summary, details);
         updateBulkSubmitButton();
         return;
       }
@@ -2811,7 +2826,8 @@ async function submitBulkJob() {
       followJob(data);
       revealComparison();
     } else {
-      showBulkError(data?.error?.message || `Could not start Gear Optimizer (HTTP ${response.status}).`);
+      const [summary, details] = describeServerError(response.status, data?.error, byId("export-text").value);
+      showBulkError(summary, details);
     }
   } catch {
     showBulkError("The local service did not respond. Check that NeedSim is running and try again.");

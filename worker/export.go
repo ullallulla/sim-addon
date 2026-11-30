@@ -227,11 +227,8 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			return nil, exportProblem("character.equipment.off_hand", "A two-handed weapon leaves the off hand empty.")
 		}
 	}
-	for _, slot := range []protocol.Slot{protocol.Shirt, protocol.Tabard} {
-		if c.Equipment[slot].Status != "empty" {
-			return nil, exportProblem("character.equipment."+string(slot), "Cosmetic slots must be explicitly empty until their effects can be verified.")
-		}
-	}
+	// Cosmetic slots (shirt and tabard) have no combat stats and no representation
+	// in WoWSims Forever's 17-slot EquipmentSpec, so equipped items there are ignored.
 	weaponSkills := []map[string]any{}
 	sortedSkills := append([]protocol.WeaponSkill(nil), c.WeaponSkills...)
 	sort.Slice(sortedSkills, func(i, j int) bool { return sortedSkills[i].ID < sortedSkills[j].ID })
@@ -297,7 +294,14 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		nativeProfessions++
 		player[fmt.Sprintf("profession%d", nativeProfessions)], player[fmt.Sprintf("prof%dRank", nativeProfessions)] = name, profession.Rank
 	}
-	if selected.Consumables {
+	if options != nil && options.Consumables != nil {
+		// Consumables chosen on the dashboard replace the preset's, checked against the database and this character.
+		chosen, failure := options.Consumables.native(catalog, class.ID, c.Professions)
+		if failure != nil {
+			return nil, failure
+		}
+		player["consumables"] = chosen
+	} else if selected.Consumables {
 		player["consumables"] = presetPlayer["consumables"]
 		if consumablesNeedEngineering(spec, presetPlayer) {
 			engineering := false
@@ -310,14 +314,6 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 				return nil, exportProblem("character.professions", "The reference consumables require Engineering 300; select a preset without consumables otherwise.")
 			}
 		}
-	}
-	if options != nil && options.Consumables != nil {
-		// Consumables chosen on the dashboard replace the preset's, checked against the database and this character.
-		chosen, failure := options.Consumables.native(catalog, class.ID, c.Professions)
-		if failure != nil {
-			return nil, failure
-		}
-		player["consumables"] = chosen
 	}
 	player["name"], player["race"], player["talentsString"] = c.ID, "Race"+race, talentString
 	player["equipment"], player["weaponSkills"] = map[string]any{"items": items}, weaponSkills
@@ -350,8 +346,13 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 	}
 	total := 0
 	for _, selection := range selections {
+		if selection.Kind == "legacy" {
+			// WoWSims Forever has no Legacy-tree simulation; skip here and report
+			// via legacyTalentsNote in the run's assumptions.
+			continue
+		}
 		if selection.Kind != "class" {
-			return "", exportProblem("character.talents", "Legacy selections and talents without an explicit source are unsupported by this pinned mapping.")
+			return "", exportProblem("character.talents", "Talents without an explicit source (class or legacy) are unsupported.")
 		}
 		found := false
 		for treeIndex, tree := range mapping.Trees {
@@ -406,21 +407,55 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 	return strings.TrimRight(strings.Join(parts, "-"), "-"), nil
 }
 
+// legacyTalentsNote returns an explicit assumption note when the exported character
+// has purchased Legacy tree selections, since WoWSims Forever does not simulate them.
+func legacyTalentsNote(talents []protocol.Talent) string {
+	count := 0
+	for _, t := range talents {
+		if t.Kind == "legacy" {
+			count++
+		}
+	}
+	if count == 0 {
+		return ""
+	}
+	word := "selections"
+	if count == 1 {
+		word = "selection"
+	}
+	return fmt.Sprintf("Legacy tree %s (%d purchased) are not simulated by WoWSims Forever and are omitted from this run.", word, count)
+}
+
 // Forever 1.60.1 (build 70790) colours links by quality name (|cnIQ2:) and
 // writes zero fields as empty, e.g. |cnIQ2:|Hitem:6201::::::::10:1491:::::::::|h[Lithe Boots]|h|r.
 var fullExportLink = regexp.MustCompile(`^(?:item:([0-9A-Za-z:\-]+)|(?:\|c[0-9a-fA-F]{8}|\|cn[A-Za-z0-9_]+:)?\|Hitem:([0-9A-Za-z:\-]+)\|h[^\r\n]*\|h(?:\|r)?)$`)
 
-// Mainline-family item string fields after the ID (0-based): 1 enchant, 2-5 gems,
-// 6 suffix, 7 unique ID, 8 link level, 9 viewer specialization, 10 modifiers mask,
-// 11 item context, 12 bonus ID count, 13 modifier count, 14-16 relics, 17 crafter
-// GUID, 18 extra enchant. Positions past 12 hold only while both counts are zero,
-// which the zero check enforces.
+// Mainline-family item string fields after the ID (0-based):
+//
+//	0 itemID, 1 enchant, 2-5 gems, 6 legacy suffix, 7 unique ID, 8 link level,
+//	9 viewer specialization, 10 modifiers mask, 11 item context,
+//	then variable-length tail:
+//	numBonusIDs, bonusID..., numModifiers, (modType, modVal)...,
+//	relic1Count, relic1..., relic2Count, relic2..., relic3Count, relic3...,
+//	crafterGUID, extraEnchant.
 const (
-	linkItemContext = 11
-	linkCrafterGUID = 17
+	linkItemContext           = 11
+	linkBonusCountStart       = 12
+	linkModifierContentTuning = 28 // Enum.ItemModification.ContentTuningID
 )
 
 var crafterGUID = regexp.MustCompile(`^Player-[0-9]+-[0-9A-Fa-f]+$`)
+
+func parseLinkInt(value, path string) (int, *protocol.Error) {
+	if value == "" {
+		return 0, nil
+	}
+	number, err := strconv.ParseInt(value, 10, 32)
+	if err != nil {
+		return 0, exportProblem(path, "Invalid numeric item link field.")
+	}
+	return int(number), nil
+}
 
 func convertItem(item protocol.Item, path string) (map[string]int, *protocol.Error) {
 	match := fullExportLink.FindStringSubmatch(item.Link)
@@ -435,44 +470,143 @@ func convertItem(item protocol.Item, path string) (map[string]int, *protocol.Err
 	if len(fields) < 7 || len(fields) > 32 {
 		return nil, exportProblem(path, "A full link with explicit enchant and random suffix fields is required.")
 	}
-	values := make([]int, len(fields))
-	for i, value := range fields {
-		// The client writes a zero field as empty. The fields must still be
-		// present (len >= 7 above), so a bare item:ID cannot pass as unenchanted.
-		if value == "" {
-			continue
-		}
-		// A crafted item names its maker; who crafted it does not change stats.
-		if i == linkCrafterGUID && crafterGUID.MatchString(value) {
-			continue
-		}
-		number, err := strconv.ParseInt(value, 10, 32)
+
+	// Fixed fields 0..min(len(fields), 12)-1.
+	fixedLen := min(len(fields), linkBonusCountStart)
+	fixed := make([]int, linkBonusCountStart)
+	for i := 0; i < fixedLen; i++ {
+		number, err := parseLinkInt(fields[i], path)
 		if err != nil {
-			return nil, exportProblem(path, "Invalid numeric item link field.")
+			return nil, err
 		}
-		values[i] = int(number)
-		// Field 9 is the viewer's specialization ID (1491 on a live Forever
-		// Warrior) and field 11 the item's source context (11 and 75 seen live);
-		// neither changes item stats.
-		if i == linkItemContext && number >= 0 {
-			continue
+		fixed[i] = number
+		switch i {
+		case 0, 1, 6, 7, 8, 9:
+			// item ID, enchant, legacy suffix, unique ID, link level, viewer spec
+		case linkItemContext:
+			// Field 11 is the item's source context (e.g. 1 dungeon, 11 quest,
+			// 14 vendor, 75 starter); it does not change item stats.
+			if number < 0 {
+				return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+			}
+		default:
+			// Fields 2-5 (gems) and 10 (modifiers mask) must be zero.
+			if number != 0 {
+				return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+			}
 		}
-		if i != 0 && i != 1 && i != 6 && i != 7 && i != 8 && i != 9 && number != 0 {
+	}
+
+	itemID, enchant, suffix, linkLevel := fixed[0], fixed[1], fixed[6], fixed[8]
+	if itemID != item.ID || enchant < 0 || (len(fields) > 8 && linkLevel != 0 && linkLevel != 60) {
+		return nil, exportProblem(path, "Item link identity, enchant, or scaling level is invalid.")
+	}
+	if suffix < 0 {
+		return nil, exportProblem(path, "A negative random suffix is not an engine suffix ID; the link's suffix cannot be matched.")
+	}
+
+	// Variable-length tail starting at field 12:
+	// numBonusIDs, bonusID..., numModifiers, (modType, modVal)...,
+	// 3 relic counts, crafterGUID, extraEnchant.
+	pos := linkBonusCountStart
+	if pos < len(fields) {
+		bonusCount, err := parseLinkInt(fields[pos], path)
+		if err != nil {
+			return nil, err
+		}
+		pos++
+		if bonusCount < 0 || pos+bonusCount > len(fields) {
+			return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+		}
+		switch bonusCount {
+		case 0:
+		case 1:
+			// Forever 1.60.1 encodes random suffixes as a single ItemBonusListID
+			// (e.g. 13179 "of Frost Protection", 13015 "of the Bear"), which is the
+			// engine's randomSuffix ID. checkSuffix verifies it is an allowed suffix
+			// for this item, so non-suffix bonus IDs are still rejected.
+			bonusID, err := parseLinkInt(fields[pos], path)
+			if err != nil {
+				return nil, err
+			}
+			if bonusID <= 0 || suffix != 0 {
+				return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+			}
+			suffix = bonusID
+			pos++
+		default:
 			return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
 		}
 	}
-	if values[0] != item.ID || values[1] < 0 || (len(values) > 8 && values[8] != 0 && values[8] != 60) {
-		return nil, exportProblem(path, "Item link identity, enchant, or scaling level is invalid.")
+	if pos < len(fields) {
+		modCount, err := parseLinkInt(fields[pos], path)
+		if err != nil {
+			return nil, err
+		}
+		pos++
+		if modCount < 0 || pos+modCount*2 > len(fields) {
+			return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+		}
+		for m := 0; m < modCount; m++ {
+			modType, err := parseLinkInt(fields[pos], path)
+			if err != nil {
+				return nil, err
+			}
+			modVal, err := parseLinkInt(fields[pos+1], path)
+			if err != nil {
+				return nil, err
+			}
+			pos += 2
+			// Forever 1.60.1 attaches ContentTuningID (Enum.ItemModification 28) to
+			// dungeon drops; WoWSims Forever has no dynamic ContentTuning scaling.
+			if modType == linkModifierContentTuning && modVal > 0 {
+				continue
+			}
+			return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+		}
 	}
-	if item.EnchantID != nil && *item.EnchantID != values[1] || item.RandomSuffixID != nil && *item.RandomSuffixID != values[6] {
+	// Three relic bonus-ID counts; all must be zero.
+	for r := 0; r < 3 && pos < len(fields); r++ {
+		relicCount, err := parseLinkInt(fields[pos], path)
+		if err != nil {
+			return nil, err
+		}
+		if relicCount != 0 {
+			return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+		}
+		pos++
+	}
+	// Crafter GUID: who crafted an item does not change its stats.
+	if pos < len(fields) {
+		value := fields[pos]
+		pos++
+		if value != "" && !crafterGUID.MatchString(value) {
+			number, err := parseLinkInt(value, path)
+			if err != nil {
+				return nil, err
+			}
+			if number != 0 {
+				return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+			}
+		}
+	}
+	// Extra enchant and any remaining fields must be empty or zero.
+	for ; pos < len(fields); pos++ {
+		number, err := parseLinkInt(fields[pos], path)
+		if err != nil {
+			return nil, err
+		}
+		if number != 0 {
+			return nil, exportProblem(path, "Gems, bonus IDs, and item upgrade/effect variants are unsupported.")
+		}
+	}
+
+	if item.EnchantID != nil && *item.EnchantID != enchant || item.RandomSuffixID != nil && *item.RandomSuffixID != suffix {
 		return nil, exportProblem(path, "Parsed item metadata disagrees with the full link.")
 	}
-	if values[6] < 0 {
-		return nil, exportProblem(path, "A negative random suffix is not an engine suffix ID; the link's suffix cannot be matched.")
-	}
-	spec := map[string]int{"id": item.ID, "enchant": values[1]}
-	if values[6] != 0 {
-		spec["randomSuffix"] = values[6]
+	spec := map[string]int{"id": item.ID, "enchant": enchant}
+	if suffix != 0 {
+		spec["randomSuffix"] = suffix
 	}
 	return spec, nil
 }

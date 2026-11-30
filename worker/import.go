@@ -73,6 +73,9 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 				comparison.Assumptions = append(comparison.Assumptions, consumablesNote(chosen))
 			}
 		}
+		if note := legacyTalentsNote(request.Character.Talents); note != "" {
+			comparison.Assumptions = append(comparison.Assumptions, note)
+		}
 		if note := upstreamStatusNote(spec); note != "" {
 			comparison.Assumptions = append(comparison.Assumptions, note)
 		}

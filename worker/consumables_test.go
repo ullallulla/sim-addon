@@ -209,4 +209,14 @@ func TestChosenConsumablesReachTheJob(t *testing.T) {
 	if left := emptied.Raid.Parties[0].Players[0].Consumables; len(left) != 0 {
 		t.Fatalf("an empty choice kept consumables: %v", left)
 	}
+	// Replacing the reference preset's consumables must not require Engineering 300
+	// when the character's chosen consumables (or none) don't need Engineering.
+	noEng := exportRequest(t)
+	noEng.Character.Professions = []protocol.Profession{{ID: 164, Rank: 300}, {ID: 186, Rank: 300}}
+	for _, choice := range []*ConsumablesChoice{{}, {FlaskID: 13512}} {
+		custom := ExportSettings{Rotation: "fury", Preset: "fury-reference-v1", Options: &RunOptions{Consumables: choice}}
+		if _, failure := runner.ComparisonFromExport(noEng, custom); failure != nil {
+			t.Fatalf("non-engineer rejected when overriding reference consumables with %+v: %+v", choice, failure)
+		}
+	}
 }

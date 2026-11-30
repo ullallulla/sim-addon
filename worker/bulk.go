@@ -443,6 +443,9 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 			assumptions = append(assumptions, consumablesNote(chosen))
 		}
 	}
+	if note := legacyTalentsNote(req.Export.Character.Talents); note != "" {
+		assumptions = append(assumptions, note)
+	}
 	if note := upstreamStatusNote(spec); note != "" {
 		assumptions = append(assumptions, note)
 	}

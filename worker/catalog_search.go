@@ -536,7 +536,7 @@ func (r *Runner) InspectExport(request *protocol.Request) (*ExportInspection, *p
 			if itemTypeToSlot(row) == "" {
 				continue // skip non-combat items if any slipped through
 			}
-			spec, _ := convertItem(bagItem, "character.bag_items["+strconv.Itoa(idx)+"]")
+			spec, convErr := convertItem(bagItem, "character.bag_items["+strconv.Itoa(idx)+"]")
 			enchantID, suffixID := spec["enchant"], spec["randomSuffix"]
 			entry := InspectedBagItem{
 				Item:             catalog.itemView(row),
@@ -546,30 +546,43 @@ func (r *Runner) InspectExport(request *protocol.Request) (*ExportInspection, *p
 				RandomSuffixName: catalog.suffixNames[suffixID],
 				Equippable:       true,
 			}
-			switch {
-			case !row.HasScaling:
-				entry.Equippable, entry.Reason = false, "Missing level-60 scaling data."
-			case !allowsClass(row.Classes, class.ID):
-				entry.Equippable, entry.Reason = false, "Restricted to another class."
-			case (row.Faction == 1 && c.Faction != "alliance") || (row.Faction == 2 && c.Faction != "horde"):
-				entry.Equippable, entry.Reason = false, "Restricted to the other faction."
-			case row.RequiredProfession != "" && row.RequiredProfession != "ProfessionUnknown" && !charProfs[row.RequiredProfession]:
-				entry.Equippable, entry.Reason = false, "Requires " + row.RequiredProfession + " 300."
-			case !canEquipInCatalog(row, class, caps, canDualWield, itemTypeToSlot(row)):
-				entry.Equippable, entry.Reason = false, "This class cannot equip this item type."
-			case row.Type == "ItemTypeWeapon":
-				twoHanded := row.HandType == "HandTypeTwoHand"
-				if skill := caps.WeaponSkill(row.WeaponType, twoHanded); skill != "" && !charSkills[skill] {
-					entry.Equippable, entry.Reason = false, "Missing base weapon skill: " + skill + "."
+			if convErr != nil {
+				reason := convErr.Message
+				if len(convErr.Issues) > 0 && convErr.Issues[0].Message != "" {
+					reason = convErr.Issues[0].Message
 				}
-			case row.Type == "ItemTypeRanged":
-				if skill := caps.RangedSkill(row.RangedType); skill != "" && skill != "Wands" && !charSkills[skill] {
-					entry.Equippable, entry.Reason = false, "Missing base weapon skill: " + skill + "."
+				entry.Equippable, entry.Reason = false, reason
+			}
+			if entry.Equippable {
+				switch {
+				case !row.HasScaling:
+					entry.Equippable, entry.Reason = false, "Missing level-60 scaling data."
+				case !allowsClass(row.Classes, class.ID):
+					entry.Equippable, entry.Reason = false, "Restricted to another class."
+				case (row.Faction == 1 && c.Faction != "alliance") || (row.Faction == 2 && c.Faction != "horde"):
+					entry.Equippable, entry.Reason = false, "Restricted to the other faction."
+				case row.RequiredProfession != "" && row.RequiredProfession != "ProfessionUnknown" && !charProfs[row.RequiredProfession]:
+					entry.Equippable, entry.Reason = false, "Requires " + row.RequiredProfession + " 300."
+				case !canEquipInCatalog(row, class, caps, canDualWield, itemTypeToSlot(row)):
+					entry.Equippable, entry.Reason = false, "This class cannot equip this item type."
+				case row.Type == "ItemTypeWeapon":
+					twoHanded := row.HandType == "HandTypeTwoHand"
+					if skill := caps.WeaponSkill(row.WeaponType, twoHanded); skill != "" && !charSkills[skill] {
+						entry.Equippable, entry.Reason = false, "Missing base weapon skill: " + skill + "."
+					}
+				case row.Type == "ItemTypeRanged":
+					if skill := caps.RangedSkill(row.RangedType); skill != "" && skill != "Wands" && !charSkills[skill] {
+						entry.Equippable, entry.Reason = false, "Missing base weapon skill: " + skill + "."
+					}
 				}
 			}
-			if entry.Equippable && suffixID != 0 {
+			if entry.Equippable && (suffixID != 0 || row.HasRandomSuffix) {
 				if failure := checkSuffix(row, suffixID, "bag_item"); failure != nil {
-					entry.Equippable, entry.Reason = false, failure.Message
+					reason := failure.Message
+					if len(failure.Issues) > 0 && failure.Issues[0].Message != "" {
+						reason = failure.Issues[0].Message
+					}
+					entry.Equippable, entry.Reason = false, reason
 				}
 			}
 			if entry.Equippable && enchantID != 0 {
