@@ -129,6 +129,50 @@ func TestCachedBuildIdentityAndIntegrity(t *testing.T) {
 	}
 }
 
+func TestCachedBuildVerifiesBulkBinaryChecksum(t *testing.T) {
+	lock, err := Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := buildPaths(BuildOptions{CacheDir: t.TempDir(), Target: "linux/amd64"}, lock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(p.output, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p.binary, []byte("cli"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p.bulkBinary, []byte("bulk"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	digest, err := fileSHA256(p.binary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bulkDigest, err := fileSHA256(p.bulkBinary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := &Manifest{FormatVersion: 1, Repository: lock.Repository, Revision: lock.Revision,
+		Target: "linux/amd64", BinaryPath: p.binary, BinarySHA256: digest, BulkBinaryPath: p.bulkBinary, BulkBinarySHA256: bulkDigest,
+		SourcePath: p.source, ProtobufGeneratorVersion: lock.ProtobufGeneratorVersion, BuildTags: []string{"with_db"}, InputSHA256: lock.Files}
+	if err := writeJSON(p.manifest, manifest); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := readManifest(p, lock, "linux/amd64")
+	if err != nil || loaded.BulkBinaryPath != p.bulkBinary {
+		t.Fatalf("failed to load manifest with bulk binary: %+v %v", loaded, err)
+	}
+	if err := os.WriteFile(p.bulkBinary, []byte("tampered"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readManifest(p, lock, "linux/amd64"); err == nil {
+		t.Fatal("accepted a tampered bulk executable")
+	}
+}
+
 func TestBuildLockPreservesAnotherBuild(t *testing.T) {
 	lock, err := Pinned()
 	if err != nil {

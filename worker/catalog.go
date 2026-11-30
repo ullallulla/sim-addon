@@ -19,6 +19,9 @@ import (
 type catalogItem struct {
 	ID              int
 	Name            string
+	ItemLevel       int
+	Phase           int
+	SetName         string
 	Type            string
 	ArmorType       string
 	Classes         []int
@@ -40,7 +43,9 @@ type catalogItem struct {
 }
 
 type catalogEnchant struct {
-	Types map[string]bool
+	EffectID int
+	Name     string
+	Types    map[string]bool
 	// Classes is the enchant's class allowlist; empty means every class.
 	Classes []int
 	// Kind is the engine's enchant kind (EnchantTypeNormal, TwoHand, Staff, Shield,
@@ -142,15 +147,27 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		fields := item.Descriptor().Fields()
 		scaling := item.Get(fields.ByName("scaling_options")).Map()
 		classes := classList(item)
-		c.items[id] = catalogItem{ID: id, Name: item.Get(fields.ByName("name")).String(), Quality: itemdata.Quality(id), Type: enumField(item, "type"),
+		setName := item.Get(fields.ByName("set_name")).String()
+		ilvl := int(intField(item, "ilvl"))
+		hasScaling := scaling.Has(protoreflect.ValueOfInt32(0).MapKey())
+		if hasScaling {
+			if scaled := scaling.Get(protoreflect.ValueOfInt32(0).MapKey()).Message(); scaled.IsValid() {
+				if scaledIlvl := int(intField(scaled, "ilvl")); scaledIlvl > 0 {
+					ilvl = scaledIlvl
+				}
+			}
+		}
+		c.items[id] = catalogItem{ID: id, Name: item.Get(fields.ByName("name")).String(),
+			ItemLevel: ilvl, Phase: int(intField(item, "phase")), SetName: setName,
+			Quality: itemdata.Quality(id), Type: enumField(item, "type"),
 			ArmorType: enumField(item, "armor_type"), Classes: classes,
 			WeaponType: enumField(item, "weapon_type"), HandType: enumField(item, "hand_type"), RangedType: enumField(item, "ranged_weapon_type"),
 			Unique: item.Get(fields.ByName("unique")).Bool(), LimitCategory: int(intField(item, "limit_category")),
 			RequiredProfession: enumField(item, "required_profession"), Faction: int(intField(item, "faction_restriction")),
-			HasSet:          intField(item, "set_id") != 0 || item.Get(fields.ByName("set_name")).String() != "",
+			HasSet:          intField(item, "set_id") != 0 || setName != "",
 			HasEffects:      item.Get(fields.ByName("item_effects")).List().Len() != 0,
 			HasRandomSuffix: item.Get(fields.ByName("random_suffix_options")).List().Len() != 0, RandomSuffixOptions: int32List(item.Get(fields.ByName("random_suffix_options")).List()),
-			HasScaling: scaling.Has(protoreflect.ValueOfInt32(0).MapKey())}
+			HasScaling: hasScaling}
 	}
 	if c.suffixNames == nil {
 		c.suffixNames = map[int]string{}
@@ -206,7 +223,8 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		}
 		id := int(intField(enchant, "effect_id"))
 		kind := enumField(enchant, "enchant_type")
-		c.enchants[id] = append(c.enchants[id], catalogEnchant{Types: types, Classes: classList(enchant),
+		name := enchant.Get(enchant.Descriptor().Fields().ByName("name")).String()
+		c.enchants[id] = append(c.enchants[id], catalogEnchant{EffectID: id, Name: name, Types: types, Classes: classList(enchant),
 			Kind: kind, Primary: enumField(enchant, "type"), Supported: noProfession,
 			HasEffects: intField(enchant, "proc_kind") != 0 ||
 				enchant.Get(enchant.Descriptor().Fields().ByName("enchant_effects")).List().Len() != 0})

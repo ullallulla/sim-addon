@@ -50,8 +50,8 @@ func (r *Request) Validate() *Error {
 	if _, err := time.Parse(time.RFC3339Nano, r.CapturedAt); err != nil {
 		add("captured_at", "Must be an RFC 3339 timestamp with a timezone.")
 	}
-	if r.Trigger.Type != "sim" && r.Trigger.Type != "need" {
-		add("trigger.type", "Expected sim (or need for a legacy saved export).")
+	if r.Trigger.Type != "sim" && r.Trigger.Type != "need" && r.Trigger.Type != "bags" {
+		add("trigger.type", "Expected sim, bags, or need (for a legacy saved export).")
 	}
 	if r.Trigger.RollID == nil || *r.Trigger.RollID < 0 {
 		add("trigger.roll_id", "Must be an explicit non-negative integer.")
@@ -124,6 +124,12 @@ func (r *Request) Validate() *Error {
 			add("character.equipment."+string(slot), "Unknown equipment slot.")
 		}
 	}
+	if len(r.Character.BagItems) > 200 {
+		add("character.bag_items", "At most 200 bag items are allowed.")
+	}
+	for i, item := range r.Character.BagItems {
+		issues = append(issues, validateItem(fmt.Sprintf("character.bag_items[%d]", i), item)...)
+	}
 	if r.Character.Talents == nil {
 		add("character.talents", "Required array; use [] for a character with no purchased talents.")
 	}
@@ -173,7 +179,10 @@ func (r *Request) Validate() *Error {
 		}
 		skillIDs[skill.ID] = true
 	}
-	issues = append(issues, validateItem("candidate.item", r.Candidate.Item)...)
+	hasCandidate := r.Candidate.Item.ID != 0 || r.Candidate.Item.Link != "" || r.Candidate.EquipLocation != ""
+	if r.Trigger.Type != "bags" || hasCandidate {
+		issues = append(issues, validateItem("candidate.item", r.Candidate.Item)...)
+	}
 	if r.Character.Warrior != nil && r.Character.Warrior.HasBattleShoutRank7 == nil {
 		add("character.warrior.has_battle_shout_rank_7", "Must be an explicit boolean.")
 	}
@@ -204,8 +213,10 @@ func (r *Request) Validate() *Error {
 			add("character.hunter.pet_family", "Must be a family name of at most 64 characters, or \"\" for no pet.")
 		}
 	}
-	if !equipLocation.MatchString(r.Candidate.EquipLocation) || len(r.Candidate.EquipLocation) > 64 {
-		add("candidate.equip_location", "Expected an equipment location token such as INVTYPE_CHEST.")
+	if r.Trigger.Type != "bags" || hasCandidate {
+		if !equipLocation.MatchString(r.Candidate.EquipLocation) || len(r.Candidate.EquipLocation) > 64 {
+			add("candidate.equip_location", "Expected an equipment location token such as INVTYPE_CHEST.")
+		}
 	}
 	if len(issues) > 0 {
 		return &Error{Code: "invalid_request", Message: "Request does not satisfy the v1 export contract.", Issues: issues}

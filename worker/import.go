@@ -35,6 +35,9 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 	if err := request.Validate(); err != nil {
 		return nil, err
 	}
+	if request.Trigger.Type == "bags" && request.Candidate.Item.ID == 0 {
+		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "This is a bag export (/needsim bags) with no single dropped item. Switch to Gear Optimizer to compare all items in your bags."}
+	}
 	if location := request.Candidate.EquipLocation; !importLocations[location] {
 		return nil, &protocol.Error{Code: "unsupported_candidate", Message: "Only chest armor, rings, trinkets, weapons, off-hand holdables and shields, ranged weapons and relics can be compared.",
 			Issues: []protocol.Issue{{Path: "candidate.equip_location", Message: "Expected a chest, finger, trinket, weapon or ranged location, found " + location + "."}}}

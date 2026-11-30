@@ -37,5 +37,14 @@ func Installed(ctx context.Context, options BuildOptions) (*Manifest, error) {
 	if strings.TrimSpace(version) != lock.Revision {
 		return nil, fmt.Errorf("worker version does not match the pinned revision")
 	}
+	if manifest.BulkBinaryPath != "" {
+		bulkVersion, err := capture(ctx, p.source, buildEnv(p.cache, runtime.GOOS, runtime.GOARCH), manifest.BulkBinaryPath, "version")
+		if err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(bulkVersion) != lock.Revision {
+			return nil, fmt.Errorf("bulk simulator version does not match the pinned revision")
+		}
+	}
 	return manifest, nil
 }

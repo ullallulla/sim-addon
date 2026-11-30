@@ -10,6 +10,19 @@ NS.SLOTS = {
 local classes = { WARRIOR = true, PALADIN = true, HUNTER = true, ROGUE = true,
     PRIEST = true, SHAMAN = true, MAGE = true, WARLOCK = true, DRUID = true }
 
+-- Combat equipment locations collected by /needsim bags; bags, shirts, tabards,
+-- consumables and quest items are skipped.
+local EQUIPPABLE_LOCATIONS = {
+    INVTYPE_HEAD = true, INVTYPE_NECK = true, INVTYPE_SHOULDER = true, INVTYPE_CLOAK = true,
+    INVTYPE_CHEST = true, INVTYPE_ROBE = true, INVTYPE_WRIST = true, INVTYPE_HAND = true,
+    INVTYPE_WAIST = true, INVTYPE_LEGS = true, INVTYPE_FEET = true, INVTYPE_FINGER = true,
+    INVTYPE_TRINKET = true, INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true,
+    INVTYPE_WEAPONOFFHAND = true, INVTYPE_2HWEAPON = true, INVTYPE_SHIELD = true,
+    INVTYPE_HOLDABLE = true, INVTYPE_RANGED = true, INVTYPE_RANGEDRIGHT = true,
+    INVTYPE_THROWN = true, INVTYPE_RELIC = true,
+}
+local MAX_BAG_ITEMS = 200
+
 function NS.CandidateSource(text)
     text = (text or ""):match("^%s*(.-)%s*$")
     if text == "" then return { slot = "chest" } end
@@ -106,32 +119,85 @@ function NS.Collect(source, identity)
         end
     else NS.CollectCharacter(character, read, miss, unsupport) end
 
-    local candidate = {}
-    local candidateID, candidateLink = source.id, source.link
-    if source.slot then
-        local slot = character.equipment[source.slot]
-        if slot and slot.item then candidateID, candidateLink = slot.item.id, slot.item.link end
+    if source.include_bags then
+        local bagItems = NS.Array()
+        local maxBag = 4
+        if NS.Public(NUM_BAG_SLOTS) and NS.Integer(NUM_BAG_SLOTS, 0, 12) then
+            maxBag = NUM_BAG_SLOTS
+        end
+        local bagsOK = true
+        for bag = 0, maxBag do
+            local slots = read("C_Container.GetContainerNumSlots", bag)
+            if not slots or not NS.Integer(slots[1], 0, 64) then
+                miss("character.bag_items")
+                bagsOK = false
+                break
+            end
+            for slot = 1, slots[1] do
+                local id = read("C_Container.GetContainerItemID", bag, slot)
+                local link = read("C_Container.GetContainerItemLink", bag, slot)
+                if not id or not link then
+                    miss("character.bag_items")
+                    bagsOK = false
+                    break
+                elseif id[1] ~= nil then
+                    if not NS.Integer(id[1], 1) then
+                        miss("character.bag_items")
+                        bagsOK = false
+                        break
+                    elseif not link[1] then
+                        pending(id[1])
+                    else
+                        local info = read("C_Item.GetItemInfo", link[1])
+                        local location = info and info[9]
+                        if not info or not info[2] then
+                            pending(id[1])
+                        elseif EQUIPPABLE_LOCATIONS[location] then
+                            local item = NS.ParseItem(link[1])
+                            if item and item.id == id[1] then
+                                if #bagItems < MAX_BAG_ITEMS then
+                                    bagItems[#bagItems + 1] = item
+                                end
+                            else
+                                pending(id[1])
+                            end
+                        end
+                    end
+                end
+            end
+            if not bagsOK then break end
+        end
+        if bagsOK then character.bag_items = bagItems end
     end
-    if candidateID then
-        local info = read("C_Item.GetItemInfo", candidateLink or candidateID)
-        local item, reason = NS.ParseItem(candidateLink or (info and info[2]))
-        if item and item.id == candidateID then candidate.item = item
+
+    local candidate = {}
+    if not source.include_bags then
+        local candidateID, candidateLink = source.id, source.link
+        if source.slot then
+            local slot = character.equipment[source.slot]
+            if slot and slot.item then candidateID, candidateLink = slot.item.id, slot.item.link end
+        end
+        if candidateID then
+            local info = read("C_Item.GetItemInfo", candidateLink or candidateID)
+            local item, reason = NS.ParseItem(candidateLink or (info and info[2]))
+            if item and item.id == candidateID then candidate.item = item
+            else
+                miss("candidate.item")
+                if not info or not info[2] then pending(candidateID)
+                else unsupport(reason or "candidate_item_mismatch") end
+            end
+            local location = info and info[9]
+            if NS.Text(location, 64) and location:match("^INVTYPE_[A-Z0-9_]+$") then
+                candidate.equip_location = location
+            else
+                miss("candidate.equip_location")
+                if info and location == "" then unsupport("candidate_not_equippable")
+                else pending(candidateID) end
+            end
         else
             miss("candidate.item")
-            if not info or not info[2] then pending(candidateID)
-            else unsupport(reason or "candidate_item_mismatch") end
-        end
-        local location = info and info[9]
-        if NS.Text(location, 64) and location:match("^INVTYPE_[A-Z0-9_]+$") then
-            candidate.equip_location = location
-        else
             miss("candidate.equip_location")
-            if info and location == "" then unsupport("candidate_not_equippable")
-            else pending(candidateID) end
         end
-    else
-        miss("candidate.item")
-        miss("candidate.equip_location")
     end
 
     local timestamp
@@ -145,7 +211,7 @@ function NS.Collect(source, identity)
     local request = {
         protocol_version = 1, request_id = identity.request_id, session_id = identity.session_id,
         addon_version = NS.VERSION, client = client, captured_at = timestamp,
-        trigger = { type = "sim", roll_id = source.roll_id or 0 },
+        trigger = { type = source.include_bags and "bags" or "sim", roll_id = source.roll_id or 0 },
         snapshot = { complete = #missing == 0 and #unsupported == 0,
             missing_fields = missing, unsupported_features = unsupported },
         character = character, candidate = candidate,

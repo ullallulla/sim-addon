@@ -36,8 +36,10 @@ function NS.ExportMeta(request)
         end
     end
     local item = request.candidate and request.candidate.item
+    local bagCount = request.character and type(request.character.bag_items) == "table" and #request.character.bag_items or nil
     return { request_id = request.request_id, complete = request.snapshot.complete,
         captured_at = request.captured_at, candidate_link = item and item.link,
+        trigger_type = request.trigger and request.trigger.type, bag_count = bagCount,
         problems = problems, problem_count = count, test_only = request.client.product == "wow_retail" }
 end
 
@@ -120,8 +122,14 @@ local function fillHeader(meta)
         window.status:SetText("")
         return
     end
-    window.candidate:SetText("Candidate: " .. itemName(meta.candidate_link)
-        .. (meta.test_only and "  (UI test only)" or ""))
+    if meta.trigger_type == "bags" then
+        local count = tonumber(meta.bag_count) or 0
+        window.candidate:SetText(string.format("Gear Optimizer bag export: %d equippable %s",
+            count, count == 1 and "item" or "items") .. (meta.test_only and "  (UI test only)" or ""))
+    else
+        window.candidate:SetText("Candidate: " .. itemName(meta.candidate_link)
+            .. (meta.test_only and "  (UI test only)" or ""))
+    end
     window.identity:SetText("Request " .. tostring(meta.request_id) .. "  |  captured "
         .. (meta.captured_at or "time unavailable"))
     if meta.test_only then
@@ -210,18 +218,16 @@ local function finish(request, attempts)
     if not shown then message("Copy window unavailable. JSON remains in NeedSimDB.last_export_json.") end
 end
 
-function NS.StartExport(text)
+local function startCollection(source, label)
     if active then message("An export is already collecting item data."); return false end
     local combat, reason = NS.Call("InCombatLockdown")
     if not combat or combat[1] then
         message("Export requires an accessible out-of-combat state: " .. (reason or "in_combat"))
         return false
     end
-    local source, errorMessage = NS.CandidateSource(text)
-    if not source then message(errorMessage); return false end
     local job = { identity = newIdentity(), attempts = 0 }
     active = job
-    message("Collecting current gear; uncached items get at most six reads over 2.5 seconds.")
+    message(label)
     local function attempt()
         if active ~= job then return end
         local state = NS.Call("InCombatLockdown")
@@ -246,6 +252,16 @@ function NS.StartExport(text)
     end
     attempt()
     return true
+end
+
+function NS.StartExport(text)
+    local source, errorMessage = NS.CandidateSource(text)
+    if not source then message(errorMessage); return false end
+    return startCollection(source, "Collecting current gear; uncached items get at most six reads over 2.5 seconds.")
+end
+
+function NS.StartBagExport()
+    return startCollection({ include_bags = true }, "Collecting equipped gear and bag items; uncached items get at most six reads over 2.5 seconds.")
 end
 
 function NS.Diagnostics()
@@ -277,6 +293,7 @@ SlashCmdList.NEEDSIM = function(text)
     local command, argument = (text or ""):match("^%s*(%S*)%s*(.-)%s*$")
     command = command:lower()
     if command == "export" then NS.StartExport(argument)
+    elseif command == "bags" then NS.StartBagExport()
     elseif command == "diagnostics" then NS.Diagnostics()
     elseif command == "testroll" then
         if not NS.ShowTestRoll or not pcall(NS.ShowTestRoll, argument) then
@@ -290,7 +307,7 @@ SlashCmdList.NEEDSIM = function(text)
             json = meta.json
         end
         if not pcall(NS.ShowExport, json, meta) then message("Copy window unavailable; inspect NeedSimDB.") end
-    else message("/needsim export [item ID or link], /needsim testroll [item ID or link or hide], /needsim show [sim or request ID], /needsim diagnostics") end
+    else message("/needsim export [item ID or link], /needsim bags, /needsim testroll [item ID or link or hide], /needsim show [sim or request ID], /needsim diagnostics") end
 end
 
 local frames, reason = NS.Call("CreateFrame", "Frame")

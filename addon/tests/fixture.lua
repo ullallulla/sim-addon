@@ -4,7 +4,7 @@ local modules = { "API.lua", "JSON.lua", "Character.lua", "Snapshot.lua", "Core.
 
 return function(saved, configure)
     local state = { timers = {}, messages = {}, frames = {}, loads = {}, now = 1793275200,
-        inventory = {}, pending = {}, infoPending = 0, infoReads = 0, combat = false,
+        inventory = {}, bags = {}, bagPending = {}, itemLocations = {}, pending = {}, infoPending = 0, infoReads = 0, combat = false,
         elapsed = 0, rolls = {}, actions = {}, accepted = {}, hooks = {}, linkReads = 0, lootFrames = {} }
     state.head = '|cffa335ee|Hitem:12640:1508:0:0:0:0:-12:123456:60:0:0:2:7:9|h[Helm "Élite" \\ test]|h|r'
     state.chest = "|cffa335ee|Hitem:11726:0:0:0:0:0:0:0:60|h[Dark Iron Plate]|h|r"
@@ -71,9 +71,31 @@ return function(saved, configure)
             state.infoReads = state.infoReads + 1
             if state.infoPending > 0 then state.infoPending = state.infoPending - 1; return nil end
             local link = type(input) == "string" and input or state.candidate
-            return "Item", link, 4, 60, 60, "Armor", "Plate", 1, state.location or "INVTYPE_CHEST"
+            local loc = state.itemLocations[input] or state.location or "INVTYPE_CHEST"
+            return "Item", link, 4, 60, 60, "Armor", "Plate", 1, loc
         end,
         RequestLoadItemDataByID = function(id) state.loads[#state.loads + 1] = id end,
+    }
+    _G.NUM_BAG_SLOTS = 4
+    _G.C_Container = {
+        GetContainerNumSlots = function(bag)
+            local contents = state.bags[bag]
+            if not contents then return 0 end
+            return contents.slots or #contents
+        end,
+        GetContainerItemID = function(bag, slot)
+            local item = state.bags[bag] and state.bags[bag][slot]
+            return item and item.id or nil
+        end,
+        GetContainerItemLink = function(bag, slot)
+            local key = bag .. ":" .. slot
+            if state.bagPending[key] and state.bagPending[key] > 0 then
+                state.bagPending[key] = state.bagPending[key] - 1
+                return nil
+            end
+            local item = state.bags[bag] and state.bags[bag][slot]
+            return item and item.link or nil
+        end,
     }
     _G.C_Timer = { After = function(delay, callback)
         state.timers[#state.timers + 1] = { delay = delay, callback = callback, at = state.elapsed + delay }

@@ -467,3 +467,27 @@ func TestDashboardSubmitWaitsWhileDirectComparisonRuns(t *testing.T) {
 func (s *dashboardSimulator) ConsumableChoices() ([]worker.ConsumableSlot, []worker.ConsumableOption, *protocol.Error) {
 	return []worker.ConsumableSlot{{Field: "flaskId", Label: "Flask"}}, []worker.ConsumableOption{{ID: 13512, Name: "Flask of Supreme Power", Slots: []string{"flaskId"}}}, nil
 }
+
+func (s *dashboardSimulator) SearchItems(worker.ItemSearchFilter) ([]worker.CatalogItemView, *protocol.Error) {
+	return []worker.CatalogItemView{}, nil
+}
+
+func (s *dashboardSimulator) ItemEnchants(string, int) ([]worker.CatalogEnchantView, *protocol.Error) {
+	return []worker.CatalogEnchantView{}, nil
+}
+
+func (s *dashboardSimulator) InspectExport(*protocol.Request) (*worker.ExportInspection, *protocol.Error) {
+	return &worker.ExportInspection{}, nil
+}
+
+func (s *dashboardSimulator) EstimateBulk(context.Context, *worker.BulkRequest) (*worker.BulkEstimate, *protocol.Error) {
+	return &worker.BulkEstimate{Combinations: 2, MaxCombinations: worker.DefaultBulkMaxCombinations}, nil
+}
+
+func (s *dashboardSimulator) ValidateBulk(context.Context, *worker.BulkRequest) (*worker.BulkEstimate, *protocol.Error) {
+	return &worker.BulkEstimate{Combinations: 2, MaxCombinations: worker.DefaultBulkMaxCombinations}, nil
+}
+
+func (s *dashboardSimulator) RunBulk(context.Context, *worker.BulkRequest, func(worker.BulkProgress)) (*worker.BulkResult, *protocol.Error) {
+	return &worker.BulkResult{Status: "complete", TopResults: []worker.BulkRankedLoadout{{Rank: 1, DPS: 500}}}, nil
+}

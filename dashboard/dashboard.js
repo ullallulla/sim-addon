@@ -4,6 +4,8 @@ const byId = (id) => document.getElementById(id);
 const number = (value) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
 const signed = (value) => `${value > 0 ? "+" : ""}${number(value)}`;
 let workerReady = false;
+let bulkAvailable = false;
+let bulkMaxCombinations = 500000;
 let workerChecked = false; // until the first health answer, the page says nothing about the simulator
 let pageStarted = false; // set once the first load has run, so a recovery reloads only what a restart lost
 let busy = false;
@@ -21,6 +23,7 @@ async function jsonRequest(path, options) {
 function updateButton() {
   byId("import").disabled = !workerReady || busy || importing || submitting;
   updateImportButton();
+  updateBulkSubmitButton();
 }
 
 // An error says what happened and what to do in words; a code, when there is one, follows as a quieter line for bug
@@ -88,13 +91,23 @@ function renderJob(job) {
   const stages = ["queued", "running", "complete"];
   const active = stages.indexOf(job.state);
   const imported = Boolean(job.import);
+  const isBulk = job.kind === "bulk" || Boolean(job.bulk);
   document.querySelectorAll("[data-step]").forEach((step, index) => {
     step.classList.toggle("active", index === active);
     step.classList.toggle("done", active > index);
     if (index === active) step.setAttribute("aria-current", "step");
     else step.removeAttribute("aria-current");
   });
-  byId("progress").textContent = {
+  byId("bulk-progress-box").hidden = !(isBulk && job.state === "running");
+  if (isBulk && job.state === "running" && job.progress) renderBulkProgress(job.progress);
+  byId("progress").textContent = isBulk ? {
+    queued: `Gear Optimizer run accepted (${number(job.bulk_meta?.combinations || 0)} combinations). Starts when runs ahead finish…`,
+    running: `Simulating ${number(job.bulk_meta?.combinations || 0)} gear combinations to find the highest DPS…`,
+    complete: `Finished: evaluated ${number(job.bulk?.combinations || 0)} gear combinations and ranked the highest-DPS loadouts.`,
+    failed: canceled
+      ? "The Gear Optimizer run was canceled. Press Find highest DPS to run it again."
+      : "The Gear Optimizer run failed. Check the error below and try again.",
+  }[job.state] : {
     queued: imported ? "Export accepted. It starts when the comparisons ahead of it finish…" : "Fixture accepted. It starts when the comparisons ahead of it finish…",
     running: "Simulating your current gear, then the item in each slot it fits, with the same settings…",
     complete: "Finished: your current gear and every slot the item fits were simulated.",
@@ -114,11 +127,16 @@ function renderJob(job) {
   markShownJob();
   showImportDetails(job.import);
   showError(job.error?.message || "", job.error?.code || "");
-  const result = job.placements || job.result;
+  const result = job.bulk || job.placements || job.result;
   byId("results").hidden = job.state !== "complete" || !result;
   if (job.state !== "complete" || !result) return;
-  byId("single-result").hidden = Boolean(job.placements);
+  byId("single-result").hidden = Boolean(job.placements || job.bulk);
   byId("placement-result").hidden = !job.placements;
+  byId("bulk-result").hidden = !job.bulk;
+  if (job.bulk) {
+    renderBulkResult(job);
+    return;
+  }
   if (job.placements) {
     renderPlacements(job);
     return;
@@ -154,7 +172,12 @@ function renderJob(job) {
   byId("summary-path").textContent = result.artifacts.summary;
 }
 
-const placementNames = { chest: "Chest", finger1: "Finger 1", finger2: "Finger 2", trinket1: "Trinket 1", trinket2: "Trinket 2", main_hand: "Main hand", off_hand: "Off hand", ranged: "Ranged slot" };
+const placementNames = {
+  head: "Head", neck: "Neck", shoulder: "Shoulder", back: "Back", chest: "Chest",
+  wrist: "Wrist", hands: "Hands", waist: "Waist", legs: "Legs", feet: "Feet",
+  finger1: "Finger 1", finger2: "Finger 2", trinket1: "Trinket 1", trinket2: "Trinket 2",
+  main_hand: "Main hand", off_hand: "Off hand", ranged: "Ranged slot",
+};
 // The service pairs a comparison's runs iteration by iteration when the engine kept every
 // iteration's values; older results (and the fallback) use a conservative bound.
 function intervalName(difference) {
@@ -263,6 +286,9 @@ function itemNames(items) {
 
 // A history entry's candidate: its name in its quality colour, or what identifies it when no name was recorded.
 function entryItem(entry, fallback) {
+  if (entry.kind === "bulk") {
+    return `Gear Optimizer (${number(entry.bulk_combinations || 0)} combos)`;
+  }
   if (entry.candidate) return itemName(entry.candidate, entry.candidate_quality);
   return entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : fallback;
 }
@@ -509,6 +535,10 @@ const finishedMeanwhile = new Map(); // id -> history entry
 let historyTimer;
 
 function verdictText(entry) {
+  if (entry.kind === "bulk" && entry.state === "complete" && typeof entry.bulk_best_delta === "number") {
+    const label = (outcomeNames[entry.bulk_best_outcome] || entry.bulk_best_outcome || "").split(" —")[0];
+    return `Best: ${signed(entry.bulk_best_delta)} DPS${label ? ` (${label})` : ""}`;
+  }
   return entry.verdicts?.length
     ? entry.verdicts.map((verdict) => `${placementNames[verdict.placement] || verdict.placement}: ${signed(verdict.absolute)} (${(outcomeNames[verdict.outcome] || verdict.outcome).split(" —")[0]})`).join("; ")
     : (stateNames[entry.state] || entry.state) + (failureNames[entry.error_code] ? `: ${failureNames[entry.error_code]}` : "");
@@ -574,8 +604,8 @@ function markShownJob() {
   // A job the history does not list yet was just imported, so it is the latest.
   const entry = historyEntries.find((candidate) => candidate.id === currentJob?.id);
   const earlier = Boolean(entry && entry !== historyEntries[0]);
-  const item = entry ? entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : "") : "";
-  const example = Boolean(entry?.example || currentJob?.import?.example);
+  const item = entry ? (entry.kind === "bulk" ? "Gear Optimizer" : entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : "")) : "";
+  const example = Boolean(entry?.example || currentJob?.import?.example || currentJob?.bulk_meta?.example);
   byId("comparison-title").textContent = (earlier
     ? `Earlier comparison${item ? `: ${item}` : ""}, ${new Date(currentJob.queued_at).toLocaleString()}`
     : "Latest comparison") + (example ? ` (${EXAMPLE_LABEL})` : "");
@@ -677,14 +707,18 @@ async function applyHistoryLoad(id) {
   box.value = text;
   replaceableText = text;
   const kept = applyLoadedSettings(data);
-  const item = data.candidate || "the item";
+  const item = data.kind === "bulk" ? "Gear Optimizer run" : (data.candidate || "the item");
   const when = new Date(data.queued_at).toLocaleString();
   showLoadNote(`Loaded from the History: ${item}, ${when}, with the settings it ran with. ` +
     (kept ? "" : `Its rotation is no longer offered, so the rotation is chosen from the export. `) +
-    "Change any setting, then Import & simulate. Unchanged settings show that comparison again.");
+    (data.kind === "bulk" ? "Adjust any items or settings, then press Find highest DPS." : "Change any setting, then Import & simulate. Unchanged settings show that comparison again."));
   scrollToIfHidden(byId("export-title"));
   box.focus({ preventScroll: true });
   await validateExport(); // setting the value fires no input event
+  if (data.kind === "bulk" && data.bulk_request) {
+    setMode("bulk");
+    await restoreBulkRequest(data.bulk_request);
+  }
 }
 
 // Puts a stored comparison's rotation, consumables and options back into the controls. Returns false when its
@@ -815,6 +849,10 @@ function followJob(job) {
     renderJob(update);
     if (update.state === "complete" || update.state === "failed") connection.close();
   });
+  connection.addEventListener("progress", (event) => {
+    const progress = JSON.parse(event.data);
+    renderBulkProgress(progress);
+  });
   connection.onopen = () => showError("");
   connection.onerror = async () => {
     showError("Progress connection interrupted. Reconnecting automatically…");
@@ -847,6 +885,8 @@ async function refreshWorker() {
   try {
     const health = await jsonRequest("/healthz");
     workerReady = health.simulation_available;
+    bulkAvailable = Boolean(health.worker?.bulk_available);
+    if (health.worker?.bulk_max_combinations) bulkMaxCombinations = health.worker.bulk_max_combinations;
     workerChecked = true;
     byId("worker").textContent = workerReady
       ? `Simulator ready · WoWSims Forever ${health.worker.engine_revision.slice(0, 12)}`
@@ -1660,7 +1700,10 @@ function parsedExport(text) {
 function showExportContext(text, requestId) {
   const parsed = parsedExport(text);
   const character = parsed?.character;
-  byId("ctx-candidate").textContent = parsed ? `${candidateName(parsed.candidate)} · ${parsed.candidate?.equip_location ?? "slot unknown"}` : "Not shown";
+  const bagCount = Array.isArray(character?.bag_items) ? character.bag_items.length : 0;
+  byId("ctx-candidate").textContent = parsed?.trigger?.type === "bags"
+    ? `Bag export (${bagCount} equippable ${bagCount === 1 ? "item" : "items"} scanned)`
+    : parsed ? `${candidateName(parsed.candidate)} · ${parsed.candidate?.equip_location ?? "slot unknown"}` : "Not shown";
   byId("ctx-character").textContent = character ? `${character.class} · level ${character.level} · ${character.id}` : "Not shown";
   byId("ctx-captured").textContent = parsed?.captured_at ?? "Not shown";
   byId("ctx-request").textContent = requestId;
@@ -1669,7 +1712,10 @@ function showExportContext(text, requestId) {
 }
 
 function showValidExport(text, result) {
-  showImportStatus("Valid export. Press Import & simulate (or Ctrl+Enter) to compare it; engine support is checked then.", true);
+  const parsed = parsedExport(text);
+  showImportStatus(parsed?.trigger?.type === "bags"
+    ? "Valid bag export. Loaded into Gear Optimizer below."
+    : "Valid export. Press Import & simulate (or Ctrl+Enter) to compare it; engine support is checked then.", true);
   showExportContext(text, result.request_id);
 }
 
@@ -1796,7 +1842,9 @@ async function validateExport() {
       validatedText = text;
       showValidExport(text, data);
       suggestRotation(text, sequence);
+      inspectExportForBulk(text, sequence);
     } else {
+      clearBulkInspection();
       const [summary, details] = describeServerError(response.status, data?.error, text);
       showImportError(summary, details);
     }
@@ -2057,6 +2105,7 @@ function initializeImport() {
     validateSeq++;
     validateController?.abort();
     validatedText = null;
+    clearBulkInspection();
     hideRotationNote();
     resetImportView();
     updateImportButton();
@@ -2074,13 +2123,15 @@ function initializeImport() {
     syncPresetToRotation(lastPresetKind);
     updateImportButton();
   });
-  byId("rotation").addEventListener("change", () => rotationChanged(true));
+  byId("rotation").addEventListener("change", () => { rotationChanged(true); refreshBulkForSettingsChange(); });
   byId("preset").addEventListener("change", () => {
     // Remembered as a kind, not a name: each rotation has its own reference preset.
     lastPresetKind = Boolean(currentPreset()?.consumables);
     try { localStorage.setItem(PRESET_KEY, lastPresetKind ? "reference" : "unbuffed"); } catch { /* ignore */ }
+    refreshBulkForSettingsChange();
   });
   initializeOptions();
+  initializeBulkOptimizer();
   byId("job-cancel").addEventListener("click", cancelCurrentJob);
   byId("job-follow").addEventListener("click", followNewestUnfinished);
   byId("job-latest").addEventListener("click", () => { if (historyEntries[0]) openHistoryJob(historyEntries[0].id); });
@@ -2089,6 +2140,927 @@ function initializeImport() {
   byId("paste-clipboard").disabled = !clipboardReadable;
   byId("paste-clipboard").addEventListener("click", pasteFromClipboard);
   updateImportButton();
+}
+
+// ---- Gear Optimizer (multi-slot bulk simulator) --------------------------------
+
+const BULK_SLOT_GROUPS = [
+  { key: "head", label: "Head", searchSlot: "head", equippedSlots: ["head"] },
+  { key: "neck", label: "Neck", searchSlot: "neck", equippedSlots: ["neck"] },
+  { key: "shoulder", label: "Shoulder", searchSlot: "shoulder", equippedSlots: ["shoulder"] },
+  { key: "back", label: "Back", searchSlot: "back", equippedSlots: ["back"] },
+  { key: "chest", label: "Chest", searchSlot: "chest", equippedSlots: ["chest"] },
+  { key: "wrist", label: "Wrist", searchSlot: "wrist", equippedSlots: ["wrist"] },
+  { key: "hands", label: "Hands", searchSlot: "hands", equippedSlots: ["hands"] },
+  { key: "waist", label: "Waist", searchSlot: "waist", equippedSlots: ["waist"] },
+  { key: "legs", label: "Legs", searchSlot: "legs", equippedSlots: ["legs"] },
+  { key: "feet", label: "Feet", searchSlot: "feet", equippedSlots: ["feet"] },
+  { key: "finger", label: "Rings (Finger 1 & 2)", searchSlot: "finger", equippedSlots: ["finger1", "finger2"], freezeKey: "finger_slot", freezeOptions: [["", "Both ring slots free"], ["finger1", "Freeze Finger 1"], ["finger2", "Freeze Finger 2"]] },
+  { key: "trinket", label: "Trinkets (Trinket 1 & 2)", searchSlot: "trinket", equippedSlots: ["trinket1", "trinket2"], freezeKey: "trinket_slot", freezeOptions: [["", "Both trinket slots free"], ["trinket1", "Freeze Trinket 1"], ["trinket2", "Freeze Trinket 2"]] },
+  { key: "weapon", label: "Weapons (Main & Off Hand)", searchSlot: "weapon", equippedSlots: ["main_hand", "off_hand"], freezeKey: "weapon_slot", freezeOptions: [["", "Both hands free"], ["main_hand", "Freeze Main Hand"], ["off_hand", "Freeze Off Hand"]] },
+  { key: "ranged", label: "Ranged / Relic", searchSlot: "ranged", equippedSlots: ["ranged"] },
+];
+
+const BULK_STAGE_LABELS = {
+  low: "Screening combinations (low iterations)",
+  medium: "Refining top candidates (medium iterations)",
+  high: "High-precision simulation",
+  finalist: "Separating top finalists",
+  complete: "Finalizing results",
+};
+
+let activeMode = "compare";
+let bulkInspection = null;
+let bulkLoadedBagsRequestId = null;
+let bulkAddedItems = []; // { uid, groupKey, item, enchantId, randomSuffixId, enabled }
+let bulkFreeze = { finger_slot: "", trinket_slot: "", weapon_slot: "" };
+let bulkPickerGroup = null;
+let bulkSearchTimer = null;
+let bulkSearchSeq = 0;
+let bulkEstimateTimer = null;
+let bulkEstimateSeq = 0;
+let bulkLastEstimate = null;
+let bulkSubmitting = false;
+let bulkUidCounter = 1;
+const enchantCache = new Map(); // "CLASS:itemId" -> CatalogEnchantView[]
+
+function bulkSlotGroupForItem(item) {
+  const s = item?.slot || "";
+  if (s === "finger" || s === "finger1" || s === "finger2") return "finger";
+  if (s === "trinket" || s === "trinket1" || s === "trinket2") return "trinket";
+  if (s === "weapon" || s === "main_hand" || s === "off_hand") return "weapon";
+  return BULK_SLOT_GROUPS.some((g) => g.key === s) ? s : "";
+}
+
+function setMode(mode) {
+  activeMode = mode === "bulk" ? "bulk" : "compare";
+  const isBulk = activeMode === "bulk";
+  byId("mode-compare").classList.toggle("active", !isBulk);
+  byId("mode-compare").setAttribute("aria-pressed", String(!isBulk));
+  byId("mode-bulk").classList.toggle("active", isBulk);
+  byId("mode-bulk").setAttribute("aria-pressed", String(isBulk));
+  byId("import-submit").hidden = isBulk;
+  byId("import-note").hidden = isBulk;
+  byId("bulk-builder").hidden = !isBulk;
+  try { sessionStorage.setItem("needsim.mode", activeMode); } catch { /* ignore */ }
+  if (isBulk) {
+    refreshBulkTankNote();
+    updateBulkSubmitButton();
+    if (validatedText && !bulkInspection) inspectExportForBulk(validatedText, validateSeq);
+  }
+}
+
+function bulkStorageKey(characterId) {
+  return characterId ? `needsim.bulk.v1.${characterId}` : null;
+}
+
+function saveBulkPool() {
+  const key = bulkStorageKey(bulkInspection?.character_id);
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify({
+      items: bulkAddedItems.map((entry) => ({
+        groupKey: entry.groupKey,
+        item: entry.item,
+        enchantId: entry.enchantId || 0,
+        randomSuffixId: entry.randomSuffixId || 0,
+        enabled: entry.enabled !== false,
+      })),
+      freeze: bulkFreeze,
+    }));
+  } catch { /* storage may be unavailable */ }
+}
+
+function loadBulkPool(characterId) {
+  const key = bulkStorageKey(characterId);
+  if (!key) return;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (Array.isArray(saved?.items)) {
+      bulkAddedItems = saved.items
+        .filter((e) => e?.item?.item_id > 0 && e.groupKey)
+        .map((e) => ({
+          uid: bulkUidCounter++,
+          groupKey: e.groupKey,
+          item: e.item,
+          enchantId: Number(e.enchantId) || 0,
+          randomSuffixId: Number(e.randomSuffixId) || 0,
+          enabled: e.enabled !== false,
+        }));
+    }
+    if (saved?.freeze && typeof saved.freeze === "object") {
+      bulkFreeze = {
+        finger_slot: saved.freeze.finger_slot || "",
+        trinket_slot: saved.freeze.trinket_slot || "",
+        weapon_slot: saved.freeze.weapon_slot || "",
+      };
+    }
+  } catch { /* ignore corrupt saved state */ }
+}
+
+function clearBulkInspection() {
+  bulkInspection = null;
+  bulkLoadedBagsRequestId = null;
+  bulkLastEstimate = null;
+  bulkPickerGroup = null;
+  byId("bulk-picker").hidden = true;
+  byId("bulk-empty-export").hidden = false;
+  byId("bulk-slots").hidden = true;
+  byId("bulk-controls").hidden = true;
+  byId("bulk-candidate-bar").hidden = true;
+  byId("bulk-bag-status").hidden = true;
+  byId("bulk-bag-skipped").hidden = true;
+  updateBulkSubmitButton();
+}
+
+function applyBagItemsFromInspection(inspected, requestId) {
+  const bagItems = Array.isArray(inspected.bag_items) ? inspected.bag_items : [];
+  const statusEl = byId("bulk-bag-status");
+  const skippedBox = byId("bulk-bag-skipped");
+  const skippedList = byId("bulk-bag-skipped-list");
+  if (!bagItems.length) {
+    if (inspected.trigger_type === "bags") {
+      statusEl.textContent = "Bag export loaded: no additional equippable gear was found in your bags. You can still add items from the catalog below.";
+      statusEl.hidden = false;
+    } else {
+      statusEl.hidden = true;
+    }
+    skippedBox.hidden = true;
+    return;
+  }
+
+  const equippable = [];
+  const skipped = [];
+  for (const entry of bagItems) {
+    const groupKey = entry.equippable ? bulkSlotGroupForItem(entry.item) : "";
+    if (entry.equippable && groupKey) {
+      equippable.push({ entry, groupKey });
+    } else {
+      skipped.push(entry);
+    }
+  }
+
+  // Only replace the pool once per distinct bag export request_id so user toggles stay intact.
+  if (bulkLoadedBagsRequestId !== requestId) {
+    bulkLoadedBagsRequestId = requestId;
+    bulkAddedItems = equippable.map(({ entry, groupKey }) => ({
+      uid: bulkUidCounter++,
+      groupKey,
+      item: entry.item,
+      enchantId: entry.enchant_id || 0,
+      randomSuffixId: entry.random_suffix_id || (entry.item.suffixes?.length ? entry.item.suffixes[0].id : 0),
+      enabled: true,
+    }));
+    saveBulkPool();
+  }
+
+  statusEl.textContent = equippable.length
+    ? `Loaded ${equippable.length} equippable ${equippable.length === 1 ? "item" : "items"} from your bags (keeping enchants and suffixes). Uncheck any you don't want to test.`
+    : "Bag export loaded: none of the items found in your bags can be equipped by this character.";
+  statusEl.hidden = false;
+
+  if (skipped.length) {
+    byId("bulk-bag-skipped-summary").textContent = `${skipped.length} bag ${skipped.length === 1 ? "item" : "items"} skipped`;
+    skippedList.replaceChildren();
+    for (const s of skipped) {
+      const li = document.createElement("li");
+      li.append(itemName(s.item?.name || `Item #${s.item?.item_id || "?"}`, s.item?.quality), ` — ${s.reason || "cannot be equipped"}`);
+      skippedList.append(li);
+    }
+    skippedBox.hidden = false;
+  } else {
+    skippedBox.hidden = true;
+  }
+}
+
+async function inspectExportForBulk(text, seq) {
+  if (!workerReady) return;
+  try {
+    const response = await fetch("/api/v1/export/inspect", {
+      method: "POST", cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: text,
+    });
+    if (!response.ok || seq !== validateSeq) return;
+    const inspected = await response.json();
+    if (seq !== validateSeq) return;
+    const parsed = parsedExport(text);
+    const sameChar = bulkInspection?.character_id === inspected.character_id;
+    bulkInspection = inspected;
+    if (inspected.trigger_type === "bags" || (Array.isArray(inspected.bag_items) && inspected.bag_items.length > 0)) {
+      applyBagItemsFromInspection(inspected, parsed?.request_id || "");
+      if (inspected.trigger_type === "bags") setMode("bulk");
+    } else {
+      byId("bulk-bag-status").hidden = true;
+      byId("bulk-bag-skipped").hidden = true;
+      if (!sameChar) {
+        bulkAddedItems = [];
+        bulkFreeze = { finger_slot: "", trinket_slot: "", weapon_slot: "" };
+        loadBulkPool(inspected.character_id);
+      }
+    }
+    renderBulkBuilder();
+    scheduleBulkEstimate();
+  } catch { /* inspect is best-effort until user opens optimizer */ }
+}
+
+function refreshBulkTankNote() {
+  const tank = Boolean(currentRotation()?.tank);
+  byId("bulk-tank-note").hidden = !tank;
+}
+
+function refreshBulkForSettingsChange() {
+  refreshBulkTankNote();
+  if (bulkInspection) scheduleBulkEstimate();
+}
+
+function showBulkError(message) {
+  const el = byId("bulk-error");
+  el.textContent = message || "";
+  el.hidden = !message;
+}
+
+function renderBulkBuilder() {
+  refreshBulkTankNote();
+  const hasExport = Boolean(bulkInspection);
+  byId("bulk-empty-export").hidden = hasExport;
+  byId("bulk-slots").hidden = !hasExport;
+  byId("bulk-controls").hidden = !hasExport;
+  if (!hasExport) {
+    byId("bulk-candidate-bar").hidden = true;
+    updateBulkSubmitButton();
+    return;
+  }
+
+  // Offer quick-add for the export's dropped candidate item if it fits a slot.
+  const cand = bulkInspection.candidate;
+  const candGroup = cand ? bulkSlotGroupForItem(cand) : "";
+  const candBar = byId("bulk-candidate-bar");
+  if (cand && candGroup) {
+    byId("bulk-candidate-label").replaceChildren("Exported drop: ", itemName(cand.name, cand.quality));
+    candBar.hidden = false;
+  } else {
+    candBar.hidden = true;
+  }
+
+  const equippedBySlot = new Map((bulkInspection.equipment || []).map((e) => [e.slot, e]));
+  const container = byId("bulk-slots");
+  container.replaceChildren();
+
+  for (const group of BULK_SLOT_GROUPS) {
+    const added = bulkAddedItems.filter((entry) => entry.groupKey === group.key);
+    const card = document.createElement("div");
+    card.className = "bulk-slot-card" + (added.some((e) => e.enabled) ? " has-adds" : "");
+
+    const head = document.createElement("div");
+    head.className = "bulk-slot-head";
+    const title = document.createElement("span");
+    title.className = "bulk-slot-title";
+    title.textContent = group.label;
+    head.append(title);
+
+    const actions = document.createElement("div");
+    actions.className = "bulk-slot-actions";
+    if (group.freezeKey) {
+      const freezeSelect = document.createElement("select");
+      freezeSelect.className = "bulk-freeze-select";
+      freezeSelect.setAttribute("aria-label", `Lock option for ${group.label}`);
+      for (const [val, lbl] of group.freezeOptions) {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = lbl;
+        freezeSelect.append(opt);
+      }
+      freezeSelect.value = bulkFreeze[group.freezeKey] || "";
+      freezeSelect.addEventListener("change", () => {
+        bulkFreeze[group.freezeKey] = freezeSelect.value;
+        saveBulkPool();
+        scheduleBulkEstimate();
+      });
+      actions.append(freezeSelect);
+    }
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "secondary";
+    addBtn.textContent = "+ Add item";
+    addBtn.addEventListener("click", () => openBulkPicker(group));
+    actions.append(addBtn);
+    head.append(actions);
+    card.append(head);
+
+    // Show currently equipped item(s) for this slot group.
+    for (const slotKey of group.equippedSlots) {
+      const eq = equippedBySlot.get(slotKey);
+      const line = document.createElement("p");
+      line.className = "bulk-slot-equipped";
+      const prefix = group.equippedSlots.length > 1 ? `${placementNames[slotKey] || slotKey}: ` : "Equipped: ";
+      if (eq?.status === "equipped" && eq.item_id) {
+        line.append(prefix, itemName(eq.name || `Item ${eq.item_id}`, eq.quality));
+        if (eq.random_suffix_name) line.append(` ${eq.random_suffix_name}`);
+        if (eq.enchant_name || eq.enchant_id) {
+          const ench = document.createElement("span");
+          ench.className = "enchant-tag";
+          ench.textContent = `[${eq.enchant_name || `Enchant #${eq.enchant_id}`}]`;
+          line.append(ench);
+        }
+      } else {
+        line.textContent = `${prefix}(empty)`;
+        line.classList.add("muted");
+      }
+      card.append(line);
+    }
+
+    // Show user-added candidate items for this slot group.
+    if (added.length > 0) {
+      const ul = document.createElement("ul");
+      ul.className = "bulk-added-list";
+      for (const entry of added) {
+        ul.append(renderBulkAddedRow(entry));
+      }
+      card.append(ul);
+    }
+    container.append(card);
+  }
+  byId("bulk-clear-items").disabled = bulkAddedItems.length === 0;
+  updateBulkSubmitButton();
+}
+
+function renderBulkAddedRow(entry) {
+  const li = document.createElement("li");
+  li.className = "bulk-added-row";
+
+  const top = document.createElement("div");
+  top.className = "bulk-added-top";
+  const label = document.createElement("label");
+  label.className = "bulk-added-label";
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = entry.enabled;
+  box.addEventListener("change", () => {
+    entry.enabled = box.checked;
+    saveBulkPool();
+    renderBulkBuilder();
+    scheduleBulkEstimate();
+  });
+  label.append(box, itemName(entry.item.name, entry.item.quality));
+  if (entry.item.item_level) {
+    const ilvl = document.createElement("span");
+    ilvl.className = "muted";
+    ilvl.textContent = `ilvl ${entry.item.item_level}`;
+    label.append(ilvl);
+  }
+  if (entry.item.effect_status) {
+    const badge = document.createElement("span");
+    badge.className = "bulk-effect-badge";
+    badge.textContent = entry.item.effect_status === "set_unverified" ? "Set unverified" : "Effect not simulated";
+    label.append(badge);
+  }
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.className = "secondary bulk-remove-btn";
+  removeBtn.textContent = "Remove";
+  removeBtn.addEventListener("click", () => {
+    bulkAddedItems = bulkAddedItems.filter((e) => e.uid !== entry.uid);
+    saveBulkPool();
+    renderBulkBuilder();
+    scheduleBulkEstimate();
+  });
+  top.append(label, removeBtn);
+  li.append(top);
+
+  const controls = document.createElement("div");
+  controls.className = "bulk-added-controls";
+
+  // Enchant selector (trinkets take no enchants).
+  if (entry.groupKey !== "trinket" && entry.groupKey !== "neck") {
+    const enchantSelect = document.createElement("select");
+    enchantSelect.setAttribute("aria-label", `Enchant for ${entry.item.name}`);
+    const noneOpt = document.createElement("option");
+    noneOpt.value = "0";
+    noneOpt.textContent = "No enchant";
+    enchantSelect.append(noneOpt);
+    if (entry.enchantId) {
+      const curOpt = document.createElement("option");
+      curOpt.value = String(entry.enchantId);
+      curOpt.textContent = `Enchant #${entry.enchantId}`;
+      enchantSelect.append(curOpt);
+      enchantSelect.value = String(entry.enchantId);
+    }
+    loadEnchantsForSelect(bulkInspection.class, entry.item.item_id, enchantSelect, entry.enchantId);
+    enchantSelect.addEventListener("change", () => {
+      entry.enchantId = Number.parseInt(enchantSelect.value, 10) || 0;
+      saveBulkPool();
+      scheduleBulkEstimate();
+    });
+    controls.append(enchantSelect);
+  }
+
+  // Random suffix selector if item rolls suffixes.
+  if (entry.item.suffixes?.length) {
+    const suffixSelect = document.createElement("select");
+    suffixSelect.setAttribute("aria-label", `Random suffix for ${entry.item.name}`);
+    const noneOpt = document.createElement("option");
+    noneOpt.value = "0";
+    noneOpt.textContent = "Select random suffix…";
+    suffixSelect.append(noneOpt);
+    for (const suf of entry.item.suffixes) {
+      const opt = document.createElement("option");
+      opt.value = String(suf.id);
+      opt.textContent = suf.name;
+      suffixSelect.append(opt);
+    }
+    suffixSelect.value = String(entry.randomSuffixId || 0);
+    suffixSelect.addEventListener("change", () => {
+      entry.randomSuffixId = Number.parseInt(suffixSelect.value, 10) || 0;
+      saveBulkPool();
+      scheduleBulkEstimate();
+    });
+    controls.append(suffixSelect);
+  }
+
+  if (controls.children.length > 0) li.append(controls);
+  return li;
+}
+
+async function loadEnchantsForSelect(className, itemId, selectEl, selectedId) {
+  const key = `${className}:${itemId}`;
+  let enchants = enchantCache.get(key);
+  if (!enchants) {
+    try {
+      const data = await jsonRequest(`/api/v1/catalog/enchants?class=${encodeURIComponent(className)}&item_id=${encodeURIComponent(itemId)}`);
+      enchants = data.enchants || [];
+      enchantCache.set(key, enchants);
+    } catch {
+      return;
+    }
+  }
+  const current = String(selectedId || 0);
+  selectEl.replaceChildren();
+  const noneOpt = document.createElement("option");
+  noneOpt.value = "0";
+  noneOpt.textContent = enchants.length ? "No enchant" : "No supported enchants";
+  selectEl.append(noneOpt);
+  for (const e of enchants) {
+    const opt = document.createElement("option");
+    opt.value = String(e.effect_id);
+    opt.textContent = e.name + (e.effect_status ? " (effect unverified)" : "");
+    selectEl.append(opt);
+  }
+  selectEl.value = [...selectEl.options].some((o) => o.value === current) ? current : "0";
+}
+
+function openBulkPicker(group) {
+  bulkPickerGroup = group;
+  byId("bulk-picker-title").textContent = `Add item to ${group.label}`;
+  byId("bulk-picker").hidden = false;
+  const input = byId("bulk-search-input");
+  input.value = "";
+  input.focus();
+  runBulkSearch("");
+}
+
+function closeBulkPicker() {
+  bulkPickerGroup = null;
+  byId("bulk-picker").hidden = true;
+}
+
+async function runBulkSearch(query) {
+  if (!bulkPickerGroup || !bulkInspection) return;
+  const seq = ++bulkSearchSeq;
+  byId("bulk-search-status").textContent = "Searching item database…";
+  byId("bulk-search-results").replaceChildren();
+  try {
+    const params = new URLSearchParams({
+      class: bulkInspection.class,
+      rotation: byId("rotation").value || "",
+      slot: bulkPickerGroup.searchSlot,
+      q: query,
+      faction: bulkInspection.faction || "",
+      limit: "40",
+    });
+    const data = await jsonRequest(`/api/v1/catalog/items?${params.toString()}`);
+    if (seq !== bulkSearchSeq) return;
+    const items = data.items || [];
+    byId("bulk-search-status").textContent = items.length
+      ? `Showing ${items.length} matching ${items.length === 1 ? "item" : "items"} (highest item level first).`
+      : "No class-usable items matched your search in this slot.";
+    const list = byId("bulk-search-results");
+    for (const item of items) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      info.append(itemName(item.name, item.quality));
+      const metaParts = [];
+      if (item.item_level) metaParts.push(`ilvl ${item.item_level}`);
+      if (item.armor_type) metaParts.push(item.armor_type);
+      if (item.hand_type) metaParts.push(item.hand_type);
+      if (item.weapon_type) metaParts.push(item.weapon_type);
+      if (item.ranged_type) metaParts.push(item.ranged_type);
+      if (item.set_name) metaParts.push(`Set: ${item.set_name}`);
+      if (item.required_profession) metaParts.push(`Needs ${item.required_profession} 300`);
+      if (item.effect_status) metaParts.push(item.effect_status === "set_unverified" ? "Set bonus unverified" : "Effect not simulated");
+      const meta = document.createElement("span");
+      meta.className = "bulk-search-meta";
+      meta.textContent = metaParts.join(" · ");
+      info.append(meta);
+
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "secondary";
+      addBtn.textContent = "Add";
+      addBtn.addEventListener("click", () => {
+        addBulkItem(bulkPickerGroup.key, item);
+      });
+      li.append(info, addBtn);
+      list.append(li);
+    }
+  } catch (error) {
+    if (seq === bulkSearchSeq) byId("bulk-search-status").textContent = error.message;
+  }
+}
+
+function addBulkItem(groupKey, item, enchantId = 0, randomSuffixId = 0) {
+  const defaultSuffix = randomSuffixId || (item.suffixes?.length ? item.suffixes[0].id : 0);
+  bulkAddedItems.push({
+    uid: bulkUidCounter++,
+    groupKey,
+    item,
+    enchantId,
+    randomSuffixId: defaultSuffix,
+    enabled: true,
+  });
+  saveBulkPool();
+  renderBulkBuilder();
+  scheduleBulkEstimate();
+}
+
+function buildBulkRequestPayload() {
+  const parsed = parsedExport(byId("export-text").value);
+  if (!parsed) return null;
+  const enabledItems = bulkAddedItems
+    .filter((entry) => entry.enabled)
+    .map((entry) => {
+      const obj = { item_id: entry.item.item_id };
+      if (entry.enchantId) obj.enchant_id = entry.enchantId;
+      if (entry.randomSuffixId) obj.random_suffix_id = entry.randomSuffixId;
+      return obj;
+    });
+  if (enabledItems.length === 0) return null;
+  const freeze = {};
+  if (bulkFreeze.finger_slot) freeze.finger_slot = bulkFreeze.finger_slot;
+  if (bulkFreeze.trinket_slot) freeze.trinket_slot = bulkFreeze.trinket_slot;
+  if (bulkFreeze.weapon_slot) freeze.weapon_slot = bulkFreeze.weapon_slot;
+  return {
+    export: parsed,
+    settings: {
+      rotation: byId("rotation").value,
+      preset: byId("preset").value,
+      options: readOptions() || undefined,
+    },
+    items: enabledItems,
+    freeze,
+    top_results: Number.parseInt(byId("bulk-top-results").value, 10) || 10,
+  };
+}
+
+function scheduleBulkEstimate() {
+  clearTimeout(bulkEstimateTimer);
+  bulkLastEstimate = null;
+  showBulkError("");
+  const payload = buildBulkRequestPayload();
+  const statusEl = byId("bulk-estimate-status");
+  const warnEl = byId("bulk-estimate-warning");
+  warnEl.hidden = true;
+  if (!payload) {
+    statusEl.textContent = "Add and check at least one item in any slot to count combinations.";
+    updateBulkSubmitButton();
+    return;
+  }
+  statusEl.textContent = "Counting combinations…";
+  updateBulkSubmitButton();
+  const seq = ++bulkEstimateSeq;
+  bulkEstimateTimer = setTimeout(async () => {
+    try {
+      const response = await fetch("/api/v1/bulk/estimate", {
+        method: "POST", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json().catch(() => null);
+      if (seq !== bulkEstimateSeq) return;
+      if (!response.ok) {
+        bulkLastEstimate = null;
+        statusEl.textContent = "Could not count combinations.";
+        showBulkError(data?.error?.message || `Estimate failed (${response.status}).`);
+        updateBulkSubmitButton();
+        return;
+      }
+      bulkLastEstimate = data;
+      statusEl.textContent = `${number(data.combinations)} valid ${data.combinations === 1 ? "combination" : "combinations"} (limit ${number(data.max_combinations)}).`;
+      if (data.warnings?.length) {
+        warnEl.textContent = data.warnings.join(" ");
+        warnEl.className = data.over_limit ? "bulk-warning over-limit" : "bulk-warning";
+        warnEl.hidden = false;
+      }
+      updateBulkSubmitButton();
+    } catch {
+      if (seq === bulkEstimateSeq) {
+        statusEl.textContent = "Could not reach the local service to count combinations.";
+        updateBulkSubmitButton();
+      }
+    }
+  }, 200);
+}
+
+function updateBulkSubmitButton() {
+  const btn = byId("bulk-submit");
+  if (!btn) return;
+  const hasEnabled = bulkAddedItems.some((e) => e.enabled);
+  const canRun = workerReady && bulkAvailable && !bulkSubmitting && Boolean(validatedText) && Boolean(bulkInspection)
+    && hasEnabled && Boolean(bulkLastEstimate) && !bulkLastEstimate.over_limit && bulkLastEstimate.combinations > 0
+    && !optionRangeProblem();
+  btn.disabled = !canRun;
+  if (workerChecked && workerReady && !bulkAvailable) {
+    showBulkError("The bulk simulator binary is not built yet. Run `needsim engine build` and restart the service.");
+  }
+}
+
+async function submitBulkJob() {
+  if (bulkSubmitting) return;
+  const payload = buildBulkRequestPayload();
+  if (!payload) {
+    showBulkError("Paste an export and select at least one item first.");
+    return;
+  }
+  showBulkError("");
+  bulkSubmitting = true;
+  updateButton();
+  try {
+    const response = await fetch("/api/v1/bulk-jobs", {
+      method: "POST", cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json().catch(() => null);
+    if (response.status === 202 && data?.id) {
+      byId("bulk-progress-stage").textContent = "Starting multi-stage simulation…";
+      byId("bulk-progress-counts").textContent = "";
+      byId("bulk-progress-bar").value = 0;
+      byId("bulk-progress-bar").max = 100;
+      followJob(data);
+      revealComparison();
+    } else {
+      showBulkError(data?.error?.message || `Could not start Gear Optimizer (HTTP ${response.status}).`);
+    }
+  } catch {
+    showBulkError("The local service did not respond. Check that NeedSim is running and try again.");
+  } finally {
+    bulkSubmitting = false;
+    updateButton();
+  }
+}
+
+function renderBulkProgress(progress) {
+  if (!progress) return;
+  const box = byId("bulk-progress-box");
+  box.hidden = false;
+  byId("bulk-progress-stage").textContent = BULK_STAGE_LABELS[progress.stage] || `Stage: ${progress.stage}`;
+  const parts = [];
+  if (progress.total_sims > 0) parts.push(`${number(progress.completed_sims)} / ${number(progress.total_sims)} gear sets`);
+  if (progress.total_iterations > 0) parts.push(`${number(progress.completed_iterations)} / ${number(progress.total_iterations)} fights`);
+  byId("bulk-progress-counts").textContent = parts.join(" · ");
+  const bar = byId("bulk-progress-bar");
+  if (progress.total_iterations > 0) {
+    bar.max = progress.total_iterations;
+    bar.value = Math.min(progress.completed_iterations, progress.total_iterations);
+  } else if (progress.total_sims > 0) {
+    bar.max = progress.total_sims;
+    bar.value = Math.min(progress.completed_sims, progress.total_sims);
+  }
+}
+
+function renderSlotItemText(slotItem) {
+  if (!slotItem || !slotItem.item_id) return "(empty)";
+  const nodes = [itemName(slotItem.name || `Item ${slotItem.item_id}`, slotItem.quality)];
+  if (slotItem.random_suffix_name) nodes.push(` ${slotItem.random_suffix_name}`);
+  if (slotItem.enchant_name || slotItem.enchant_id) {
+    const ench = document.createElement("span");
+    ench.className = "muted";
+    ench.textContent = ` [${slotItem.enchant_name || `Enchant #${slotItem.enchant_id}`}]`;
+    nodes.push(ench);
+  }
+  return nodes;
+}
+
+function renderBulkResult(job) {
+  const result = job.bulk;
+  const best = result.top_results?.[0];
+  byId("bulk-result-tank-note").hidden = !result.tank;
+  byId("bulk-baseline-dps").textContent = number(result.baseline_dps);
+  byId("bulk-baseline-meta").textContent = `${number(result.combinations)} combinations evaluated`;
+
+  if (best) {
+    byId("bulk-best-dps").textContent = number(best.dps);
+    byId("bulk-best-meta").textContent = best.is_baseline
+      ? "Matches your currently equipped gear"
+      : `${best.changes.length} ${best.changes.length === 1 ? "slot" : "slots"} changed`;
+
+    const pct = document.createElement("span");
+    pct.className = "metric-secondary";
+    pct.textContent = best.difference.percentage === null ? "N/A" : `${signed(best.difference.percentage)}%`;
+    byId("bulk-best-diff").replaceChildren(signed(best.difference.absolute), " ", pct);
+    byId("bulk-best-diff").className = changeClass(best.difference.absolute);
+    byId("bulk-best-outcome").textContent = outcomeName(best.difference);
+    const interval = best.difference.uncertainty?.confidence_interval;
+    byId("bulk-best-uncertainty").textContent = interval
+      ? `${intervalName(best.difference)} for #1 vs current gear: ${signed(interval.lower)} to ${signed(interval.upper)} DPS.`
+      : "";
+  }
+
+  // Winning swaps summary
+  const swapsList = byId("bulk-winner-swaps");
+  swapsList.replaceChildren();
+  if (!best || best.is_baseline || !best.changes?.length) {
+    const li = document.createElement("li");
+    li.textContent = "Your currently equipped gear is already the highest-DPS combination tested.";
+    swapsList.append(li);
+  } else {
+    for (const ch of best.changes) {
+      const li = document.createElement("li");
+      const slotTag = document.createElement("span");
+      slotTag.className = "bulk-swap-slot";
+      slotTag.textContent = placementNames[ch.slot] || ch.slot;
+      li.append(slotTag);
+      li.append(...[renderSlotItemText(ch.old)].flat(), " → ", ...[renderSlotItemText(ch.new)].flat());
+      swapsList.append(li);
+    }
+  }
+
+  // Ranked Top Loadouts table
+  const rows = byId("bulk-rows");
+  rows.replaceChildren();
+  const allNotes = new Set(result.assumptions || []);
+  for (const loadout of result.top_results || []) {
+    const row = document.createElement("tr");
+    const rankSpan = document.createElement("span");
+    rankSpan.className = "bulk-rank-pill";
+    rankSpan.textContent = `#${loadout.rank}`;
+    cell(row, rankSpan);
+
+    // Changes summary + expandable full gear details
+    const changesCell = document.createElement("div");
+    if (loadout.is_baseline || !loadout.changes?.length) {
+      changesCell.textContent = "Currently equipped gear (no changes)";
+    } else {
+      loadout.changes.forEach((ch, idx) => {
+        if (idx > 0) changesCell.append(document.createElement("br"));
+        const label = document.createElement("span");
+        label.className = "muted";
+        label.textContent = `${placementNames[ch.slot] || ch.slot}: `;
+        changesCell.append(label, ...[renderSlotItemText(ch.new)].flat());
+      });
+    }
+    const details = document.createElement("details");
+    details.className = "bulk-row-details";
+    const summary = document.createElement("summary");
+    summary.textContent = `Inspect all 17 slots${loadout.effect_notes?.length ? ` · ${loadout.effect_notes.length} note${loadout.effect_notes.length === 1 ? "" : "s"}` : ""}`;
+    details.append(summary);
+    const gearGrid = document.createElement("ul");
+    gearGrid.className = "bulk-gear-grid";
+    for (const g of loadout.gear || []) {
+      const gli = document.createElement("li");
+      const sl = document.createElement("span");
+      sl.className = "muted";
+      sl.textContent = `${placementNames[g.slot] || g.slot}: `;
+      gli.append(sl, ...[renderSlotItemText(g)].flat());
+      gearGrid.append(gli);
+    }
+    details.append(gearGrid);
+    if (loadout.effect_notes?.length) {
+      const noteUl = document.createElement("ul");
+      for (const n of loadout.effect_notes) {
+        const text = effectNoteText(n);
+        allNotes.add(text);
+        const nli = document.createElement("li");
+        nli.textContent = text;
+        noteUl.append(nli);
+      }
+      details.append(noteUl);
+    }
+    changesCell.append(details);
+    cell(row, changesCell);
+
+    cell(row, number(loadout.dps));
+    const diff = loadout.difference;
+    const diffStr = `${signed(diff.absolute)} (${diff.percentage === null ? "N/A" : `${signed(diff.percentage)}%`})`
+      + (diff.uncertainty?.confidence_interval ? ` · 95% CI ${signed(diff.uncertainty.confidence_interval.lower)} to ${signed(diff.uncertainty.confidence_interval.upper)}` : "");
+    cell(row, diffStr);
+
+    const statusNodes = [outcomeName(diff)];
+    if (loadout.tied_with_best) {
+      const tie = document.createElement("span");
+      tie.className = "bulk-tied-note";
+      tie.textContent = "Practically tied with #1";
+      statusNodes.push(tie);
+    }
+    cell(row, statusNodes);
+    rows.append(row);
+  }
+  labelCells(byId("bulk-table"));
+
+  // Stage breakdown & notes
+  if (result.stages?.length) {
+    const stageText = result.stages.map((st) => `${st.stage}: ${number(st.input_gear_sets)} sets @ ${number(st.iterations)} fights (${number(st.duration_seconds)}s)`).join(" → ");
+    allNotes.add(`Multi-stage search: ${stageText}.`);
+  }
+  const notesUl = byId("bulk-notes");
+  notesUl.replaceChildren();
+  for (const text of allNotes) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    notesUl.append(li);
+  }
+
+  byId("result-context").textContent = `Setup: ${rotationLabel(result.rotation)} · ${setupWords(job.bulk_meta)}; multi-slot Gear Optimizer over ${number(result.combinations)} combinations.`;
+  byId("result-certainty").textContent = `How sure: paired 95% intervals measure simulation noise under the same seed sequence. ${sameBand(best?.difference)}`.trim();
+  byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.combinations)} combinations · ${number(result.elapsed_ms / 1000)} seconds`;
+  byId("revision").textContent = result.engine_revision;
+  byId("request-id").textContent = result.request_id;
+  byId("comparison-id").textContent = result.bulk_id;
+  byId("request-path").textContent = result.artifacts?.request || "";
+  byId("summary-path").textContent = result.artifacts?.summary || "";
+}
+
+async function restoreBulkRequest(bulkReq) {
+  if (!bulkReq || !bulkInspection) return;
+  bulkFreeze = {
+    finger_slot: bulkReq.freeze?.finger_slot || "",
+    trinket_slot: bulkReq.freeze?.trinket_slot || "",
+    weapon_slot: bulkReq.freeze?.weapon_slot || "",
+  };
+  if (bulkReq.top_results) byId("bulk-top-results").value = String(bulkReq.top_results);
+  bulkAddedItems = [];
+  for (const choice of bulkReq.items || []) {
+    // Resolve item metadata from catalog search by exact item ID across slots.
+    let resolved = null;
+    for (const group of BULK_SLOT_GROUPS) {
+      try {
+        const params = new URLSearchParams({ class: bulkInspection.class, slot: group.searchSlot, q: String(choice.item_id), limit: "5" });
+        const data = await jsonRequest(`/api/v1/catalog/items?${params.toString()}`);
+        const hit = (data.items || []).find((it) => it.item_id === choice.item_id);
+        if (hit) {
+          resolved = { groupKey: group.key, item: hit };
+          break;
+        }
+      } catch { /* keep trying */ }
+    }
+    if (resolved) {
+      bulkAddedItems.push({
+        uid: bulkUidCounter++,
+        groupKey: resolved.groupKey,
+        item: resolved.item,
+        enchantId: choice.enchant_id || 0,
+        randomSuffixId: choice.random_suffix_id || 0,
+        enabled: true,
+      });
+    }
+  }
+  saveBulkPool();
+  renderBulkBuilder();
+  scheduleBulkEstimate();
+}
+
+function initializeBulkOptimizer() {
+  byId("mode-compare").addEventListener("click", () => setMode("compare"));
+  byId("mode-bulk").addEventListener("click", () => setMode("bulk"));
+  byId("bulk-try-example").addEventListener("click", () => replaceBoxThen(applyExample));
+  byId("bulk-picker-close").addEventListener("click", closeBulkPicker);
+  byId("bulk-search-input").addEventListener("input", (event) => {
+    clearTimeout(bulkSearchTimer);
+    const q = event.target.value;
+    bulkSearchTimer = setTimeout(() => runBulkSearch(q), 180);
+  });
+  byId("bulk-add-candidate").addEventListener("click", () => {
+    const cand = bulkInspection?.candidate;
+    const groupKey = cand ? bulkSlotGroupForItem(cand) : "";
+    if (cand && groupKey) addBulkItem(groupKey, cand);
+  });
+  byId("bulk-clear-items").addEventListener("click", () => {
+    bulkAddedItems = [];
+    byId("bulk-bag-status").hidden = true;
+    byId("bulk-bag-skipped").hidden = true;
+    saveBulkPool();
+    renderBulkBuilder();
+    scheduleBulkEstimate();
+  });
+  byId("bulk-submit").addEventListener("click", submitBulkJob);
+  byId("bulk-top-results").addEventListener("change", () => scheduleBulkEstimate());
+
+  const urlMode = new URLSearchParams(window.location?.search || "").get("mode");
+  let savedMode = "compare";
+  try { savedMode = sessionStorage.getItem("needsim.mode") || "compare"; } catch { /* ignore */ }
+  setMode(urlMode === "bulk" || savedMode === "bulk" ? "bulk" : "compare");
 }
 
 window.addEventListener("pagehide", () => stream?.close());

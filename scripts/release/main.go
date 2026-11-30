@@ -127,7 +127,7 @@ func build(version, out, cache string, lock engine.Lock, t target) (update.Asset
 	// relative paths, and the effect list. The install verifies all of it by checksum.
 	buildDir := filepath.Join(cache, "forever", lock.Revision, "build", strings.ReplaceAll(t.String(), "/", "-"))
 	engineRoot := "engines/forever/" + lock.Revision
-	for _, file := range []string{t.exe("wowsimcli"), "manifest.json", "LICENSE.wowsims"} {
+	for _, file := range []string{t.exe("wowsimcli"), t.exe("needsim-bulk"), "manifest.json", "LICENSE.wowsims"} {
 		content, err := os.ReadFile(filepath.Join(buildDir, file))
 		if err != nil {
 			return update.Asset{}, fmt.Errorf("engine for %s is not built (%v); run: go run ./service/cmd/needsim engine build -target %s", t, err, t)

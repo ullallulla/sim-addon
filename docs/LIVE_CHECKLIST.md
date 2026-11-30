@@ -24,6 +24,7 @@ workflow and the measurements.
 | A8 | Several exports in a row: they queue, run one at a time, and Cancel works on a running one | tested on Linux | tested 2026-11-02 via API (queued one at a time; Cancel on a running job ends `wowsimcli.exe` and the job is recorded as failed with code `simulation_canceled`) |
 | A9 | Offline: the service and a comparison work with no internet; `needsim update --check` fails with a clear message | **to do** | **to do** |
 | A10 | UI scaling and combat/loading transitions around the export window (addon) | **to do** | **to do** |
+| A11 | Run `/needsim bags` in-game with enchanted and unenchanted gear in bags: verify `C_Container.GetContainerNumSlots` / `GetContainerItemID` / `GetContainerItemLink` scan all bags, retry uncached items, skip non-gear, and auto-populate Gear Optimizer on paste | **to do** (needs the game) | **to do** |
 
 ## B. Windows-only checks (for you to run)
 

@@ -20,6 +20,7 @@ import (
 // the worker keeps the real inputs and results in its artifact directories.
 type ComparisonJob struct {
 	ID          string                   `json:"id"`
+	Kind        string                   `json:"kind,omitempty"`
 	RequestID   string                   `json:"request_id"`
 	State       string                   `json:"state"`
 	Sequence    int                      `json:"sequence"`
@@ -28,12 +29,16 @@ type ComparisonJob struct {
 	CompletedAt *time.Time               `json:"completed_at,omitempty"`
 	Result      *worker.ComparisonResult `json:"result,omitempty"`
 	// Placements holds a version 2 result. A job carries exactly one of Result
-	// (comparison version 1) and Placements.
+	// (comparison version 1), Placements (version 2), or Bulk (Gear Optimizer).
 	Placements *worker.PlacementResult `json:"placements,omitempty"`
+	Bulk       *worker.BulkResult      `json:"bulk,omitempty"`
+	Progress   *worker.BulkProgress    `json:"progress,omitempty"`
 	Error      *protocol.Error         `json:"error,omitempty"`
 	// Import identifies the export, settings and engine behind a job created by
 	// POST /api/v1/imports. The export itself is not repeated in every event.
 	Import *ImportInfo `json:"import,omitempty"`
+	// BulkMeta identifies the character, settings and combination count behind a Gear Optimizer job.
+	BulkMeta *BulkJobMeta `json:"bulk_meta,omitempty"`
 }
 
 func (j ComparisonJob) terminal() bool { return j.State == "complete" || j.State == "failed" }
@@ -41,6 +46,9 @@ func (j ComparisonJob) terminal() bool { return j.State == "complete" || j.State
 type jobRecord struct {
 	events  []ComparisonJob // At most queued, running, and one terminal event.
 	changed chan struct{}
+	// progress holds the latest ephemeral bulk progress tick (not persisted to SQLite).
+	progress    *worker.BulkProgress
+	progressSeq int
 	// cancel stops the running job's native processes; canceled records that a
 	// person asked for it, so the job ends as canceled whatever the worker reports.
 	cancel   context.CancelFunc
@@ -96,6 +104,7 @@ func (jobs *comparisonJobs) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/cancel", jobs.cancel)
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/export", jobs.getExport)
 	mux.HandleFunc("/api/v1/imports", jobs.importExport)
+	mux.HandleFunc("/api/v1/bulk-jobs", jobs.submitBulk)
 }
 
 // enqueueLocked admits one job under the single-active-job rule. jobs.mu must be
@@ -104,9 +113,13 @@ func (jobs *comparisonJobs) register(mux *http.ServeMux) {
 type jobWork struct {
 	compare    *worker.Comparison
 	placements *worker.PlacementComparison
+	bulk       *worker.BulkRequest
 }
 
 func (w jobWork) requestID() string {
+	if w.bulk != nil && w.bulk.Export != nil {
+		return w.bulk.Export.RequestID
+	}
 	if w.placements != nil {
 		return w.placements.RequestID
 	}
@@ -137,17 +150,24 @@ func storedJob(job ComparisonJob) (store.Job, error) {
 // with its identity, before it starts, so a crash right after acceptance leaves
 // something to recover. jobs.mu must be held. A refusal records nothing. If the
 // identity already exists the stored import is returned and nothing runs.
-func (jobs *comparisonJobs) enqueueLocked(work jobWork, info *ImportInfo, saved persistence) (ComparisonJob, *store.Existing, *protocol.Error) {
+func (jobs *comparisonJobs) enqueueLocked(work jobWork, info *ImportInfo, bulkMeta *BulkJobMeta, saved persistence) (ComparisonJob, *store.Existing, *protocol.Error) {
 	if len(jobs.queue) >= jobs.queueSize {
 		return ComparisonJob{}, nil, &protocol.Error{Code: "worker_busy", Message: fmt.Sprintf("%d comparisons are already waiting behind the running one; try again when one finishes.", len(jobs.queue))}
 	}
-	job := ComparisonJob{ID: rand.Text(), RequestID: work.requestID(), State: "queued", Sequence: 1, QueuedAt: time.Now().UTC(), Import: info}
+	kind := ""
+	if work.bulk != nil {
+		kind = "bulk"
+	}
+	job := ComparisonJob{ID: rand.Text(), Kind: kind, RequestID: work.requestID(), State: "queued", Sequence: 1, QueuedAt: time.Now().UTC(), Import: info, BulkMeta: bulkMeta}
 	row, err := storedJob(job)
 	var comparison []byte
 	if err == nil {
-		if work.placements != nil {
+		switch {
+		case work.bulk != nil:
+			comparison, err = json.Marshal(work.bulk)
+		case work.placements != nil:
 			comparison, err = json.Marshal(work.placements)
-		} else {
+		default:
 			comparison, err = json.Marshal(work.compare)
 		}
 	}
@@ -204,7 +224,11 @@ func (jobs *comparisonJobs) dispatch() {
 			jobs.active = next.record.events[0].ID
 			// The response and progress connection may close without canceling a job.
 			// Service shutdown, a cancel request and the worker deadline still stop it.
-			ctx, cancel := context.WithTimeout(jobs.ctx, worker.MaxTimeout)
+			deadline := worker.MaxTimeout
+			if next.work.bulk != nil {
+				deadline = worker.MaxBulkTimeout
+			}
+			ctx, cancel := context.WithTimeout(jobs.ctx, deadline)
 			next.record.cancel = cancel
 			jobs.running.Add(1)
 			go jobs.run(ctx, next.record, next.work)
@@ -308,7 +332,7 @@ func (jobs *comparisonJobs) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jobs.mu.Lock()
-	job, _, busy := jobs.enqueueLocked(jobWork{compare: request}, nil, persistence{})
+	job, _, busy := jobs.enqueueLocked(jobWork{compare: request}, nil, nil, persistence{})
 	jobs.mu.Unlock()
 	if busy != nil {
 		writeWorkerError(w, busy)
@@ -329,10 +353,22 @@ func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work job
 	jobs.mu.Unlock()
 	var result *worker.ComparisonResult
 	var placements *worker.PlacementResult
+	var bulkResult *worker.BulkResult
 	var failure *protocol.Error
-	if work.placements != nil {
+	switch {
+	case work.bulk != nil:
+		bulkResult, failure = jobs.options.Worker.RunBulk(ctx, work.bulk, func(p worker.BulkProgress) {
+			jobs.mu.Lock()
+			cp := p
+			record.progress = &cp
+			record.progressSeq++
+			close(record.changed)
+			record.changed = make(chan struct{})
+			jobs.mu.Unlock()
+		})
+	case work.placements != nil:
 		placements, failure = jobs.options.Worker.ComparePlacements(ctx, work.placements)
-	} else {
+	default:
 		result, failure = jobs.options.Worker.Compare(ctx, work.compare)
 	}
 	jobs.mu.Lock()
@@ -346,7 +382,7 @@ func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work job
 			failure.Code = "simulation_timeout"
 		}
 	}
-	if failure == nil && !completeResult(result, placements) {
+	if failure == nil && !completeResult(result, placements, bulkResult) {
 		failure = &protocol.Error{Code: "comparison_result_invalid", Message: "The worker returned an incomplete comparison."}
 	}
 	jobs.mu.Lock()
@@ -356,7 +392,7 @@ func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work job
 	if failure != nil {
 		job.State, job.Error = "failed", failure
 	} else {
-		job.State, job.Result, job.Placements = "complete", result, placements
+		job.State, job.Result, job.Placements, job.Bulk = "complete", result, placements, bulkResult
 	}
 	// Release the worker under mu, in the same section that publishes the terminal
 	// state, so the next job (or direct request) is never refused by a gate still
@@ -368,7 +404,10 @@ func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work job
 }
 
 // completeResult checks the one result a finished job must carry.
-func completeResult(result *worker.ComparisonResult, placements *worker.PlacementResult) bool {
+func completeResult(result *worker.ComparisonResult, placements *worker.PlacementResult, bulk *worker.BulkResult) bool {
+	if bulk != nil {
+		return bulk.Status == "complete" && len(bulk.TopResults) > 0
+	}
 	if placements != nil {
 		if placements.Status != "complete" || placements.Baseline == nil || placements.Baseline.Status != "complete" || len(placements.Variants) == 0 {
 			return false
@@ -452,6 +491,7 @@ func (jobs *comparisonJobs) events(w http.ResponseWriter, r *http.Request) {
 	controller := http.NewResponseController(w)
 	heartbeat := time.NewTicker(10 * time.Second)
 	defer heartbeat.Stop()
+	sentProgress := 0
 	for {
 		jobs.mu.Lock()
 		var pending []ComparisonJob
@@ -459,6 +499,12 @@ func (jobs *comparisonJobs) events(w http.ResponseWriter, r *http.Request) {
 			if job.Sequence > after {
 				pending = append(pending, job)
 			}
+		}
+		var progressTick *worker.BulkProgress
+		if record.progress != nil && record.progressSeq > sentProgress {
+			cp := *record.progress
+			progressTick = &cp
+			sentProgress = record.progressSeq
 		}
 		changed := record.changed
 		terminal := record.events[len(record.events)-1].terminal()
@@ -473,6 +519,13 @@ func (jobs *comparisonJobs) events(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			after = job.Sequence
+		}
+		if progressTick != nil && !terminal {
+			if data, err := json.Marshal(progressTick); err == nil {
+				if _, err := fmt.Fprintf(w, "event: progress\ndata: %s\n\n", data); err != nil {
+					return
+				}
+			}
 		}
 		if err := controller.Flush(); err != nil || terminal {
 			return
@@ -533,6 +586,7 @@ func (jobs *comparisonJobs) replayStored(w http.ResponseWriter, r *http.Request)
 // its verdicts; the full job is fetched when it is opened.
 type HistoryEntry struct {
 	ID          string     `json:"id"`
+	Kind        string     `json:"kind,omitempty"`
 	RequestID   string     `json:"request_id"`
 	State       string     `json:"state"`
 	QueuedAt    time.Time  `json:"queued_at"`
@@ -545,7 +599,10 @@ type HistoryEntry struct {
 	Preset           string           `json:"preset,omitempty"`
 	ErrorCode        string           `json:"error_code,omitempty"`
 	Verdicts         []HistoryVerdict `json:"verdicts,omitempty"`
-	// Loadable marks an imported comparison, whose export and settings the dashboard can load to run it again.
+	BulkCombinations int              `json:"bulk_combinations,omitempty"`
+	BulkBestDelta    *float64         `json:"bulk_best_delta,omitempty"`
+	BulkBestOutcome  string           `json:"bulk_best_outcome,omitempty"`
+	// Loadable marks an imported comparison or bulk job, whose export and settings the dashboard can load to run it again.
 	Loadable bool `json:"loadable,omitempty"`
 	// Example marks a comparison of the dashboard's example export, not the friend's own character.
 	Example bool `json:"example,omitempty"`
@@ -583,10 +640,24 @@ func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
 		if json.Unmarshal(row.JSON, &job) != nil {
 			continue
 		}
-		entry := HistoryEntry{ID: job.ID, RequestID: job.RequestID, State: job.State, QueuedAt: job.QueuedAt, CompletedAt: job.CompletedAt, ErrorCode: row.ErrorCode}
+		entry := HistoryEntry{ID: job.ID, Kind: job.Kind, RequestID: job.RequestID, State: job.State, QueuedAt: job.QueuedAt, CompletedAt: job.CompletedAt, ErrorCode: row.ErrorCode}
 		if job.Import != nil {
 			entry.CandidateID, entry.Rotation, entry.Preset = job.Import.CandidateItemID, job.Import.Rotation, job.Import.Preset
 			entry.Loadable, entry.Example, entry.Options = true, job.Import.Example, job.Import.Options
+		}
+		if job.BulkMeta != nil {
+			entry.Rotation, entry.Preset = job.BulkMeta.Rotation, job.BulkMeta.Preset
+			entry.BulkCombinations = job.BulkMeta.Combinations
+			entry.Loadable, entry.Example, entry.Options = true, job.BulkMeta.Example, job.BulkMeta.Options
+		}
+		if job.Bulk != nil {
+			entry.BulkCombinations = job.Bulk.Combinations
+			if len(job.Bulk.TopResults) > 0 {
+				best := job.Bulk.TopResults[0]
+				delta := best.Difference.Absolute
+				entry.BulkBestDelta = &delta
+				entry.BulkBestOutcome = best.Difference.Outcome
+			}
 		}
 		if job.Placements != nil {
 			entry.Candidate, entry.CandidateQuality = job.Placements.Candidate.Name, job.Placements.Candidate.Quality
@@ -605,15 +676,17 @@ func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
 // export as the service stored it (canonical JSON, which imports as the same export)
 // and the settings that comparison ran with.
 type StoredExport struct {
-	Export    json.RawMessage    `json:"export"`
-	Rotation  string             `json:"rotation"`
-	Preset    string             `json:"preset"`
-	Options   *worker.RunOptions `json:"options,omitempty"`
-	Candidate string             `json:"candidate,omitempty"`
-	QueuedAt  time.Time          `json:"queued_at"`
+	Export      json.RawMessage    `json:"export"`
+	Kind        string             `json:"kind,omitempty"`
+	BulkRequest json.RawMessage    `json:"bulk_request,omitempty"`
+	Rotation    string             `json:"rotation"`
+	Preset      string             `json:"preset"`
+	Options     *worker.RunOptions `json:"options,omitempty"`
+	Candidate   string             `json:"candidate,omitempty"`
+	QueuedAt    time.Time          `json:"queued_at"`
 }
 
-// getExport returns an imported comparison's export and settings. A fixture run has
+// getExport returns an imported comparison's or bulk job's export and settings. A fixture run has
 // no export, and a pruned comparison is gone.
 func (jobs *comparisonJobs) getExport(w http.ResponseWriter, r *http.Request) {
 	if !jobMethod(w, r, http.MethodGet) {
@@ -631,11 +704,19 @@ func (jobs *comparisonJobs) getExport(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "store_error", "The stored export could not be read: "+err.Error())
 		return
 	}
-	if job.Import == nil || inputs == nil || len(inputs.Export) == 0 {
+	if (job.Import == nil && job.BulkMeta == nil) || inputs == nil || len(inputs.Export) == 0 {
 		writeError(w, http.StatusNotFound, "export_not_kept", "This comparison was not imported from an export, so there is nothing to load.")
 		return
 	}
-	stored := StoredExport{Export: inputs.Export, Rotation: job.Import.Rotation, Preset: job.Import.Preset, Options: job.Import.Options, QueuedAt: job.QueuedAt}
+	stored := StoredExport{Export: inputs.Export, Kind: job.Kind, QueuedAt: job.QueuedAt}
+	if job.Import != nil {
+		stored.Rotation, stored.Preset, stored.Options = job.Import.Rotation, job.Import.Preset, job.Import.Options
+	} else if job.BulkMeta != nil {
+		stored.Rotation, stored.Preset, stored.Options = job.BulkMeta.Rotation, job.BulkMeta.Preset, job.BulkMeta.Options
+		if len(inputs.Comparison) > 0 {
+			stored.BulkRequest = inputs.Comparison
+		}
+	}
 	if job.Placements != nil {
 		stored.Candidate = job.Placements.Candidate.Name
 	}

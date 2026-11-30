@@ -31,6 +31,9 @@ type Manifest struct {
 	Target                   string            `json:"target"`
 	BinaryPath               string            `json:"binary_path"`
 	BinarySHA256             string            `json:"binary_sha256"`
+	BulkBinaryPath           string            `json:"bulk_binary_path,omitempty"`
+	BulkBinarySHA256         string            `json:"bulk_binary_sha256,omitempty"`
+	BulkSourceSHA256         string            `json:"bulk_source_sha256,omitempty"`
 	SourcePath               string            `json:"source_path"`
 	GoVersion                string            `json:"go_version"`
 	ProtocVersion            string            `json:"protoc_version"`
@@ -41,7 +44,7 @@ type Manifest struct {
 }
 
 type paths struct {
-	cache, root, source, output, binary, manifest string
+	cache, root, source, output, binary, bulkBinary, manifest string
 }
 
 func targetParts(target string) (string, string, error) {
@@ -67,12 +70,13 @@ func buildPaths(options BuildOptions, lock Lock) (paths, error) {
 	}
 	root := filepath.Join(cache, "forever", lock.Revision)
 	output := filepath.Join(root, "build", strings.ReplaceAll(options.Target, "/", "-"))
-	binary := "wowsimcli"
+	binary, bulkBinary := "wowsimcli", "needsim-bulk"
 	if strings.HasPrefix(options.Target, "windows/") {
 		binary += ".exe"
+		bulkBinary += ".exe"
 	}
 	return paths{cache: cache, root: root, source: filepath.Join(root, "source"), output: output,
-		binary: filepath.Join(output, binary), manifest: filepath.Join(output, "manifest.json")}, nil
+		binary: filepath.Join(output, binary), bulkBinary: filepath.Join(output, bulkBinary), manifest: filepath.Join(output, "manifest.json")}, nil
 }
 
 func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest, error) {
@@ -111,7 +115,20 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 		if err != nil {
 			return nil, fmt.Errorf("cached engine failed verification: %w; use a fresh -cache-dir", err)
 		}
-		fmt.Fprintln(log, "Using the verified cached engine:", p.binary)
+		if manifest.BulkBinarySHA256 == "" || manifest.BulkSourceSHA256 != bulkCLISourceSHA256() {
+			fmt.Fprintln(log, "Building companion bulk simulator:", p.bulkBinary)
+			goos, goarch, _ := targetParts(options.Target)
+			bulkDigest, err := buildBulkCLI(ctx, p, lock, buildEnv(p.cache, goos, goarch), log)
+			if err != nil {
+				return nil, err
+			}
+			manifest.BulkBinaryPath, manifest.BulkBinarySHA256, manifest.BulkSourceSHA256 = p.bulkBinary, bulkDigest, bulkCLISourceSHA256()
+			if err := writeJSON(p.manifest, manifest); err != nil {
+				return nil, err
+			}
+		} else {
+			fmt.Fprintln(log, "Using the verified cached engine:", p.binary)
+		}
 		recordRegisteredEffects(ctx, options, log)
 		return manifest, nil
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -191,8 +208,12 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 	if err := os.Rename(temporaryBinary, p.binary); err != nil {
 		return nil, err
 	}
+	bulkDigest, err := buildBulkCLI(ctx, p, lock, buildEnvironment, log)
+	if err != nil {
+		return nil, err
+	}
 	manifest := &Manifest{FormatVersion: 1, Repository: lock.Repository, Revision: lock.Revision, Target: options.Target,
-		BinaryPath: p.binary, BinarySHA256: digest, SourcePath: p.source, GoVersion: strings.TrimSpace(goVersion),
+		BinaryPath: p.binary, BinarySHA256: digest, BulkBinaryPath: p.bulkBinary, BulkBinarySHA256: bulkDigest, BulkSourceSHA256: bulkCLISourceSHA256(), SourcePath: p.source, GoVersion: strings.TrimSpace(goVersion),
 		ProtocVersion: strings.TrimSpace(protocVersion), ProtobufGeneratorVersion: lock.ProtobufGeneratorVersion,
 		BuildTags: []string{"with_db"}, InputSHA256: lock.Files, BuiltAt: time.Now().UTC().Format(time.RFC3339)}
 	if err := writeJSON(p.manifest, manifest); err != nil {
@@ -284,6 +305,18 @@ func readManifest(p paths, lock Lock, target string) (*Manifest, error) {
 	}
 	if digest != m.BinarySHA256 {
 		return nil, fmt.Errorf("engine executable checksum mismatch")
+	}
+	if m.BulkBinarySHA256 != "" {
+		bulkDigest, err := fileSHA256(p.bulkBinary)
+		if err != nil {
+			return nil, fmt.Errorf("bulk simulator executable: %w", err)
+		}
+		if bulkDigest != m.BulkBinarySHA256 {
+			return nil, fmt.Errorf("bulk simulator executable checksum mismatch")
+		}
+		m.BulkBinaryPath = p.bulkBinary
+	} else {
+		m.BulkBinaryPath = ""
 	}
 	m.BinaryPath, m.SourcePath = p.binary, p.source
 	return &m, nil

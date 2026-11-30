@@ -222,7 +222,7 @@ func NormalizeMessage(input []byte, engineRevision, message string) ([]byte, err
 		return nil, fmt.Errorf("%s is not a message", message)
 	}
 	value := dynamicpb.NewMessage(descriptor)
-	if err := (protojson.UnmarshalOptions{DiscardUnknown: false, RecursionLimit: 16}).Unmarshal(input, value); err != nil {
+	if err := (protojson.UnmarshalOptions{DiscardUnknown: false, RecursionLimit: 64}).Unmarshal(input, value); err != nil {
 		return nil, err
 	}
 	data, err := protojson.Marshal(value)

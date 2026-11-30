@@ -57,6 +57,7 @@ func (r *Runner) pruneArtifacts() {
 	root := r.artifactRoot()
 	pruneArtifacts(filepath.Join(root, "runs"), "run-", retainedRuns)
 	pruneArtifacts(filepath.Join(root, "comparisons"), "comparison-", RetainedComparisons)
+	pruneArtifacts(filepath.Join(root, "bulk"), "bulk-", RetainedComparisons)
 }
 
 // removeEngineArtifacts deletes the run and comparison folders that builds before

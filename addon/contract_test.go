@@ -100,6 +100,27 @@ func TestLuaExportContract(t *testing.T) {
 			t.Fatal("the roll candidate replaced the character's actual equipment")
 		}
 	})
+	t.Run("bag export validates through protocol", func(t *testing.T) {
+		cmd := exec.Command(lua, "tests/run.lua", "--bags")
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		data, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("Lua bag export: %v\n%s", err, stderr.String())
+		}
+		request, failure := protocol.ReadRequest(bytes.NewReader(data))
+		if failure != nil {
+			t.Fatalf("bag export failed contract validation: %+v", failure)
+		}
+		if request.Trigger.Type != "bags" || !request.Snapshot.Complete {
+			t.Fatalf("unexpected bag export: trigger=%+v snapshot=%+v", request.Trigger, request.Snapshot)
+		}
+		if len(request.Character.BagItems) != 2 || request.Character.BagItems[0].ID != 12618 ||
+			request.Character.BagItems[0].EnchantID == nil || *request.Character.BagItems[0].EnchantID != 1891 ||
+			request.Character.BagItems[1].ID != 18821 {
+			t.Fatalf("unexpected bag items: %+v", request.Character.BagItems)
+		}
+	})
 	for _, test := range []struct {
 		mode, product, flag, code string
 	}{

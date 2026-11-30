@@ -29,6 +29,13 @@ type Simulator interface {
 	ComparePlacements(context.Context, *worker.PlacementComparison) (*worker.PlacementResult, *protocol.Error)
 	// ConsumableChoices lists the engine's consumables by slot, for the dashboard's chooser.
 	ConsumableChoices() ([]worker.ConsumableSlot, []worker.ConsumableOption, *protocol.Error)
+	// Gear Optimizer catalog, inspection, estimation and bulk simulation.
+	SearchItems(worker.ItemSearchFilter) ([]worker.CatalogItemView, *protocol.Error)
+	ItemEnchants(string, int) ([]worker.CatalogEnchantView, *protocol.Error)
+	InspectExport(*protocol.Request) (*worker.ExportInspection, *protocol.Error)
+	EstimateBulk(context.Context, *worker.BulkRequest) (*worker.BulkEstimate, *protocol.Error)
+	ValidateBulk(context.Context, *worker.BulkRequest) (*worker.BulkEstimate, *protocol.Error)
+	RunBulk(context.Context, *worker.BulkRequest, func(worker.BulkProgress)) (*worker.BulkResult, *protocol.Error)
 }
 
 // UpdateStatus is what the service knows about newer releases. Nothing is ever installed by the service: the person
@@ -151,6 +158,7 @@ func NewHandler(version string, options Options) http.Handler {
 	jobs.running.Add(1)
 	go jobs.dispatch()
 	jobs.register(mux)
+	registerBulkCatalog(mux, options)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")

@@ -24,7 +24,7 @@
     "trigger": {
       "type": "object", "additionalProperties": false,
       "required": ["type", "roll_id"],
-      "properties": {"type": {"enum": ["sim", "need"]}, "roll_id": {"type": "integer", "minimum": 0}}
+      "properties": {"type": {"enum": ["sim", "bags", "need"]}, "roll_id": {"type": "integer", "minimum": 0}}
     },
     "snapshot": {
       "type": "object", "additionalProperties": false,
@@ -69,6 +69,7 @@
             "tabard": {"$ref": "#/$defs/equipmentEntry"}
           }
         },
+        "bag_items": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/item"}},
         "talents": {"type": "array", "maxItems": 512, "items": {"$ref": "#/$defs/talent"}},
         "professions": {"type": "array", "maxItems": 16, "items": {"$ref": "#/$defs/rankedID"}},
         "weapon_skills": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/rankedID"}},

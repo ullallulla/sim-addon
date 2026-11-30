@@ -41,6 +41,27 @@ if arg[1] == "--export-class" then
     return
 end
 
+if arg[1] == "--bags" then
+    local ns, state = setup()
+    state:reference()
+    local enchantedChest = "|cff0070dd|Hitem:12618:1891:0:0:0:0:0:0:60|h[Enchanted Thorium Breastplate]|h|r"
+    local potion = "|cffffffff|Hitem:13442:0:0:0:0:0:0:0:60|h[Mighty Rage Potion]|h|r"
+    local ring = "|cffa335ee|Hitem:18821:0:0:0:0:0:0:0:60|h[Quick Strike Ring]|h|r"
+    state.bags[0] = {
+        slots = 4,
+        [1] = { id = 12618, link = enchantedChest },
+        [2] = { id = 13442, link = potion },
+        [4] = { id = 18821, link = ring },
+    }
+    state.itemLocations[enchantedChest] = "INVTYPE_CHEST"
+    state.itemLocations[potion] = ""
+    state.itemLocations[ring] = "INVTYPE_FINGER"
+    assert(ns.StartBagExport())
+    state:drain()
+    io.write(ns.lastExport.json, "\n")
+    return
+end
+
 if arg[1] == "--export" or arg[1] == "--reference" or arg[1] == "--sim"
     or arg[1] == "--retail-sim" or arg[1] == "--testroll" then
     local ns, state = setup(nil, arg[1] == "--retail-sim" and function(state) state:retail() end or nil)
@@ -454,6 +475,46 @@ test("retries resample talents and learned options with the final gear", functio
     C_SpellBook.IsSpellKnown = function() return true end
     state:drain(); equal(ns.lastExport.request.character.talents[1].rank, 2)
     equal(ns.lastExport.request.character.warrior.has_battle_shout_rank_7, true)
+end)
+
+test("bag export scans equippable items, preserves enchants, skips non-gear, and retries pending items", function()
+    local ns, state = setup()
+    local enchantedChest = "|cff0070dd|Hitem:12618:1891:0:0:0:0:0:0:60|h[Enchanted Thorium Breastplate]|h|r"
+    local shirt = "|cffffffff|Hitem:4330:0:0:0:0:0:0:0:60|h[Stylish Red Shirt]|h|r"
+    local potion = "|cffffffff|Hitem:13442:0:0:0:0:0:0:0:60|h[Mighty Rage Potion]|h|r"
+    local ring = "|cffa335ee|Hitem:18821:0:0:0:0:0:0:0:60|h[Quick Strike Ring]|h|r"
+    state.bags[0] = {
+        slots = 4,
+        [1] = { id = 12618, link = enchantedChest },
+        [2] = { id = 4330, link = shirt },
+        [3] = { id = 13442, link = potion },
+    }
+    state.bags[1] = {
+        slots = 2,
+        [2] = { id = 18821, link = ring },
+    }
+    state.bagPending["1:2"] = 1
+    state.itemLocations[enchantedChest] = "INVTYPE_CHEST"
+    state.itemLocations[shirt] = "INVTYPE_BODY"
+    state.itemLocations[potion] = ""
+    state.itemLocations[ring] = "INVTYPE_FINGER"
+    assert(ns.StartBagExport())
+    state:drain()
+    local req = ns.lastExport.request
+    equal(req.snapshot.complete, true)
+    equal(req.trigger.type, "bags")
+    equal(#req.character.bag_items, 2)
+    equal(req.character.bag_items[1].id, 12618)
+    equal(req.character.bag_items[1].enchant_id, 1891)
+    equal(req.character.bag_items[2].id, 18821)
+    equal(ns.lastExport.attempts, 2)
+    -- Missing C_Container leaves snapshot incomplete with character.bag_items missing.
+    local ns2 = setup()
+    _G.C_Container = nil
+    assert(ns2.StartBagExport())
+    local req2 = ns2.lastExport.request
+    equal(req2.snapshot.complete, false)
+    assert(contains(req2.snapshot.missing_fields, "character.bag_items"))
 end)
 
 assert(loadfile(directory .. "rolls.lua"))(setup, test, equal, contains)

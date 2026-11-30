@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -23,6 +24,10 @@ import (
 
 const DefaultTimeout = 30 * time.Second
 const MaxTimeout = time.Minute
+const DefaultBulkTimeout = 30 * time.Minute
+const MaxBulkTimeout = 2 * time.Hour
+const DefaultBulkMaxCombinations = 500000
+const BulkWarnCombinations = 10000
 const maxResultBytes = 16 * 1024 * 1024
 
 // maxPairedResultBytes bounds a result that keeps every iteration's values: about ten
@@ -36,6 +41,12 @@ type Config struct {
 	// Threads limits the CPU threads one native simulation may use (GOMAXPROCS for
 	// the engine process). Zero means DefaultThreads.
 	Threads int
+	// BulkTimeout bounds one multi-slot Gear Optimizer run. Zero means DefaultBulkTimeout.
+	BulkTimeout time.Duration
+	// BulkThreads limits CPU threads for a Gear Optimizer run. Zero uses max(DefaultThreads, NumCPU-1).
+	BulkThreads int
+	// BulkMaxCombinations caps the gear combinations one bulk run may evaluate. Zero means DefaultBulkMaxCombinations.
+	BulkMaxCombinations int
 	// ArtifactsDir holds the runs/ and comparisons/ folders every call writes, which
 	// are pruned to the newest few (see prune.go). It is the service's data directory,
 	// so an engine or application update never strands them. Empty keeps them next to
@@ -62,14 +73,22 @@ type Info struct {
 	Threads           int      `json:"threads"`
 	// PlacementVersion is the comparison_version that evaluates every legal
 	// placement of an item; ComparisonVersion remains the chest-only version.
-	PlacementVersion int `json:"placement_comparison_version"`
+	PlacementVersion     int   `json:"placement_comparison_version"`
+	BulkAvailable        bool  `json:"bulk_available"`
+	BulkTimeoutMS        int64 `json:"bulk_timeout_ms"`
+	BulkThreads          int   `json:"bulk_threads"`
+	BulkMaxCombinations  int   `json:"bulk_max_combinations"`
+	BulkWarnCombinations int   `json:"bulk_warn_combinations"`
 }
 
 type Runner struct {
-	manifest        *engine.Manifest
-	timeout         time.Duration
-	threads         int
-	artifacts       string // see Config.ArtifactsDir; "" means next to the engine
+	manifest            *engine.Manifest
+	timeout             time.Duration
+	threads             int
+	bulkTimeout         time.Duration
+	bulkThreads         int
+	bulkMaxCombinations int
+	artifacts           string // see Config.ArtifactsDir; "" means next to the engine
 	baselines       baselineCache
 	active          chan struct{}
 	catalogOnce     sync.Once
@@ -96,6 +115,24 @@ func New(ctx context.Context, config Config) (*Runner, *protocol.Error) {
 	if config.Threads < 1 || config.Threads > MaxThreads {
 		return nil, problem("worker_unavailable", fmt.Sprintf("Worker threads must be between 1 and %d.", MaxThreads))
 	}
+	if config.BulkTimeout == 0 {
+		config.BulkTimeout = DefaultBulkTimeout
+	}
+	if config.BulkTimeout < time.Millisecond || config.BulkTimeout > MaxBulkTimeout {
+		return nil, problem("worker_unavailable", "Bulk timeout must be between 1ms and 2h.")
+	}
+	if config.BulkThreads == 0 {
+		config.BulkThreads = min(MaxThreads, max(DefaultThreads, runtime.NumCPU()-1))
+	}
+	if config.BulkThreads < 1 || config.BulkThreads > MaxThreads {
+		return nil, problem("worker_unavailable", fmt.Sprintf("Bulk threads must be between 1 and %d.", MaxThreads))
+	}
+	if config.BulkMaxCombinations == 0 {
+		config.BulkMaxCombinations = DefaultBulkMaxCombinations
+	}
+	if config.BulkMaxCombinations < 1 {
+		return nil, problem("worker_unavailable", "Bulk max combinations must be positive.")
+	}
 	startupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	manifest, err := engine.Installed(startupCtx, engine.BuildOptions{CacheDir: config.CacheDir})
@@ -105,7 +142,9 @@ func New(ctx context.Context, config Config) (*Runner, *protocol.Error) {
 	if err := schema.Verify(manifest.Revision); err != nil {
 		return nil, problem("worker_unavailable", err.Error())
 	}
-	runner := &Runner{manifest: manifest, timeout: config.Timeout, threads: config.Threads, artifacts: config.ArtifactsDir, active: make(chan struct{}, 1)}
+	runner := &Runner{manifest: manifest, timeout: config.Timeout, threads: config.Threads,
+		bulkTimeout: config.BulkTimeout, bulkThreads: config.BulkThreads, bulkMaxCombinations: config.BulkMaxCombinations,
+		artifacts: config.ArtifactsDir, active: make(chan struct{}, 1)}
 	if _, err := runner.loadCatalog(); err != nil {
 		return nil, err
 	}
@@ -127,7 +166,9 @@ func (r *Runner) Info() Info {
 	return Info{WorkerVersion: Version, EngineRevision: r.manifest.Revision, EngineSHA256: r.manifest.BinarySHA256,
 		Target: r.manifest.Target, CharacterLevel: 60, TimeoutMS: r.timeout.Milliseconds(), MaxIterations: MaxIterations,
 		ComparisonVersion: ComparisonVersion, ComparisonSlots: []string{"chest"},
-		PlacementVersion: PlacementComparisonVersion, Threads: r.threads}
+		PlacementVersion: PlacementComparisonVersion, Threads: r.threads,
+		BulkAvailable: r.manifest.BulkBinaryPath != "", BulkTimeoutMS: r.bulkTimeout.Milliseconds(),
+		BulkThreads: r.bulkThreads, BulkMaxCombinations: r.bulkMaxCombinations, BulkWarnCombinations: BulkWarnCombinations}
 }
 
 func (r *Runner) Run(ctx context.Context, job *Job) (*Result, *protocol.Error) {

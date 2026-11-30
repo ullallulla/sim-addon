@@ -178,7 +178,7 @@ func (jobs *comparisonJobs) importExport(w http.ResponseWriter, r *http.Request)
 	// Nothing found is a new request, or the same export with other settings: both run.
 	if existing == nil || existing.Retryable(fp) {
 		// Retryable failures are replaced by the new attempt inside the same transaction.
-		job, existing, busy = jobs.enqueueLocked(jobWork{placements: comparison}, info, persistence{key: &key, fingerprint: fp, export: exportJSON})
+		job, existing, busy = jobs.enqueueLocked(jobWork{placements: comparison}, info, nil, persistence{key: &key, fingerprint: fp, export: exportJSON})
 	}
 	jobs.mu.Unlock()
 	if existing != nil {

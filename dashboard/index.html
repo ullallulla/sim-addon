@@ -23,6 +23,10 @@
         <button id="update-check" type="button" class="secondary" hidden>Check for updates</button>
       </div>
     </header>
+    <nav class="mode-tabs" aria-label="Simulator mode">
+      <button id="mode-compare" type="button" class="mode-tab active" aria-pressed="true">Loot Roll Compare</button>
+      <button id="mode-bulk" type="button" class="mode-tab" aria-pressed="false">Gear Optimizer <span class="tab-tag">Multi-slot</span></button>
+    </nav>
     <div class="workspace">
     <section class="panel import" aria-labelledby="export-title">
       <h2 id="export-title">Import from WoW</h2>
@@ -120,6 +124,58 @@
         <button id="paste-clipboard" type="button" class="secondary">Paste from clipboard</button>
         <button id="export-clear" type="button" class="secondary">Clear</button>
       </div>
+      <section id="bulk-builder" class="bulk-builder" aria-labelledby="bulk-builder-title" hidden>
+        <div class="bulk-header">
+          <h3 id="bulk-builder-title">Gear Optimizer</h3>
+          <p class="muted">Select multiple items in any slot—or paste a <code>/needsim bags</code> export from WoW—to test every valid combination and find the highest DPS.</p>
+        </div>
+        <div id="bulk-empty-export" class="bulk-empty">
+          <p class="muted">Paste a NeedSim export (<code>/needsim bags</code> in WoW to include your bags, or any loot-roll export) or load the example character.</p>
+          <button id="bulk-try-example" type="button" class="secondary">Load example character</button>
+        </div>
+        <p id="bulk-tank-note" class="bulk-banner" role="note" hidden>Tank rotation selected: Gear Optimizer ranks loadouts by <strong>DPS only</strong>. Threat (TPS) and damage taken (DTPS) are not optimized.</p>
+        <p id="bulk-bag-status" class="bulk-bag-status" role="status" hidden></p>
+        <details id="bulk-bag-skipped" class="bulk-bag-skipped" hidden>
+          <summary id="bulk-bag-skipped-summary">Skipped bag items</summary>
+          <ul id="bulk-bag-skipped-list" class="muted"></ul>
+        </details>
+        <div id="bulk-candidate-bar" class="bulk-candidate-bar" hidden>
+          <span id="bulk-candidate-label"></span>
+          <button id="bulk-add-candidate" type="button" class="secondary">Add dropped item</button>
+        </div>
+        <div id="bulk-picker" class="bulk-picker" hidden>
+          <div class="bulk-picker-head">
+            <strong id="bulk-picker-title">Add item</strong>
+            <button id="bulk-picker-close" type="button" class="secondary">Close</button>
+          </div>
+          <label for="bulk-search-input" class="visually-hidden">Search items by name or item ID</label>
+          <input id="bulk-search-input" type="search" placeholder="Search by item name, set name, or item ID…" autocomplete="off" spellcheck="false">
+          <p id="bulk-search-status" class="muted" role="status"></p>
+          <ul id="bulk-search-results" class="bulk-search-results"></ul>
+        </div>
+        <div id="bulk-slots" class="bulk-slots" hidden></div>
+        <div id="bulk-controls" class="bulk-controls" hidden>
+          <div class="bulk-controls-row">
+            <label for="bulk-top-results" class="field-label">Show top loadouts
+              <select id="bulk-top-results">
+                <option value="5">Top 5</option>
+                <option value="10" selected>Top 10</option>
+                <option value="15">Top 15</option>
+                <option value="25">Top 25</option>
+              </select>
+            </label>
+            <div class="bulk-estimate">
+              <p id="bulk-estimate-status" class="muted" role="status">Add at least one item in any slot to count combinations.</p>
+              <p id="bulk-estimate-warning" class="bulk-warning" role="status" hidden></p>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="bulk-submit" type="button" disabled>Find highest DPS</button>
+            <button id="bulk-clear-items" type="button" class="secondary" disabled>Clear added items</button>
+          </div>
+          <p id="bulk-error" class="error" role="alert" hidden></p>
+        </div>
+      </section>
       <p id="import-note" class="muted" role="note"></p>
       <p id="import-status" role="status" aria-live="polite" hidden></p>
       <p id="import-link" hidden><span id="import-link-text"></span> <a href="#comparison-title">View the comparison</a></p>
@@ -146,6 +202,13 @@
         <li data-step="complete">Complete</li>
       </ol>
       <p id="progress" role="status" aria-live="polite">No comparison yet.</p>
+      <div id="bulk-progress-box" class="bulk-progress" hidden>
+        <div class="bulk-progress-meta">
+          <span id="bulk-progress-stage"></span>
+          <span id="bulk-progress-counts" class="muted"></span>
+        </div>
+        <progress id="bulk-progress-bar" max="100" value="0"></progress>
+      </div>
       <p id="elapsed" class="muted" hidden></p>
       <div id="comparison-empty" class="empty-state" hidden>
         <p>After you import an export, the result appears here: your DPS with your current gear and with the item, in each slot it fits, and whether that is an upgrade.</p>
@@ -208,6 +271,25 @@
               <tbody id="breakdown-rows"></tbody>
             </table>
           </section>
+        </div>
+        <div id="bulk-result" hidden>
+          <p id="bulk-result-tank-note" class="bulk-banner" hidden>Tank rotation: ranked by <strong>DPS only</strong>. Threat (TPS) and damage taken (DTPS) were not optimized.</p>
+          <div class="metrics">
+            <article><p class="label">Current gear DPS</p><strong id="bulk-baseline-dps"></strong><p id="bulk-baseline-meta"></p></article>
+            <article><p class="label">Highest DPS found</p><strong id="bulk-best-dps"></strong><p id="bulk-best-meta"></p></article>
+            <article><p class="label">Best DPS change</p><strong id="bulk-best-diff"></strong><p id="bulk-best-outcome"></p></article>
+          </div>
+          <p id="bulk-best-uncertainty" class="muted"></p>
+          <section class="bulk-winner-section" aria-labelledby="bulk-swaps-title">
+            <h3 id="bulk-swaps-title">Recommended gear swaps (#1 loadout)</h3>
+            <ul id="bulk-winner-swaps" class="bulk-swaps-list"></ul>
+          </section>
+          <table id="bulk-table" class="stacks">
+            <caption id="bulk-table-caption" class="muted">Top ranked loadouts from all valid combinations, sorted by average DPS.</caption>
+            <thead><tr><th scope="col">Rank</th><th scope="col">Changes vs current gear</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Status</th></tr></thead>
+            <tbody id="bulk-rows"></tbody>
+          </table>
+          <ul id="bulk-notes" class="muted"></ul>
         </div>
         <p id="result-context" class="muted"></p>
         <p id="result-certainty" class="muted"></p>

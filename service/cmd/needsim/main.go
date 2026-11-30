@@ -30,11 +30,13 @@ const usage = `NeedSim local service
 
 Usage:
   needsim serve [-listen 127.0.0.1:7331] [-data-dir <directory>] [-engine-cache <directory>] [-no-engine]
-                [-simulation-timeout 30s] [-threads 2] [-queue-size 8] [-no-update-check]
+                [-simulation-timeout 30s] [-threads 2] [-bulk-timeout 30m] [-bulk-threads 0] [-bulk-max-combinations 500000]
+                [-queue-size 8] [-no-update-check]
   needsim validate <request.json|->
   needsim engine build|smoke [-target linux/amd64|windows/amd64] [-cache-dir <directory>] [-timeout 15m]
   needsim simulate [-timeout 30s] [-engine-cache <directory>] [-data-dir <directory>] <worker-job.json|->
   needsim compare [-timeout 30s] [-engine-cache <directory>] [-data-dir <directory>] <comparison.json|->
+  needsim bulk [-timeout 30m] [-threads 0] [-max-combinations 500000] [-engine-cache <directory>] [-data-dir <directory>] <bulk-request.json|->
   needsim convert -rotation <rotation> -preset <rotation>-reference-v1|unbuffed-v1 [-engine-cache <directory>] <export.json|->
   needsim update [-check] [-rollback] [-repo OWNER/REPO -token TOKEN] [-data-dir <directory>]
   needsim service unit [-system -user NAME] [-listen 127.0.0.1:7331] [-exe PATH]
@@ -105,6 +107,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runSimulate(args[1:], stdin, stdout, stderr)
 	case "compare":
 		return runWorkerOperation("compare", args[1:], stdin, stdout, stderr)
+	case "bulk":
+		return runBulkCLI(args[1:], stdin, stdout, stderr)
 	case "service":
 		return runService(args[1:], stdout, stderr)
 	case "convert":
@@ -123,6 +127,9 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	simulationTimeout := flags.Duration("simulation-timeout", worker.DefaultTimeout, "total simulation/comparison execution deadline (1ms–1m)")
 	noEngine := flags.Bool("no-engine", false, "run export validation without connecting a worker")
 	threads := flags.Int("threads", worker.DefaultThreads, fmt.Sprintf("CPU threads one simulation may use (1–%d)", worker.MaxThreads))
+	bulkTimeout := flags.Duration("bulk-timeout", worker.DefaultBulkTimeout, "Gear Optimizer execution deadline (1ms–2h)")
+	bulkThreads := flags.Int("bulk-threads", 0, fmt.Sprintf("CPU threads a Gear Optimizer run may use (0 = auto, or 1–%d)", worker.MaxThreads))
+	bulkMaxCombinations := flags.Int("bulk-max-combinations", worker.DefaultBulkMaxCombinations, "maximum gear combinations in one Gear Optimizer run")
 	queueSize := flags.Int("queue-size", httpapi.DefaultQueueSize, "comparisons that may wait behind the running one before new ones are refused")
 	dataDir := flags.String("data-dir", store.DefaultDir(), "directory for the database of imports and results and the newest run folders; one service owns it at a time")
 	noUpdateCheck := flags.Bool("no-update-check", false, "never look for newer releases (a daily check runs only when an update source is saved)")
@@ -146,6 +153,18 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	}
 	if *threads < 1 || *threads > worker.MaxThreads {
 		fmt.Fprintf(stderr, "threads must be between 1 and %d\n", worker.MaxThreads)
+		return 2
+	}
+	if *bulkTimeout < time.Millisecond || *bulkTimeout > worker.MaxBulkTimeout {
+		fmt.Fprintln(stderr, "bulk-timeout must be between 1ms and 2h")
+		return 2
+	}
+	if *bulkThreads < 0 || *bulkThreads > worker.MaxThreads {
+		fmt.Fprintf(stderr, "bulk-threads must be between 0 and %d\n", worker.MaxThreads)
+		return 2
+	}
+	if *bulkMaxCombinations < 1 {
+		fmt.Fprintln(stderr, "bulk-max-combinations must be at least 1")
 		return 2
 	}
 	if *queueSize < 1 || *queueSize > 1000 {
@@ -175,7 +194,15 @@ func serve(args []string, stdout, stderr io.Writer) int {
 		go checker.Run(ctx, 10*time.Second)
 	}
 	if !*noEngine {
-		runner, err := worker.New(ctx, worker.Config{CacheDir: *cache, Timeout: *simulationTimeout, Threads: *threads, ArtifactsDir: *dataDir})
+		runner, err := worker.New(ctx, worker.Config{
+			CacheDir:            *cache,
+			Timeout:             *simulationTimeout,
+			Threads:             *threads,
+			BulkTimeout:         *bulkTimeout,
+			BulkThreads:         *bulkThreads,
+			BulkMaxCombinations: *bulkMaxCombinations,
+			ArtifactsDir:        *dataDir,
+		})
 		if err != nil {
 			options.WorkerError = err
 			fmt.Fprintln(stderr, "Simulation worker unavailable:", err.Message)

@@ -79,11 +79,14 @@ type Character struct {
 	Faction      string                  `json:"faction"`
 	Level        int                     `json:"level"`
 	Equipment    map[Slot]EquipmentEntry `json:"equipment"`
-	Talents      []Talent                `json:"talents"`
-	Professions  []Profession            `json:"professions"`
-	WeaponSkills []WeaponSkill           `json:"weapon_skills"`
-	Warrior      *WarriorOptions         `json:"warrior,omitempty"`
-	Hunter       *HunterOptions          `json:"hunter,omitempty"`
+	// BagItems optionally lists equippable items found in the player's bags (/needsim bags),
+	// preserving each item's real link, enchant, and random suffix for the Gear Optimizer.
+	BagItems     []Item          `json:"bag_items,omitempty"`
+	Talents      []Talent        `json:"talents"`
+	Professions  []Profession    `json:"professions"`
+	WeaponSkills []WeaponSkill   `json:"weapon_skills"`
+	Warrior      *WarriorOptions `json:"warrior,omitempty"`
+	Hunter       *HunterOptions  `json:"hunter,omitempty"`
 }
 
 // HunterOptions is what the client reports about a Hunter's ammunition, bags and
