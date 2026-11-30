@@ -476,6 +476,13 @@ func (s *dashboardSimulator) ItemEnchants(string, int) ([]worker.CatalogEnchantV
 	return []worker.CatalogEnchantView{}, nil
 }
 
+func (s *dashboardSimulator) ItemTooltip(itemID, _, _ int) (*worker.ItemTooltip, *protocol.Error) {
+	return &worker.ItemTooltip{
+		ItemID: itemID, Name: "Stub Item", Quality: "rare", Source: "catalog",
+		Rows: []worker.TooltipRow{{Left: []worker.TooltipSpan{{Text: "Stub Item", Class: "q3 bold"}}}},
+	}, nil
+}
+
 func (s *dashboardSimulator) InspectExport(*protocol.Request) (*worker.ExportInspection, *protocol.Error) {
 	return &worker.ExportInspection{}, nil
 }

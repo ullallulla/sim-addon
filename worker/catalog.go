@@ -16,6 +16,16 @@ import (
 	"needsim/worker/schema"
 )
 
+type catalogItemEffect struct {
+	BuffName   string
+	DurationMS int
+	CooldownMS int
+	IsOnUse    bool
+	IsProc     bool
+	PPM        float64
+	Stats      map[int]float64
+}
+
 type catalogItem struct {
 	ID              int
 	Name            string
@@ -34,6 +44,14 @@ type catalogItem struct {
 	WeaponType          string
 	HandType            string
 	RangedType          string
+	WeaponSpeed         float64
+	WeaponDamageMin     float64
+	WeaponDamageMax     float64
+	WeaponDPS           float64
+	Stats               map[int]float64
+	PseudoStats         []float64
+	HP5                 int
+	Effects             []catalogItemEffect
 	Unique              bool
 	LimitCategory       int
 	RequiredProfession  string
@@ -150,11 +168,19 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		setName := item.Get(fields.ByName("set_name")).String()
 		ilvl := int(intField(item, "ilvl"))
 		hasScaling := scaling.Has(protoreflect.ValueOfInt32(0).MapKey())
+		var stats map[int]float64
+		var dmgMin, dmgMax, dps float64
+		var hp5 int
 		if hasScaling {
 			if scaled := scaling.Get(protoreflect.ValueOfInt32(0).MapKey()).Message(); scaled.IsValid() {
 				if scaledIlvl := int(intField(scaled, "ilvl")); scaledIlvl > 0 {
 					ilvl = scaledIlvl
 				}
+				dmgMin = floatField(scaled, "weapon_damage_min")
+				dmgMax = floatField(scaled, "weapon_damage_max")
+				dps = floatField(scaled, "unrounded_dps")
+				hp5 = int(intField(scaled, "hp5"))
+				stats = statMapField(scaled, "stats")
 			}
 		}
 		c.items[id] = catalogItem{ID: id, Name: item.Get(fields.ByName("name")).String(),
@@ -162,6 +188,8 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 			Quality: itemdata.Quality(id), Type: enumField(item, "type"),
 			ArmorType: enumField(item, "armor_type"), Classes: classes,
 			WeaponType: enumField(item, "weapon_type"), HandType: enumField(item, "hand_type"), RangedType: enumField(item, "ranged_weapon_type"),
+			WeaponSpeed: floatField(item, "weapon_speed"), WeaponDamageMin: dmgMin, WeaponDamageMax: dmgMax, WeaponDPS: dps,
+			Stats: stats, PseudoStats: floatListField(item, "pseudo_stats"), HP5: hp5, Effects: itemEffectList(item, "item_effects"),
 			Unique: item.Get(fields.ByName("unique")).Bool(), LimitCategory: int(intField(item, "limit_category")),
 			RequiredProfession: enumField(item, "required_profession"), Faction: int(intField(item, "faction_restriction")),
 			HasSet:          intField(item, "set_id") != 0 || setName != "",
@@ -199,7 +227,8 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		}
 		c.consumables[id] = catalogConsumable{ID: id, Name: consumable.Get(fields.ByName("name")).String(), Type: int(intField(consumable, "type")),
 			Classes: classList(consumable), Profession: profession, ProfessionRank: int(intField(consumable, "req_prof_rank")),
-			PotionClasses: potionClasses, OnUse: consumable.Get(fields.ByName("item_effects")).List().Len() != 0, Level: int(intField(consumable, "lvl"))}
+			PotionClasses: potionClasses, OnUse: consumable.Get(fields.ByName("item_effects")).List().Len() != 0, Level: int(intField(consumable, "lvl")),
+			Stats: floatListField(consumable, "stats"), PseudoStats: floatListField(consumable, "pseudo_stats")}
 	}
 	enchants := database.Get(database.Descriptor().Fields().ByName("enchants")).List()
 	for i := 0; i < enchants.Len(); i++ {
@@ -234,10 +263,96 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 
 func intField(message protoreflect.Message, name protoreflect.Name) int64 {
 	field := message.Descriptor().Fields().ByName(name)
+	if field == nil {
+		return 0
+	}
 	if field.Kind() == protoreflect.EnumKind {
 		return int64(message.Get(field).Enum())
 	}
 	return message.Get(field).Int()
+}
+
+func floatField(message protoreflect.Message, name protoreflect.Name) float64 {
+	field := message.Descriptor().Fields().ByName(name)
+	if field == nil {
+		return 0
+	}
+	return message.Get(field).Float()
+}
+
+func floatListField(message protoreflect.Message, name protoreflect.Name) []float64 {
+	field := message.Descriptor().Fields().ByName(name)
+	if field == nil {
+		return nil
+	}
+	list := message.Get(field).List()
+	if list.Len() == 0 {
+		return nil
+	}
+	out := make([]float64, list.Len())
+	for i := range out {
+		out[i] = list.Get(i).Float()
+	}
+	return out
+}
+
+func statMapField(message protoreflect.Message, name protoreflect.Name) map[int]float64 {
+	field := message.Descriptor().Fields().ByName(name)
+	if field == nil {
+		return nil
+	}
+	m := message.Get(field).Map()
+	if m.Len() == 0 {
+		return nil
+	}
+	out := make(map[int]float64, m.Len())
+	m.Range(func(k protoreflect.MapKey, v protoreflect.Value) bool {
+		if val := v.Float(); val != 0 {
+			out[int(k.Int())] = val
+		}
+		return true
+	})
+	return out
+}
+
+func itemEffectList(message protoreflect.Message, name protoreflect.Name) []catalogItemEffect {
+	field := message.Descriptor().Fields().ByName(name)
+	if field == nil {
+		return nil
+	}
+	list := message.Get(field).List()
+	if list.Len() == 0 {
+		return nil
+	}
+	out := make([]catalogItemEffect, 0, list.Len())
+	for i := 0; i < list.Len(); i++ {
+		eff := list.Get(i).Message()
+		ef := eff.Descriptor().Fields()
+		ce := catalogItemEffect{
+			DurationMS: int(intField(eff, "effect_duration_ms")),
+		}
+		if f := ef.ByName("buff_name"); f != nil {
+			ce.BuffName = eff.Get(f).String()
+		}
+		if f := ef.ByName("on_use"); f != nil && eff.Has(f) {
+			ce.IsOnUse = true
+			ce.CooldownMS = int(intField(eff.Get(f).Message(), "cooldown_ms"))
+		}
+		if f := ef.ByName("proc"); f != nil && eff.Has(f) {
+			ce.IsProc = true
+			ce.PPM = floatField(eff.Get(f).Message(), "ppm")
+		}
+		if f := ef.ByName("scaling_options"); f != nil {
+			sc := eff.Get(f).Map()
+			if sc.Has(protoreflect.ValueOfInt32(0).MapKey()) {
+				if scaled := sc.Get(protoreflect.ValueOfInt32(0).MapKey()).Message(); scaled.IsValid() {
+					ce.Stats = statMapField(scaled, "stats")
+				}
+			}
+		}
+		out = append(out, ce)
+	}
+	return out
 }
 
 func enumField(message protoreflect.Message, name protoreflect.Name) string {

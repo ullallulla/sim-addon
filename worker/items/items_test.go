@@ -20,14 +20,19 @@ func TestTableIsForThePinnedRevision(t *testing.T) {
 		t.Fatalf("table revision %q (%v), pinned %q: run go run ./scripts/item-quality", revision, err, lock.Revision)
 	}
 	// Known items from the pinned database: the chest comparison's Dark Iron Plate and Enchanted Thorium Breastplate
-	// (both rare), Might of Cenarius (epic) and Thunderfury (legendary).
-	for id, want := range map[int]string{11604: "rare", 12618: "rare", 21189: "epic", 19019: "legendary"} {
+	// (both rare), Blackhand's Breadth (rare), Might of Cenarius (epic) and Thunderfury (legendary).
+	for id, want := range map[int]string{11604: "rare", 12618: "rare", 13965: "rare", 21189: "epic", 19019: "legendary"} {
 		if got := Quality(id); got != want {
 			t.Errorf("item %d: quality %q, want %q", id, got, want)
 		}
 	}
-	if Quality(999999999) != "" {
-		t.Error("an unknown item must have no quality")
+	for id, want := range map[int]string{11604: "inv_chest_plate08", 12618: "inv_chest_plate10", 13965: "inv_misc_armorkit_09", 19019: "inv_sword_39", 118: "inv_potion_49"} {
+		if got := Icon(id); got != want {
+			t.Errorf("item %d: icon %q, want %q", id, got, want)
+		}
+	}
+	if Quality(999999999) != "" || Icon(999999999) != "" {
+		t.Error("an unknown item must have no quality or icon")
 	}
 }
 

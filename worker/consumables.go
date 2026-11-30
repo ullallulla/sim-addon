@@ -89,6 +89,8 @@ type catalogConsumable struct {
 	PotionClasses  []int
 	OnUse          bool
 	Level          int // the level it requires, or its item level (the engine's lvl)
+	Stats          []float64
+	PseudoStats    []float64
 }
 
 // accepts says whether a slot takes the consumable. A food in the extras needs an on-use effect: eating it is the

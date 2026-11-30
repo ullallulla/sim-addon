@@ -32,6 +32,7 @@ type Simulator interface {
 	// Gear Optimizer catalog, inspection, estimation and bulk simulation.
 	SearchItems(worker.ItemSearchFilter) ([]worker.CatalogItemView, *protocol.Error)
 	ItemEnchants(string, int) ([]worker.CatalogEnchantView, *protocol.Error)
+	ItemTooltip(itemID, enchantID, randomSuffixID int) (*worker.ItemTooltip, *protocol.Error)
 	InspectExport(*protocol.Request) (*worker.ExportInspection, *protocol.Error)
 	EstimateBulk(context.Context, *worker.BulkRequest) (*worker.BulkEstimate, *protocol.Error)
 	ValidateBulk(context.Context, *worker.BulkRequest) (*worker.BulkEstimate, *protocol.Error)
@@ -85,6 +86,14 @@ type Options struct {
 	// Running, if set, counts running job goroutines so the caller can wait for
 	// them to record their final state before closing the store.
 	Running *sync.WaitGroup
+	// CacheDir optionally persists fetched item icons and tooltips across restarts.
+	CacheDir string
+	// DisableRemoteItems skips remote Wowhead icon/tooltip lookups (useful in offline tests).
+	DisableRemoteItems bool
+	// ItemAssetClient, WowheadTooltipBaseURL, and WowheadIconBaseURL let tests inject fake upstreams.
+	ItemAssetClient       *http.Client
+	WowheadTooltipBaseURL string
+	WowheadIconBaseURL    string
 }
 
 const requestReadTimeout = 15 * time.Second
@@ -159,6 +168,7 @@ func NewHandler(version string, options Options) http.Handler {
 	go jobs.dispatch()
 	jobs.register(mux)
 	registerBulkCatalog(mux, options)
+	registerItemAssets(mux, options)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")

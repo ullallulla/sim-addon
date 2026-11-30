@@ -661,8 +661,18 @@ func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
 		}
 		if job.Placements != nil {
 			entry.Candidate, entry.CandidateQuality = job.Placements.Candidate.Name, job.Placements.Candidate.Quality
+			if entry.CandidateID == 0 {
+				entry.CandidateID = job.Placements.Candidate.ItemID
+			}
 			for _, variant := range job.Placements.Variants {
 				entry.Verdicts = append(entry.Verdicts, HistoryVerdict{Placement: variant.Placement, Outcome: variant.Difference.Outcome, Absolute: variant.Difference.Absolute})
+			}
+		} else if job.Result != nil {
+			if entry.Candidate == "" && job.Result.CandidateItem.Name != "" {
+				entry.Candidate, entry.CandidateQuality = job.Result.CandidateItem.Name, job.Result.CandidateItem.Quality
+			}
+			if entry.CandidateID == 0 && job.Result.CandidateItem.ItemID > 0 {
+				entry.CandidateID = job.Result.CandidateItem.ItemID
 			}
 		}
 		entries = append(entries, entry)

@@ -186,6 +186,13 @@ func (s *simulatorStub) ItemEnchants(string, int) ([]worker.CatalogEnchantView, 
 	return []worker.CatalogEnchantView{}, nil
 }
 
+func (s *simulatorStub) ItemTooltip(itemID, _, _ int) (*worker.ItemTooltip, *protocol.Error) {
+	return &worker.ItemTooltip{
+		ItemID: itemID, Name: "Stub Item", Quality: "rare", Source: "catalog",
+		Rows: []worker.TooltipRow{{Left: []worker.TooltipSpan{{Text: "Stub Item", Class: "q3 bold"}}}},
+	}, nil
+}
+
 func (s *simulatorStub) InspectExport(*protocol.Request) (*worker.ExportInspection, *protocol.Error) {
 	return &worker.ExportInspection{}, nil
 }

@@ -143,8 +143,8 @@ function renderJob(job) {
   }
   byId("baseline-dps").textContent = number(result.baseline.dps);
   byId("candidate-dps").textContent = number(result.candidate.dps);
-  byId("baseline-item").replaceChildren(itemName(result.baseline_item.name, result.baseline_item.quality));
-  byId("candidate-item").replaceChildren(itemName(result.candidate_item.name, result.candidate_item.quality));
+  byId("baseline-item").replaceChildren(itemName(result.baseline_item.name, result.baseline_item.quality, result.baseline_item.item_id, { enchantId: result.baseline_item.enchant }));
+  byId("candidate-item").replaceChildren(itemName(result.candidate_item.name, result.candidate_item.quality, result.candidate_item.item_id, { enchantId: result.candidate_item.enchant }));
   // The DPS change leads; its percentage is the secondary part of the same figure, a size down, so the two never
   // wrap into one broken number.
   const percent = document.createElement("span");
@@ -204,21 +204,38 @@ const outcomeNames = {
   unverified: "Not verified — an item's effect is not simulated",
 };
 
-function effectNoteText(note) {
+function effectNoteParts(note) {
   const role = note.role === "candidate" ? "the candidate" : "the replaced item";
   const what = note.enchant_id ? "enchant" : "effect";
   if (note.status === "ammo_unverified") {
-    return `${note.name} (${role}): this takes different ammunition than the weapon worn (a gun fires shot, a bow arrows), but the engine gives every ranged weapon the same ammunition damage, so the run keeps the damage of the ammunition you have; make sure it matches what this weapon would really fire.`;
+    return [note.name, ` (${role}): this takes different ammunition than the weapon worn (a gun fires shot, a bow arrows), but the engine gives every ranged weapon the same ammunition damage, so the run keeps the damage of the ammunition you have; make sure it matches what this weapon would really fire.`];
   }
   if (note.status === "suffix_unverified") {
-    return `${note.name} (${role}): its random suffix was read from the item link as the engine's own suffix ID; no real Forever link has confirmed that yet.`;
+    return [note.name, ` (${role}): its random suffix was read from the item link as the engine's own suffix ID; no real Forever link has confirmed that yet.`];
   }
-  const owner = note.enchant_id ? `${note.name}'s enchant` : note.name;
-  return {
-    not_simulated: `${owner} (${role}): the engine has no model for this ${what}, so the result leaves it out.`,
-    unknown: `${owner} (${role}): this engine build could not report whether the ${what} is simulated.`,
-    set_unverified: `${owner} (${role}): set bonus support has not been verified.`,
-  }[note.status] || `${owner} (${role}): ${note.status}`;
+  const suffix = note.enchant_id ? `'s enchant (${role})` : ` (${role})`;
+  const tail = {
+    not_simulated: `: the engine has no model for this ${what}, so the result leaves it out.`,
+    unknown: `: this engine build could not report whether the ${what} is simulated.`,
+    set_unverified: `: set bonus support has not been verified.`,
+  }[note.status] || `: ${note.status}`;
+  return [note.name, `${suffix}${tail}`];
+}
+
+function effectNoteText(note) {
+  const [name, rest] = effectNoteParts(note);
+  return `${name}${rest}`;
+}
+
+function effectNoteNode(note) {
+  const [name, rest] = effectNoteParts(note);
+  const frag = document.createDocumentFragment();
+  if (note.item_id) {
+    frag.append(itemName(name, "", note.item_id, { enchantId: note.enchant_id || 0, suffixId: note.random_suffix_id || 0 }), rest);
+  } else {
+    frag.append(`${name}${rest}`);
+  }
+  return frag;
 }
 
 // Copies each column's heading onto its body cells as data-label, which a narrow panel shows beside the value once
@@ -260,37 +277,280 @@ function exampleNote() {
 }
 
 const qualityNames = { poor: "Poor", common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary", artifact: "Artifact", heirloom: "Heirloom" };
+const linkColorToQuality = {
+  "9d9d9d": "poor", ffffff: "common", "1eff00": "uncommon", "0070dd": "rare",
+  a335ee: "epic", ff8000: "legendary", e6cc80: "artifact", "00ccff": "heirloom",
+};
 
-// An item's name in the game's colour for its quality, as players read item names; the quality is also in the
-// tooltip and, for screen readers, in words. Without a quality (results saved before it was recorded) it is plain.
-function itemName(name, quality) {
+function linkQuality(link) {
+  if (typeof link !== "string") return "";
+  const match = link.match(/\|cff([0-9a-fA-F]{6})/);
+  return match ? (linkColorToQuality[match[1].toLowerCase()] || "") : "";
+}
+
+function itemIconUrl(itemId) {
+  return `/api/v1/items/${encodeURIComponent(itemId)}/icon`;
+}
+
+// Builds the framed item icon element whose hover/focus triggers the WoW-style item tooltip.
+function createItemIconFrame(itemId, quality, options = null) {
+  const frame = document.createElement("span");
+  frame.className = "item-icon-frame";
+  frame.dataset.itemId = String(itemId);
+  if (quality && qualityNames[quality]) frame.dataset.quality = quality;
+  if (options?.enchantId) frame.dataset.enchantId = String(options.enchantId);
+  if (options?.suffixId) frame.dataset.suffixId = String(options.suffixId);
+  frame.tabIndex = 0;
+  const img = document.createElement("img");
+  img.className = "item-icon";
+  img.src = itemIconUrl(itemId);
+  img.alt = "";
+  img.width = 20;
+  img.height = 20;
+  img.loading = "lazy";
+  img.decoding = "async";
+  frame.append(img);
+  return frame;
+}
+
+// An item's icon (when an item ID is known) followed by its name in the game's colour for its quality;
+// hovering the icon shows the WoW-style tooltip for that item.
+function itemName(name, quality, itemId = 0, options = null) {
   const span = document.createElement("span");
   span.className = "item";
   span.textContent = name;
   const label = qualityNames[quality];
   if (label) {
     span.dataset.quality = quality;
-    span.title = `${label} item`;
     const words = document.createElement("span");
     words.className = "visually-hidden";
     words.textContent = ` (${label.toLowerCase()})`;
     span.append(words);
   }
-  return span;
+  const id = Number(itemId) || 0;
+  if (id <= 0) {
+    if (label) span.title = `${label} item`;
+    return span;
+  }
+  const wrap = document.createElement("span");
+  wrap.className = "item-display";
+  wrap.append(createItemIconFrame(id, quality, options), span);
+  return wrap;
 }
 
-// A list of items as name nodes separated by commas.
+// A list of items as icon + name nodes separated by commas.
 function itemNames(items) {
-  return items.flatMap((item, index) => index ? [", ", itemName(item.name, item.quality)] : [itemName(item.name, item.quality)]);
+  return items.flatMap((item, index) => {
+    const node = itemName(item.name, item.quality, item.item_id, { enchantId: item.enchant || item.enchant_id || 0, suffixId: item.random_suffix_id || 0 });
+    return index ? [", ", node] : [node];
+  });
 }
 
-// A history entry's candidate: its name in its quality colour, or what identifies it when no name was recorded.
+// A history entry's candidate: its icon + name in its quality colour, or what identifies it when no name was recorded.
 function entryItem(entry, fallback) {
   if (entry.kind === "bulk") {
     return `Gear Optimizer (${number(entry.bulk_combinations || 0)} combos)`;
   }
-  if (entry.candidate) return itemName(entry.candidate, entry.candidate_quality);
-  return entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : fallback;
+  if (entry.candidate) return itemName(entry.candidate, entry.candidate_quality, entry.candidate_item_id);
+  if (entry.candidate_item_id) return itemName(`Item ${entry.candidate_item_id}`, entry.candidate_quality, entry.candidate_item_id);
+  return fallback;
+}
+
+// ---- WoW-style item hover tooltip (triggered on hovering/focusing any .item-icon-frame) ----------
+const itemTooltipCache = new Map(); // cacheKey -> Promise<ItemTooltip> | ItemTooltip
+let tooltipPortal = null;
+let tooltipAnchor = null;
+let tooltipSeq = 0;
+
+function ensureTooltipPortal() {
+  if (tooltipPortal) return tooltipPortal;
+  const portal = document.createElement("div");
+  portal.className = "item-tooltip-portal";
+  portal.setAttribute("role", "tooltip");
+  portal.hidden = true;
+  const iconWrap = document.createElement("div");
+  iconWrap.className = "item-tooltip-icon-wrap";
+  const iconImg = document.createElement("img");
+  iconImg.className = "item-tooltip-icon";
+  iconImg.alt = "";
+  iconImg.width = 40;
+  iconImg.height = 40;
+  iconWrap.append(iconImg);
+  const box = document.createElement("div");
+  box.className = "item-tooltip-box";
+  portal.append(iconWrap, box);
+  document.body.append(portal);
+  tooltipPortal = { portal, iconWrap, iconImg, box };
+  return tooltipPortal;
+}
+
+function tooltipQueryParams(frame) {
+  const itemId = Number(frame.dataset.itemId) || 0;
+  const enchantId = Number(frame.dataset.enchantId) || 0;
+  const suffixId = Number(frame.dataset.suffixId) || 0;
+  return { itemId, enchantId, suffixId, key: `${itemId}:${enchantId}:${suffixId}` };
+}
+
+function fetchItemTooltip(itemId, enchantId, suffixId) {
+  const key = `${itemId}:${enchantId}:${suffixId}`;
+  const cached = itemTooltipCache.get(key);
+  if (cached) return Promise.resolve(cached);
+  const params = new URLSearchParams();
+  if (enchantId > 0) params.set("enchant", String(enchantId));
+  if (suffixId !== 0) params.set("suffix", String(suffixId));
+  const qs = params.toString();
+  const url = `/api/v1/items/${encodeURIComponent(itemId)}/tooltip${qs ? `?${qs}` : ""}`;
+  const promise = fetch(url, { cache: "default" })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .then((data) => {
+      itemTooltipCache.set(key, data);
+      return data;
+    })
+    .catch((err) => {
+      itemTooltipCache.delete(key);
+      throw err;
+    });
+  itemTooltipCache.set(key, promise);
+  return promise;
+}
+
+function renderTooltipSpan(span) {
+  const el = document.createElement("span");
+  if (span.class) {
+    el.className = span.class.split(/\s+/).filter(Boolean).map((c) => `tt-${c}`).join(" ");
+  }
+  el.textContent = span.text || "";
+  return el;
+}
+
+function renderItemTooltipContent(tip) {
+  const ui = ensureTooltipPortal();
+  ui.iconImg.src = tip.icon_url || itemIconUrl(tip.item_id);
+  ui.box.replaceChildren();
+  const rows = Array.isArray(tip.rows) ? tip.rows : [];
+  for (const row of rows) {
+    const line = document.createElement("div");
+    const hasRight = Array.isArray(row.right) && row.right.length > 0;
+    line.className = "tt-row" + (row.space ? " tt-space" : "") + (hasRight ? " tt-row-split" : "");
+    if (hasRight) {
+      const left = document.createElement("span");
+      for (const span of row.left || []) left.append(renderTooltipSpan(span));
+      const right = document.createElement("span");
+      right.className = "tt-right";
+      for (const span of row.right || []) right.append(renderTooltipSpan(span));
+      line.append(left, right);
+    } else {
+      for (const span of row.left || []) line.append(renderTooltipSpan(span));
+    }
+    ui.box.append(line);
+  }
+}
+
+function positionItemTooltip(anchor) {
+  if (!tooltipPortal || tooltipPortal.portal.hidden || !anchor?.isConnected) return;
+  const portal = tooltipPortal.portal;
+  const rect = anchor.getBoundingClientRect();
+  const tipRect = portal.getBoundingClientRect();
+  const gap = 10;
+  const margin = 8;
+  const vw = window.innerWidth || 0;
+  const vh = window.innerHeight || 0;
+
+  let left = rect.right + gap;
+  if (left + tipRect.width > vw - margin) {
+    const flipped = rect.left - tipRect.width - gap;
+    left = flipped >= margin ? flipped : Math.max(margin, vw - tipRect.width - margin);
+  }
+  let top = rect.top - 4;
+  if (top + tipRect.height > vh - margin) {
+    top = Math.max(margin, vh - tipRect.height - margin);
+  }
+  if (top < margin) top = margin;
+
+  portal.style.left = `${Math.round(left)}px`;
+  portal.style.top = `${Math.round(top)}px`;
+}
+
+function hideItemTooltip() {
+  tooltipAnchor = null;
+  tooltipSeq++;
+  if (tooltipPortal) tooltipPortal.portal.hidden = true;
+}
+
+async function showItemTooltip(frame) {
+  const { itemId, enchantId, suffixId, key } = tooltipQueryParams(frame);
+  if (itemId <= 0) return;
+  tooltipAnchor = frame;
+  const seq = ++tooltipSeq;
+  const ui = ensureTooltipPortal();
+  const cached = itemTooltipCache.get(key);
+
+  if (cached && typeof cached.then !== "function") {
+    renderItemTooltipContent(cached);
+    ui.portal.hidden = false;
+    positionItemTooltip(frame);
+    return;
+  }
+
+  // Show a lightweight placeholder immediately while fetching from the local service.
+  ui.iconImg.src = itemIconUrl(itemId);
+  ui.box.replaceChildren();
+  const loading = document.createElement("div");
+  loading.className = "tt-loading";
+  loading.textContent = "Loading item tooltip…";
+  ui.box.append(loading);
+  ui.portal.hidden = false;
+  positionItemTooltip(frame);
+
+  try {
+    const tip = await fetchItemTooltip(itemId, enchantId, suffixId);
+    if (seq !== tooltipSeq || tooltipAnchor !== frame) return;
+    if (!frame.isConnected) {
+      hideItemTooltip();
+      return;
+    }
+    renderItemTooltipContent(tip);
+    positionItemTooltip(frame);
+  } catch {
+    if (seq !== tooltipSeq || tooltipAnchor !== frame) return;
+    hideItemTooltip();
+  }
+}
+
+function initializeItemTooltips() {
+  document.addEventListener("pointerover", (event) => {
+    const frame = event.target?.closest?.(".item-icon-frame[data-item-id]");
+    if (!frame || frame === tooltipAnchor) return;
+    showItemTooltip(frame);
+  });
+  document.addEventListener("pointerout", (event) => {
+    if (!tooltipAnchor) return;
+    const leaving = event.target?.closest?.(".item-icon-frame[data-item-id]");
+    if (!leaving || leaving !== tooltipAnchor) return;
+    if (event.relatedTarget && leaving.contains(event.relatedTarget)) return;
+    hideItemTooltip();
+  });
+  document.addEventListener("focusin", (event) => {
+    const frame = event.target?.closest?.(".item-icon-frame[data-item-id]");
+    if (frame) showItemTooltip(frame);
+  });
+  document.addEventListener("focusout", (event) => {
+    if (tooltipAnchor && event.target === tooltipAnchor) hideItemTooltip();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && tooltipAnchor) hideItemTooltip();
+  });
+  window.addEventListener("scroll", () => {
+    if (!tooltipAnchor) return;
+    if (tooltipAnchor.isConnected && (tooltipAnchor.matches(":hover") || document.activeElement === tooltipAnchor)) {
+      positionItemTooltip(tooltipAnchor);
+    } else {
+      hideItemTooltip();
+    }
+  }, { capture: true, passive: true });
 }
 
 // Where a run's DPS comes from: the engine's per-ability damage for the current gear and
@@ -421,7 +681,7 @@ function renderPlacementMetrics(result) {
     grid.className = "metrics";
     grid.append(
       metric("Current gear DPS", number(result.baseline.dps), variant.replaces.length ? itemNames(variant.replaces) : "Nothing (empty slot)"),
-      metric("With the item DPS", number(variant.result.dps), itemName(result.candidate.name, result.candidate.quality)),
+      metric("With the item DPS", number(variant.result.dps), itemName(result.candidate.name, result.candidate.quality, result.candidate.item_id, { enchantId: result.candidate.enchant })),
       metric("DPS difference", [signed(difference.absolute), " ", percent],
         `${outcomeName(difference)} · 95% interval ${signed(interval.lower)} to ${signed(interval.upper)}`),
     );
@@ -458,10 +718,10 @@ function renderPlacements(job) {
   for (const id of ["placement-summary", "placement-table"]) byId(id).hidden = !tank;
   for (const id of ["placement-metrics", "placement-chart"]) byId(id).hidden = tank;
   if (!tank) renderPlacementMetrics(result);
-  byId("placement-summary").replaceChildren(itemName(result.candidate.name, result.candidate.quality), ` · baseline ${number(result.baseline.dps)} DPS`);
+  byId("placement-summary").replaceChildren(itemName(result.candidate.name, result.candidate.quality, result.candidate.item_id, { enchantId: result.candidate.enchant }), ` · baseline ${number(result.baseline.dps)} DPS`);
   const rows = byId("placement-rows");
   rows.replaceChildren();
-  const notes = new Set(result.assumptions || []);
+  const notes = new Map((result.assumptions || []).map((text) => [text, null]));
   for (const variant of result.variants) {
     const row = document.createElement("tr");
     cell(row, placementNames[variant.placement] || variant.placement);
@@ -472,22 +732,29 @@ function renderPlacements(job) {
       cell(row, tankMetric(variant.result.tank.dtps, variant.tank.dtps));
       cell(row, overallNames[variant.tank.overall] || variant.tank.overall);
       rows.append(row);
-      variant.effect_notes.forEach((note) => notes.add(effectNoteText(note)));
+      variant.effect_notes.forEach((note) => {
+        const key = effectNoteText(note);
+        if (!notes.has(key)) notes.set(key, note);
+      });
       continue;
     }
     const difference = variant.difference;
     cell(row, `${signed(difference.absolute)} (${difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`}) · 95% interval ${signed(difference.uncertainty.confidence_interval.lower)} to ${signed(difference.uncertainty.confidence_interval.upper)}`);
     cell(row, outcomeName(difference));
     rows.append(row);
-    variant.effect_notes.forEach((note) => notes.add(effectNoteText(note)));
+    variant.effect_notes.forEach((note) => {
+      const key = effectNoteText(note);
+      if (!notes.has(key)) notes.set(key, note);
+    });
   }
   labelCells(byId("placement-table"));
   renderBreakdown(result);
   const list = byId("placement-notes");
   list.replaceChildren();
-  for (const text of notes) {
+  for (const [text, note] of notes) {
     const item = document.createElement("li");
-    item.textContent = text;
+    if (note?.item_id) item.append(effectNoteNode(note));
+    else item.textContent = text;
     list.append(item);
   }
   const paired = result.variants.some((variant) => variant.difference?.uncertainty?.method === "paired_normal");
@@ -606,9 +873,19 @@ function markShownJob() {
   const earlier = Boolean(entry && entry !== historyEntries[0]);
   const item = entry ? (entry.kind === "bulk" ? "Gear Optimizer" : entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : "")) : "";
   const example = Boolean(entry?.example || currentJob?.import?.example || currentJob?.bulk_meta?.example);
-  byId("comparison-title").textContent = (earlier
-    ? `Earlier comparison${item ? `: ${item}` : ""}, ${new Date(currentJob.queued_at).toLocaleString()}`
-    : "Latest comparison") + (example ? ` (${EXAMPLE_LABEL})` : "");
+  const titleEl = byId("comparison-title");
+  const exampleSuffix = example ? ` (${EXAMPLE_LABEL})` : "";
+  if (earlier && entry?.kind !== "bulk" && entry?.candidate_item_id) {
+    titleEl.replaceChildren(
+      "Earlier comparison: ",
+      itemName(entry.candidate || `Item ${entry.candidate_item_id}`, entry.candidate_quality, entry.candidate_item_id),
+      `, ${new Date(currentJob.queued_at).toLocaleString()}${exampleSuffix}`,
+    );
+  } else {
+    titleEl.textContent = (earlier
+      ? `Earlier comparison${item ? `: ${item}` : ""}, ${new Date(currentJob.queued_at).toLocaleString()}`
+      : "Latest comparison") + exampleSuffix;
+  }
   // While the latest is still running, "Show the comparison in progress" already goes back to it.
   byId("job-latest").hidden = !earlier || !byId("job-follow").hidden;
   for (const row of byId("history-rows").children) {
@@ -1199,7 +1476,7 @@ function renderConsumables() {
         box.dataset.field = slot.field;
         box.checked = (chosen[slot.field] || []).includes(option.id);
         box.addEventListener("change", consumablesEdited);
-        label.append(box, ` ${name(option)}`);
+        label.append(box, itemName(name(option), "", option.id));
         fieldset.append(label);
       }
       container.append(fieldset);
@@ -1217,8 +1494,22 @@ function renderConsumables() {
     none.textContent = "None";
     select.append(none, ...options.map((option) => menuOption(String(option.id), name(option))));
     select.value = chosen[slot.field] ? String(chosen[slot.field]) : "";
-    select.addEventListener("change", consumablesEdited);
-    container.append(label, select);
+    const row = document.createElement("div");
+    row.className = "cons-select-row";
+    const iconSlot = document.createElement("span");
+    const syncIcon = () => {
+      const id = Number(select.value) || 0;
+      iconSlot.replaceChildren();
+      iconSlot.hidden = id <= 0;
+      if (id > 0) iconSlot.append(createItemIconFrame(id, ""));
+    };
+    syncIcon();
+    select.addEventListener("change", () => {
+      syncIcon();
+      consumablesEdited();
+    });
+    row.append(iconSlot, select);
+    container.append(label, row);
   }
   updateConsumablesSummary();
 }
@@ -1281,14 +1572,22 @@ function keepUsableConsumables() {
 function updateConsumablesSummary() {
   const line = byId("cons-summary");
   const pairs = choicePairs(effectiveConsumables());
-  const names = pairs.map(([, id]) => consumableOption(id)?.name || `item ${id}`);
-  const list = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
+  const listNodes = [];
+  const shown = pairs.slice(0, 3);
+  shown.forEach(([, id], idx) => {
+    if (idx > 0) listNodes.push(", ");
+    listNodes.push(itemName(consumableOption(id)?.name || `item ${id}`, "", id));
+  });
+  if (pairs.length > 3) listNodes.push(` and ${pairs.length - 3} more`);
   const preset = currentPreset();
   if (!currentRotation()) line.textContent = "Loading the rotation's consumables…";
-  else if (customConsumables) line.textContent = pairs.length ? `Your own choice, ${pairs.length}: ${list}.` : "None: no consumables.";
-  else if (preset?.consumables) {
+  else if (customConsumables) {
+    if (pairs.length) line.replaceChildren(`Your own choice, ${pairs.length}: `, ...listNodes, ".");
+    else line.textContent = "None: no consumables.";
+  } else if (preset?.consumables) {
     const base = preset.label.replace(": needs Engineering 300", "") + (preset.needs_engineering ? " (needs Engineering 300)" : "");
-    line.textContent = `${base}${list ? `: ${list}` : ""}.`;
+    if (listNodes.length) line.replaceChildren(`${base}: `, ...listNodes, ".");
+    else line.textContent = `${base}.`;
   } else line.textContent = "None: no consumables.";
   byId("cons-none").disabled = !currentRotation();
   byId("cons-reference").disabled = !referencePreset();
@@ -1703,9 +2002,20 @@ function showExportContext(text, requestId) {
   const parsed = parsedExport(text);
   const character = parsed?.character;
   const bagCount = Array.isArray(character?.bag_items) ? character.bag_items.length : 0;
-  byId("ctx-candidate").textContent = parsed?.trigger?.type === "bags"
-    ? `Bag export (${bagCount} equippable ${bagCount === 1 ? "item" : "items"} scanned)`
-    : parsed ? `${candidateName(parsed.candidate)} · ${parsed.candidate?.equip_location ?? "slot unknown"}` : "Not shown";
+  const candEl = byId("ctx-candidate");
+  if (parsed?.trigger?.type === "bags") {
+    candEl.textContent = `Bag export (${bagCount} equippable ${bagCount === 1 ? "item" : "items"} scanned)`;
+  } else if (parsed?.candidate?.item?.id > 0) {
+    candEl.replaceChildren(
+      itemName(candidateName(parsed.candidate), linkQuality(parsed.candidate?.item?.link), parsed.candidate.item.id, {
+        enchantId: parsed.candidate.item.enchant_id || 0,
+        suffixId: parsed.candidate.item.random_suffix_id || 0,
+      }),
+      ` · ${parsed.candidate?.equip_location ?? "slot unknown"}`,
+    );
+  } else {
+    candEl.textContent = parsed ? `${candidateName(parsed.candidate)} · ${parsed.candidate?.equip_location ?? "slot unknown"}` : "Not shown";
+  }
   byId("ctx-character").textContent = character ? `${character.class} · level ${character.level} · ${character.id}` : "Not shown";
   byId("ctx-captured").textContent = parsed?.captured_at ?? "Not shown";
   byId("ctx-request").textContent = requestId;
@@ -2328,7 +2638,7 @@ function applyBagItemsFromInspection(inspected, requestId) {
     skippedList.replaceChildren();
     for (const s of skipped) {
       const li = document.createElement("li");
-      li.append(itemName(s.item?.name || `Item #${s.item?.item_id || "?"}`, s.item?.quality), ` — ${s.reason || "cannot be equipped"}`);
+      li.append(itemName(s.item?.name || `Item #${s.item?.item_id || "?"}`, s.item?.quality, s.item?.item_id, { enchantId: s.enchant_id || 0, suffixId: s.random_suffix_id || 0 }), ` — ${s.reason || "cannot be equipped"}`);
       skippedList.append(li);
     }
     skippedBox.hidden = false;
@@ -2351,6 +2661,31 @@ async function inspectExportForBulk(text, seq) {
     const parsed = parsedExport(text);
     const sameChar = bulkInspection?.character_id === inspected.character_id;
     bulkInspection = inspected;
+    if (inspected.candidate && parsed?.trigger?.type !== "bags" && !byId("import-context").hidden) {
+      const candEl = byId("ctx-candidate");
+      const existingFrame = candEl.querySelector(`.item-icon-frame[data-item-id="${inspected.candidate.item_id}"]`);
+      const existingName = candEl.querySelector(".item");
+      if (existingFrame && existingName) {
+        if (inspected.candidate.quality && qualityNames[inspected.candidate.quality]) {
+          existingFrame.dataset.quality = inspected.candidate.quality;
+          existingName.dataset.quality = inspected.candidate.quality;
+          const words = document.createElement("span");
+          words.className = "visually-hidden";
+          words.textContent = ` (${qualityNames[inspected.candidate.quality].toLowerCase()})`;
+          existingName.replaceChildren(inspected.candidate.name, words);
+        } else {
+          existingName.textContent = inspected.candidate.name;
+        }
+      } else {
+        candEl.replaceChildren(
+          itemName(inspected.candidate.name, inspected.candidate.quality, inspected.candidate.item_id, {
+            enchantId: parsed?.candidate?.item?.enchant_id || 0,
+            suffixId: parsed?.candidate?.item?.random_suffix_id || 0,
+          }),
+          ` · ${parsed?.candidate?.equip_location ?? "slot unknown"}`,
+        );
+      }
+    }
     if (inspected.trigger_type === "bags" || (Array.isArray(inspected.bag_items) && inspected.bag_items.length > 0)) {
       applyBagItemsFromInspection(inspected, parsed?.request_id || "");
       if (inspected.trigger_type === "bags") setMode("bulk");
@@ -2413,7 +2748,7 @@ function renderBulkBuilder() {
   const candGroup = cand ? bulkSlotGroupForItem(cand) : "";
   const candBar = byId("bulk-candidate-bar");
   if (cand && candGroup) {
-    byId("bulk-candidate-label").replaceChildren("Exported drop: ", itemName(cand.name, cand.quality));
+    byId("bulk-candidate-label").replaceChildren("Exported drop: ", itemName(cand.name, cand.quality, cand.item_id));
     candBar.hidden = false;
   } else {
     candBar.hidden = true;
@@ -2471,7 +2806,7 @@ function renderBulkBuilder() {
       line.className = "bulk-slot-equipped";
       const prefix = group.equippedSlots.length > 1 ? `${placementNames[slotKey] || slotKey}: ` : "Equipped: ";
       if (eq?.status === "equipped" && eq.item_id) {
-        line.append(prefix, itemName(eq.name || `Item ${eq.item_id}`, eq.quality));
+        line.append(prefix, itemName(eq.name || `Item ${eq.item_id}`, eq.quality, eq.item_id, { enchantId: eq.enchant_id || 0, suffixId: eq.random_suffix_id || 0 }));
         if (eq.random_suffix_name) line.append(` ${eq.random_suffix_name}`);
         if (eq.enchant_name || eq.enchant_id) {
           const ench = document.createElement("span");
@@ -2518,7 +2853,9 @@ function renderBulkAddedRow(entry) {
     renderBulkBuilder();
     scheduleBulkEstimate();
   });
-  label.append(box, itemName(entry.item.name, entry.item.quality));
+  const itemNode = itemName(entry.item.name, entry.item.quality, entry.item.item_id, { enchantId: entry.enchantId || 0, suffixId: entry.randomSuffixId || 0 });
+  const iconFrame = itemNode.querySelector?.(".item-icon-frame");
+  label.append(box, itemNode);
   if (entry.item.item_level) {
     const ilvl = document.createElement("span");
     ilvl.className = "muted";
@@ -2565,6 +2902,10 @@ function renderBulkAddedRow(entry) {
     loadEnchantsForSelect(bulkInspection.class, entry.item.item_id, enchantSelect, entry.enchantId);
     enchantSelect.addEventListener("change", () => {
       entry.enchantId = Number.parseInt(enchantSelect.value, 10) || 0;
+      if (iconFrame) {
+        if (entry.enchantId) iconFrame.dataset.enchantId = String(entry.enchantId);
+        else delete iconFrame.dataset.enchantId;
+      }
       saveBulkPool();
       scheduleBulkEstimate();
     });
@@ -2588,6 +2929,10 @@ function renderBulkAddedRow(entry) {
     suffixSelect.value = String(entry.randomSuffixId || 0);
     suffixSelect.addEventListener("change", () => {
       entry.randomSuffixId = Number.parseInt(suffixSelect.value, 10) || 0;
+      if (iconFrame) {
+        if (entry.randomSuffixId) iconFrame.dataset.suffixId = String(entry.randomSuffixId);
+        else delete iconFrame.dataset.suffixId;
+      }
       saveBulkPool();
       scheduleBulkEstimate();
     });
@@ -2664,7 +3009,7 @@ async function runBulkSearch(query) {
     for (const item of items) {
       const li = document.createElement("li");
       const info = document.createElement("div");
-      info.append(itemName(item.name, item.quality));
+      info.append(itemName(item.name, item.quality, item.item_id));
       const metaParts = [];
       if (item.item_level) metaParts.push(`ilvl ${item.item_level}`);
       if (item.armor_type) metaParts.push(item.armor_type);
@@ -2858,7 +3203,7 @@ function renderBulkProgress(progress) {
 
 function renderSlotItemText(slotItem) {
   if (!slotItem || !slotItem.item_id) return "(empty)";
-  const nodes = [itemName(slotItem.name || `Item ${slotItem.item_id}`, slotItem.quality)];
+  const nodes = [itemName(slotItem.name || `Item ${slotItem.item_id}`, slotItem.quality, slotItem.item_id, { enchantId: slotItem.enchant_id || 0, suffixId: slotItem.random_suffix_id || 0 })];
   if (slotItem.random_suffix_name) nodes.push(` ${slotItem.random_suffix_name}`);
   if (slotItem.enchant_name || slotItem.enchant_id) {
     const ench = document.createElement("span");
@@ -2916,7 +3261,7 @@ function renderBulkResult(job) {
   // Ranked Top Loadouts table
   const rows = byId("bulk-rows");
   rows.replaceChildren();
-  const allNotes = new Set(result.assumptions || []);
+  const allNotes = new Map((result.assumptions || []).map((text) => [text, null]));
   for (const loadout of result.top_results || []) {
     const row = document.createElement("tr");
     const rankSpan = document.createElement("span");
@@ -2957,9 +3302,10 @@ function renderBulkResult(job) {
       const noteUl = document.createElement("ul");
       for (const n of loadout.effect_notes) {
         const text = effectNoteText(n);
-        allNotes.add(text);
+        if (!allNotes.has(text)) allNotes.set(text, n);
         const nli = document.createElement("li");
-        nli.textContent = text;
+        if (n.item_id) nli.append(effectNoteNode(n));
+        else nli.textContent = text;
         noteUl.append(nli);
       }
       details.append(noteUl);
@@ -2988,13 +3334,15 @@ function renderBulkResult(job) {
   // Stage breakdown & notes
   if (result.stages?.length) {
     const stageText = result.stages.map((st) => `${st.stage}: ${number(st.input_gear_sets)} sets @ ${number(st.iterations)} fights (${number(st.duration_seconds)}s)`).join(" → ");
-    allNotes.add(`Multi-stage search: ${stageText}.`);
+    const stageLine = `Multi-stage search: ${stageText}.`;
+    if (!allNotes.has(stageLine)) allNotes.set(stageLine, null);
   }
   const notesUl = byId("bulk-notes");
   notesUl.replaceChildren();
-  for (const text of allNotes) {
+  for (const [text, note] of allNotes) {
     const li = document.createElement("li");
-    li.textContent = text;
+    if (note?.item_id) li.append(effectNoteNode(note));
+    else li.textContent = text;
     notesUl.append(li);
   }
 
@@ -3080,6 +3428,7 @@ function initializeBulkOptimizer() {
 }
 
 window.addEventListener("pagehide", () => stream?.close());
+initializeItemTooltips();
 showFixturePanel(); // ?dev shows it at once; the service's status then says whether this is a build from source
 initializeImport();
 initialize();

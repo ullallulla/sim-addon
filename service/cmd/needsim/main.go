@@ -183,7 +183,7 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	// the database closes. Deferred first, it runs last.
 	defer history.Close()
 	defer waitFor(&running, 10*time.Second)
-	options := httpapi.Options{Context: ctx, Store: history, Running: &running, QueueSize: *queueSize}
+	options := httpapi.Options{Context: ctx, Store: history, Running: &running, QueueSize: *queueSize, CacheDir: *dataDir}
 	if !*noUpdateCheck {
 		running := version
 		if environment, err := realUpdateEnvironment(); err == nil {

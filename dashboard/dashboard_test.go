@@ -174,3 +174,20 @@ func TestGearOptimizerUsesBulkAndCatalogAPIs(t *testing.T) {
 		}
 	}
 }
+
+func TestItemIconsAndHoverTooltipsAreWired(t *testing.T) {
+	html, script, css := read(t, "index.html"), read(t, "dashboard.js"), read(t, "dashboard.css")
+	for _, want := range []string{"/api/v1/items/", "/icon", "/tooltip", "item-icon-frame", "item-tooltip-portal", "initializeItemTooltips()"} {
+		if !strings.Contains(script, want) {
+			t.Errorf("dashboard.js missing %q", want)
+		}
+	}
+	for _, want := range []string{".item-display", ".item-icon-frame", ".item-tooltip-portal", ".tt-moneygold"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("dashboard.css missing %q", want)
+		}
+	}
+	if !strings.Contains(html, `data-item-id="11604"`) || !strings.Contains(html, `data-item-id="12618"`) {
+		t.Error("index.html fixture panel must attach item icon frames with data-item-id")
+	}
+}
