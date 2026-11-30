@@ -71,7 +71,7 @@ func TestProtectionWarriorReferenceSourcesMatchThePinnedSource(t *testing.T) {
 }
 
 // sim/warrior/protection records dps, tps and dtps for these setups. All three must match, not only DPS: a tank
-// is judged on the other two. Orc prebis, ShortSingleTarget, 20 iterations, with the full buff set (upstream's tank set is now the same).
+// is judged on the other two. Orc prebis_balanced, ShortSingleTarget, 20 iterations, with the full buff set (upstream's tank set is now the same).
 func TestProtectionWarriorReferenceReproducesUpstreamRecordedTankMetrics(t *testing.T) {
 	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
 	if cache == "" {

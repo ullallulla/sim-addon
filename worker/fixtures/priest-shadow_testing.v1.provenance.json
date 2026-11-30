@@ -11,5 +11,5 @@
   },
   "talents_source": "ui/specs/priest/dps/builds/testing.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, 0 yards, with no consumables or buffs the native job gave 532.10568 DPS as a Troll, 538.49029 as an Undead, 544.16055 as a Dwarf and 546.24346 as a Night Elf, and with upstream's full buffs plus the suite's consumables 766.16235, 758.14371, 771.10656 and 780.83154: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines of sim/priest/TestShadowPriest.results."
+  "upstream_check": "At 20 iterations, 60 s, 0 yards, with no consumables or buffs the native job gave 524.64073 DPS as a Troll, 532.45095 as an Undead, 533.50218 as a Dwarf and 539.63883 as a Night Elf, and with upstream's full buffs plus the suite's consumables 751.40148, 745.01558, 752.77831 and 765.08384: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines of sim/priest/TestShadowPriest.results (engine f6ef2e6)."
 }

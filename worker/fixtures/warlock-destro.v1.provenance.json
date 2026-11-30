@@ -2,7 +2,7 @@
   "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "fixture_sha256": "ff7afdbd87ea19560af8e763ae40bf811e9be2e3baadc7fd9753ea935e2c831e",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. The demon, sacrifice, armor, curse and shards are the build's, not read from the game, and every result says so.",
-  "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Human), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file destro, gear preraid, a 20 yard start (the suite's), a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
+  "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Orc since engine f6ef2e6, Human before), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file destro, the gear set of the same name (destro.gear.json; the suites shared preraid before engine f6ef2e6), a 20 yard start (the suite's), a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
@@ -12,5 +12,5 @@
   },
   "talents_source": "ui/specs/warlock/dps/builds/destro.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Human, preraid gear, 20 yards: 403.57476 with no consumables or buffs and 701.83113 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestDestruction.results (upstream's own go test passes against them)."
+  "upstream_check": "At 20 iterations, 60 s, Orc, the destro gear set, 20 yards: 541.9724 with no consumables or buffs and 966.96166 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestDestruction.results (engine f6ef2e6)."
 }

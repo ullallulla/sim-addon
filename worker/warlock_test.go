@@ -71,7 +71,7 @@ func TestWarlockReferenceSourcesMatchThePinnedSource(t *testing.T) {
 	}
 }
 
-// sim/warlock's five suites record these lines (the build's race, preraid, NoBuffs, 20 yards,
+// sim/warlock's five suites record these lines (the build's race, the build's gear set, NoBuffs, 20 yards,
 // ShortSingleTarget, 20 iterations, seed 101). The Demonology builds use the 35% execute phase, so their
 // lines match only with the threshold the templates now carry.
 func TestWarlockReferencesReproduceUpstreamRecordedDPS(t *testing.T) {

@@ -134,3 +134,22 @@ JSON to SIML, the preview stops with "no such file" for the old `.json` path: ch
   rank numbers): update `upstreamFullBuffs` and `rankBuffs` in `worker/options.go`.
 - Removed engine options (Hunter `petAggression`): the converter must stop sending them, or every such run fails as invalid input.
 - Numbers a test took from direct CLI runs (the encounter test): rerun the CLI on the same hand-edited requests.
+
+**What the second bump (2990867 to f6ef2e6, 2026-11-24) needed by hand**, beyond the steps and the list above:
+- Renamed or replaced gear sets in upstream's suites (Rogue `p1_muti` became `muti`, Mage `p1Arcane` became `preraid`, Warrior Protection `prebis`
+  became `prebis_balanced`, Hunter `p1` became `prebis_weave`, and each Warlock build now has a gear set of its own name instead of the shared
+  `preraid`): the preview stops with "no such file" for the old path; change the recipe's `Gear` in `worker/refgen/recipes.go`.
+- Renamed build files (Shaman `testing` became `default`, and the suites now take the build's consumables): rename the recipe, fixture, provenance,
+  golden file and tests, and add `consumables` to the recipe's `BuildKeys`.
+- Consumables that change whether a reference needs Engineering (Enhancement and Warlock Affliction (Wrack) lost their explosives): the menu
+  label and the conversion test follow the fixture, but the tests that state which references need Engineering must be updated.
+- Upstream `.results` files that upstream did not regenerate after an engine change (all of sim/warlock's): a recorded line no longer reproduces
+  with upstream's own engine. Check upstream's history for the file before chasing it; if it is stale, test the engine's value and keep
+  upstream's beside it (`staleWarlockLines` in worker/warlock_test.go).
+- Removed encounter options (health-based fight length) and retyped buffs (Judgement of the Crusader became a TristateEffect): remove the option
+  from the worker and dashboard, and offer a tristate as a switch that sets the regular effect (`tristateBuffs` in `worker/options.go`).
+- New player fields a template can carry (the Hunter melee build's `reactionTimeMaxMs`): the converter must copy them from the template.
+- Reworked talent trees (Rogue, Warrior, Shaman): re-expand the hand-built exports as before. An export whose new gear holds a faction-restricted
+  item needs a race of that faction (the Elemental export is an Orc for its Horde-only Mindfang).
+- The descriptive provenance text: every changed gear set, talent string, consumable and recorded number in `recipe`, `upstream_check`, `note`
+  and `talents_source`. Quote only the lines the engine-gated tests rerun, or rerun any other line before quoting it.

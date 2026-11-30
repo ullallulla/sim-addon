@@ -61,8 +61,8 @@ func TestEnhancementShamanReferenceSourcesMatchThePinnedSource(t *testing.T) {
 	}
 }
 
-// sim/shaman/enhancement records these lines for the testing build (0 yards, ShortSingleTarget, 20 iterations,
-// seed 101): Orc and Troll, four weapon imbues, with and without buffs. The suite's consumables stand in for the
+// sim/shaman/enhancement records these lines for the default build (0 yards, ShortSingleTarget, 20 iterations,
+// seed 101): Orc and Troll, four weapon imbues, with and without buffs. The build's consumables stand in for the
 // full-buffs lines.
 func TestEnhancementShamanReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")

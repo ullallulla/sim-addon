@@ -7,8 +7,8 @@
     "reactionTimeMs 100 added to the baseline, as in the Fury reference (2026-11-02)."
   ],
   "database_sha256": {
-    "assets/database/db.bin": "60e4606fa15203a5ccb5381a2c65059ce843514349884f1e3a051f0dd6443f48",
-    "assets/database/leftover_db.bin": "98912c00f4666f9c360f2a96664b89fd51778edcf976875b73fe9617052cbc20"
+    "assets/database/db.bin": "67949482cb8e18089291475ad88120b57ee3eea56854ec439458cfdb193cfc8e",
+    "assets/database/leftover_db.bin": "e215a29ac758dfc2fedbe2ae90a53dabe0b2269828be6bb1e2d1f0c1d96033d8"
   },
   "database_source": "Pinned upstream assets/database/db.bin + leftover_db.bin",
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",

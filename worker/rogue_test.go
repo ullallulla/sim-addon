@@ -93,7 +93,7 @@ func TestRogueReferenceSourcesMatchThePinnedSource(t *testing.T) {
 }
 
 // Upstream records its own DPS for this exact setup in sim/rogue/TestRogue.results
-// (Orc, p1_muti, NoBuffs, ShortSingleTarget, 20 iterations, seed 101). The
+// (Orc, muti, NoBuffs, ShortSingleTarget, 20 iterations, seed 101). The
 // reference job, stripped of consumables, must reproduce those lines for each of the
 // upstream talent sets: one APL serves all three trees.
 func TestRogueReferenceReproducesUpstreamRecordedDPS(t *testing.T) {

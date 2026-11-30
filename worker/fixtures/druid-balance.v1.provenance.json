@@ -12,5 +12,5 @@
   },
   "talents_source": "sim/druid/balance/balance_test.go (DefaultTalents, the Moonkin preset)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, 20 yards, the native job gave 555.74552 with no consumables or buffs and 891.84846 with upstream's full buffs plus the suite's consumables (Night Elf, p1), and 543.21339 / 876.63571 as a Tauren, and 444.17278 / 735.47948 on the prebis gear: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/druid/balance/TestBalance.results."
+  "upstream_check": "At 20 iterations, 60 s, 20 yards, Night Elf, p1: the native job gave 593.27188 with no consumables or buffs and 931.70956 with upstream's full buffs plus the suite's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/druid/balance/TestBalance.results (engine f6ef2e6). The suite also records Tauren and the prebis gear; those lines are not rerun here."
 }

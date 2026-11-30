@@ -73,7 +73,7 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 - History (added 2026-11-04): Open on an older row retitles the panel "Earlier comparison: <item>, <time>", highlights that
   row with its button reading "Shown", and shows "Back to the latest comparison", which returns; checked only against a fake page in Node;
 - the rotation and preset menus, now loaded from the service (`GET /api/v1/rotations`): they fill in on page load with
-  all 31 rotations in their groups, Enhancement Shaman's reference preset says "needs Engineering 300", a Rogue rotation
+  all 31 rotations in their groups, the Fury reference preset says "needs Engineering 300" (Enhancement's no longer does since engine f6ef2e6), a Rogue rotation
   offers only "Reference consumables and poisons", and picking a reference preset then another rotation keeps a
   reference preset; with the service stopped, the menu says rotations are unavailable and fills in once it is back.
 
@@ -82,19 +82,18 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 The first real bump (f2a4871 to 2990867) was done on 2026-11-04 on branch `engine-bump-2990867`; what it needed by hand is in
 docs/RELEASING.md. When upstream moves again, run `go run ./scripts/engine-bump -revision <commit>`.
 
-**Bump to f6ef2e6 (2026-11-24, branch `engine-bump-f6ef2e6`, not committed yet): left for later.** Every test passes against the new
-engine. Still to do:
-- Rewrite the hand-written provenance text (`recipe`, `upstream_check`, `note`, `talents_source`) of every reference fixture except
-  Hunter's, which is done. The text still names the old gear (Rogue `p1_muti`, Mage `p1Arcane`, Warrior Protection `prebis`, Warlock
-  `preraid`, Shaman `testing` builds) and quotes the old recorded numbers; the new ones are in the engine-gated tests.
-- Add "what the f6ef2e6 bump needed by hand" to docs/RELEASING.md and an entry to docs/IMPLEMENTATION_CHUNKS.md.
+**Bump to f6ef2e6 (2026-11-24, branch `engine-bump-f6ef2e6`).** Every test passes against the new engine, and the provenance text,
+docs/RELEASING.md and docs/IMPLEMENTATION_CHUNKS.md are updated (2026-11-25). Still open:
 - Upstream's Warlock `.results` predate its item database update, so six Warlock lines don't reproduce at f6ef2e6; the tests check
   the engine's values (`staleWarlockLines` in worker/warlock_test.go). Drop entries when upstream regenerates them.
 - The browser smoke scripts were not run (Playwright not installed).
 
-New upstream rotations from that bump, not offered here yet (say if you want any). None of them is in upstream's recorded test results,
-so like `arcaneFireFill` they could only be offered unverified:
+New upstream rotations from that bump, not offered here yet (say if you want any):
 - Hunter: `default_hawks` (Melee Weave with hawks), `default_mm` (Melee Weave, MM) and `turret_multi` (Turret with Multi-Shot), and the
-  Hunter build files `bm`, `bm_weave`, `mm`, `mm_weave`, `sv` and `sv_weave`.
+  Hunter build files `bm`, `bm_weave`, `mm`, `mm_weave`, `sv` and `sv_weave`. None of them is in upstream's recorded test results, so
+  like `arcaneFireFill` they could only be offered unverified.
+- Two new rotations that ARE in upstream's recorded results, so they could be offered verified like the others: Retribution
+  `uw_sor_sof` (the Retribution suite's second rotation) and Fury `fury_2h` with its `DefaultFury2HTalents` (the DPS Warrior suite's).
+  Warrior Protection's suite also records an Offensive talent set and the `prebis_offensive` gear.
 - Upstream's suites also run "book rank" variants of the Hunter, Mage, Warrior and Enhancement rotations (the same APL with a
   higher-rank spell from a book). Ours cast what the APL names.

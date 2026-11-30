@@ -1001,3 +1001,18 @@ The first real engine bump: upstream moved 608 commits, from f2a4871 to 2990867 
 - **Holy Shock** without its swap set is now 5.8% lower than upstream's run (6.9% with buffs; it was 2.6% and 1.4%), so the result's sentence now says about 6% to 7%. The suite's Light's Vigil talent set is gone.
 
 Verified (Linux): `NEEDSIM_ENGINE_CACHE=… go test ./...` passes. Every recorded upstream line the gated tests check was looked up by key in the new `.results` files, and the reference jobs reproduce them (DPS, and TPS and DTPS for tanks). The encounter test's numbers were rerun with the CLI directly on hand-edited requests, and the worker gives the same values. Not verified: the dashboard in a browser, and the live client (the talent mapping follows the engine's tree files, which follow the 70707 hotfix).
+
+## Engine bump to f6ef2e6 (2026-11-24)
+
+Upstream moved 1,775 commits, from 2990867 to f6ef2e6 (item database update and proc-rate sweep, reworked Rogue, Warrior and Shaman talent trees, new gear sets in most suites, Feral Bear promoted to alpha, health-based fight length removed). As before, numbers earlier in this log are the record of what was checked then; the provenance files and tests carry the current ones.
+
+Done by hand (the list is also in docs/RELEASING.md):
+- **Recipes.** New gear: Hunter `prebis_weave` and `prebis_melee`, Rogue `muti`, Mage `preraid`, Warrior Protection `prebis_balanced`, and a gear set per Warlock build. New talents for Feral Bear, Feral Cat, Holy Shock, Rogue (DefaultTalents is now a Subtlety build), Fury, Arms and Warrior Protection. New consumables for Hunter, Feral Bear, Mage, both Retribution references, Fury, Arms and Warrior Protection. The Warlock build files are all Orc now.
+- **Shaman** suites run the `default` builds (renamed from `testing`) and take their consumables from them; Enhancement no longer carries an explosive, so it needs no Engineering. The Elemental test export is an Orc for its Horde-only Mindfang.
+- **Warlock.** Upstream's `.results` predate its item database update, so six lines (Demonology Fire Brand and Shadow Brand and Affliction, with and without buffs) do not reproduce with upstream's own engine; `staleWarlockLines` tests the engine's values and keeps upstream's beside them. Affliction (Wrack) lost its explosive.
+- **Options.** Health-based fight length is gone from the worker and dashboard. Judgement of the Crusader is a tristate, offered as a switch that sets the regular effect. The default target's creature type is Unknown. The converter copies a template's `reactionTimeMaxMs` (Hunter melee, 150 to 350 ms).
+- **Holy Shock** without its swap set is now 5.1% lower than upstream's run (8.5% with buffs), so the result says about 5% to 9%.
+- **Mage.** The 50 ms channel clip delay now matters for Arcane and Fire only; FFB and Frost give the same either way.
+- **Provenance text** of every reference fixture was rewritten for the new gear, talents, consumables and recorded lines, and quotes only lines the engine-gated tests rerun (or that were rerun for it: Holy Shock without its swap set, the named Protection Paladin, Mage without the clip delay). The chest comparison's provenance now records the pinned database checksums, which it had carried from the first engine.
+
+Verified (Linux): `NEEDSIM_ENGINE_CACHE=… go test ./...` passes, and `scripts/reference-fixtures` reports every fixture unchanged. Not verified: the browser smoke scripts (Playwright not installed), the dashboard in a browser, and the live client.

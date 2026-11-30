@@ -2,7 +2,7 @@
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
   "engine_revision": "f6ef2e62124aa68776e3441b31012763586a71fe",
   "fixture_sha256": "93dd16bf14d53c89855f8b2a9ca1c6033d281ae0e3affd90e72a50e0e002ce35",
-  "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (527.02261); before, the reference ran with no reaction delay.",
+  "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (552.35987 at engine f6ef2e6); before, the reference ran with no reaction delay.",
   "settings": "100 iterations, seed 101, isTest concurrency, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "assets/database/db.bin": "67949482cb8e18089291475ad88120b57ee3eea56854ec439458cfdb193cfc8e",
@@ -12,6 +12,6 @@
     "ui/specs/warrior/dps/apls/fury.apl.json": "5b854dafc7068ed31007fddee248cc95c807b938507ffdb8a9d2becd6fecd550",
     "ui/specs/warrior/dps/gear_sets/p1_fury.gear.json": "4fdc4ed16df5ad67b8f44a9f093cf09e501e5ce772acf19d268585c8cd4ae187"
   },
-  "talents_source": "sim/warrior/dps/dps_test.go",
+  "talents_source": "sim/warrior/dps/dps_test.go (DefaultFuryTalents)",
   "target_source": "sim/core/test_utils.go"
 }

@@ -61,7 +61,7 @@ func TestElementalShamanReferenceSourcesMatchThePinnedSource(t *testing.T) {
 	}
 }
 
-// sim/shaman/elemental records these lines for the testing build (0 yards, ShortSingleTarget, 20 iterations,
+// sim/shaman/elemental records these lines for the default build (0 yards, ShortSingleTarget, 20 iterations,
 // seed 101): four races, with and without buffs. The suite's primary race, Windshaper Skyborne, is a Forever race
 // the converter does not know yet; the engine runs it all the same.
 func TestElementalShamanReferenceReproducesUpstreamRecordedDPS(t *testing.T) {

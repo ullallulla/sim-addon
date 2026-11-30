@@ -3,7 +3,7 @@
   "fixture_sha256": "deece3ca224f608dcb08ce0c33bff22c070d6a667ff1041bdedc7526e270f3cb",
   "name_note": "For a Paladin the player's name changes the engine's random streams (seen first on the Protection Paladin), so upstream's unnamed lines are reproduced bit for bit only by running the engine without the name; a named job is statistically equivalent.",
   "note": "Shipped without an item-swap set because an export cannot carry one: the APL's swap actions then do nothing, and every result says so.",
-  "recipe": "The Fury reference fixture with the Paladin class, Undead race (the suite's primary), the holy_shock APL with its gear set, HolyShockTalents, empty PaladinOptions, upstream's DefaultConsumables (Shadow Oil and a Major Mana Potion since engine 2990867) with Cerebral Cortex Compound as its first elixir, Engineering and Blacksmithing, a 25 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). Shipped at 100 iterations.",
+  "recipe": "The Fury reference fixture with the Paladin class, Undead race (the suite's primary), the holy_shock APL with its gear set, HolyShockTalents, empty PaladinOptions, upstream's DefaultConsumables (Shadow Oil and a Major Mana Potion; since engine f6ef2e6 without the Elixirs of Sages, the Owl and the Grizzly, with an Elixir of Greater Strength, and Juju Might among the extras) with Cerebral Cortex Compound as its first elixir, Engineering and Blacksmithing, a 25 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "830f5e2d1db218f6d642df84450d068353a99e76efb9413fb1316e98ff4aea14",
@@ -12,7 +12,7 @@
     "ui/specs/paladin/retribution/gear_sets/holy_shock.gear.siml": "aea161258aa4cf269e8a234a321399728916621ca7b376f9fb0d7a9b755a3a72",
     "ui/specs/paladin/retribution/gear_sets/holy_shock_item_swap.gear.siml": "8428f9d94589a5d227d66f03474803e67121c6e871adba50c8f99486beaa45f4"
   },
-  "talents_source": "sim/paladin/retribution/retribution_test.go (HolyShockTalents)",
+  "talents_source": "sim/paladin/retribution/retribution_test.go (HolyShockTalents, a new string at engine f6ef2e6)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "The upstream Holy Shock suite also uses an item-swap set (holy_shock_item_swap.gear.siml: Shin Blade, swapped in by the APL) and a swap Frost Oil, which an export cannot carry. This fixture is that suite without the swap set. With the swap set added the native job gives 423.72693 DPS with no consumables or buffs and 869.164 with full buffs plus consumables, identical to the Undead HolyShock lines of TestRetribution.results (a test reproduces them); without it the same job gives 399.132 and 809.053, 5.8% and 6.9% lower (engine 2990867)."
+  "upstream_check": "The upstream Holy Shock suite also uses an item-swap set (holy_shock_item_swap.gear.siml: Shin Blade, swapped in by the APL) and a swap Frost Oil, which an export cannot carry. This fixture is that suite without the swap set. With the swap set added the native job gives 417.8788 DPS with no consumables or buffs and 857.52762 with full buffs plus consumables, identical to the Undead HolyShock lines of TestRetribution.results (a test reproduces them, and the Human ones); without it the same job gives 396.507 and 784.989, 5.1% and 8.5% lower (engine f6ef2e6)."
 }

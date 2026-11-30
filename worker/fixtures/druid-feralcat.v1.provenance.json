@@ -9,7 +9,7 @@
     "ui/specs/druid/feralcat/apls/adaptive.apl.json": "2fc64059de4165d050cda8ac36d471cdfefef17f00eee6e683d6bf91c12d5994",
     "ui/specs/druid/feralcat/gear_sets/default.gear.json": "a7bf9dacffb506ba3d6768d8aac9da7ee04361cb54d19978b594fdfabaca7fab"
   },
-  "talents_source": "sim/druid/feralcat/feralcat_test.go (DefaultTalents, the cat UI's Cat preset; the suite also runs HybridTalents)",
+  "talents_source": "sim/druid/feralcat/feralcat_test.go (DefaultTalents, the cat UI's Cat preset, a new string at engine f6ef2e6; the suite also runs HybridTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "All 12 ShortSingleTarget lines of sim/druid/feralcat/TestFeralCat.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards: both talent sets (DefaultTalents and Hybrid), the Standard, BleedAssumed and PrepullClearcasting option sets, with no buffs and with upstream's full buffs; for example DefaultTalents Standard 364.91757 and 679.66225. The suite runs the cat with an EMPTY consumables spec, so no recorded line covers the consumables above: they are the UI's defaults, taken unverified. This spec's results do not depend on the player's name."
+  "upstream_check": "All 12 ShortSingleTarget lines of sim/druid/feralcat/TestFeralCat.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards (engine f6ef2e6): both talent sets (DefaultTalents and Hybrid), the Standard, BleedAssumed and PrepullClearcasting option sets, with no buffs and with upstream's full buffs; for example DefaultTalents Standard 463.65134 and 843.16168. The suite runs the cat with an EMPTY consumables spec, so no recorded line covers the consumables above: they are the UI's defaults, taken unverified. This spec's results do not depend on the player's name."
 }

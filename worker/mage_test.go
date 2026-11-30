@@ -71,9 +71,9 @@ func TestMageReferenceSourcesMatchThePinnedSource(t *testing.T) {
 	}
 }
 
-// sim/mage's four suites record these lines (Gnome, p1Arcane, Default options, NoBuffs, ShortSingleTarget,
+// sim/mage's four suites record these lines (Gnome, preraid, Default options, NoBuffs, ShortSingleTarget,
 // 20 iterations, seed 101); the arcaneFireFill APL has no suite. The 30-yard start of Frost and the
-// 50 ms channel clip delay both matter: without the delay the channelling builds miss by a few DPS.
+// 50 ms channel clip delay both matter: without the delay Arcane and Fire miss by a few DPS.
 func TestMageReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
 	if cache == "" {
