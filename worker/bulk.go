@@ -44,11 +44,12 @@ type BulkFreeze struct {
 
 // BulkRequest is the input to EstimateBulk and RunBulk.
 type BulkRequest struct {
-	Export     *protocol.Request `json:"export"`
-	Settings   ExportSettings    `json:"settings"`
-	Items      []BulkItemChoice  `json:"items"`
-	Freeze     BulkFreeze        `json:"freeze,omitempty"`
-	TopResults int               `json:"top_results,omitempty"`
+	Export                *protocol.Request `json:"export"`
+	Settings              ExportSettings    `json:"settings"`
+	Items                 []BulkItemChoice  `json:"items"`
+	ExcludedEquippedSlots []string          `json:"excluded_equipped_slots,omitempty"`
+	Freeze                BulkFreeze        `json:"freeze,omitempty"`
+	TopResults            int               `json:"top_results,omitempty"`
 }
 
 // BulkProgress reports live multi-stage progress from needsim-bulk.
@@ -159,16 +160,136 @@ func ReadBulkRequest(reader io.Reader) (*BulkRequest, *protocol.Error) {
 }
 
 type preparedBulk struct {
-	request      *BulkRequest
-	spec         specDefinition
-	class        classes.Class
-	caps         *classes.Capabilities
-	catalog      *itemCatalog
-	baselineGear []map[string]any
-	assumptions  []string
-	countNative  []byte
-	runNative    []byte
-	topResults   int
+	request       *BulkRequest
+	spec          specDefinition
+	class         classes.Class
+	caps          *classes.Capabilities
+	catalog       *itemCatalog
+	baselineGear  []map[string]any
+	excludedSlots []int
+	assumptions   []string
+	countNative   []byte
+	runNative     []byte
+	topResults    int
+}
+
+func parseExcludedEquippedSlots(slots []string, freeze BulkFreeze) ([]int, map[int]bool, *protocol.Error) {
+	if len(slots) == 0 {
+		return nil, nil, nil
+	}
+	slotIndex := make(map[string]int, len(exportSlots))
+	for i, s := range exportSlots {
+		slotIndex[string(s)] = i
+	}
+	excludedSet := make(map[int]bool, len(slots))
+	for _, raw := range slots {
+		idx, ok := slotIndex[raw]
+		if !ok {
+			return nil, nil, problem("invalid_bulk_request", fmt.Sprintf("Unknown equipped slot %q in excluded_equipped_slots.", raw))
+		}
+		if (freeze.FingerSlot != "" && raw == freeze.FingerSlot) ||
+			(freeze.TrinketSlot != "" && raw == freeze.TrinketSlot) ||
+			(freeze.WeaponSlot != "" && raw == freeze.WeaponSlot) {
+			return nil, nil, problem("invalid_bulk_request", fmt.Sprintf("Cannot both freeze and exclude equipped slot %s.", raw))
+		}
+		excludedSet[idx] = true
+	}
+	ordered := make([]int, 0, len(excludedSet))
+	for i := range exportSlots {
+		if excludedSet[i] {
+			ordered = append(ordered, i)
+		}
+	}
+	return ordered, excludedSet, nil
+}
+
+func cloneBaseInputClearingSlots(baseInput map[string]any, excludedSet map[int]bool) map[string]any {
+	if len(excludedSet) == 0 {
+		return baseInput
+	}
+	copyMap := func(src map[string]any) map[string]any {
+		dst := make(map[string]any, len(src))
+		for k, v := range src {
+			dst[k] = v
+		}
+		return dst
+	}
+	out := copyMap(baseInput)
+	raid := copyMap(out["raid"].(map[string]any))
+	parties := append([]any(nil), raid["parties"].([]any)...)
+	party := copyMap(parties[0].(map[string]any))
+	players := append([]any(nil), party["players"].([]any)...)
+	player := copyMap(players[0].(map[string]any))
+	equip := copyMap(player["equipment"].(map[string]any))
+	items := append([]any(nil), equip["items"].([]any)...)
+	for idx := range excludedSet {
+		if idx >= 0 && idx < len(items) {
+			items[idx] = map[string]any{}
+		}
+	}
+	equip["items"] = items
+	player["equipment"] = equip
+	players[0] = player
+	party["players"] = players
+	parties[0] = party
+	raid["parties"] = parties
+	out["raid"] = raid
+	return out
+}
+
+type bulkWeaponEntry struct {
+	row           catalogItem
+	randomSuffix  int
+	fromEquipped  bool
+	equippedSlot  string // "main_hand" or "off_hand" when fromEquipped
+}
+
+func hasValidDualWieldWeaponCombo(pool []bulkWeaponEntry, freezeWeapon string, mhEquipped, ohEquipped *bulkWeaponEntry) bool {
+	matchesFrozen := func(entry bulkWeaponEntry, frozen *bulkWeaponEntry) bool {
+		return frozen != nil && entry.row.ID == frozen.row.ID && entry.randomSuffix == frozen.randomSuffix
+	}
+	// Check 2H weapons first.
+	if freezeWeapon != "off_hand" {
+		for _, w := range pool {
+			if w.row.HandType != "HandTypeTwoHand" {
+				continue
+			}
+			if freezeWeapon == "main_hand" && !matchesFrozen(w, mhEquipped) {
+				continue
+			}
+			return true
+		}
+	}
+	// Check 1H/MH/OH pairs.
+	for i := range pool {
+		mh := pool[i]
+		if mh.row.HandType == "HandTypeTwoHand" || mh.row.HandType == "HandTypeOffHand" {
+			continue
+		}
+		if freezeWeapon == "main_hand" && !matchesFrozen(mh, mhEquipped) {
+			continue
+		}
+		for j := range pool {
+			if i == j {
+				continue
+			}
+			oh := pool[j]
+			if oh.row.HandType == "HandTypeTwoHand" || oh.row.HandType == "HandTypeMainHand" {
+				continue
+			}
+			if freezeWeapon == "off_hand" && !matchesFrozen(oh, ohEquipped) {
+				continue
+			}
+			if mh.row.ID == oh.row.ID && (mh.row.Unique || mh.row.LimitCategory != 0) {
+				continue
+			}
+			if mh.row.LimitCategory != 0 && mh.row.LimitCategory == oh.row.LimitCategory {
+				continue
+			}
+			return true
+		}
+	}
+	return false
 }
 
 func freezeSlotCode(kind, value string) (int, *protocol.Error) {
@@ -219,8 +340,12 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 	if req == nil || req.Export == nil {
 		return nil, problem("invalid_bulk_request", "An addon export is required.")
 	}
-	if len(req.Items) == 0 {
-		return nil, problem("invalid_bulk_request", "Select at least one additional item to compare against your equipped gear.")
+	excludedSlots, excludedSet, exclErr := parseExcludedEquippedSlots(req.ExcludedEquippedSlots, req.Freeze)
+	if exclErr != nil {
+		return nil, exclErr
+	}
+	if len(req.Items) == 0 && len(excludedSlots) == 0 {
+		return nil, problem("invalid_bulk_request", "Select at least one additional item or uncheck an equipped item to compare against your equipped gear.")
 	}
 	if len(req.Items) > maxBulkItems {
 		return nil, problem("invalid_bulk_request", fmt.Sprintf("At most %d additional items can be selected at once.", maxBulkItems))
@@ -284,6 +409,15 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 	for i, v := range rawEquip {
 		baselineGear[i] = v.(map[string]any)
 	}
+	activeExcluded := 0
+	for _, idx := range excludedSlots {
+		if idx < len(baselineGear) && jsonInt(baselineGear[idx], "id") > 0 {
+			activeExcluded++
+		}
+	}
+	if len(req.Items) == 0 && activeExcluded == 0 {
+		return nil, problem("invalid_bulk_request", "Select at least one additional item or uncheck an equipped item to compare against your equipped gear.")
+	}
 
 	// Build sets of character's professions (rank 300) and weapon skills.
 	charProfs := map[string]bool{}
@@ -298,6 +432,7 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 	canDualWield := caps.SpecCanDualWield(spec.EngineSpec)
 
 	bulkItems := make([]map[string]any, 0, len(req.Items))
+	var addedWeapons []bulkWeaponEntry
 	for idx, choice := range req.Items {
 		path := fmt.Sprintf("items[%d]", idx)
 		if choice.ItemID <= 0 || int64(choice.ItemID) > math.MaxInt32 {
@@ -325,6 +460,7 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 			if !canDualWield && row.HandType == "HandTypeOffHand" && !wornNotWielded(row.WeaponType) {
 				return nil, problem("candidate_not_equippable", fmt.Sprintf("This specialization cannot dual wield %s in the off hand.", row.Name))
 			}
+			addedWeapons = append(addedWeapons, bulkWeaponEntry{row: row, randomSuffix: choice.RandomSuffixID})
 		} else if row.Type == "ItemTypeRanged" {
 			if !class.CanUseRanged(row.RangedType) {
 				return nil, problem("invalid_candidate", fmt.Sprintf("This class cannot use %s.", row.Name))
@@ -379,6 +515,33 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 		bulkItems = append(bulkItems, specMap)
 	}
 
+	if canDualWield && len(addedWeapons) > 0 {
+		var pool []bulkWeaponEntry
+		var mhEquipped, ohEquipped *bulkWeaponEntry
+		if !excludedSet[14] && len(baselineGear) > 14 {
+			if id := jsonInt(baselineGear[14], "id"); id > 0 {
+				if row, ok := catalog.items[id]; ok {
+					entry := bulkWeaponEntry{row: row, randomSuffix: jsonInt(baselineGear[14], "randomSuffix"), fromEquipped: true, equippedSlot: "main_hand"}
+					mhEquipped = &entry
+					pool = append(pool, entry)
+				}
+			}
+		}
+		if !excludedSet[15] && len(baselineGear) > 15 {
+			if id := jsonInt(baselineGear[15], "id"); id > 0 {
+				if row, ok := catalog.items[id]; ok {
+					entry := bulkWeaponEntry{row: row, randomSuffix: jsonInt(baselineGear[15], "randomSuffix"), fromEquipped: true, equippedSlot: "off_hand"}
+					ohEquipped = &entry
+					pool = append(pool, entry)
+				}
+			}
+		}
+		pool = append(pool, addedWeapons...)
+		if !hasValidDualWieldWeaponCombo(pool, req.Freeze.WeaponSlot, mhEquipped, ohEquipped) {
+			return nil, problem("invalid_bulk_request", "Selected weapons cannot form a valid weapon combination. Keep an equipped weapon checked, add a second one-hand/off-hand weapon, or add a two-hand weapon.")
+		}
+	}
+
 	freezeRing, err := freezeSlotCode("finger", req.Freeze.FingerSlot)
 	if err != nil {
 		return nil, err
@@ -402,8 +565,9 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 		bulkSettings["freezeWeaponSlot"] = freezeWeapon
 	}
 
+	countBaseInput := cloneBaseInputClearingSlots(baseInput, excludedSet)
 	countRaw, marshalErr := json.Marshal(map[string]any{
-		"baseRequest":  baseInput,
+		"baseRequest":  countBaseInput,
 		"bulkSettings": bulkSettings,
 	})
 	if marshalErr != nil {
@@ -451,16 +615,17 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 	}
 
 	return &preparedBulk{
-		request:      req,
-		spec:         spec,
-		class:        class,
-		caps:         caps,
-		catalog:      catalog,
-		baselineGear: baselineGear,
-		assumptions:  assumptions,
-		countNative:  countNative,
-		runNative:    runNative,
-		topResults:   topResults,
+		request:       req,
+		spec:          spec,
+		class:         class,
+		caps:          caps,
+		catalog:       catalog,
+		baselineGear:  baselineGear,
+		excludedSlots: excludedSlots,
+		assumptions:   assumptions,
+		countNative:   countNative,
+		runNative:     runNative,
+		topResults:    topResults,
 	}, nil
 }
 
@@ -515,7 +680,14 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 		return nil, problem("engine_result_invalid", "Bulk counter returned invalid JSON: "+shortMessage(err.Error()))
 	}
 	if raw.Error != nil && raw.Error.Message != "" {
-		return nil, problem("invalid_bulk_request", raw.Error.Message)
+		msg := raw.Error.Message
+		switch {
+		case strings.Contains(msg, "grouped bulk slot 10"):
+			msg = "Select at least 2 rings (equipped or added) so both ring slots can be filled, or uncheck both equipped rings to leave rings empty."
+		case strings.Contains(msg, "grouped bulk slot 11"):
+			msg = "Select at least 2 trinkets (equipped or added) so both trinket slots can be filled, or uncheck both equipped trinkets to leave trinkets empty."
+		}
+		return nil, problem("invalid_bulk_request", msg)
 	}
 	est := &BulkEstimate{
 		Combinations:     raw.Combinations,
@@ -599,7 +771,15 @@ func (r *Runner) RunBulk(ctx context.Context, req *BulkRequest, onProgress func(
 	}
 	boundedLog := &limitedLog{writer: logFile, remaining: maxLogBytes}
 
-	cmd := exec.CommandContext(runCtx, r.manifest.BulkBinaryPath, "run", "--infile", inputPath, "--outfile", outputPath, "--abort-on-stdin-eof")
+	cmdArgs := []string{"run", "--infile", inputPath, "--outfile", outputPath, "--abort-on-stdin-eof"}
+	if len(prepared.excludedSlots) > 0 {
+		parts := make([]string, len(prepared.excludedSlots))
+		for i, idx := range prepared.excludedSlots {
+			parts[i] = strconv.Itoa(idx)
+		}
+		cmdArgs = append(cmdArgs, "--exclude-equipped-slots", strings.Join(parts, ","))
+	}
+	cmd := exec.CommandContext(runCtx, r.manifest.BulkBinaryPath, cmdArgs...)
 	cmd.Dir = directory
 	cmd.Env = environmentWithThreads(r.bulkThreads)
 	cmd.WaitDelay = 5 * time.Second

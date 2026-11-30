@@ -213,3 +213,134 @@ func TestBulkCancellation(t *testing.T) {
 		t.Fatalf("expected timeout or cancellation error, got %v", runErr)
 	}
 }
+
+func TestBulkExcludeEquippedSlots(t *testing.T) {
+	runner := realEngineRunner(t)
+	if !runner.Info().BulkAvailable {
+		t.Skip("bulk binary not built")
+	}
+	export, err := protocol.ReadRequest(bytes.NewReader(fixtures.ExampleExport))
+	if err != nil {
+		t.Fatalf("ReadRequest: %v", err)
+	}
+
+	// Unknown slot rejected
+	if _, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                export,
+		Settings:              ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		ExcludedEquippedSlots: []string{"not_a_slot"},
+	}); err == nil || err.Code != "invalid_bulk_request" {
+		t.Fatalf("expected invalid_bulk_request for unknown excluded slot, got %v", err)
+	}
+
+	// Conflicting freeze + exclude rejected
+	if _, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                export,
+		Settings:              ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:                 []BulkItemChoice{{ItemID: 12618}},
+		ExcludedEquippedSlots: []string{"finger1"},
+		Freeze:                BulkFreeze{FingerSlot: "finger1"},
+	}); err == nil || err.Code != "invalid_bulk_request" {
+		t.Fatalf("expected invalid_bulk_request for freeze+exclude conflict, got %v", err)
+	}
+
+	// Excluding equipped chest with 1 added chest => 1 combination (instead of 2)
+	estWithEq, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:   export,
+		Settings: ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:    []BulkItemChoice{{ItemID: 12618}},
+	})
+	if err != nil || estWithEq.Combinations != 2 {
+		t.Fatalf("expected 2 combinations with equipped chest included, got %+v %v", estWithEq, err)
+	}
+	estExcluded, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                export,
+		Settings:              ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:                 []BulkItemChoice{{ItemID: 12618}},
+		ExcludedEquippedSlots: []string{"chest"},
+	})
+	if err != nil || estExcluded.Combinations != 1 {
+		t.Fatalf("expected 1 combination with equipped chest excluded, got %+v %v", estExcluded, err)
+	}
+
+	// Excluding 1 equipped ring with 0 added rings returns a clear ring error
+	if _, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                export,
+		Settings:              ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:                 []BulkItemChoice{{ItemID: 12618}},
+		ExcludedEquippedSlots: []string{"finger1"},
+	}); err == nil || err.Code != "invalid_bulk_request" || !strings.Contains(strings.ToLower(err.Message), "ring") {
+		t.Fatalf("expected clear ring error when only 1 ring remains, got %v", err)
+	}
+
+	// Excluding 1 equipped ring with 1 added ring => 1 ring pair (instead of 3)
+	rings, _ := runner.SearchItems(ItemSearchFilter{Class: "WARRIOR", Rotation: "fury", Slot: "finger", Limit: 5, Faction: export.Character.Faction})
+	if len(rings) == 0 {
+		t.Fatal("expected warrior rings in catalog")
+	}
+	ringEst, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                export,
+		Settings:              ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:                 []BulkItemChoice{{ItemID: rings[0].ItemID}},
+		ExcludedEquippedSlots: []string{"finger1"},
+	})
+	if err != nil || ringEst.Combinations != 1 {
+		t.Fatalf("expected 1 combination with finger1 excluded and 1 ring added, got %+v %v", ringEst, err)
+	}
+
+	// Excluding both equipped weapons on a dual-wielder with only 1 one-hand weapon added is rejected cleanly
+	weapons, _ := runner.SearchItems(ItemSearchFilter{Class: "WARRIOR", Rotation: "fury", Slot: "weapon", Limit: 20, Faction: export.Character.Faction})
+	var oneHandID int
+	for _, w := range weapons {
+		if w.HandType == "OneHand" || w.HandType == "MainHand" {
+			oneHandID = w.ItemID
+			break
+		}
+	}
+	if oneHandID != 0 {
+		if _, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+			Export:                export,
+			Settings:              ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+			Items:                 []BulkItemChoice{{ItemID: oneHandID}},
+			ExcludedEquippedSlots: []string{"main_hand", "off_hand"},
+		}); err == nil || err.Code != "invalid_bulk_request" {
+			t.Fatalf("expected invalid_bulk_request when dual-wielder has only 1 one-hand weapon, got %v", err)
+		}
+	}
+
+	// Excluding equipped chest with 0 added items is allowed (1 combination with empty chest)
+	emptySlotEst, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                export,
+		Settings:              ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		ExcludedEquippedSlots: []string{"chest"},
+	})
+	if err != nil || emptySlotEst.Combinations != 1 {
+		t.Fatalf("expected 1 combination when excluding equipped chest alone, got %+v %v", emptySlotEst, err)
+	}
+
+	// End-to-end RunBulk with equipped chest excluded: baseline keeps equipped chest (11604),
+	// top results contain ONLY the added chest (12618) and never the excluded equipped chest.
+	result, runErr := runner.RunBulk(context.Background(), &BulkRequest{
+		Export:                export,
+		Settings:              ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:                 []BulkItemChoice{{ItemID: 12618}},
+		ExcludedEquippedSlots: []string{"chest"},
+		TopResults:            5,
+	}, nil)
+	if runErr != nil {
+		t.Fatalf("RunBulk with excluded chest failed: %v", runErr)
+	}
+	if result.Combinations != 1 || len(result.TopResults) != 1 {
+		t.Fatalf("expected 1 combination and 1 top result, got combos=%d top=%d", result.Combinations, len(result.TopResults))
+	}
+	if len(result.BaselineGear) <= chestIndex || result.BaselineGear[chestIndex].ItemID != 11604 {
+		t.Fatalf("expected baseline gear to retain equipped chest 11604, got %+v", result.BaselineGear)
+	}
+	top := result.TopResults[0]
+	if len(top.Gear) <= chestIndex || top.Gear[chestIndex].ItemID != 12618 || top.Gear[chestIndex].EnchantID != 0 {
+		t.Fatalf("expected top result to wear unenchanted 12618 (not excluded 11604), got %+v", top.Gear[chestIndex])
+	}
+	if top.IsBaseline {
+		t.Fatal("expected top result not to be baseline when equipped chest was excluded")
+	}
+}

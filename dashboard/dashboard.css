@@ -360,7 +360,11 @@ footer { margin-top: 28px; font-size: var(--text-small); max-width: 720px; }
 .bulk-slot-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
 .bulk-slot-title { font-size: var(--text-label); text-transform: uppercase; letter-spacing: .05em; color: #a2adc2; font-weight: var(--weight-strong); }
 .bulk-slot-equipped { font-size: var(--text-small); margin: var(--s1) 0 0; }
-.bulk-slot-equipped .enchant-tag { color: #8ddab7; font-size: var(--text-label); margin-left: var(--s1); }
+.bulk-slot-equipped.is-excluded { opacity: .62; }
+.bulk-equipped-label { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); cursor: pointer; }
+.bulk-equipped-prefix { color: #a2adc2; }
+.bulk-slot-equipped .enchant-tag { color: #8ddab7; font-size: var(--text-label); }
+.bulk-excluded-tag { font-size: var(--text-label); color: #a2adc2; border: 1px solid #43516a; border-radius: 4px; padding: 0 5px; }
 .bulk-slot-actions { display: flex; align-items: center; gap: var(--s2); }
 .bulk-slot-actions button { padding: 4px 10px; font-size: var(--text-small); }
 .bulk-freeze-select { min-height: 30px; padding: 2px 30px 2px 8px; font-size: var(--text-label); max-width: 170px; }

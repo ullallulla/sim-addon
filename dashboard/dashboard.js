@@ -2485,6 +2485,7 @@ let activeMode = "compare";
 let bulkInspection = null;
 let bulkLoadedBagsRequestId = null;
 let bulkAddedItems = []; // { uid, groupKey, item, enchantId, randomSuffixId, enabled }
+let bulkExcludedEquipped = new Set(); // equipped slot keys unchecked from sim candidates
 let bulkFreeze = { finger_slot: "", trinket_slot: "", weapon_slot: "" };
 let bulkPickerGroup = null;
 let bulkSearchTimer = null;
@@ -2526,6 +2527,16 @@ function bulkStorageKey(characterId) {
   return characterId ? `needsim.bulk.v1.${characterId}` : null;
 }
 
+function activeExcludedEquippedSlots() {
+  if (!bulkInspection || bulkExcludedEquipped.size === 0) return [];
+  const equippedSet = new Set(
+    (bulkInspection.equipment || [])
+      .filter((e) => e?.status === "equipped" && e.item_id)
+      .map((e) => e.slot),
+  );
+  return [...bulkExcludedEquipped].filter((slot) => equippedSet.has(slot));
+}
+
 function saveBulkPool() {
   const key = bulkStorageKey(bulkInspection?.character_id);
   if (!key) return;
@@ -2538,6 +2549,7 @@ function saveBulkPool() {
         randomSuffixId: entry.randomSuffixId || 0,
         enabled: entry.enabled !== false,
       })),
+      excludedEquipped: [...bulkExcludedEquipped],
       freeze: bulkFreeze,
     }));
   } catch { /* storage may be unavailable */ }
@@ -2562,12 +2574,18 @@ function loadBulkPool(characterId) {
           enabled: e.enabled !== false,
         }));
     }
+    if (Array.isArray(saved?.excludedEquipped)) {
+      bulkExcludedEquipped = new Set(saved.excludedEquipped.filter((s) => typeof s === "string" && s));
+    }
     if (saved?.freeze && typeof saved.freeze === "object") {
       bulkFreeze = {
         finger_slot: saved.freeze.finger_slot || "",
         trinket_slot: saved.freeze.trinket_slot || "",
         weapon_slot: saved.freeze.weapon_slot || "",
       };
+      for (const slot of Object.values(bulkFreeze)) {
+        if (slot) bulkExcludedEquipped.delete(slot);
+      }
     }
   } catch { /* ignore corrupt saved state */ }
 }
@@ -2575,6 +2593,7 @@ function loadBulkPool(characterId) {
 function clearBulkInspection() {
   bulkInspection = null;
   bulkLoadedBagsRequestId = null;
+  bulkExcludedEquipped = new Set();
   bulkLastEstimate = null;
   bulkPickerGroup = null;
   byId("bulk-picker").hidden = true;
@@ -2617,6 +2636,7 @@ function applyBagItemsFromInspection(inspected, requestId) {
   // Only replace the pool once per distinct bag export request_id so user toggles stay intact.
   if (bulkLoadedBagsRequestId !== requestId) {
     bulkLoadedBagsRequestId = requestId;
+    bulkExcludedEquipped.clear();
     bulkAddedItems = equippable.map(({ entry, groupKey }) => ({
       uid: bulkUidCounter++,
       groupKey,
@@ -2694,6 +2714,7 @@ async function inspectExportForBulk(text, seq) {
       byId("bulk-bag-skipped").hidden = true;
       if (!sameChar) {
         bulkAddedItems = [];
+        bulkExcludedEquipped = new Set();
         bulkFreeze = { finger_slot: "", trinket_slot: "", weapon_slot: "" };
         loadBulkPool(inspected.character_id);
       }
@@ -2760,8 +2781,9 @@ function renderBulkBuilder() {
 
   for (const group of BULK_SLOT_GROUPS) {
     const added = bulkAddedItems.filter((entry) => entry.groupKey === group.key);
+    const hasExcludedInGroup = group.equippedSlots.some((s) => bulkExcludedEquipped.has(s) && equippedBySlot.get(s)?.status === "equipped" && equippedBySlot.get(s)?.item_id);
     const card = document.createElement("div");
-    card.className = "bulk-slot-card" + (added.some((e) => e.enabled) ? " has-adds" : "");
+    card.className = "bulk-slot-card" + (added.some((e) => e.enabled) || hasExcludedInGroup ? " has-adds" : "");
 
     const head = document.createElement("div");
     head.className = "bulk-slot-head";
@@ -2785,6 +2807,10 @@ function renderBulkBuilder() {
       freezeSelect.value = bulkFreeze[group.freezeKey] || "";
       freezeSelect.addEventListener("change", () => {
         bulkFreeze[group.freezeKey] = freezeSelect.value;
+        if (freezeSelect.value && bulkExcludedEquipped.has(freezeSelect.value)) {
+          bulkExcludedEquipped.delete(freezeSelect.value);
+          renderBulkBuilder();
+        }
         saveBulkPool();
         scheduleBulkEstimate();
       });
@@ -2799,26 +2825,59 @@ function renderBulkBuilder() {
     head.append(actions);
     card.append(head);
 
-    // Show currently equipped item(s) for this slot group.
+    // Show currently equipped item(s) for this slot group, selectable via checkbox.
     for (const slotKey of group.equippedSlots) {
       const eq = equippedBySlot.get(slotKey);
-      const line = document.createElement("p");
-      line.className = "bulk-slot-equipped";
       const prefix = group.equippedSlots.length > 1 ? `${placementNames[slotKey] || slotKey}: ` : "Equipped: ";
       if (eq?.status === "equipped" && eq.item_id) {
-        line.append(prefix, itemName(eq.name || `Item ${eq.item_id}`, eq.quality, eq.item_id, { enchantId: eq.enchant_id || 0, suffixId: eq.random_suffix_id || 0 }));
-        if (eq.random_suffix_name) line.append(` ${eq.random_suffix_name}`);
+        const included = !bulkExcludedEquipped.has(slotKey);
+        const row = document.createElement("div");
+        row.className = "bulk-slot-equipped" + (included ? "" : " is-excluded");
+        const label = document.createElement("label");
+        label.className = "bulk-equipped-label";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = included;
+        box.dataset.equippedSlot = slotKey;
+        box.setAttribute("aria-label", `Include equipped ${eq.name || `Item ${eq.item_id}`} (${placementNames[slotKey] || slotKey}) in simulation`);
+        box.addEventListener("change", () => {
+          if (box.checked) {
+            bulkExcludedEquipped.delete(slotKey);
+          } else {
+            bulkExcludedEquipped.add(slotKey);
+            if (group.freezeKey && bulkFreeze[group.freezeKey] === slotKey) {
+              bulkFreeze[group.freezeKey] = "";
+            }
+          }
+          saveBulkPool();
+          renderBulkBuilder();
+          scheduleBulkEstimate();
+        });
+        const prefixSpan = document.createElement("span");
+        prefixSpan.className = "bulk-equipped-prefix";
+        prefixSpan.textContent = prefix;
+        label.append(box, prefixSpan, itemName(eq.name || `Item ${eq.item_id}`, eq.quality, eq.item_id, { enchantId: eq.enchant_id || 0, suffixId: eq.random_suffix_id || 0 }));
+        if (eq.random_suffix_name) label.append(` ${eq.random_suffix_name}`);
         if (eq.enchant_name || eq.enchant_id) {
           const ench = document.createElement("span");
           ench.className = "enchant-tag";
           ench.textContent = `[${eq.enchant_name || `Enchant #${eq.enchant_id}`}]`;
-          line.append(ench);
+          label.append(ench);
         }
+        if (!included) {
+          const tag = document.createElement("span");
+          tag.className = "bulk-excluded-tag";
+          tag.textContent = "Excluded";
+          label.append(tag);
+        }
+        row.append(label);
+        card.append(row);
       } else {
+        const line = document.createElement("p");
+        line.className = "bulk-slot-equipped muted";
         line.textContent = `${prefix}(empty)`;
-        line.classList.add("muted");
+        card.append(line);
       }
-      card.append(line);
     }
 
     // Show user-added candidate items for this slot group.
@@ -2832,7 +2891,16 @@ function renderBulkBuilder() {
     }
     container.append(card);
   }
-  byId("bulk-clear-items").disabled = bulkAddedItems.length === 0;
+  const clearBtn = byId("bulk-clear-items");
+  const hasExcluded = activeExcludedEquippedSlots().length > 0;
+  clearBtn.disabled = bulkAddedItems.length === 0 && !hasExcluded;
+  if (hasExcluded && bulkAddedItems.length === 0) {
+    clearBtn.textContent = "Re-select equipped items";
+  } else if (hasExcluded) {
+    clearBtn.textContent = "Reset selection";
+  } else {
+    clearBtn.textContent = "Clear added items";
+  }
   updateBulkSubmitButton();
 }
 
@@ -3065,12 +3133,13 @@ function buildBulkRequestPayload() {
       if (entry.randomSuffixId) obj.random_suffix_id = entry.randomSuffixId;
       return obj;
     });
-  if (enabledItems.length === 0) return null;
+  const excludedEquipped = activeExcludedEquippedSlots();
+  if (enabledItems.length === 0 && excludedEquipped.length === 0) return null;
   const freeze = {};
   if (bulkFreeze.finger_slot) freeze.finger_slot = bulkFreeze.finger_slot;
   if (bulkFreeze.trinket_slot) freeze.trinket_slot = bulkFreeze.trinket_slot;
   if (bulkFreeze.weapon_slot) freeze.weapon_slot = bulkFreeze.weapon_slot;
-  return {
+  const payload = {
     export: parsed,
     settings: {
       rotation: byId("rotation").value,
@@ -3081,6 +3150,10 @@ function buildBulkRequestPayload() {
     freeze,
     top_results: Number.parseInt(byId("bulk-top-results").value, 10) || 10,
   };
+  if (excludedEquipped.length > 0) {
+    payload.excluded_equipped_slots = excludedEquipped;
+  }
+  return payload;
 }
 
 function scheduleBulkEstimate() {
@@ -3092,7 +3165,7 @@ function scheduleBulkEstimate() {
   const warnEl = byId("bulk-estimate-warning");
   warnEl.hidden = true;
   if (!payload) {
-    statusEl.textContent = "Add and check at least one item in any slot to count combinations.";
+    statusEl.textContent = "Add and check at least one item (or uncheck an equipped item) in any slot to count combinations.";
     updateBulkSubmitButton();
     return;
   }
@@ -3136,9 +3209,9 @@ function scheduleBulkEstimate() {
 function updateBulkSubmitButton() {
   const btn = byId("bulk-submit");
   if (!btn) return;
-  const hasEnabled = bulkAddedItems.some((e) => e.enabled);
+  const hasSelection = bulkAddedItems.some((e) => e.enabled) || activeExcludedEquippedSlots().length > 0;
   const canRun = workerReady && bulkAvailable && !bulkSubmitting && Boolean(validatedText) && Boolean(bulkInspection)
-    && hasEnabled && Boolean(bulkLastEstimate) && !bulkLastEstimate.over_limit && bulkLastEstimate.combinations > 0
+    && hasSelection && Boolean(bulkLastEstimate) && !bulkLastEstimate.over_limit && bulkLastEstimate.combinations > 0
     && !optionRangeProblem();
   btn.disabled = !canRun;
   if (workerChecked && workerReady && !bulkAvailable) {
@@ -3363,6 +3436,11 @@ async function restoreBulkRequest(bulkReq) {
     trinket_slot: bulkReq.freeze?.trinket_slot || "",
     weapon_slot: bulkReq.freeze?.weapon_slot || "",
   };
+  bulkExcludedEquipped = new Set(
+    Array.isArray(bulkReq.excluded_equipped_slots)
+      ? bulkReq.excluded_equipped_slots.filter((s) => typeof s === "string" && s)
+      : [],
+  );
   if (bulkReq.top_results) byId("bulk-top-results").value = String(bulkReq.top_results);
   bulkAddedItems = [];
   for (const choice of bulkReq.items || []) {
@@ -3412,6 +3490,7 @@ function initializeBulkOptimizer() {
   });
   byId("bulk-clear-items").addEventListener("click", () => {
     bulkAddedItems = [];
+    bulkExcludedEquipped.clear();
     byId("bulk-bag-status").hidden = true;
     byId("bulk-bag-skipped").hidden = true;
     saveBulkPool();

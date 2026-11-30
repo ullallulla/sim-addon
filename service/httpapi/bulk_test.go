@@ -121,9 +121,10 @@ func TestBulkEndpointsProgressAndHistory(t *testing.T) {
 		t.Fatal(readErr)
 	}
 	reqPayload, _ := json.Marshal(worker.BulkRequest{
-		Export:   export,
-		Settings: worker.ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
-		Items:    []worker.BulkItemChoice{{ItemID: 12618}},
+		Export:                export,
+		Settings:              worker.ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:                 []worker.BulkItemChoice{{ItemID: 12618}},
+		ExcludedEquippedSlots: []string{"chest"},
 	})
 	resp, err = http.Post(server.URL+"/api/v1/bulk/estimate", "application/json", bytes.NewReader(reqPayload))
 	if err != nil || resp.StatusCode != 200 {
@@ -195,5 +196,12 @@ func TestBulkEndpointsProgressAndHistory(t *testing.T) {
 	expResp.Body.Close()
 	if stored.Kind != "bulk" || len(stored.BulkRequest) == 0 || len(stored.Export) == 0 {
 		t.Fatalf("expected bulk_request and export for reload: %+v", stored)
+	}
+	var reloaded worker.BulkRequest
+	if err := json.Unmarshal(stored.BulkRequest, &reloaded); err != nil {
+		t.Fatalf("decode stored bulk_request: %v", err)
+	}
+	if len(reloaded.ExcludedEquippedSlots) != 1 || reloaded.ExcludedEquippedSlots[0] != "chest" {
+		t.Fatalf("expected excluded_equipped_slots to round-trip, got %+v", reloaded.ExcludedEquippedSlots)
 	}
 }

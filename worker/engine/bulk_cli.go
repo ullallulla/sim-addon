@@ -33,6 +33,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -131,11 +132,17 @@ func runBulk(args []string) {
 	infile := flags.String("infile", "", "path to BulkSimRequest JSON")
 	outfile := flags.String("outfile", "", "path to write BulkSimResult JSON")
 	abortOnStdinEOF := flags.Bool("abort-on-stdin-eof", false, "abort the bulk simulation when stdin closes")
+	excludeEquippedSlots := flags.String("exclude-equipped-slots", "", "comma-separated equipment slot indices to exclude from generated candidates")
 	if err := flags.Parse(args); err != nil {
 		os.Exit(2)
 	}
 	if *infile == "" {
 		fmt.Fprintln(os.Stderr, "--infile is required")
+		os.Exit(2)
+	}
+	excludedSlots, err := parseSlotIndices(*excludeEquippedSlots)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "invalid --exclude-equipped-slots: %v\n", err)
 		os.Exit(2)
 	}
 	data, err := os.ReadFile(*infile)
@@ -148,11 +155,21 @@ func runBulk(args []string) {
 		fmt.Fprintf(os.Stderr, "decode request: %v\n", err)
 		os.Exit(1)
 	}
-	if err := bulk.EnsureBulkSimCandidatesGenerated(req); err != nil {
-		fmt.Fprintf(os.Stderr, "generate candidates: %v\n", err)
-		os.Exit(1)
+	if len(excludedSlots) > 0 && len(req.GetCandidates()) == 0 {
+		genReq := googleProto.Clone(req).(*proto.BulkSimRequest)
+		clearEquipmentSlots(genReq, excludedSlots)
+		if err := bulk.EnsureBulkSimCandidatesGenerated(genReq); err != nil {
+			fmt.Fprintf(os.Stderr, "generate candidates: %v\n", err)
+			os.Exit(1)
+		}
+		req.Candidates = genReq.Candidates
+	} else {
+		if err := bulk.EnsureBulkSimCandidatesGenerated(req); err != nil {
+			fmt.Fprintf(os.Stderr, "generate candidates: %v\n", err)
+			os.Exit(1)
+		}
 	}
-	applyExplicitItemEnchants(req)
+	applyExplicitItemEnchants(req, excludedSlots)
 	reqID := req.GetRequestId()
 	if reqID == "" {
 		reqID = "needsim-bulk"
@@ -224,6 +241,38 @@ func runBulk(args []string) {
 	}
 }
 
+func parseSlotIndices(raw string) (map[int]bool, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	out := map[int]bool{}
+	for _, part := range strings.Split(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		idx, err := strconv.Atoi(part)
+		if err != nil || idx < 0 || idx >= 17 {
+			return nil, fmt.Errorf("invalid slot index %q", part)
+		}
+		out[idx] = true
+	}
+	return out, nil
+}
+
+func clearEquipmentSlots(req *proto.BulkSimRequest, excluded map[int]bool) {
+	parties := req.GetBaseRequest().GetRaid().GetParties()
+	if len(parties) == 0 || len(parties[0].GetPlayers()) == 0 {
+		return
+	}
+	items := parties[0].GetPlayers()[0].GetEquipment().GetItems()
+	for idx := range excluded {
+		if idx >= 0 && idx < len(items) {
+			items[idx] = &proto.ItemSpec{}
+		}
+	}
+}
+
 type itemEnchantKey struct {
 	id           int32
 	randomSuffix int32
@@ -232,7 +281,7 @@ type itemEnchantKey struct {
 // applyExplicitItemEnchants preserves each user-selected item's exact enchant
 // (including 0 for unenchanted items, or the real enchant on a bag item) instead
 // of upstream bulk generator's default carry-over from the equipped slot.
-func applyExplicitItemEnchants(req *proto.BulkSimRequest) {
+func applyExplicitItemEnchants(req *proto.BulkSimRequest, excludedSlots map[int]bool) {
 	settings := req.GetBulkSettings()
 	if settings == nil || len(settings.GetItems()) == 0 || len(settings.GetEnchants()) > 0 {
 		return
@@ -272,7 +321,7 @@ func applyExplicitItemEnchants(req *proto.BulkSimRequest) {
 			}
 			key := itemEnchantKey{id: item.GetId(), randomSuffix: item.GetRandomSuffix()}
 			enchants, hasSelected := selectedEnchants[key]
-			isSameAsBase := slotIdx < len(baseItems) && baseItems[slotIdx] != nil &&
+			isSameAsBase := !excludedSlots[slotIdx] && slotIdx < len(baseItems) && baseItems[slotIdx] != nil &&
 				baseItems[slotIdx].GetId() == item.GetId() && baseItems[slotIdx].GetRandomSuffix() == item.GetRandomSuffix()
 			if !hasSelected {
 				continue
