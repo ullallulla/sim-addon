@@ -1852,7 +1852,12 @@ async function loadOptionChoices() {
 
 function initializeOptions() {
   byId("opt-duration").addEventListener("input", () => { saveOptions(); updateImportButton(); });
-  byId("opt-iterations").addEventListener("input", () => { saveOptions(); updateImportButton(); });
+  byId("opt-iterations").addEventListener("input", () => {
+    saveOptions();
+    updateImportButton();
+    updateBulkSubmitButton();
+    if (bulkInspection && !optionRangeProblem()) scheduleBulkEstimate();
+  });
   byId("opt-ammo").addEventListener("change", saveOptions);
   byId("opt-imbue").addEventListener("change", saveOptions);
   byId("opt-front").addEventListener("change", saveOptions);
@@ -2473,13 +2478,35 @@ const BULK_SLOT_GROUPS = [
   { key: "ranged", label: "Ranged / Relic", searchSlot: "ranged", equippedSlots: ["ranged"] },
 ];
 
+const BULK_STAGE_SHORT_NAMES = {
+  low: "Low precision",
+  medium: "Medium precision",
+  high: "High precision",
+  finalist: "Finalists",
+  complete: "Complete",
+};
+
 const BULK_STAGE_LABELS = {
-  low: "Screening combinations (low iterations)",
-  medium: "Refining top candidates (medium iterations)",
-  high: "High-precision simulation",
+  low: "Low precision screening",
+  medium: "Medium precision refinement",
+  high: "High precision evaluation",
   finalist: "Separating top finalists",
   complete: "Finalizing results",
 };
+
+function formatBulkStagePlan(stages) {
+  if (!Array.isArray(stages) || stages.length === 0) return "";
+  if (stages.length === 1) {
+    const st = stages[0];
+    return `Direct high precision: ${number(st.max_input_sets)} ${st.max_input_sets === 1 ? "set" : "sets"} · ${number(st.iterations)} fights each.`;
+  }
+  const parts = stages.map((st, idx) => {
+    const label = BULK_STAGE_SHORT_NAMES[st.stage] || st.stage;
+    const sets = idx === 0 ? `${number(st.max_input_sets)} sets` : `≤${number(st.max_input_sets)} sets`;
+    return `${label} (${sets} · ${number(st.iterations)} fights)`;
+  });
+  return `${stages.length}-stage precision funnel: ${parts.join(" → ")}.`;
+}
 
 let activeMode = "compare";
 let bulkInspection = null;
@@ -3162,7 +3189,10 @@ function scheduleBulkEstimate() {
   showBulkError("");
   const payload = buildBulkRequestPayload();
   const statusEl = byId("bulk-estimate-status");
+  const planEl = byId("bulk-estimate-plan");
   const warnEl = byId("bulk-estimate-warning");
+  planEl.hidden = true;
+  planEl.textContent = "";
   warnEl.hidden = true;
   if (!payload) {
     statusEl.textContent = "Add and check at least one item (or uncheck an equipped item) in any slot to count combinations.";
@@ -3184,6 +3214,7 @@ function scheduleBulkEstimate() {
       if (!response.ok) {
         bulkLastEstimate = null;
         statusEl.textContent = "Could not count combinations.";
+        planEl.hidden = true;
         const [summary, details] = describeServerError(response.status, data?.error, byId("export-text").value);
         showBulkError(summary, details);
         updateBulkSubmitButton();
@@ -3191,6 +3222,9 @@ function scheduleBulkEstimate() {
       }
       bulkLastEstimate = data;
       statusEl.textContent = `${number(data.combinations)} valid ${data.combinations === 1 ? "combination" : "combinations"} (limit ${number(data.max_combinations)}).`;
+      const planText = !data.over_limit ? formatBulkStagePlan(data.stages) : "";
+      planEl.textContent = planText;
+      planEl.hidden = !planText;
       if (data.warnings?.length) {
         warnEl.textContent = data.warnings.join(" ");
         warnEl.className = data.over_limit ? "bulk-warning over-limit" : "bulk-warning";
@@ -3200,6 +3234,7 @@ function scheduleBulkEstimate() {
     } catch {
       if (seq === bulkEstimateSeq) {
         statusEl.textContent = "Could not reach the local service to count combinations.";
+        planEl.hidden = true;
         updateBulkSubmitButton();
       }
     }
@@ -3237,7 +3272,9 @@ async function submitBulkJob() {
     });
     const data = await response.json().catch(() => null);
     if (response.status === 202 && data?.id) {
-      byId("bulk-progress-stage").textContent = "Starting multi-stage simulation…";
+      byId("bulk-stage-steps").replaceChildren();
+      byId("bulk-stage-steps").hidden = true;
+      byId("bulk-progress-stage").textContent = "Starting multi-stage precision simulation…";
       byId("bulk-progress-counts").textContent = "";
       byId("bulk-progress-bar").value = 0;
       byId("bulk-progress-bar").max = 100;
@@ -3259,7 +3296,54 @@ function renderBulkProgress(progress) {
   if (!progress) return;
   const box = byId("bulk-progress-box");
   box.hidden = false;
-  byId("bulk-progress-stage").textContent = BULK_STAGE_LABELS[progress.stage] || `Stage: ${progress.stage}`;
+
+  const stepsEl = byId("bulk-stage-steps");
+  const planned = Array.isArray(progress.planned_stages) && progress.planned_stages.length > 0
+    ? progress.planned_stages
+    : [];
+  if (planned.length > 1) {
+    const doneByStage = new Map((progress.completed_stages || []).map((st) => [st.stage, st]));
+    const activeIdx = progress.stage_index ? progress.stage_index - 1 : planned.indexOf(progress.stage);
+    stepsEl.replaceChildren();
+    planned.forEach((stageKey, idx) => {
+      const li = document.createElement("li");
+      const doneInfo = doneByStage.get(stageKey);
+      const isDone = Boolean(doneInfo) || (activeIdx >= 0 && idx < activeIdx);
+      const isActive = !isDone && idx === activeIdx;
+      li.className = "bulk-stage-step" + (isDone ? " done" : isActive ? " active" : "");
+      if (isActive) li.setAttribute("aria-current", "step");
+      const title = document.createElement("span");
+      title.className = "bulk-stage-step-title";
+      title.textContent = `${idx + 1}. ${BULK_STAGE_SHORT_NAMES[stageKey] || stageKey}`;
+      const detail = document.createElement("span");
+      detail.className = "bulk-stage-step-detail";
+      if (doneInfo) {
+        const narrowed = idx < planned.length - 1
+          ? `${number(doneInfo.input_gear_sets)} → ${number(doneInfo.survivors)} kept`
+          : `${number(doneInfo.input_gear_sets)} sets`;
+        detail.textContent = `${narrowed} · ${number(doneInfo.iterations)} fights (${number(doneInfo.duration_seconds)}s)`;
+      } else if (isActive) {
+        detail.textContent = progress.stage_iterations
+          ? `Running @ ${number(progress.stage_iterations)} fights…`
+          : "Running…";
+      } else {
+        detail.textContent = "Waiting";
+      }
+      li.append(title, detail);
+      stepsEl.append(li);
+    });
+    stepsEl.hidden = false;
+  } else {
+    stepsEl.replaceChildren();
+    stepsEl.hidden = true;
+  }
+
+  const stageLabel = BULK_STAGE_LABELS[progress.stage] || `Stage: ${progress.stage}`;
+  const stagePrefix = progress.stage_index && progress.total_stages > 1
+    ? `Stage ${progress.stage_index}/${progress.total_stages} · `
+    : "";
+  const iterSuffix = progress.stage_iterations ? ` (${number(progress.stage_iterations)} fights/set)` : "";
+  byId("bulk-progress-stage").textContent = `${stagePrefix}${stageLabel}${iterSuffix}`;
   const parts = [];
   if (progress.total_sims > 0) parts.push(`${number(progress.completed_sims)} / ${number(progress.total_sims)} gear sets`);
   if (progress.total_iterations > 0) parts.push(`${number(progress.completed_iterations)} / ${number(progress.total_iterations)} fights`);
@@ -3404,11 +3488,38 @@ function renderBulkResult(job) {
   }
   labelCells(byId("bulk-table"));
 
-  // Stage breakdown & notes
+  // Stage breakdown pills & notes
+  const summaryEl = byId("bulk-stage-summary");
+  summaryEl.replaceChildren();
   if (result.stages?.length) {
-    const stageText = result.stages.map((st) => `${st.stage}: ${number(st.input_gear_sets)} sets @ ${number(st.iterations)} fights (${number(st.duration_seconds)}s)`).join(" → ");
-    const stageLine = `Multi-stage search: ${stageText}.`;
+    result.stages.forEach((st, idx) => {
+      const li = document.createElement("li");
+      li.className = "bulk-stage-chip";
+      const label = document.createElement("strong");
+      label.textContent = BULK_STAGE_SHORT_NAMES[st.stage] || st.stage;
+      const meta = document.createElement("span");
+      meta.className = "muted";
+      const isCullingStage = idx < result.stages.length - 1 && st.survivors > 0 && st.survivors <= st.input_gear_sets;
+      const setsText = isCullingStage
+        ? `${number(st.input_gear_sets)} → ${number(st.survivors)} sets`
+        : `${number(st.input_gear_sets)} sets`;
+      meta.textContent = `${setsText} · ${number(st.iterations)} fights · ${number(st.duration_seconds)}s`;
+      li.append(label, meta);
+      summaryEl.append(li);
+    });
+    summaryEl.hidden = false;
+
+    const stageText = result.stages.map((st, idx) => {
+      const label = BULK_STAGE_SHORT_NAMES[st.stage] || st.stage;
+      const sets = idx < result.stages.length - 1 && st.survivors > 0
+        ? `${number(st.input_gear_sets)} → ${number(st.survivors)} sets`
+        : `${number(st.input_gear_sets)} sets`;
+      return `${label}: ${sets} @ ${number(st.iterations)} fights (${number(st.duration_seconds)}s)`;
+    }).join(" → ");
+    const stageLine = `Precision stages: ${stageText}.`;
     if (!allNotes.has(stageLine)) allNotes.set(stageLine, null);
+  } else {
+    summaryEl.hidden = true;
   }
   const notesUl = byId("bulk-notes");
   notesUl.replaceChildren();

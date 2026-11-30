@@ -163,7 +163,7 @@ func TestAbilityBreakdownHasItsMarkupAndHidesWithoutData(t *testing.T) {
 
 func TestGearOptimizerUsesBulkAndCatalogAPIs(t *testing.T) {
 	html, script := read(t, "index.html"), read(t, "dashboard.js")
-	for _, id := range []string{"mode-compare", "mode-bulk", "bulk-builder", "bulk-slots", "bulk-picker", "bulk-submit", "bulk-progress-box", "bulk-result", "bulk-table"} {
+	for _, id := range []string{"mode-compare", "mode-bulk", "bulk-builder", "bulk-slots", "bulk-picker", "bulk-submit", "bulk-estimate-plan", "bulk-progress-box", "bulk-stage-steps", "bulk-result", "bulk-stage-summary", "bulk-table"} {
 		if !strings.Contains(html, `id="`+id+`"`) {
 			t.Errorf("index.html lacks #%s", id)
 		}

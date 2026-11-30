@@ -382,12 +382,25 @@ footer { margin-top: 28px; font-size: var(--text-small); max-width: 720px; }
 .bulk-controls-row { display: grid; gap: var(--s3); }
 .bulk-controls-row .field-label { margin: 0; }
 .bulk-estimate p { margin: 2px 0; font-size: var(--text-small); }
+.bulk-plan-line { color: #b8c4d9; font-size: var(--text-label); }
 .bulk-warning { color: #f0d297; font-size: var(--text-small); }
 .bulk-warning.over-limit { color: #ffadb1; }
 
 .bulk-progress { margin: var(--s3) 0; padding: var(--s3); border: 1px solid #30394a; border-radius: 8px; background: #101722; }
+.bulk-stage-steps { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); }
+.bulk-stage-step { padding: 6px 10px; border-radius: 6px; border: 1px solid #283142; background: #141c29; display: grid; gap: 2px; }
+.bulk-stage-step.active { border-color: #d4b879; background: #1f1b13; }
+.bulk-stage-step.done { border-color: #3b7d62; background: #13221c; }
+.bulk-stage-step-title { font-size: var(--text-label); font-weight: var(--weight-strong); color: #e6eaf2; }
+.bulk-stage-step.active .bulk-stage-step-title { color: #f0d297; }
+.bulk-stage-step.done .bulk-stage-step-title { color: #8ddab7; }
+.bulk-stage-step-detail { font-size: var(--text-label); color: #a2adc2; }
 .bulk-progress-meta { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--text-small); margin-bottom: var(--s2); flex-wrap: wrap; }
 #bulk-progress-bar { width: 100%; height: 12px; accent-color: #d4b879; }
+
+.bulk-stage-summary { list-style: none; margin: var(--s2) 0 var(--s3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.bulk-stage-chip { padding: 5px 10px; border-radius: 6px; border: 1px solid #2d3748; background: #101722; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: var(--text-label); }
+.bulk-stage-chip strong { color: #e6eaf2; font-weight: var(--weight-strong); }
 
 .bulk-winner-section { margin: var(--s4) 0; }
 .bulk-winner-section h3 { margin: 0 0 var(--s2); }

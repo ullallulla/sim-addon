@@ -166,6 +166,7 @@
             </label>
             <div class="bulk-estimate">
               <p id="bulk-estimate-status" class="muted" role="status">Add at least one item in any slot to count combinations.</p>
+              <p id="bulk-estimate-plan" class="muted bulk-plan-line" role="status" hidden></p>
               <p id="bulk-estimate-warning" class="bulk-warning" role="status" hidden></p>
             </div>
           </div>
@@ -206,6 +207,7 @@
       </ol>
       <p id="progress" role="status" aria-live="polite">No comparison yet.</p>
       <div id="bulk-progress-box" class="bulk-progress" hidden>
+        <ol id="bulk-stage-steps" class="bulk-stage-steps" aria-label="Precision stages" hidden></ol>
         <div class="bulk-progress-meta">
           <span id="bulk-progress-stage"></span>
           <span id="bulk-progress-counts" class="muted"></span>
@@ -283,6 +285,7 @@
             <article><p class="label">Best DPS change</p><strong id="bulk-best-diff"></strong><p id="bulk-best-outcome"></p></article>
           </div>
           <p id="bulk-best-uncertainty" class="muted"></p>
+          <ol id="bulk-stage-summary" class="bulk-stage-summary" aria-label="Completed precision stages" hidden></ol>
           <section class="bulk-winner-section" aria-labelledby="bulk-swaps-title">
             <h3 id="bulk-swaps-title">Recommended gear swaps (#1 loadout)</h3>
             <ul id="bulk-winner-swaps" class="bulk-swaps-list"></ul>

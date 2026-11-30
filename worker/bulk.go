@@ -54,23 +54,29 @@ type BulkRequest struct {
 
 // BulkProgress reports live multi-stage progress from needsim-bulk.
 type BulkProgress struct {
-	Stage               string  `json:"stage"`
-	CompletedSims       int     `json:"completed_sims"`
-	TotalSims           int     `json:"total_sims"`
-	CompletedIterations int     `json:"completed_iterations"`
-	TotalIterations     int     `json:"total_iterations"`
-	DPS                 float64 `json:"dps,omitempty"`
-	ElapsedMS           int64   `json:"elapsed_ms"`
+	Stage               string             `json:"stage"`
+	StageIndex          int                `json:"stage_index,omitempty"`
+	TotalStages         int                `json:"total_stages,omitempty"`
+	PlannedStages       []string           `json:"planned_stages,omitempty"`
+	StageIterations     int                `json:"stage_iterations,omitempty"`
+	CompletedStages     []BulkStageSummary `json:"completed_stages,omitempty"`
+	CompletedSims       int                `json:"completed_sims"`
+	TotalSims           int                `json:"total_sims"`
+	CompletedIterations int                `json:"completed_iterations"`
+	TotalIterations     int                `json:"total_iterations"`
+	DPS                 float64            `json:"dps,omitempty"`
+	ElapsedMS           int64              `json:"elapsed_ms"`
 }
 
 // BulkEstimate is the pre-flight combination count returned before running a bulk job.
 type BulkEstimate struct {
-	Combinations     int      `json:"combinations"`
-	RawCombinations  int      `json:"raw_combinations"`
-	MaxCombinations  int      `json:"max_combinations"`
-	WarnCombinations int      `json:"warn_combinations"`
-	OverLimit        bool     `json:"over_limit"`
-	Warnings         []string `json:"warnings,omitempty"`
+	Combinations     int             `json:"combinations"`
+	RawCombinations  int             `json:"raw_combinations"`
+	MaxCombinations  int             `json:"max_combinations"`
+	WarnCombinations int             `json:"warn_combinations"`
+	OverLimit        bool            `json:"over_limit"`
+	Warnings         []string        `json:"warnings,omitempty"`
+	Stages           []BulkStagePlan `json:"stages,omitempty"`
 }
 
 // BulkSlotItem describes one resolved equipment slot in a baseline or ranked loadout.
@@ -160,17 +166,18 @@ func ReadBulkRequest(reader io.Reader) (*BulkRequest, *protocol.Error) {
 }
 
 type preparedBulk struct {
-	request       *BulkRequest
-	spec          specDefinition
-	class         classes.Class
-	caps          *classes.Capabilities
-	catalog       *itemCatalog
-	baselineGear  []map[string]any
-	excludedSlots []int
-	assumptions   []string
-	countNative   []byte
-	runNative     []byte
-	topResults    int
+	request        *BulkRequest
+	spec           specDefinition
+	class          classes.Class
+	caps           *classes.Capabilities
+	catalog        *itemCatalog
+	baselineGear   []map[string]any
+	excludedSlots  []int
+	assumptions    []string
+	countNative    []byte
+	runNative      []byte
+	topResults     int
+	highIterations int
 }
 
 func parseExcludedEquippedSlots(slots []string, freeze BulkFreeze) ([]int, map[int]bool, *protocol.Error) {
@@ -395,11 +402,14 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 	if decodeErr := decoder.Decode(&baseInput); decodeErr != nil {
 		return nil, problem("worker_unavailable", "Converted baseline job could not be decoded.")
 	}
+	highIterations := bulkHighIterations(settings)
 	if simOpts, ok := baseInput["simOptions"].(map[string]any); ok {
 		// sim/core/bulk caps stage concurrency at 3 when isTest is true; leave isTest false
-		// for bulk runs while keeping an explicit deterministic randomSeed.
+		// for bulk runs while keeping an explicit deterministic randomSeed and the resolved
+		// high-precision iteration target.
 		simOpts["isTest"] = false
 		simOpts["saveAllValues"] = false
+		simOpts["iterations"] = highIterations
 	}
 
 	// Extract baseline 17-slot equipment slice for post-run diffing & auditing.
@@ -615,17 +625,18 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 	}
 
 	return &preparedBulk{
-		request:       req,
-		spec:          spec,
-		class:         class,
-		caps:          caps,
-		catalog:       catalog,
-		baselineGear:  baselineGear,
-		excludedSlots: excludedSlots,
-		assumptions:   assumptions,
-		countNative:   countNative,
-		runNative:     runNative,
-		topResults:    topResults,
+		request:        req,
+		spec:           spec,
+		class:          class,
+		caps:           caps,
+		catalog:        catalog,
+		baselineGear:   baselineGear,
+		excludedSlots:  excludedSlots,
+		assumptions:    assumptions,
+		countNative:    countNative,
+		runNative:      runNative,
+		topResults:     topResults,
+		highIterations: highIterations,
 	}, nil
 }
 
@@ -695,11 +706,12 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 		MaxCombinations:  r.bulkMaxCombinations,
 		WarnCombinations: BulkWarnCombinations,
 		OverLimit:        raw.Combinations > r.bulkMaxCombinations,
+		Stages:           PlanBulkStages(raw.Combinations, prepared.topResults, prepared.highIterations),
 	}
 	if est.OverLimit {
 		est.Warnings = append(est.Warnings, fmt.Sprintf("%d combinations exceed the limit of %d. Uncheck some items or freeze a slot.", raw.Combinations, r.bulkMaxCombinations))
 	} else if raw.Combinations > BulkWarnCombinations {
-		est.Warnings = append(est.Warnings, fmt.Sprintf("%d combinations will run multi-stage culling and may take several minutes. Freeze a slot or uncheck items for a faster run.", raw.Combinations))
+		est.Warnings = append(est.Warnings, fmt.Sprintf("%d combinations will run 3-stage precision screening (low → medium → high) and may take a minute or more. Freeze a slot or uncheck items for a faster run.", raw.Combinations))
 	}
 	return est, nil
 }
@@ -821,16 +833,26 @@ func (r *Runner) RunBulk(ctx context.Context, req *BulkRequest, onProgress func(
 			continue
 		}
 		var tick struct {
-			Stage               string  `json:"stage"`
-			CompletedSims       int     `json:"completed_sims"`
-			TotalSims           int     `json:"total_sims"`
-			CompletedIterations int     `json:"completed_iterations"`
-			TotalIterations     int     `json:"total_iterations"`
-			DPS                 float64 `json:"dps"`
+			Stage               string             `json:"stage"`
+			StageIndex          int                `json:"stage_index"`
+			TotalStages         int                `json:"total_stages"`
+			PlannedStages       []string           `json:"planned_stages"`
+			StageIterations     int                `json:"stage_iterations"`
+			CompletedStages     []BulkStageSummary `json:"completed_stages"`
+			CompletedSims       int                `json:"completed_sims"`
+			TotalSims           int                `json:"total_sims"`
+			CompletedIterations int                `json:"completed_iterations"`
+			TotalIterations     int                `json:"total_iterations"`
+			DPS                 float64            `json:"dps"`
 		}
 		if json.Unmarshal([]byte(line), &tick) == nil && tick.Stage != "" {
 			onProgress(BulkProgress{
 				Stage:               tick.Stage,
+				StageIndex:          tick.StageIndex,
+				TotalStages:         tick.TotalStages,
+				PlannedStages:       tick.PlannedStages,
+				StageIterations:     tick.StageIterations,
+				CompletedStages:     tick.CompletedStages,
 				CompletedSims:       tick.CompletedSims,
 				TotalSims:           tick.TotalSims,
 				CompletedIterations: tick.CompletedIterations,

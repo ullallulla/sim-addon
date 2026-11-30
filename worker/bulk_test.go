@@ -3,6 +3,7 @@ package worker
 import (
 	"bytes"
 	"context"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -342,5 +343,110 @@ func TestBulkExcludeEquippedSlots(t *testing.T) {
 	}
 	if top.IsBaseline {
 		t.Fatal("expected top result not to be baseline when equipped chest was excluded")
+	}
+}
+
+func TestBulkThreeStagePrecisionFunnel(t *testing.T) {
+	runner := realEngineRunner(t)
+	if !runner.Info().BulkAvailable {
+		t.Skip("bulk binary not built")
+	}
+	export, err := protocol.ReadRequest(bytes.NewReader(fixtures.ExampleExport))
+	if err != nil {
+		t.Fatalf("ReadRequest: %v", err)
+	}
+	// Pick 5 distinct non-weapon slots with 1 extra item each => 2^5 = 32 combinations.
+	// With top_results=5 (highTarget=10), 32 > 20 triggers all 3 stages: low -> medium -> high.
+	extraItems := []BulkItemChoice{
+		{ItemID: 12640},  // head
+		{ItemID: 275736}, // neck
+		{ItemID: 226867}, // shoulder
+		{ItemID: 272415}, // back
+		{ItemID: 12618},  // chest
+	}
+	req := &BulkRequest{
+		Export: export,
+		Settings: ExportSettings{
+			Rotation: "fury",
+			Preset:   "unbuffed-v1",
+			Options:  &RunOptions{Iterations: 1500},
+		},
+		Items:      extraItems,
+		TopResults: 5,
+	}
+
+	est, estErr := runner.EstimateBulk(context.Background(), req)
+	if estErr != nil {
+		t.Fatalf("EstimateBulk failed: %v", estErr)
+	}
+	if est.Combinations != 32 {
+		t.Fatalf("expected 32 combinations, got %d", est.Combinations)
+	}
+	if len(est.Stages) != 3 || est.Stages[0].Stage != "low" || est.Stages[1].Stage != "medium" || est.Stages[2].Stage != "high" {
+		t.Fatalf("expected 3-stage plan low->medium->high, got %+v", est.Stages)
+	}
+
+	var mu sync.Mutex
+	seenStages := map[string]bool{}
+	var progressCount int
+	res, runErr := runner.RunBulk(context.Background(), req, func(p BulkProgress) {
+		mu.Lock()
+		progressCount++
+		seenStages[p.Stage] = true
+		mu.Unlock()
+	})
+	if runErr != nil {
+		t.Fatalf("RunBulk failed: %v", runErr)
+	}
+	if progressCount == 0 || !seenStages["low"] || !seenStages["medium"] || !seenStages["high"] {
+		t.Fatalf("expected live progress for low, medium, and high stages; got count=%d stages=%v", progressCount, seenStages)
+	}
+	if len(res.Stages) != 3 {
+		t.Fatalf("expected 3 completed stages, got %+v", res.Stages)
+	}
+	if res.Stages[0].Stage != "low" || res.Stages[1].Stage != "medium" || res.Stages[2].Stage != "high" {
+		t.Fatalf("unexpected completed stage order: %+v", res.Stages)
+	}
+	if res.Stages[0].InputGearSets != 32 {
+		t.Fatalf("low stage should evaluate all 32 sets, got %d", res.Stages[0].InputGearSets)
+	}
+	if res.Stages[0].Survivors != res.Stages[1].InputGearSets || res.Stages[1].Survivors != res.Stages[2].InputGearSets {
+		t.Fatalf("stage survivor counts must chain into next stage inputs: %+v", res.Stages)
+	}
+	if !(res.Stages[0].InputGearSets > res.Stages[1].InputGearSets && res.Stages[1].InputGearSets > res.Stages[2].InputGearSets) {
+		t.Fatalf("stage gear set counts should narrow at each stage: %+v", res.Stages)
+	}
+	if !(res.Stages[0].Iterations < res.Stages[1].Iterations && res.Stages[1].Iterations < res.Stages[2].Iterations) {
+		t.Fatalf("stage iterations must strictly increase: %+v", res.Stages)
+	}
+	if res.Stages[2].Iterations != 1500 {
+		t.Fatalf("expected high stage to respect custom Options.Iterations=1500, got %d", res.Stages[2].Iterations)
+	}
+
+	// Verify the 3-stage funnel picks the exact same #1 loadout as a single-stage high run
+	// (top_results=25 gives highTarget=38 >= 32, so all 32 run directly at 1500 iterations).
+	fullReq := *req
+	fullReq.TopResults = 25
+	fullRes, fullErr := runner.RunBulk(context.Background(), &fullReq, nil)
+	if fullErr != nil {
+		t.Fatalf("exhaustive single-stage RunBulk failed: %v", fullErr)
+	}
+	if len(fullRes.Stages) != 1 || fullRes.Stages[0].Stage != "high" {
+		t.Fatalf("expected single high stage for exhaustive reference, got %+v", fullRes.Stages)
+	}
+	if len(res.TopResults) < 5 || len(fullRes.TopResults) < 5 {
+		t.Fatalf("expected at least 5 results: staged=%d full=%d", len(res.TopResults), len(fullRes.TopResults))
+	}
+	if math.Abs(res.TopResults[0].DPS-fullRes.TopResults[0].DPS) > 1e-6 {
+		t.Fatalf("staged #1 DPS (%.6f) != exhaustive #1 DPS (%.6f)", res.TopResults[0].DPS, fullRes.TopResults[0].DPS)
+	}
+	if len(res.TopResults[0].Gear) != len(fullRes.TopResults[0].Gear) {
+		t.Fatalf("gear length mismatch")
+	}
+	for i := range res.TopResults[0].Gear {
+		if res.TopResults[0].Gear[i].ItemID != fullRes.TopResults[0].Gear[i].ItemID {
+			t.Fatalf("staged #1 gear differs at slot %s: got %d, want %d",
+				res.TopResults[0].Gear[i].Slot, res.TopResults[0].Gear[i].ItemID, fullRes.TopResults[0].Gear[i].ItemID)
+		}
 	}
 }
