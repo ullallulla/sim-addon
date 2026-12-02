@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -427,5 +428,42 @@ func TestRealWeaponsRunUnderEitherRotationRegardlessOfLoadout(t *testing.T) {
 			t.Fatalf("%s: %+v", name, variant)
 		}
 		t.Logf("%s: %.1f vs baseline %.1f (%s)", name, variant.Result.DPS, result.Baseline.DPS, variant.Difference.Outcome)
+	}
+}
+
+func TestFury2HReferenceProvenanceAndUpstreamDPS(t *testing.T) {
+	provenance := readProvenance(t, "warrior-fury_2h.v1.provenance.json")
+	digest := sha256.Sum256([]byte(fixtures.WarriorFury2H()))
+	if provenance.FixtureSHA256 != hex.EncodeToString(digest[:]) {
+		t.Fatal("the Fury 2H fixture changed without its provenance")
+	}
+	var job Job
+	if err := json.Unmarshal([]byte(fixtures.WarriorFury2H()), &job); err != nil {
+		t.Fatal(err)
+	}
+	if _, failure := validateJob(&job); failure != nil {
+		t.Fatalf("the Fury 2H reference job is not a valid native job: %+v", failure)
+	}
+	cache := os.Getenv("NEEDSIM_ENGINE_CACHE")
+	if cache == "" {
+		t.Skip("set NEEDSIM_ENGINE_CACHE to compare Fury 2H with upstream's recorded DPS")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	runner, failure := New(ctx, Config{CacheDir: cache})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	var input map[string]any
+	_ = json.Unmarshal(job.Input, &input)
+	delete(input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any), "consumables")
+	input["simOptions"].(map[string]any)["iterations"] = 20
+	job.Input, _ = json.Marshal(input)
+	result, failure := runner.Run(ctx, &job)
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	if math.Abs(result.DPS-192.06264) > 0.00001 {
+		t.Fatalf("Fury 2H NoBuffs DPS %.5f, upstream recorded 192.06264", result.DPS)
 	}
 }

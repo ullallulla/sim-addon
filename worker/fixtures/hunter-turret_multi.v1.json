@@ -1,0 +1,794 @@
+{
+  "character_level": 60,
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
+  "input": {
+    "encounter": {
+      "apiVersion": 3,
+      "duration": 60,
+      "durationVariation": 0,
+      "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
+      "targets": [
+        {
+          "canCrush": true,
+          "damageSpread": 0.5,
+          "level": 63,
+          "minBaseDamage": 2601,
+          "parryHaste": true,
+          "stats": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            320,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3731
+          ],
+          "swingSpeed": 2
+        }
+      ]
+    },
+    "raid": {
+      "parties": [
+        {
+          "players": [
+            {
+              "apiVersion": 3,
+              "class": "ClassHunter",
+              "consumables": {
+                "conjuredId": 12662,
+                "elixirIds": [
+                  13452,
+                  250341
+                ],
+                "explosiveId": 18588,
+                "extraIds": [
+                  10646,
+                  10310
+                ],
+                "foodId": 250072,
+                "offensivePotId": 250943
+              },
+              "distanceFromTarget": 12,
+              "equipment": {
+                "items": [
+                  {
+                    "enchant": 1508,
+                    "id": 252605
+                  },
+                  {
+                    "enchant": 904,
+                    "id": 15411
+                  },
+                  {
+                    "id": 272640
+                  },
+                  {
+                    "enchant": 7667,
+                    "id": 13340
+                  },
+                  {
+                    "enchant": 1891,
+                    "id": 252483
+                  },
+                  {
+                    "enchant": 7656,
+                    "id": 18375
+                  },
+                  {
+                    "enchant": 8206,
+                    "id": 15063
+                  },
+                  {
+                    "id": 272397
+                  },
+                  {
+                    "enchant": 1508,
+                    "id": 15062
+                  },
+                  {
+                    "enchant": 911,
+                    "id": 272496
+                  },
+                  {
+                    "id": 272408
+                  },
+                  {
+                    "id": 19325
+                  },
+                  {
+                    "id": 22321
+                  },
+                  {
+                    "id": 13965
+                  },
+                  {
+                    "enchant": 2646,
+                    "id": 12784
+                  },
+                  {},
+                  {
+                    "enchant": 664,
+                    "id": 280020
+                  }
+                ]
+              },
+              "hunter": {
+                "options": {
+                  "classOptions": {
+                    "ammo": "ThoriumHeadedArrow",
+                    "petType": "PetNone",
+                    "quiverBonus": "AncientSinewWrappedLamina"
+                  }
+                }
+              },
+              "name": "NeedSim Hunter reference",
+              "profession1": "Engineering",
+              "profession2": "Blacksmithing",
+              "race": "RaceOrc",
+              "reactionTimeMs": 250,
+              "rotation": {
+                "groups": [
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "condition": {
+                            "not": {
+                              "val": {
+                                "and": {
+                                  "vals": [
+                                    {
+                                      "spellInRange": {
+                                        "spellId": {
+                                          "rank": 8,
+                                          "spellId": 14287
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "or": {
+                                        "vals": [
+                                          {
+                                            "variableRef": {
+                                              "name": "Windup close"
+                                            }
+                                          },
+                                          {
+                                            "variableRef": {
+                                              "name": "Just shot"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "move": {
+                            "rangeFromTarget": {
+                              "variableRef": {
+                                "name": "Shoot spot"
+                              }
+                            },
+                            "recheckWhileMoving": true
+                          }
+                        },
+                        "notes": "Walk to my spot, looking again every reaction time. Stop while my Auto Shot's windup is close or running, and react to each shot before walking on."
+                      },
+                      {
+                        "action": {
+                          "wait": {
+                            "duration": {
+                              "inputDelay": {}
+                            }
+                          }
+                        },
+                        "notes": "Standing for my Auto Shot."
+                      }
+                    ],
+                    "name": "Walk in"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 1494
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19878
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19879
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19880
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19882
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19883
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19884
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Track the target"
+                  }
+                ],
+                "prepullActions": [
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "Track the target"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-24s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 14325
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-22s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 6,
+                          "spellId": 14322
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-20s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "move": {
+                        "rangeFromTarget": {
+                          "variableRef": {
+                            "name": "Pull range"
+                          }
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-19s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 1310786
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Sniper Shot"
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "math": {
+                        "lhs": {
+                          "spellCastTime": {
+                            "spellId": {
+                              "rank": 3,
+                              "spellId": 1310786
+                            }
+                          }
+                        },
+                        "op": "OpMul",
+                        "rhs": {
+                          "const": {
+                            "val": "-1"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "priorityList": [
+                  {
+                    "action": {
+                      "autocastOtherCooldowns": {},
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "currentTime": {}
+                          },
+                          "op": "OpGe",
+                          "rhs": {
+                            "const": {
+                              "val": "5s"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 14325
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "auraIsActive": {
+                              "auraId": {
+                                "spellId": 14325
+                              },
+                              "sourceUnit": {
+                                "type": "CurrentTarget"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 13555
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "rank": 8,
+                                "spellId": 13555
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "and": {
+                                "vals": [
+                                  {
+                                    "variableRef": {
+                                      "name": "Use Summon Hawk"
+                                    }
+                                  },
+                                  {
+                                    "variableRef": {
+                                      "name": "Use Arcane Shot"
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "sequenceIsComplete": {
+                                "sequenceName": "HHA"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "resetSequence": {
+                        "sequenceName": "HHA"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Use Summon Hawk"
+                              }
+                            },
+                            {
+                              "variableRef": {
+                                "name": "Use Arcane Shot"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "sequence": {
+                        "actions": [
+                          {
+                            "castSpell": {
+                              "spellId": {
+                                "rank": 4,
+                                "spellId": 1293527
+                              }
+                            }
+                          },
+                          {
+                            "castSpell": {
+                              "spellId": {
+                                "rank": 4,
+                                "spellId": 1293527
+                              }
+                            }
+                          },
+                          {
+                            "castSpell": {
+                              "spellId": {
+                                "rank": 8,
+                                "spellId": 14287
+                              }
+                            }
+                          }
+                        ],
+                        "name": "HHA"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 1293527
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Use Summon Hawk"
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "variableRef": {
+                                    "name": "Use Arcane Shot"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 14287
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Use Arcane Shot"
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "variableRef": {
+                                    "name": "Use Summon Hawk"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 6,
+                          "spellId": 20904
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Aimed Shot"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 2643
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Multi-Shot"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 1310786
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Sniper Shot"
+                        }
+                      }
+                    },
+                    "notes": "The least damage per second of casting, so it waits until none of the shots above is ready."
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "unitDistance": {
+                              "sourceUnit": {
+                                "type": "Self"
+                              }
+                            }
+                          },
+                          "op": "OpNe",
+                          "rhs": {
+                            "variableRef": {
+                              "name": "Shoot spot"
+                            }
+                          }
+                        }
+                      },
+                      "groupReference": {
+                        "groupName": "Walk in"
+                      }
+                    },
+                    "notes": "Start of the fight: get to my spot without losing an Auto Shot."
+                  }
+                ],
+                "type": "TypeAPL",
+                "valueVariables": [
+                  {
+                    "name": "Use Aimed Shot",
+                    "value": {
+                      "const": {
+                        "val": "false"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Multi-Shot",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Arcane Shot",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Sniper Shot",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Summon Hawk",
+                    "value": {
+                      "const": {
+                        "val": "false"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Shoot spot",
+                    "value": {
+                      "const": {
+                        "val": "12"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Pull range",
+                    "value": {
+                      "const": {
+                        "val": "25"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Windup close",
+                    "value": {
+                      "or": {
+                        "vals": [
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeToNext": {
+                                  "autoType": "RangedAuto"
+                                }
+                              },
+                              "op": "OpLe",
+                              "rhs": {
+                                "inputDelay": {}
+                              }
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeToNext": {
+                                  "autoType": "RangedAuto"
+                                }
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "math": {
+                                  "lhs": {
+                                    "autoSwingTime": {
+                                      "autoType": "Ranged"
+                                    }
+                                  },
+                                  "op": "OpSub",
+                                  "rhs": {
+                                    "autoTimeSinceLast": {
+                                      "autoType": "RangedAuto"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Just shot",
+                    "value": {
+                      "cmp": {
+                        "lhs": {
+                          "autoTimeSinceLast": {
+                            "autoType": "RangedAuto"
+                          }
+                        },
+                        "op": "OpLt",
+                        "rhs": {
+                          "inputDelay": {}
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "talentsString": "-3053552511523051-5"
+            }
+          ]
+        }
+      ]
+    },
+    "simOptions": {
+      "isTest": true,
+      "iterations": 100,
+      "randomSeed": "101"
+    },
+    "type": "SimTypeIndividual"
+  },
+  "request_id": "hunter-turret-multi-reference-v1",
+  "worker_version": 1
+}

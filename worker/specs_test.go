@@ -11,7 +11,7 @@ import (
 func TestEveryClassHasSpecsAndOnlyChunk23SpecsAreVerified(t *testing.T) {
 	classes := map[string]int{}
 	verified := 0
-	verifiedKeys := map[string]bool{"warrior/fury": true, "warrior/arms": true, "rogue/assassination": true, "rogue/combat": true, "rogue/subtlety": true, "hunter/default": true, "hunter/clean_weave": true, "hunter/melee": true, "hunter/turret": true, "hunter/turret_hawk": true, "mage/arcane": true, "mage/arcaneFireFill": true, "mage/ffb": true, "mage/deepFire": true, "mage/frost": true, "druid/balance": true, "warrior/protection": true, "priest/shadow": true, "shaman/elemental": true, "paladin/retribution": true, "paladin/holy_shock": true, "paladin/protection_paladin": true, "druid/feral_bear": true, "druid/feral_cat": true, "shaman/enhancement": true, "warlock/aff_wrack": true, "warlock/demo_fire_brand": true, "warlock/demo_shadow_brand": true, "warlock/destro": true, "warlock/sm_ruin": true}
+	verifiedKeys := map[string]bool{"warrior/fury": true, "warrior/fury_2h": true, "warrior/arms": true, "rogue/assassination": true, "rogue/combat": true, "rogue/subtlety": true, "hunter/default": true, "hunter/normal_weave": true, "hunter/clean_weave": true, "hunter/melee": true, "hunter/turret": true, "hunter/turret_multi": true, "hunter/turret_hawk": true, "mage/arcane": true, "mage/arcaneFireFill": true, "mage/ffb": true, "mage/deepFire": true, "mage/frost": true, "druid/balance": true, "warrior/protection": true, "priest/shadow": true, "shaman/elemental": true, "paladin/retribution": true, "paladin/uw_sor_sof": true, "paladin/holy_shock": true, "paladin/protection_paladin": true, "druid/feral_bear": true, "druid/feral_cat": true, "shaman/enhancement": true, "warlock/aff_wrack": true, "warlock/demo_fire_brand": true, "warlock/demo_shadow_brand": true, "warlock/destro": true, "warlock/sm_ruin": true}
 	for _, spec := range specs {
 		classes[spec.Class]++
 		if spec.Verified {
@@ -26,7 +26,7 @@ func TestEveryClassHasSpecsAndOnlyChunk23SpecsAreVerified(t *testing.T) {
 			t.Fatalf("%s is unverified with no chunk planned", spec.Key())
 		}
 	}
-	if len(classes) != 9 || verified != 30 {
+	if len(classes) != 9 || verified != 34 {
 		t.Fatalf("classes %v, verified %d", classes, verified)
 	}
 }
@@ -44,7 +44,7 @@ func TestResolveSpecNeverChoosesSilently(t *testing.T) {
 		{"DRUID", "restoration", "unsupported_export_settings", "only a gear planner"},
 		{"SHAMAN", "restoration", "unsupported_export_settings", "only a gear planner"},
 		{"MAGE", "fire", "unsupported_export_settings", "Verified for this class: arcane, arcaneFireFill, ffb, deepFire, frost"},
-		{"WARRIOR", "", "unsupported_export_settings", "Verified for this class: arms, fury, protection"},
+		{"WARRIOR", "", "unsupported_export_settings", "Verified for this class: arms, fury, fury_2h, protection"},
 		{"ROGUE", "", "unsupported_export_settings", "Verified for this class: assassination, combat, subtlety"},
 		{"DEATHKNIGHT", "unholy", "unsupported_character", "not one the engine"},
 	} {
@@ -68,7 +68,7 @@ func TestSpecsByTalentsReturnsCandidatesNotAnAnswer(t *testing.T) {
 		points []int
 		want   string
 	}{
-		{"WARRIOR", []int{5, 31, 15}, "fury"},
+		{"WARRIOR", []int{5, 31, 15}, "fury,fury_2h"},
 		{"WARRIOR", []int{31, 5, 15}, "arms"},
 		{"DRUID", []int{0, 31, 20}, "feral_cat,feral_bear"}, // cat and bear share the tree: explicit choice needed
 		{"PRIEST", []int{31, 20, 0}, "shadow,holy_discipline"},

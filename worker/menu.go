@@ -51,16 +51,17 @@ type menuEntry struct{ name, label string }
 // rotationMenu is the dashboard's rotation menu, in its order. Every verified spec
 // that can be simulated appears exactly once (a test holds this to the registry).
 var rotationMenu = []menuGroup{
-	{"Warrior", []menuEntry{{"fury", "Fury"}, {"arms", "Arms"}}},
+	{"Warrior", []menuEntry{{"fury", "Fury"}, {"fury_2h", "Fury 2H"}, {"arms", "Arms"}}},
 	{"Hunter (ammunition, quiver and pet come from the game)", []menuEntry{
-		{"default", "Hunter: default (melee weave)"}, {"clean_weave", "Hunter: clean weave"}, {"melee", "Hunter: melee"},
-		{"turret", "Hunter: turret"}, {"turret_hawk", "Hunter: turret with Summon Hawk"}}},
+		{"default", "Hunter: default (melee weave max)"}, {"normal_weave", "Hunter: melee weave (normal)"}, {"clean_weave", "Hunter: clean weave"}, {"melee", "Hunter: melee"},
+		{"turret", "Hunter: turret"}, {"turret_multi", "Hunter: turret (Multi-Shot)"}, {"turret_hawk", "Hunter: turret with Summon Hawk"}}},
 	{"Mage", []menuEntry{
 		{"arcane", "Mage: arcane"}, {"arcaneFireFill", "Mage: arcane, fire fill"}, {"ffb", "Mage: frostfire bolt"},
 		{"deepFire", "Mage: deep fire"}, {"frost", "Mage: frost"}}},
 	{"Balance Druid", []menuEntry{{"balance", "Balance Druid"}}},
 	{"Retribution Paladin", []menuEntry{
 		{"retribution", "Retribution Paladin: Unsealed Wrath (two-hander)"},
+		{"uw_sor_sof", "Retribution Paladin: Unsealed Wrath SoR/SoF (two-hander)"},
 		{"holy_shock", "Retribution Paladin: Holy Shock (its weapon swaps need a swap set)"}}},
 	{"Shaman", []menuEntry{{"elemental", "Elemental Shaman"}, {"enhancement", "Enhancement Shaman (Windfury imbue assumed)"}}},
 	{"Shadow Priest (Inner Fire and starting in Shadowform are assumed)", []menuEntry{

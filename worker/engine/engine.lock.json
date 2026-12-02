@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/wowsims/forever.git",
-  "revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
   "protobuf_generator_version": "v1.36.10",
   "character_level": 60,
   "proto_version": 3,
@@ -8,10 +8,10 @@
   "gear_path": "ui/specs/warrior/dps/gear_sets/p1_fury.gear.json",
   "rotation_path": "ui/specs/warrior/dps/apls/fury.apl.json",
   "files": {
-    "assets/database/db.bin": "918ac079765b8d67ea87f7679cf0c16b1014daa9d4587208d668a3cc331dc40d",
-    "assets/database/leftover_db.bin": "5328167601c79a1ce0c2a6d569ad4b3ede13536cfaacb2a349e9931180bee003",
-    "assets/db_inputs/spell_store_inputs.json": "36deb67edaf76d623bec6b5393f105dc7b5c77478d820addde9bc4c3e8dcc29a",
+    "assets/database/db.bin": "a229404617c423157b24a3547cb0299e2f2f33def2c45c82ca0b71930fca57ac",
+    "assets/database/leftover_db.bin": "1b71dde0850f236b3cdd04af3afa30d2f29e73d53b440682672f6f4606061a1c",
+    "assets/db_inputs/spell_store_inputs.json": "890f76eb5301ce3ff09ed297188bf7bb95e859a1bea2fd6b7aa6f98c677f1a4c",
     "ui/specs/warrior/dps/gear_sets/p1_fury.gear.json": "4fdc4ed16df5ad67b8f44a9f093cf09e501e5ce772acf19d268585c8cd4ae187",
-    "ui/specs/warrior/dps/apls/fury.apl.json": "5b854dafc7068ed31007fddee248cc95c807b938507ffdb8a9d2becd6fecd550"
+    "ui/specs/warrior/dps/apls/fury.apl.json": "68cdaecec0932f9ae8238d56f57d6698d8d1c39667410076c9a557e8c9d8f1a5"
   }
 }

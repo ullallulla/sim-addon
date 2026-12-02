@@ -1,8 +1,8 @@
 {
-  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
   "source_sha256": {
-    "assets/database/db.json": "08ef6cb341d93125a3e7abeb472aec715ca4e200bddc62a6d070f104c909d393",
-    "assets/database/leftover_db.json": "991eea8dd7c04486e06969ea0fadaa11e640b43f6c2d49f16809b41cf366054f"
+    "assets/database/db.json": "c81f118601e4147b4415eba2bee6cd8c5c4baba96bfeecd16faf02c714af9a7c",
+    "assets/database/leftover_db.json": "8c0622068aa561426c8476d1d4b7fc1d76978c7dfcc59dcde7023cfe77644b96"
   },
   "quality": {
     "artifact": [12947],
@@ -1060,8 +1060,11 @@
     "inv_potion_75": [13180],
     "inv_potion_76": [13444, 17708],
     "inv_potion_77": [247755],
-    "inv_potion_80": [17351, 284668],
+    "inv_potion_78": [3382],
+    "inv_potion_79": [3388],
+    "inv_potion_80": [3826, 17351, 284668],
     "inv_potion_81": [17352, 18841],
+    "inv_potion_82": [20004],
     "inv_potion_83": [13461],
     "inv_potion_91": [2457],
     "inv_potion_92": [3390, 12820, 246948],
@@ -1466,6 +1469,7 @@
     "talentspec_druid_feral_bear": [263435, 272428],
     "trade_alchemy_dpotion_a12": [250339],
     "trade_alchemy_dpotion_a17": [250330],
+    "trade_alchemy_dpotion_a22": [250336],
     "trade_alchemy_dpotion_a25": [250329],
     "trade_alchemy_dpotion_c26": [250951],
     "trade_alchemy_dpotion_d12": [250938],

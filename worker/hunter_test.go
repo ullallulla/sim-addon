@@ -17,7 +17,7 @@ import (
 	"needsim/worker/fixtures"
 )
 
-var hunterRotations = []string{"default", "clean_weave", "melee", "turret", "turret_hawk"}
+var hunterRotations = []string{"default", "normal_weave", "clean_weave", "melee", "turret", "turret_multi", "turret_hawk"}
 
 func hunterProvenanceName(apl string) string { return "hunter-" + apl + ".v1.provenance.json" }
 

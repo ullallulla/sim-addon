@@ -1,7 +1,7 @@
 {
   "worker_version": 1,
   "request_id": "warrior-arms-export-reference-001",
-  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
   "character_level": 60,
   "input": {
     "encounter": {
@@ -142,7 +142,613 @@
               "profession2": "Blacksmithing",
               "race": "RaceOrc",
               "rotation": {
-                "type": "TypeAPL",
+                "groups": [
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 2457
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Pre-pull: Stance"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "rank": 3,
+                              "spellId": 11578
+                            }
+                          },
+                          "condition": {
+                            "auraIsActive": {
+                              "auraId": {
+                                "spellId": 2457
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "rank": 3,
+                              "spellId": 20617
+                            }
+                          },
+                          "condition": {
+                            "auraIsActive": {
+                              "auraId": {
+                                "spellId": 2458
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Pre-pull: Move"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {}
+                      }
+                    ],
+                    "name": "Recklessness ON/OFF"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {}
+                      }
+                    ],
+                    "name": "Stance Dance ON/OFF"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {}
+                      }
+                    ],
+                    "name": "Hamstring Weave ON/OFF"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 10646
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 11566
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 260814
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 18588
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Engineering"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 20572
+                            }
+                          },
+                          "condition": {
+                            "multipleCdUsages": {
+                              "alignCdEnd": true,
+                              "offset": {
+                                "const": {
+                                  "val": "0ms"
+                                }
+                              },
+                              "targetSpellId": {
+                                "spellId": 20572
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 20554
+                            }
+                          },
+                          "condition": {
+                            "multipleCdUsages": {
+                              "alignCdEnd": true,
+                              "offset": {
+                                "const": {
+                                  "val": "0ms"
+                                }
+                              },
+                              "targetSpellId": {
+                                "spellId": 20554
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 1259813
+                            }
+                          },
+                          "condition": {
+                            "multipleCdUsages": {
+                              "alignCdEnd": true,
+                              "offset": {
+                                "const": {
+                                  "val": "0ms"
+                                }
+                              },
+                              "targetSpellId": {
+                                "spellId": 1259813
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 1259799
+                            }
+                          },
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "not": {
+                                    "val": {
+                                      "variableRef": {
+                                        "name": "Recklessness: Used"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "multipleCdUsages": {
+                                    "alignCdEnd": true,
+                                    "offset": {
+                                      "const": {
+                                        "val": "0ms"
+                                      }
+                                    },
+                                    "targetSpellId": {
+                                      "spellId": 1259799
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 1259799
+                            }
+                          },
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "variableRef": {
+                                    "name": "Recklessness: Used"
+                                  }
+                                },
+                                {
+                                  "auraIsInactive": {
+                                    "auraId": {
+                                      "spellId": 1719
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "remainingTime": {}
+                                    },
+                                    "op": "OpGt",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "15s"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "or": {
+                                    "vals": [
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "remainingTime": {}
+                                          },
+                                          "op": "OpGt",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "195s"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "remainingTime": {}
+                                          },
+                                          "op": "OpLe",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "30s"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "CD: Racials"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 11597
+                            }
+                          },
+                          "condition": {
+                            "cmp": {
+                              "lhs": {
+                                "auraNumStacks": {
+                                  "auraId": {
+                                    "spellId": 11597
+                                  },
+                                  "includeReactionTime": true,
+                                  "sourceUnit": {
+                                    "type": "CurrentTarget"
+                                  }
+                                }
+                              },
+                              "op": "OpLt",
+                              "rhs": {
+                                "const": {
+                                  "val": "5"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Sunder Armor"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 11597
+                            }
+                          },
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "variableRef": {
+                                    "name": "Delay Check"
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "auraRemainingTime": {
+                                        "auraId": {
+                                          "spellId": 11597
+                                        },
+                                        "sourceUnit": {
+                                          "type": "CurrentTarget"
+                                        }
+                                      }
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "10s"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Sunder Armor: Refresh"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castAllStatBuffCooldowns": {
+                            "statType1": 0,
+                            "statType2": 14,
+                            "statType3": 19
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castAllStatBuffCooldowns": {
+                            "statType1": 18,
+                            "statType2": 20,
+                            "statType3": -1
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 21670
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 23041
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 22954
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 29602
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 21891
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 274759
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 13965
+                            }
+                          },
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "not": {
+                                    "val": {
+                                      "variableRef": {
+                                        "name": "Recklessness: Used"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "or": {
+                                    "vals": [
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "remainingTime": {}
+                                          },
+                                          "op": "OpLe",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "20s"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "remainingTime": {}
+                                          },
+                                          "op": "OpGt",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "310s"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 13965
+                            }
+                          },
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "variableRef": {
+                                    "name": "Recklessness: Used"
+                                  }
+                                },
+                                {
+                                  "auraIsInactive": {
+                                    "auraId": {
+                                      "spellId": 1719
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "remainingTime": {}
+                                    },
+                                    "op": "OpGt",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "15s"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "or": {
+                                    "vals": [
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "remainingTime": {}
+                                          },
+                                          "op": "OpGt",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "320s"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "cmp": {
+                                          "lhs": {
+                                            "remainingTime": {}
+                                          },
+                                          "op": "OpLe",
+                                          "rhs": {
+                                            "const": {
+                                              "val": "35s"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 10725
+                            }
+                          },
+                          "condition": {
+                            "multipleCdUsages": {
+                              "alignCdEnd": true,
+                              "offset": {
+                                "const": {
+                                  "val": "0ms"
+                                }
+                              },
+                              "targetSpellId": {
+                                "itemId": 10725
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "CD: Trinkets"
+                  }
+                ],
                 "prepullActions": [
                   {
                     "action": {
@@ -227,12 +833,12 @@
                 ],
                 "priorityList": [
                   {
-                    "hide": true,
                     "action": {
                       "groupReference": {
                         "groupName": "Recklessness ON/OFF"
                       }
-                    }
+                    },
+                    "hide": true
                   },
                   {
                     "action": {
@@ -266,10 +872,10 @@
                     "action": {
                       "condition": {
                         "cmp": {
-                          "op": "OpEq",
                           "lhs": {
                             "numberTargets": {}
                           },
+                          "op": "OpEq",
                           "rhs": {
                             "const": {
                               "val": "1"
@@ -283,14 +889,13 @@
                     }
                   },
                   {
-                    "hide": true,
                     "action": {
                       "condition": {
                         "cmp": {
-                          "op": "OpEq",
                           "lhs": {
                             "numberTargets": {}
                           },
+                          "op": "OpEq",
                           "rhs": {
                             "const": {
                               "val": "1"
@@ -301,10 +906,16 @@
                       "groupReference": {
                         "groupName": "Sunder Armor: Refresh"
                       }
-                    }
+                    },
+                    "hide": true
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "otherId": "OtherActionOffensivePotion"
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -319,29 +930,29 @@
                             },
                             {
                               "multipleCdUsages": {
-                                "targetSpellId": {
-                                  "otherId": "OtherActionOffensivePotion"
-                                },
+                                "alignCdEnd": true,
                                 "offset": {
                                   "const": {
                                     "val": "0ms"
                                   }
                                 },
-                                "alignCdEnd": true
+                                "targetSpellId": {
+                                  "otherId": "OtherActionOffensivePotion"
+                                }
                               }
                             }
                           ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "otherId": "OtherActionOffensivePotion"
                         }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "otherId": "OtherActionResourcePotion"
+                        }
+                      },
                       "condition": {
                         "or": {
                           "vals": [
@@ -356,10 +967,10 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpLe",
                                 "lhs": {
                                   "currentRage": {}
                                 },
+                                "op": "OpLe",
                                 "rhs": {
                                   "const": {
                                     "val": "15"
@@ -369,16 +980,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "otherId": "OtherActionResourcePotion"
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "otherId": "OtherActionOffensivePotion"
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -389,10 +1000,10 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpLe",
                                 "lhs": {
                                   "currentRage": {}
                                 },
+                                "op": "OpLe",
                                 "rhs": {
                                   "const": {
                                     "val": "15"
@@ -401,11 +1012,6 @@
                               }
                             }
                           ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "otherId": "OtherActionOffensivePotion"
                         }
                       }
                     }
@@ -419,22 +1025,22 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 12328
+                        }
+                      },
                       "condition": {
                         "multipleCdUsages": {
-                          "targetSpellId": {
-                            "spellId": 12328
-                          },
+                          "alignCdEnd": true,
                           "offset": {
                             "const": {
                               "val": "0ms"
                             }
                           },
-                          "alignCdEnd": true
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 12328
+                          "targetSpellId": {
+                            "spellId": 12328
+                          }
                         }
                       }
                     }
@@ -528,6 +1134,11 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1719
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -550,11 +1161,6 @@
                               }
                             }
                           ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1719
                         }
                       }
                     }
@@ -675,16 +1281,16 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11585
+                        }
+                      },
                       "condition": {
                         "auraIsActive": {
                           "auraId": {
                             "spellId": 2457
                           }
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11585
                         }
                       }
                     }
@@ -747,15 +1353,15 @@
                   },
                   {
                     "action": {
-                      "condition": {
-                        "variableRef": {
-                          "name": "Whirlwind Weave"
-                        }
-                      },
                       "castSpell": {
                         "spellId": {
                           "spellId": 1680,
                           "tag": 14
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Whirlwind Weave"
                         }
                       }
                     }
@@ -809,7 +1415,6 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpLe",
                                 "lhs": {
                                   "dotRemainingTime": {
                                     "spellId": {
@@ -817,6 +1422,7 @@
                                     }
                                   }
                                 },
+                                "op": "OpLe",
                                 "rhs": {
                                   "spellGcdHastedDuration": {
                                     "spellId": {
@@ -864,6 +1470,11 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11574
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -885,7 +1496,6 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpLe",
                                 "lhs": {
                                   "dotRemainingTime": {
                                     "spellId": {
@@ -893,6 +1503,7 @@
                                     }
                                   }
                                 },
+                                "op": "OpLe",
                                 "rhs": {
                                   "spellGcdHastedDuration": {
                                     "spellId": {
@@ -903,11 +1514,6 @@
                               }
                             }
                           ]
-                        }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11574
                         }
                       }
                     }
@@ -952,12 +1558,12 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpLe",
                                 "lhs": {
                                   "autoTimeSinceLast": {
                                     "autoType": "MainHandAuto"
                                   }
                                 },
+                                "op": "OpLe",
                                 "rhs": {
                                   "math": {
                                     "lhs": {
@@ -1200,6 +1806,11 @@
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 2458
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -1233,16 +1844,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 2458
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 2687
+                        }
+                      },
                       "condition": {
                         "cmp": {
                           "lhs": {
@@ -1255,16 +1866,16 @@
                             }
                           }
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 2687
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 1329555
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -1298,16 +1909,16 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 1329555
-                        }
                       }
                     }
                   },
                   {
                     "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 11551
+                        }
+                      },
                       "condition": {
                         "and": {
                           "vals": [
@@ -1323,7 +1934,6 @@
                             },
                             {
                               "cmp": {
-                                "op": "OpLe",
                                 "lhs": {
                                   "auraRemainingTime": {
                                     "auraId": {
@@ -1331,6 +1941,7 @@
                                     }
                                   }
                                 },
+                                "op": "OpLe",
                                 "rhs": {
                                   "const": {
                                     "val": "10s"
@@ -1340,645 +1951,56 @@
                             }
                           ]
                         }
-                      },
-                      "castSpell": {
-                        "spellId": {
-                          "spellId": 11551
-                        }
                       }
                     }
                   },
                   {
-                    "hide": true,
                     "action": {
-                      "condition": {
-                        "const": {
-                          "val": "false"
-                        }
-                      },
                       "castSpell": {
                         "spellId": {
                           "spellId": 1719
                         }
-                      }
-                    }
-                  },
-                  {
-                    "hide": true,
-                    "action": {
+                      },
                       "condition": {
                         "const": {
                           "val": "false"
                         }
-                      },
+                      }
+                    },
+                    "hide": true
+                  },
+                  {
+                    "action": {
                       "castSpell": {
                         "spellId": {
                           "spellId": 20230
                         }
-                      }
-                    }
-                  },
-                  {
-                    "hide": true,
-                    "action": {
+                      },
                       "condition": {
                         "const": {
                           "val": "false"
                         }
-                      },
+                      }
+                    },
+                    "hide": true
+                  },
+                  {
+                    "action": {
                       "castSpell": {
                         "spellId": {
                           "spellId": 871
                         }
+                      },
+                      "condition": {
+                        "const": {
+                          "val": "false"
+                        }
                       }
-                    }
+                    },
+                    "hide": true
                   }
                 ],
-                "groups": [
-                  {
-                    "name": "Pre-pull: Stance",
-                    "actions": [
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 2457
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "name": "Pre-pull: Move",
-                    "actions": [
-                      {
-                        "action": {
-                          "condition": {
-                            "auraIsActive": {
-                              "auraId": {
-                                "spellId": 2457
-                              }
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 11578,
-                              "rank": 3
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "condition": {
-                            "auraIsActive": {
-                              "auraId": {
-                                "spellId": 2458
-                              }
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 20617,
-                              "rank": 3
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "name": "Recklessness ON/OFF",
-                    "actions": [
-                      {
-                        "action": {}
-                      }
-                    ]
-                  },
-                  {
-                    "name": "Stance Dance ON/OFF",
-                    "actions": [
-                      {
-                        "action": {}
-                      }
-                    ]
-                  },
-                  {
-                    "name": "Hamstring Weave ON/OFF",
-                    "actions": [
-                      {
-                        "action": {}
-                      }
-                    ]
-                  },
-                  {
-                    "name": "Engineering",
-                    "actions": [
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 10646
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 11566
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 260814
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 18588
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "name": "CD: Racials",
-                    "actions": [
-                      {
-                        "action": {
-                          "condition": {
-                            "multipleCdUsages": {
-                              "targetSpellId": {
-                                "spellId": 20572
-                              },
-                              "offset": {
-                                "const": {
-                                  "val": "0ms"
-                                }
-                              },
-                              "alignCdEnd": true
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 20572
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "condition": {
-                            "multipleCdUsages": {
-                              "targetSpellId": {
-                                "spellId": 20554
-                              },
-                              "offset": {
-                                "const": {
-                                  "val": "0ms"
-                                }
-                              },
-                              "alignCdEnd": true
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 20554
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "condition": {
-                            "multipleCdUsages": {
-                              "targetSpellId": {
-                                "spellId": 1259813
-                              },
-                              "offset": {
-                                "const": {
-                                  "val": "0ms"
-                                }
-                              },
-                              "alignCdEnd": true
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 1259813
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "condition": {
-                            "and": {
-                              "vals": [
-                                {
-                                  "not": {
-                                    "val": {
-                                      "variableRef": {
-                                        "name": "Recklessness: Used"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "multipleCdUsages": {
-                                    "targetSpellId": {
-                                      "spellId": 1259799
-                                    },
-                                    "offset": {
-                                      "const": {
-                                        "val": "0ms"
-                                      }
-                                    },
-                                    "alignCdEnd": true
-                                  }
-                                }
-                              ]
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 1259799
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "condition": {
-                            "and": {
-                              "vals": [
-                                {
-                                  "variableRef": {
-                                    "name": "Recklessness: Used"
-                                  }
-                                },
-                                {
-                                  "auraIsInactive": {
-                                    "auraId": {
-                                      "spellId": 1719
-                                    }
-                                  }
-                                },
-                                {
-                                  "cmp": {
-                                    "op": "OpGt",
-                                    "lhs": {
-                                      "remainingTime": {}
-                                    },
-                                    "rhs": {
-                                      "const": {
-                                        "val": "15s"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "or": {
-                                    "vals": [
-                                      {
-                                        "cmp": {
-                                          "op": "OpGt",
-                                          "lhs": {
-                                            "remainingTime": {}
-                                          },
-                                          "rhs": {
-                                            "const": {
-                                              "val": "195s"
-                                            }
-                                          }
-                                        }
-                                      },
-                                      {
-                                        "cmp": {
-                                          "op": "OpLe",
-                                          "lhs": {
-                                            "remainingTime": {}
-                                          },
-                                          "rhs": {
-                                            "const": {
-                                              "val": "30s"
-                                            }
-                                          }
-                                        }
-                                      }
-                                    ]
-                                  }
-                                }
-                              ]
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 1259799
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "name": "Sunder Armor",
-                    "actions": [
-                      {
-                        "action": {
-                          "condition": {
-                            "cmp": {
-                              "op": "OpLt",
-                              "lhs": {
-                                "auraNumStacks": {
-                                  "sourceUnit": {
-                                    "type": "CurrentTarget"
-                                  },
-                                  "auraId": {
-                                    "spellId": 11597
-                                  },
-                                  "includeReactionTime": true
-                                }
-                              },
-                              "rhs": {
-                                "const": {
-                                  "val": "5"
-                                }
-                              }
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 11597
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "name": "Sunder Armor: Refresh",
-                    "actions": [
-                      {
-                        "action": {
-                          "condition": {
-                            "and": {
-                              "vals": [
-                                {
-                                  "variableRef": {
-                                    "name": "Delay Check"
-                                  }
-                                },
-                                {
-                                  "cmp": {
-                                    "op": "OpLe",
-                                    "lhs": {
-                                      "auraRemainingTime": {
-                                        "sourceUnit": {
-                                          "type": "CurrentTarget"
-                                        },
-                                        "auraId": {
-                                          "spellId": 11597
-                                        }
-                                      }
-                                    },
-                                    "rhs": {
-                                      "const": {
-                                        "val": "10s"
-                                      }
-                                    }
-                                  }
-                                }
-                              ]
-                            }
-                          },
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 11597
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "name": "CD: Trinkets",
-                    "actions": [
-                      {
-                        "action": {
-                          "castAllStatBuffCooldowns": {
-                            "statType1": 0,
-                            "statType2": 14,
-                            "statType3": 19
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castAllStatBuffCooldowns": {
-                            "statType1": 18,
-                            "statType2": 20,
-                            "statType3": -1
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 21670
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 23041
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 22954
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "spellId": 29602
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 21891
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 274759
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 13965
-                            }
-                          },
-                          "condition": {
-                            "and": {
-                              "vals": [
-                                {
-                                  "not": {
-                                    "val": {
-                                      "variableRef": {
-                                        "name": "Recklessness: Used"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "or": {
-                                    "vals": [
-                                      {
-                                        "cmp": {
-                                          "lhs": {
-                                            "remainingTime": {}
-                                          },
-                                          "op": "OpLe",
-                                          "rhs": {
-                                            "const": {
-                                              "val": "20s"
-                                            }
-                                          }
-                                        }
-                                      },
-                                      {
-                                        "cmp": {
-                                          "lhs": {
-                                            "remainingTime": {}
-                                          },
-                                          "op": "OpGt",
-                                          "rhs": {
-                                            "const": {
-                                              "val": "310s"
-                                            }
-                                          }
-                                        }
-                                      }
-                                    ]
-                                  }
-                                }
-                              ]
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "itemId": 13965
-                            }
-                          },
-                          "condition": {
-                            "and": {
-                              "vals": [
-                                {
-                                  "variableRef": {
-                                    "name": "Recklessness: Used"
-                                  }
-                                },
-                                {
-                                  "auraIsInactive": {
-                                    "auraId": {
-                                      "spellId": 1719
-                                    }
-                                  }
-                                },
-                                {
-                                  "cmp": {
-                                    "lhs": {
-                                      "remainingTime": {}
-                                    },
-                                    "op": "OpGt",
-                                    "rhs": {
-                                      "const": {
-                                        "val": "15s"
-                                      }
-                                    }
-                                  }
-                                },
-                                {
-                                  "or": {
-                                    "vals": [
-                                      {
-                                        "cmp": {
-                                          "lhs": {
-                                            "remainingTime": {}
-                                          },
-                                          "op": "OpGt",
-                                          "rhs": {
-                                            "const": {
-                                              "val": "320s"
-                                            }
-                                          }
-                                        }
-                                      },
-                                      {
-                                        "cmp": {
-                                          "lhs": {
-                                            "remainingTime": {}
-                                          },
-                                          "op": "OpLe",
-                                          "rhs": {
-                                            "const": {
-                                              "val": "35s"
-                                            }
-                                          }
-                                        }
-                                      }
-                                    ]
-                                  }
-                                }
-                              ]
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ],
+                "type": "TypeAPL",
                 "valueVariables": [
                   {
                     "name": "Battle Shout: No Raid Buff",
@@ -2016,7 +2038,6 @@
                         "vals": [
                           {
                             "cmp": {
-                              "op": "OpGe",
                               "lhs": {
                                 "spellTimeToReady": {
                                   "spellId": {
@@ -2024,6 +2045,7 @@
                                   }
                                 }
                               },
+                              "op": "OpGe",
                               "rhs": {
                                 "spellGcdHastedDuration": {
                                   "spellId": {
@@ -2051,7 +2073,6 @@
                                 },
                                 {
                                   "cmp": {
-                                    "op": "OpGe",
                                     "lhs": {
                                       "spellTimeToReady": {
                                         "spellId": {
@@ -2060,6 +2081,7 @@
                                         }
                                       }
                                     },
+                                    "op": "OpGe",
                                     "rhs": {
                                       "spellGcdHastedDuration": {
                                         "spellId": {
@@ -2105,7 +2127,6 @@
                           },
                           {
                             "cmp": {
-                              "op": "OpLe",
                               "lhs": {
                                 "spellTimeToReady": {
                                   "spellId": {
@@ -2113,6 +2134,7 @@
                                   }
                                 }
                               },
+                              "op": "OpLe",
                               "rhs": {
                                 "const": {
                                   "val": "0s"

@@ -194,7 +194,7 @@ var otherActionNames = map[string]string{
 	"OtherActionDamageTaken": "Damage taken", "OtherActionDefensivePotion": "Defensive potion",
 	"OtherActionEncounterStart": "Fight start", "OtherActionEnergyRegen": "Energy regeneration",
 	"OtherActionFocusRegen": "Focus regeneration", "OtherActionHealingModel": "Incoming healing",
-	"OtherActionItemSwap": "Weapon swap", "OtherActionManaGain": "Mana gained", "OtherActionManaRegen": "Mana regeneration",
+	"OtherActionHealthRegen": "Health regeneration", "OtherActionItemSwap": "Weapon swap", "OtherActionManaGain": "Mana gained", "OtherActionManaRegen": "Mana regeneration",
 	"OtherActionMove": "Movement", "OtherActionOffensivePotion": "Offensive potion", "OtherActionPotion": "Potion",
 	"OtherActionPrepull": "Before the pull", "OtherActionRageGain": "Rage gained", "OtherActionRefund": "Resource refund",
 	"OtherActionResourcePotion": "Resource potion", "OtherActionWait": "Waiting",

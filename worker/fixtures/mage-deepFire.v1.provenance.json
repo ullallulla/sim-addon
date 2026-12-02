@@ -1,18 +1,18 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
-  "fixture_sha256": "5499ee995db801b826248a788b0088723eebda6edb5e89ab931bd17990589970",
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
+  "fixture_sha256": "52287c34bb9301260a677bff11b3a274b08691bf914c5d87578e489927c90a68",
   "note": "channelClipDelayMs 50 matters for the Arcane and Fire builds: without it they miss upstream's recorded lines by a few DPS, whereas FFB and Frost give the same either way.",
   "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear preraid (the suites' gear since engine f6ef2e6, replacing p1Arcane), the deepFire APL and its talents, Mage Armor, upstream's DefaultConsumables (Baked Salmon since engine 98707e9, replacing Nightfin Soup), Engineering and Tailoring, a 100 ms reaction time and 50 ms channel clip delay (as upstream's settings generator sets them) and a 0 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
-    "sim/mage/mage_test.go": "0d385df449873a86e5cc3e445d5bdfd05c6822248747e75e149cec3fa0e99a67",
-    "ui/specs/mage/dps/apls/deepFire.apl.json": "6802cbf9f793f3b0e4f65594cb6662e2fef0b897ad448ab1841c0dad0da08e32",
+    "sim/mage/mage_test.go": "ba8d7bd5a138e7570d0b630e36e13337c647764381dfce5672c2abfb773722f7",
+    "ui/specs/mage/dps/apls/deepFire.apl.json": "fb8738e5a40883669f217b52159a28f4ee771eae1a3a1ec9841a90cd69416345",
     "ui/specs/mage/dps/gear_sets/preraid.gear.json": "4b402e4608d9a6ab593df075b97039489e0312a17014277e30320a91a8e4de98",
     "ui/specs/mage/dps/presets.ts": "1aa1a404d2319c6656af43a9768da85f82162d96e985430dad63b6848200951e"
   },
   "talents_source": "sim/mage/mage_test.go (FireTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Gnome, preraid, Default options, 0 yards: the native job with no consumables or buffs gave 695.67806 DPS and with upstream's full buffs plus the suite's consumables 1021.08134 DPS, both identical to the NoBuffs and FullBuffs ShortSingleTarget lines for this APL in sim/mage/TestFire.results (engine 98707e9)."
+  "upstream_check": "At 20 iterations, 60 s, Gnome, preraid, Default options, 0 yards: the native job with no consumables or buffs gave 695.67806 DPS and with upstream's full buffs plus the suite's consumables 1021.08134 DPS, both identical to the NoBuffs and FullBuffs ShortSingleTarget lines for this APL in sim/mage/TestFire.results (engine d7a4d67)."
 }

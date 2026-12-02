@@ -1,15 +1,15 @@
 {
-  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
-  "fixture_sha256": "2c6f66168f73bbd168a1c846e5d2070385a214efe9c6ce500c31885c82c143ef",
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
+  "fixture_sha256": "235adb18985df54e212d64ff760f3fb615385bbb9a5037a9bfd404399be493f1",
   "recipe": "The Fury reference fixture with the Protection spec block (Defensive stance, queue delay 250, stance snapshot, Battle Shout, T2 shout bonus assumed as upstream's DefaultOptions has it), gear prebis_balanced (the suite's gear since engine f6ef2e6, replacing prebis), DefaultProtectionTalents, the default APL, upstream's tank DefaultConsumables (since f6ef2e6: SAF-T Clever Dynamite, a Heavy Weightstone, Gift of Arthas and the Elixirs of the Mongoose, Greater Fortitude and Greater Defense, with Juju Power, Juju Might, Bogling Root and R.O.I.D.S. added to the extras), Orc, Engineering and Blacksmithing, raid.tanks naming the player, and a 100 ms reaction time, 50 ms channel clip delay and 35% execute threshold (as upstream's settings generator sets them). The player is not in front of the target: upstream's settings generator never sets it, and its UI leaves it a toggle. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight against the standard level-63 target, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
     "sim/warrior/protection/protection_test.go": "30ff6e25ffe7715b289c39701605c1de755c6d7f9a0ca65b070d635afc954ef6",
-    "ui/specs/warrior/protection/apls/default.apl.json": "7665e359694fa682f847193c29d4437b210892929d440a10ed7747527215ebbe",
+    "ui/specs/warrior/protection/apls/default.apl.json": "1654fc08132b27782123619354b382ab3e993cd7b0139f0d156550586f9d0c07",
     "ui/specs/warrior/protection/gear_sets/prebis_balanced.gear.json": "4a6fe3162dbdaec871a1e7cb9ba5a3b1c6f89b3bd241adde2fba151c9bbd69c2"
   },
   "talents_source": "sim/warrior/protection/protection_test.go (DefaultProtectionTalents, a new string at engine f6ef2e6; the suite also runs OffensiveProtectionTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, 0 yards: Orc prebis_balanced 328.02018 DPS, 1151.14526 TPS, 363.70557 DTPS with no consumables or buffs and 659.95332 / 2141.02672 / 264.85261 with upstream's full buffs (its tank set is the same) plus consumables, identical to the dps, tps and dtps of the matching ShortSingleTarget lines in sim/warrior/protection/TestProtectionWarrior.results (engine 98707e9). The suite also records Human, the prebis_offensive gear and the Offensive talents; those lines are not rerun here."
+  "upstream_check": "At 20 iterations, 60 s, 0 yards: Orc prebis_balanced 333.35766 DPS, 1179.19273 TPS, 367.10906 DTPS with no consumables or buffs and 653.00844 / 2159.49345 / 269.63669 with upstream's full buffs (its tank set is the same) plus consumables, identical to the dps, tps and dtps of the matching ShortSingleTarget lines in sim/warrior/protection/TestProtectionWarrior.results (engine d7a4d67). The suite also records Human, the prebis_offensive gear and the Offensive talents; those lines are not rerun here."
 }

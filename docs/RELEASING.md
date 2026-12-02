@@ -170,3 +170,10 @@ JSON to SIML, the preview stops with "no such file" for the old `.json` path: ch
 - Mage's `DefaultConsumables` switched food from Nightfin Soup (13931) to Baked Salmon (13935).
 - Balance Druid export fixture (`fixtures/balance-export.v1.json`) re-expanded for the updated Balance talent mapping (`5532220115001321--5553`).
 - Upstream regenerated all Warlock `.results` files, so `staleWarlockLines` was removed from `worker/warlock_test.go`.
+
+**What the fourth bump (98707e9 to d7a4d67, 2026-12-02) needed by hand**, beyond the steps and the lists above:
+- Renamed Feral gear sets (`druid/feralbear/gear_sets/default.gear.siml` → `bear.gear.siml`, `druid/feralcat/gear_sets/default.gear.siml` → `cat.gear.siml`): updated `worker/refgen/recipes.go`.
+- Added `OtherActionHealthRegen` ("Health regeneration") to `otherActionNames` in `worker/abilities.go` after upstream added in-combat HP5 regeneration (`StatHP5`).
+- Regenerated `worker/fixtures/encounters.v1.json` from upstream's `assets/database/db.json` (stats array grew from 39 to 40 for `StatHP5`).
+- Updated `worker/fixtures/warrior-export-baseline.v1.json` and `worker/fixtures/warrior-arms-export-baseline.v1.json` for the new engine revision and Battle Chicken APL updates.
+- Added the four remaining upstream rotations — Warrior `fury_2h`, Retribution Paladin `uw_sor_sof`, Hunter `normal_weave`, and Hunter `turret_multi` (34 verified rotations total) — and switched `hunter-melee` to build directly from `ui/specs/hunter/dps/builds/sv_melee.siml` (picking up its updated talents `53200005001-005005-5002302300500221`).

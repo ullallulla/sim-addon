@@ -66,7 +66,7 @@ func TestSuggestionWithoutADominantTreeOrAClass(t *testing.T) {
 	request := readExportFixture(t, "warrior-export.v1.json")
 	request.Character.Talents = nil
 	suggestion, failure := SuggestRotations(request)
-	if failure != nil || suggestion.ByTalents || !slices.Equal(suggestion.Rotations, []string{"arms", "fury", "protection"}) {
+	if failure != nil || suggestion.ByTalents || !slices.Equal(suggestion.Rotations, []string{"arms", "fury", "fury_2h", "protection"}) {
 		t.Fatalf("no talents must list the whole class: %+v %+v", suggestion, failure)
 	}
 	request.Character.Class = "MONK"

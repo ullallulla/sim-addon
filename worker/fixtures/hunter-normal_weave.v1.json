@@ -1,0 +1,1200 @@
+{
+  "character_level": 60,
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
+  "input": {
+    "encounter": {
+      "apiVersion": 3,
+      "duration": 60,
+      "durationVariation": 0,
+      "executeProportion20": 0.2,
+      "executeProportion35": 0.35,
+      "targets": [
+        {
+          "canCrush": true,
+          "damageSpread": 0.5,
+          "level": 63,
+          "minBaseDamage": 2601,
+          "parryHaste": true,
+          "stats": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            320,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3731
+          ],
+          "swingSpeed": 2
+        }
+      ]
+    },
+    "raid": {
+      "parties": [
+        {
+          "players": [
+            {
+              "apiVersion": 3,
+              "class": "ClassHunter",
+              "consumables": {
+                "conjuredId": 12662,
+                "elixirIds": [
+                  13452,
+                  250341
+                ],
+                "explosiveId": 18588,
+                "extraIds": [
+                  10646,
+                  10310
+                ],
+                "foodId": 250072,
+                "offensivePotId": 250943
+              },
+              "distanceFromTarget": 12,
+              "equipment": {
+                "items": [
+                  {
+                    "enchant": 1508,
+                    "id": 252605
+                  },
+                  {
+                    "enchant": 904,
+                    "id": 15411
+                  },
+                  {
+                    "id": 272640
+                  },
+                  {
+                    "enchant": 7667,
+                    "id": 13340
+                  },
+                  {
+                    "enchant": 1891,
+                    "id": 252483
+                  },
+                  {
+                    "enchant": 7656,
+                    "id": 18375
+                  },
+                  {
+                    "enchant": 8206,
+                    "id": 15063
+                  },
+                  {
+                    "id": 272397
+                  },
+                  {
+                    "enchant": 1508,
+                    "id": 15062
+                  },
+                  {
+                    "enchant": 911,
+                    "id": 272496
+                  },
+                  {
+                    "id": 272408
+                  },
+                  {
+                    "id": 19325
+                  },
+                  {
+                    "id": 22321
+                  },
+                  {
+                    "id": 13965
+                  },
+                  {
+                    "enchant": 2646,
+                    "id": 12784
+                  },
+                  {},
+                  {
+                    "enchant": 664,
+                    "id": 280020
+                  }
+                ]
+              },
+              "hunter": {
+                "options": {
+                  "classOptions": {
+                    "ammo": "ThoriumHeadedArrow",
+                    "petType": "PetNone",
+                    "quiverBonus": "AncientSinewWrappedLamina"
+                  }
+                }
+              },
+              "name": "NeedSim Hunter reference",
+              "profession1": "Engineering",
+              "profession2": "Blacksmithing",
+              "race": "RaceOrc",
+              "reactionTimeMs": 250,
+              "rotation": {
+                "groups": [
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "condition": {
+                            "cmp": {
+                              "lhs": {
+                                "unitDistance": {
+                                  "sourceUnit": {
+                                    "type": "Self"
+                                  }
+                                }
+                              },
+                              "op": "OpLe",
+                              "rhs": {
+                                "const": {
+                                  "val": "5"
+                                }
+                              }
+                            }
+                          },
+                          "startAttack": {}
+                        }
+                      },
+                      {
+                        "action": {
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "unitDistance": {
+                                        "sourceUnit": {
+                                          "type": "Self"
+                                        }
+                                      }
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "5"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "gcdTimeToReady": {}
+                                    },
+                                    "op": "OpGt",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "0s"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "gcdTimeToReady": {}
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "400ms"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "wait": {
+                            "duration": {
+                              "gcdTimeToReady": {}
+                            }
+                          }
+                        },
+                        "notes": "In melee with the GCD about to come up: wait for it, so the melee key goes out before I leave."
+                      },
+                      {
+                        "action": {
+                          "condition": {
+                            "and": {
+                              "vals": [
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "unitDistance": {
+                                        "sourceUnit": {
+                                          "type": "Self"
+                                        }
+                                      }
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "5"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "spellIsKnown": {
+                                    "spellId": {
+                                      "rank": 1,
+                                      "spellId": 1317257
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "spellCurrentCost": {
+                                        "spellId": {
+                                          "rank": 1,
+                                          "spellId": 1317257
+                                        }
+                                      }
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "currentMana": {}
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "max": {
+                                        "vals": [
+                                          {
+                                            "spellTimeToReady": {
+                                              "spellId": {
+                                                "rank": 1,
+                                                "spellId": 1317257
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "gcdTimeToReady": {}
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "op": "OpGt",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "0s"
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "cmp": {
+                                    "lhs": {
+                                      "max": {
+                                        "vals": [
+                                          {
+                                            "spellTimeToReady": {
+                                              "spellId": {
+                                                "rank": 1,
+                                                "spellId": 1317257
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "gcdTimeToReady": {}
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "op": "OpLe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "400ms"
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          "wait": {
+                            "duration": {
+                              "max": {
+                                "vals": [
+                                  {
+                                    "spellTimeToReady": {
+                                      "spellId": {
+                                        "rank": 1,
+                                        "spellId": 1317257
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "gcdTimeToReady": {}
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "notes": "In melee with Strider Kick about to come up: wait for it."
+                      },
+                      {
+                        "action": {
+                          "condition": {
+                            "not": {
+                              "val": {
+                                "cmp": {
+                                  "lhs": {
+                                    "autoTimeSinceLast": {
+                                      "autoType": "RangedAuto"
+                                    }
+                                  },
+                                  "op": "OpLe",
+                                  "rhs": {
+                                    "autoTimeSinceLast": {
+                                      "autoType": "MainHandAuto"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "move": {
+                            "rangeFromTarget": {
+                              "variableRef": {
+                                "name": "Shoot spot"
+                              }
+                            }
+                          }
+                        },
+                        "notes": "I swung since my last Auto Shot: walk out to my spot and shoot."
+                      },
+                      {
+                        "action": {
+                          "condition": {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeSinceLast": {
+                                  "autoType": "RangedAuto"
+                                }
+                              },
+                              "op": "OpLe",
+                              "rhs": {
+                                "autoTimeSinceLast": {
+                                  "autoType": "MainHandAuto"
+                                }
+                              }
+                            }
+                          },
+                          "move": {
+                            "rangeFromTarget": {
+                              "variableRef": {
+                                "name": "Melee spot"
+                              }
+                            }
+                          }
+                        },
+                        "notes": "Auto Shot went off since my last swing: walk in and swing."
+                      }
+                    ],
+                    "name": "Weave"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "condition": {
+                            "not": {
+                              "val": {
+                                "and": {
+                                  "vals": [
+                                    {
+                                      "spellInRange": {
+                                        "spellId": {
+                                          "rank": 8,
+                                          "spellId": 14287
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "or": {
+                                        "vals": [
+                                          {
+                                            "variableRef": {
+                                              "name": "Windup close"
+                                            }
+                                          },
+                                          {
+                                            "variableRef": {
+                                              "name": "Just shot"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "move": {
+                            "rangeFromTarget": {
+                              "variableRef": {
+                                "name": "Shoot spot"
+                              }
+                            },
+                            "recheckWhileMoving": true
+                          }
+                        },
+                        "notes": "Walk to my spot, looking again every reaction time. Stop while my Auto Shot's windup is close or running, and react to each shot before walking on."
+                      },
+                      {
+                        "action": {
+                          "wait": {
+                            "duration": {
+                              "inputDelay": {}
+                            }
+                          }
+                        },
+                        "notes": "Standing for my Auto Shot."
+                      }
+                    ],
+                    "name": "Walk in"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 1494
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19878
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19879
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19880
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19882
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19883
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "spellId": 19884
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "name": "Track the target"
+                  }
+                ],
+                "prepullActions": [
+                  {
+                    "action": {
+                      "groupReference": {
+                        "groupName": "Track the target"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-24s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 14325
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-22s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 6,
+                          "spellId": 14322
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-20s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "move": {
+                        "rangeFromTarget": {
+                          "variableRef": {
+                            "name": "Pull range"
+                          }
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-19s"
+                      }
+                    }
+                  }
+                ],
+                "priorityList": [
+                  {
+                    "action": {
+                      "autocastOtherCooldowns": {}
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 14325
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "auraIsActive": {
+                              "auraId": {
+                                "spellId": 14325
+                              },
+                              "sourceUnit": {
+                                "type": "CurrentTarget"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 6,
+                          "spellId": 20904
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 13555
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "dotIsActive": {
+                              "spellId": {
+                                "rank": 8,
+                                "spellId": 13555
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 14287
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "spellTimeToReady": {
+                              "spellId": {
+                                "rank": 6,
+                                "spellId": 20904
+                              }
+                            }
+                          },
+                          "op": "OpGt",
+                          "rhs": {
+                            "const": {
+                              "val": "0.5s"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "startAttack": {}
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 14266,
+                          "tag": 1
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 1,
+                          "spellId": 1317257
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 14271
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 5,
+                          "spellId": 14305
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "unitDistance": {
+                              "sourceUnit": {
+                                "type": "Self"
+                              }
+                            }
+                          },
+                          "op": "OpLe",
+                          "rhs": {
+                            "const": {
+                              "val": "5"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 14268
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "spellTimeToReady": {
+                                    "spellId": {
+                                      "rank": 1,
+                                      "spellId": 1317257
+                                    }
+                                  }
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "1.5s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "spellTimeToReady": {
+                                    "spellId": {
+                                      "rank": 5,
+                                      "spellId": 14305
+                                    }
+                                  }
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "1.5s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "auraIsInactive": {
+                                      "auraId": {
+                                        "spellId": 1310726
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "spellTimeToReady": {
+                                          "spellId": {
+                                            "rank": 4,
+                                            "spellId": 14271
+                                          }
+                                        }
+                                      },
+                                      "op": "OpGt",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "1.5s"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "notes": "Wing Clip only when no other melee cooldown comes up soon."
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "unitDistance": {
+                                    "sourceUnit": {
+                                      "type": "Self"
+                                    }
+                                  }
+                                },
+                                "op": "OpNe",
+                                "rhs": {
+                                  "variableRef": {
+                                    "name": "Shoot spot"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "variableRef": {
+                                "name": "Not weaving yet"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "groupReference": {
+                        "groupName": "Walk in"
+                      }
+                    },
+                    "notes": "Start of the fight, before the first weave: get to my spot without losing an Auto Shot."
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "spellTimeToReady": {
+                                    "spellId": {
+                                      "rank": 6,
+                                      "spellId": 20904
+                                    }
+                                  }
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "1.5s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "spellTimeToReady": {
+                                    "spellId": {
+                                      "rank": 8,
+                                      "spellId": 14287
+                                    }
+                                  }
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "1.5s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "autoTimeSinceLast": {
+                                    "autoType": "RangedAuto"
+                                  }
+                                },
+                                "op": "OpLe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "1s"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "move": {
+                        "rangeFromTarget": {
+                          "variableRef": {
+                            "name": "Melee spot"
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Aimed Shot and Arcane Shot are cooling and Auto Shot has just gone off: walk in."
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "spellTimeToReady": {
+                                    "spellId": {
+                                      "rank": 1,
+                                      "spellId": 1317257
+                                    }
+                                  }
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "1.5s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "spellTimeToReady": {
+                                    "spellId": {
+                                      "rank": 5,
+                                      "spellId": 14305
+                                    }
+                                  }
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "1.5s"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "auraIsInactive": {
+                                      "auraId": {
+                                        "spellId": 1310726
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "spellTimeToReady": {
+                                          "spellId": {
+                                            "rank": 4,
+                                            "spellId": 14271
+                                          }
+                                        }
+                                      },
+                                      "op": "OpGt",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "1.5s"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "move": {
+                        "rangeFromTarget": {
+                          "variableRef": {
+                            "name": "Shoot spot"
+                          }
+                        }
+                      }
+                    },
+                    "notes": "No melee cooldown comes up soon: walk out to my spot and shoot."
+                  }
+                ],
+                "type": "TypeAPL",
+                "valueVariables": [
+                  {
+                    "name": "Ranged range",
+                    "value": {
+                      "const": {
+                        "val": "13.19"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Walk-in range",
+                    "value": {
+                      "const": {
+                        "val": "4.99"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Melee spot",
+                    "value": {
+                      "min": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "Walk-in range"
+                            }
+                          },
+                          {
+                            "const": {
+                              "val": "4.99"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Not weaving yet",
+                    "value": {
+                      "cmp": {
+                        "lhs": {
+                          "autoTimeSinceLast": {
+                            "autoType": "MainHandAuto"
+                          }
+                        },
+                        "op": "OpGt",
+                        "rhs": {
+                          "currentTime": {}
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "Shoot spot",
+                    "value": {
+                      "max": {
+                        "vals": [
+                          {
+                            "variableRef": {
+                              "name": "Ranged range"
+                            }
+                          },
+                          {
+                            "const": {
+                              "val": "11.67"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Pull range",
+                    "value": {
+                      "const": {
+                        "val": "25"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Windup close",
+                    "value": {
+                      "or": {
+                        "vals": [
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeToNext": {
+                                  "autoType": "RangedAuto"
+                                }
+                              },
+                              "op": "OpLe",
+                              "rhs": {
+                                "inputDelay": {}
+                              }
+                            }
+                          },
+                          {
+                            "cmp": {
+                              "lhs": {
+                                "autoTimeToNext": {
+                                  "autoType": "RangedAuto"
+                                }
+                              },
+                              "op": "OpGe",
+                              "rhs": {
+                                "math": {
+                                  "lhs": {
+                                    "autoSwingTime": {
+                                      "autoType": "Ranged"
+                                    }
+                                  },
+                                  "op": "OpSub",
+                                  "rhs": {
+                                    "autoTimeSinceLast": {
+                                      "autoType": "RangedAuto"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Just shot",
+                    "value": {
+                      "cmp": {
+                        "lhs": {
+                          "autoTimeSinceLast": {
+                            "autoType": "RangedAuto"
+                          }
+                        },
+                        "op": "OpLt",
+                        "rhs": {
+                          "inputDelay": {}
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "talentsString": "-3053552511523051-5"
+            }
+          ]
+        }
+      ]
+    },
+    "simOptions": {
+      "isTest": true,
+      "iterations": 100,
+      "randomSeed": "101"
+    },
+    "type": "SimTypeIndividual"
+  },
+  "request_id": "hunter-normal-weave-reference-v1",
+  "worker_version": 1
+}

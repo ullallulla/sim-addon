@@ -1,0 +1,14 @@
+{
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
+  "fixture_sha256": "a831a9343c2e882dd3ea83b28110a3f25e5e1591bd2a15267c7c2fddb9bb8f3a",
+  "note": "The upstream test applies DefaultConsumables, including ohImbueId 12404, to Fury 2H although its off hand is empty; kept verbatim so the fixture matches an upstream run.",
+  "recipe": "The Fury reference fixture with gear p1_arms, the fury_2h APL and DefaultFury2HTalents substituted, as the upstream dpsWarriorSuite does for its Fury 2H combination; every other setting (options, consumables, target, encounter, iterations, seed) is unchanged.",
+  "source_files": {
+    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
+    "sim/warrior/dps/dps_test.go": "eec90eef112eaaa55a060bc77cffb62fcf6c5f984444fa803c32735ba847b811",
+    "ui/specs/warrior/dps/apls/fury_2h.apl.json": "07d104b097cda2c4e3a998164404e038e7df0c9f108d6e1f4e37f0a6e99ce952",
+    "ui/specs/warrior/dps/gear_sets/p1_arms.gear.json": "e30befed8737172a87eab9c9391ba75c652dc5c553a5afaa2ee5c9aa06e7e759"
+  },
+  "talents_source": "sim/warrior/dps/dps_test.go (DefaultFury2HTalents)",
+  "upstream_check": "At 20 iterations, 60 s, 0 yards, Orc, p1_arms, DefaultFury2HTalents: 192.06264 DPS with no consumables or buffs and 610.25404 with upstream's full buffs plus DefaultConsumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines for fury_2h in sim/warrior/dps/TestDpsWarrior.results (engine d7a4d67)."
+}

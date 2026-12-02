@@ -1,7 +1,7 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
-  "fixture_sha256": "4c6b01a7b668d38b7e3e550e0c77916030e020181703d4826e63e5d3bf50248c",
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
+  "fixture_sha256": "2f7903e529afd255b3775f12b1832c6b1f41c7fff79400708e5ef7c6b1c0ce92",
   "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear prebis_weave (the suite's gear since engine f6ef2e6, replacing p1), DefaultMMTalents, the clean_weave APL, upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables (Goblin Sapper Charge and Scroll of Strength IV as extras; Scroll of Agility IV dropped at f6ef2e6), Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
@@ -17,5 +17,5 @@
   },
   "talents_source": "sim/hunter/hunter_test.go (DefaultMMTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, no consumables, 60 s, the native job gave 421.23422 DPS, identical to the Orc prebis_weave DefaultTalents NoBuffs 12-yard ShortSingleTarget line for this APL in sim/hunter/TestHunter.results (engine 98707e9; default and clean_weave record the same value)."
+  "upstream_check": "At 20 iterations, no consumables, 60 s, the native job gave 421.23422 DPS, identical to the Orc prebis_weave DefaultTalents NoBuffs 12-yard ShortSingleTarget line for this APL in sim/hunter/TestHunter.results (engine d7a4d67; default and clean_weave record the same value)."
 }

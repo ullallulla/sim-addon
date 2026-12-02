@@ -1,8 +1,8 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
-  "fixture_sha256": "bd8b4861cb881195bbd9948a77bae769f7da77d620621a2cc408894268a86e8f",
-  "recipe": "The Hunter reference fixture with the melee APL swapped in and the rest taken from upstream's own 'SV Melee' build (ui/specs/hunter/dps/builds/sv_melee.siml): prebis_melee gear (since engine f6ef2e6, replacing p1_melee), its talents, a Raptor pet out the whole fight, a 5 yard start, its reaction time range of 150 to 350 ms (reactionTimeMs and reactionTimeMaxMs, since f6ef2e6; a fixed 250 ms before) and its dual-wield consumables (an Elemental Sharpening Stone on the main hand and, since f6ef2e6, a Dense Sharpening Stone on the off hand). Pet training (Faster Attack II in the build) is left untrained, as for every Hunter export that does not report it; the engine has no Pet Aggression since 2990867. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
+  "fixture_sha256": "c0725d87ab9dfd4efcac2536d76c6fceeb34134240591dd5aef05c339afbad54",
+  "recipe": "The Hunter reference fixture built directly from upstream's 'SV Melee' build (ui/specs/hunter/dps/builds/sv_melee.siml): prebis_melee gear, melee APL, its talents (53200005001-005005-5002302300500221), a Raptor pet out the whole fight (no pet attack-speed training in sv_melee.siml), a 5 yard start, its reaction time range of 150 to 350 ms (reactionTimeMs and reactionTimeMaxMs) and its dual-wield consumables (Elemental Sharpening Stone on the main hand and Dense Sharpening Stone on the off hand), with Orc, Engineering and Blacksmithing. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",

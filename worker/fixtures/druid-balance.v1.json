@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
   "input": {
     "encounter": {
       "apiVersion": 3,
@@ -743,6 +743,30 @@
                   }
                 ],
                 "prepullActions": [
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "itemId": 13937
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "math": {
+                        "lhs": {
+                          "const": {
+                            "val": "0s"
+                          }
+                        },
+                        "op": "OpSub",
+                        "rhs": {
+                          "variableRef": {
+                            "name": "ley to wrath"
+                          }
+                        }
+                      }
+                    }
+                  },
                   {
                     "action": {
                       "condition": {

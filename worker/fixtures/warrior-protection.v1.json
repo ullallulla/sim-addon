@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
   "input": {
     "encounter": {
       "apiVersion": 3,
@@ -335,6 +335,28 @@
                           "castSpell": {
                             "spellId": {
                               "itemId": 13965
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "itemId": 10725
+                            }
+                          },
+                          "condition": {
+                            "multipleCdUsages": {
+                              "alignCdEnd": true,
+                              "offset": {
+                                "const": {
+                                  "val": "0ms"
+                                }
+                              },
+                              "targetSpellId": {
+                                "itemId": 10725
+                              }
                             }
                           }
                         }
@@ -1139,37 +1161,6 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "rank": 5,
-                          "spellId": 11556
-                        }
-                      },
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "auraShouldRefresh": {
-                                "auraId": {
-                                  "spellId": 11556
-                                },
-                                "maxOverlap": {
-                                  "const": {
-                                    "val": "6s"
-                                  }
-                                },
-                                "sourceUnit": {
-                                  "type": "CurrentTarget"
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
                           "rank": 6,
                           "spellId": 11581
                         }
@@ -1204,6 +1195,67 @@
                                   "const": {
                                     "val": "6s"
                                   }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 5,
+                          "spellId": 11597
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "auraNumStacks": {
+                              "auraId": {
+                                "spellId": 11597
+                              },
+                              "sourceUnit": {
+                                "type": "CurrentTarget"
+                              }
+                            }
+                          },
+                          "op": "OpLt",
+                          "rhs": {
+                            "const": {
+                              "val": "5"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 5,
+                          "spellId": 11556
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "auraShouldRefresh": {
+                                "auraId": {
+                                  "spellId": 11556
+                                },
+                                "maxOverlap": {
+                                  "const": {
+                                    "val": "6s"
+                                  }
+                                },
+                                "sourceUnit": {
+                                  "type": "CurrentTarget"
                                 }
                               }
                             }
@@ -1530,6 +1582,36 @@
                       "condition": {
                         "const": {
                           "val": "false"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 5,
+                          "spellId": 11597
+                        }
+                      },
+                      "condition": {
+                        "or": {
+                          "vals": [
+                            {
+                              "not": {
+                                "val": {
+                                  "variableRef": {
+                                    "name": "Shield Equipped"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "variableRef": {
+                                "name": "Delay Check"
+                              }
+                            }
+                          ]
                         }
                       }
                     }

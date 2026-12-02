@@ -1,7 +1,7 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
-  "fixture_sha256": "365b2ff21137cef3b6fc7111f9baa69b03393a30a2f02b55fbcef174616a3292",
+  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
+  "fixture_sha256": "d3f9d0fc68f9baa5da090485502b2ab9fddb3ec825ddb24d7d4e2af67dbe888f",
   "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear prebis_weave (the suite's gear since engine f6ef2e6, replacing p1), DefaultMMTalents, the default APL, upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables (Goblin Sapper Charge and Scroll of Strength IV as extras; Scroll of Agility IV dropped at f6ef2e6), Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
@@ -17,5 +17,5 @@
   },
   "talents_source": "sim/hunter/hunter_test.go (DefaultMMTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, no consumables, 60 s, the native job gave 421.23422 DPS, identical to the Orc prebis_weave DefaultTalents NoBuffs 12-yard ShortSingleTarget line for this APL in sim/hunter/TestHunter.results (engine 98707e9; default and clean_weave record the same value). With upstream's full buffs plus DefaultConsumables it gave 927.1836, identical to the FullBuffs line."
+  "upstream_check": "At 20 iterations, no consumables, 60 s, the native job gave 421.23422 DPS, identical to the Orc prebis_weave DefaultTalents NoBuffs 12-yard ShortSingleTarget line for this APL in sim/hunter/TestHunter.results (engine d7a4d67; default and clean_weave record the same value). With upstream's full buffs plus DefaultConsumables it gave 927.1836, identical to the FullBuffs line."
 }

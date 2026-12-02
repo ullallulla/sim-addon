@@ -9,6 +9,9 @@ var warriorChest string
 //go:embed warrior-fury.v1.json
 var warriorFury string
 
+//go:embed warrior-fury_2h.v1.json
+var warriorFury2H string
+
 //go:embed warrior-arms.v1.json
 var warriorArms string
 
@@ -19,12 +22,17 @@ func Rogue() string { return rogue }
 
 func WarriorFury() string { return warriorFury }
 
+func WarriorFury2H() string { return warriorFury2H }
+
 func WarriorArms() string { return warriorArms }
 
 func WarriorChest() string { return warriorChest }
 
 //go:embed hunter-default.v1.json
 var hunterDefault string
+
+//go:embed hunter-normal_weave.v1.json
+var hunterNormalWeave string
 
 //go:embed hunter-clean_weave.v1.json
 var hunterCleanWeave string
@@ -35,6 +43,9 @@ var hunterMelee string
 //go:embed hunter-turret.v1.json
 var hunterTurret string
 
+//go:embed hunter-turret_multi.v1.json
+var hunterTurretMulti string
+
 //go:embed hunter-turret_hawk.v1.json
 var hunterTurretHawk string
 
@@ -43,12 +54,16 @@ func Hunter(apl string) string {
 	switch apl {
 	case "default":
 		return hunterDefault
+	case "normal_weave":
+		return hunterNormalWeave
 	case "clean_weave":
 		return hunterCleanWeave
 	case "melee":
 		return hunterMelee
 	case "turret":
 		return hunterTurret
+	case "turret_multi":
+		return hunterTurretMulti
 	case "turret_hawk":
 		return hunterTurretHawk
 	}
@@ -152,6 +167,9 @@ func ShamanElemental() string { return shamanElementalDefault }
 //go:embed paladin-retribution.v1.json
 var paladinRetribution string
 
+//go:embed paladin-uw_sor_sof.v1.json
+var paladinUwSorSof string
+
 //go:embed paladin-holy_shock.v1.json
 var paladinHolyShock string
 
@@ -160,6 +178,8 @@ func Retribution(rotation string) string {
 	switch rotation {
 	case "retribution":
 		return paladinRetribution
+	case "uw_sor_sof":
+		return paladinUwSorSof
 	case "holy_shock":
 		return paladinHolyShock
 	}
