@@ -82,8 +82,7 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 The first real bump (f2a4871 to 2990867) was done on 2026-11-04 on branch `engine-bump-2990867`; what it needed by hand is in
 docs/RELEASING.md. When upstream moves again, run `go run ./scripts/engine-bump -revision <commit>`.
 
-**Bump to d7a4d67 (2026-12-02).** Every test passes against the new engine, and the provenance text and `docs/RELEASING.md` are updated.
-All four remaining upstream rotations from the 98707e9 audit were added (`warrior/fury_2h`, `paladin/uw_sor_sof`, `hunter/normal_weave`, `hunter/turret_multi`; 34 verified rotations total, covering every upstream APL/build), and `hunter-melee` now builds directly from `ui/specs/hunter/dps/builds/sv_melee.siml`. Still open:
+**Bump to 403367c (2026-12-02).** Every test passes against the new engine (34 verified rotations total), and the provenance text and `docs/RELEASING.md` are updated. Still open:
 - The browser smoke scripts were not run (Playwright not installed).
 - Optional trade-off kept as before: `mage/deepFire` keeps `ScrollOfImbuePrecision` (matching `sim/mage/mage_test.go`'s `DefaultConsumables` for 5-decimal verification against `TestFire.results`) rather than the UI preset's `ScrollOfImbueGreaterFlame`.
-- Upstream also has Hunter build presets (`bm`, `mm`, `sv`, `sv_weave`) reusing the existing APLs, Warrior Protection's `prebis_offensive` / Offensive talent set, and book-rank variants of Hunter, Mage, Warrior and Enhancement rotations; healers remain `gear_planner` only.
+- Upstream also has Hunter build presets (`bm`, `mm`, `sv`, `sv_weave`) reusing the existing APLs, Warrior Protection's `prebis_offensive` / Offensive talent set, book-rank variants of Hunter, Mage, Warrior and Enhancement rotations, and early Priest healer test builds (`disc_testing.build.json`, `holy_testing.build.json`); all four healers remain `LaunchStatus.GearPlanner` upstream.

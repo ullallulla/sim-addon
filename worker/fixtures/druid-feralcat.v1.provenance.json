@@ -1,6 +1,6 @@
 {
-  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
-  "fixture_sha256": "6c5c8a4fbb1f06fc2bc5ebc65071fda57de553ce47efd2f2e7b457c6a8980d55",
+  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "fixture_sha256": "c0db762036e43a02c8ea1c0cf56c03dfee90ead26d1d903a73e51d6e7cba6b5d",
   "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's only), gear cat (cat.gear.siml since engine d7a4d67, replacing default.gear.siml), DefaultTalents, the adaptive APL (adaptive.apl.siml since engine 98707e9), the Standard spec options (the target is not assumed to bleed, no prepull Clearcasting, Shred allowed), Engineering as the only profession (the suite sets no other), a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). The consumables are the UI's DefaultConsumables (Major Mana Potion, Elixirs of the Mongoose and the Sages, Swiftstrike Steak, Dense Weightstone, Thistle Tea, Goblin Sapper Charge, Scroll of Strength IV). Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {

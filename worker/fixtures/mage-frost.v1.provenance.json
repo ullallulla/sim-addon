@@ -1,7 +1,7 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
-  "fixture_sha256": "d52db9d23d6111dff3e552ce557a4c87e030e15dacd699be2ee31419d4191f40",
+  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "fixture_sha256": "2e104a9b9366075e6c04699dec2481448d8046954562533d99306e69ca9cd929",
   "note": "channelClipDelayMs 50 matters for the Arcane and Fire builds: without it they miss upstream's recorded lines by a few DPS, whereas FFB and Frost give the same either way.",
   "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear preraid (the suites' gear since engine f6ef2e6, replacing p1Arcane), the frost APL and its talents, Mage Armor, upstream's DefaultConsumables (Baked Salmon since engine 98707e9, replacing Nightfin Soup), Engineering and Tailoring, a 100 ms reaction time and 50 ms channel clip delay (as upstream's settings generator sets them) and a 30 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",

@@ -85,7 +85,7 @@ func TestShadowPriestReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 	}{
 		{"RaceHuman", false, 598.01398}, {"RaceHuman", true, 842.03526},
 		{"RaceTroll", false, 597.64294}, {"RaceTroll", true, 850.35286},
-		{"RaceUndead", false, 584.32149}, {"RaceUndead", true, 843.21665},
+		{"RaceUndead", false, 585.49118}, {"RaceUndead", true, 845.77521},
 		{"RaceDwarf", false, 596.46413}, {"RaceDwarf", true, 843.91488},
 		{"RaceNightElf", false, 604.17756}, {"RaceNightElf", true, 852.17636},
 		{"RaceGnome", false, 600.21053}, {"RaceGnome", true, 845.67945},

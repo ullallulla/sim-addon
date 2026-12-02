@@ -1,6 +1,6 @@
 {
-  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
-  "fixture_sha256": "da5ebeafc865fd4e40bc0af13de8ef82c8e3c6bc4379865fbafebefb5094a767",
+  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "fixture_sha256": "aa978eaa369fde8470d033bedb35990b32c31a760128a7df059894f206a6f51b",
   "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's primary), gear bear (bear.gear.siml since engine d7a4d67, replacing default.gear.siml), DefaultTalents, the adaptive APL (adaptive.apl.siml since engine 98707e9), the Standard spec options (25 starting rage; the target is not assumed to bleed), upstream's DefaultConsumables, Engineering and Enchanting, a 0 yard start, raid.tanks naming the player, and a 100 ms reaction time, 50 ms channel clip delay and 35% execute threshold (as upstream's settings generator sets them). The player is not in front of the target. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight against the standard level-63 target, no external buffs/debuffs",
   "source_files": {
@@ -11,5 +11,5 @@
   },
   "talents_source": "sim/druid/feralbear/feralbear_test.go (DefaultTalents, a new string at engine f6ef2e6; the suite also runs HybridTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Night Elf, these ShortSingleTarget lines of sim/druid/feralbear/TestFeralBear.results reproduce on dps to five decimals (engine d7a4d67): DefaultTalents Standard 238.76563 with no buffs and 516.49316 with upstream's full buffs plus the consumables, BleedAssumed 241.32516 and Hybrid 232.61042 with no buffs. The suite also records Tauren; those lines are not rerun here. This spec's results do not depend on the player's name."
+  "upstream_check": "At 20 iterations, 60 s, Night Elf, these ShortSingleTarget lines of sim/druid/feralbear/TestFeralBear.results reproduce on dps to five decimals (engine 403367c): DefaultTalents Standard 238.67522 with no buffs and 532.74392 with upstream's full buffs plus the consumables, BleedAssumed 240.93631 and Hybrid 230.12715 with no buffs. The suite also records Tauren; those lines are not rerun here. This spec's results do not depend on the player's name."
 }

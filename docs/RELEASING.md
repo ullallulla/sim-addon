@@ -177,3 +177,8 @@ JSON to SIML, the preview stops with "no such file" for the old `.json` path: ch
 - Regenerated `worker/fixtures/encounters.v1.json` from upstream's `assets/database/db.json` (stats array grew from 39 to 40 for `StatHP5`).
 - Updated `worker/fixtures/warrior-export-baseline.v1.json` and `worker/fixtures/warrior-arms-export-baseline.v1.json` for the new engine revision and Battle Chicken APL updates.
 - Added the four remaining upstream rotations — Warrior `fury_2h`, Retribution Paladin `uw_sor_sof`, Hunter `normal_weave`, and Hunter `turret_multi` (34 verified rotations total) — and switched `hunter-melee` to build directly from `ui/specs/hunter/dps/builds/sv_melee.siml` (picking up its updated talents `53200005001-005005-5002302300500221`).
+
+**What the fifth bump (d7a4d67 to 403367c, 2026-12-02) needed by hand**, beyond the steps and the lists above:
+- Updated `engine_revision` in `worker/fixtures/warrior-export-baseline.v1.json` and `worker/fixtures/warrior-arms-export-baseline.v1.json`.
+- Updated recorded upstream results and provenance descriptions for Feral Bear (`worker/feralbear_test.go`), Protection Paladin (`worker/paladin_test.go`), Protection Warrior (`worker/protection_test.go`), and the Undead lines of Shadow Priest (`worker/priest_test.go`) and Retribution Paladin (`worker/retribution_test.go`) after upstream's 15-health-per-stamina, bleed armor-ignore, item/PPM, and downranking changes; all metrics match upstream's `.results` files to five decimals.
+- Upstream merged initial healing simulation work (`ui/specs/priest/healer/builds/disc_testing.build.json`, `holy_testing.build.json`), while keeping all four healer specs at `LaunchStatus.GearPlanner`, so no healer rotations were added.

@@ -87,8 +87,8 @@ func TestProtectionWarriorReferenceReproducesUpstreamRecordedTankMetrics(t *test
 		buffs         bool
 		dps, tps, dtp float64
 	}{
-		"no buffs":   {false, 333.35766, 1179.19273, 367.10906},
-		"full buffs": {true, 653.00844, 2159.49345, 269.63669},
+		"no buffs":   {false, 329.14706, 1172.24903, 363.13029},
+		"full buffs": {true, 663.85723, 2203.87504, 270.86869},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.WarriorProtection()), &job)

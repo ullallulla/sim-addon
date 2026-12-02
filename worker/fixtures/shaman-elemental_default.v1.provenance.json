@@ -1,6 +1,6 @@
 {
-  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
-  "fixture_sha256": "30377f66e5e9cd2500c38a603f3460bc61a3760268bc89d3e00478b59b01e3e7",
+  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "fixture_sha256": "beb4f84283b632137c288f8b3e17c088c46f4fdd6600946e9ee5ab9c17adbc11",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. No weapon imbue is set in the class options (the suite sets none); the Wizard Oil is a consumable.",
   "recipe": "The Fury reference fixture with the Shaman class, Orc race (one of the races the suite records; its primary, Windshaper Skyborne, is unknown to the converter), the gear, talents, consumables and rotation taken unchanged from ui/specs/shaman/elemental/defaults.siml (replacing builds/default.build.json at engine 98707e9), empty Elemental options (no shield proc rate), Leatherworking and Enchanting, a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). The build file's own encounter, buffs, distance and item-swap set are not used. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",

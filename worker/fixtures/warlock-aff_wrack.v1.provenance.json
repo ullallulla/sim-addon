@@ -1,12 +1,12 @@
 {
-  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
-  "fixture_sha256": "be03c8aa38686d7d90d214958cd2d06ef80b6b5a408ee1156aec718305eb826d",
+  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "fixture_sha256": "e50edeecb045010c74a765cd786011a5e002cea271f3982fb6e02ac1e4ea6476",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. The demon, sacrifice, armor, curse and shards are the build's, not read from the game, and every result says so.",
   "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Orc), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file aff_wrack, the gear set of the same name (aff_wrack.gear.json; the suites shared preraid before engine f6ef2e6), a 20 yard start (the suite's), a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
-    "sim/warlock/warlock_test.go": "d6f0476b30473fef0732369f2dbd10dd863a37ffd917e2e9c237d2b52b7001c0",
+    "sim/warlock/warlock_test.go": "81b8bdcd7d7162cc33449aea9b511ac669026cb8b42d026495f269ca8548fbee",
     "ui/specs/warlock/dps/builds/aff_wrack.build.json": "ba53598f3ddef049ca69a4052972afb8ca1c0e9cda15177dad25a7f027d4995f",
     "ui/specs/warlock/dps/gear_sets/aff_wrack.gear.json": "ac2ffe32049b6a4f0eb62794c3c26fe1b38d0d6625c50b22c34ecb999b8e723b"
   },

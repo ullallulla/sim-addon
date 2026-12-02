@@ -129,11 +129,11 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		buffs, swap             bool
 		dps                     float64
 	}{
-		{"retribution", "RaceUndead", "", false, false, 418.45511}, {"retribution", "RaceUndead", "", true, false, 943.36498},
+		{"retribution", "RaceUndead", "", false, false, 419.98594}, {"retribution", "RaceUndead", "", true, false, 946.64623},
 		{"retribution", "RaceHuman", "", false, false, 416.69443}, {"retribution", "RaceHuman", "", true, false, 943.02693},
-		{"uw_sor_sof", "RaceUndead", "", false, false, 394.19716}, {"uw_sor_sof", "RaceUndead", "", true, false, 838.19446},
+		{"uw_sor_sof", "RaceUndead", "", false, false, 395.76279}, {"uw_sor_sof", "RaceUndead", "", true, false, 841.69446},
 		{"uw_sor_sof", "RaceHuman", "", false, false, 393.29664}, {"uw_sor_sof", "RaceHuman", "", true, false, 835.68223},
-		{"holy_shock", "RaceUndead", "", false, true, 457.90282}, {"holy_shock", "RaceUndead", "", true, true, 982.51076},
+		{"holy_shock", "RaceUndead", "", false, true, 459.78782}, {"holy_shock", "RaceUndead", "", true, true, 986.46368},
 		{"holy_shock", "RaceHuman", "", false, true, 453.69532}, {"holy_shock", "RaceHuman", "", true, true, 981.04955},
 	} {
 		if got := run(tt.rotation, tt.race, tt.talents, tt.buffs, tt.swap); math.Abs(got-tt.dps) > 0.00001 {
@@ -146,7 +146,7 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		buffs     bool
 		with      float64
 		low, high float64 // percent
-	}{{false, 457.90282, 4, 10}, {true, 982.51076, 4, 10}} {
+	}{{false, 459.78782, 4, 10}, {true, 986.46368, 4, 10}} {
 		without := run("holy_shock", "RaceUndead", "", tt.buffs, false)
 		gap := 100 * (tt.with - without) / tt.with
 		if gap < tt.low || gap > tt.high {

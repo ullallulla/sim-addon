@@ -1,12 +1,12 @@
 {
-  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
-  "descriptor_sha256": "b4842122637a24e89a261e7e1461b697fb99b1d68909e79da814e9147aa2415a",
+  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "descriptor_sha256": "cb3257bcac10d9e34cc2ec2b2a155d50a8556f6e5691998ccad635365d42d659",
   "protoc_version": "libprotoc 36.1",
   "source_sha256": {
-    "proto/api.proto": "ac047a3ea33ec2f22bada73300cb0793a2628e8bf9f47ee13d7898321b7ef2b9",
+    "proto/api.proto": "11872af86f5479c09a7f0bec96ac248fa23ee9137ae7a0a63ef7d8501cd52b4d",
     "proto/apl.proto": "cdddd8847b318bb81d8d1939e0df06a3452bf7edc7f062e9c6ae1119fb994b6c",
     "proto/buffs.proto": "da51d9a46c4310199f09054c5f09fb81fae0573c79ba24693c59c3bb9747a515",
-    "proto/common.proto": "b10ff10dbe1188a0350b3eee2614e954df615bee51642602980a75a56f901106",
+    "proto/common.proto": "bcaf92cb74d99fb988a368a60d045888f1c344213859c905d300b509f6b5af4f",
     "proto/db.proto": "3fc6531fb843d9ed296084018d20664a4ccb17fafeb6c76b14111a21e7629baf",
     "proto/druid.proto": "be814e27f60d1cf47a27ab87713a84e35261ce2ff3e754a351912c71d1cbbc11",
     "proto/hunter.proto": "f89fbd4350d69e1849d9549e369a7b2b3976272d74c06c6398d29c6cc151968a",
@@ -17,7 +17,7 @@
     "proto/shaman.proto": "1f60a7cc3944050556702da35b45c113817e968d3decd72ed490a66aeee396b2",
     "proto/spell.proto": "4329578f5da59ab59ce0e963ac2f8d10aed1814531b8b805b79ccdde685d7ef8",
     "proto/test.proto": "9c2ebd33db66a0e46afa139e5147f427b6dc95535fc0d4fca8c797b4bd011909",
-    "proto/ui.proto": "495121f5036105d75128b8021fe3c2c4af5e0b4cdd351d274959add8f7d55934",
+    "proto/ui.proto": "321fb258ce06fa931fc037e526de917cffac80e45f5e381394825dc5f9c655be",
     "proto/warlock.proto": "367487c2047aee502d45b68cc349cac8ac5d165ec1688032adfa46779f7e115c",
     "proto/warrior.proto": "8015a18ec0824d31203f714389a0b35b804bd73e891f3c8d4e93d66ec597ea83"
   }

@@ -1,7 +1,7 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "d7a4d6760dc44264abc7cc1b43b9f0466c25f14d",
-  "fixture_sha256": "c0725d87ab9dfd4efcac2536d76c6fceeb34134240591dd5aef05c339afbad54",
+  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "fixture_sha256": "7cc2663f037737826d0b7755adeded767945f6fabed8411142a2db0688a3c9ab",
   "recipe": "The Hunter reference fixture built directly from upstream's 'SV Melee' build (ui/specs/hunter/dps/builds/sv_melee.siml): prebis_melee gear, melee APL, its talents (53200005001-005005-5002302300500221), a Raptor pet out the whole fight (no pet attack-speed training in sv_melee.siml), a 5 yard start, its reaction time range of 150 to 350 ms (reactionTimeMs and reactionTimeMaxMs) and its dual-wield consumables (Elemental Sharpening Stone on the main hand and Dense Sharpening Stone on the off hand), with Orc, Engineering and Blacksmithing. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
