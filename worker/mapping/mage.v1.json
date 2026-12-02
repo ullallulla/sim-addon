@@ -2,11 +2,18 @@
   "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "source_path": "ui/sim/talents/trees/mage.json",
   "source_sha256": "11bfd7ced6d02d2e60acae908165e040dee72cc9c92b0eb8e06019dfb65311c4",
+  "tree_names": [
+    "Arcane",
+    "Fire",
+    "Frost"
+  ],
   "trees": [
     [
       {
         "definition_id": 135345,
         "spell_id": 6057,
+        "name": "Wand Specialization",
+        "icon": "inv_wand_01",
         "max_rank": 2,
         "row": 0,
         "column": 0
@@ -14,6 +21,8 @@
       {
         "definition_id": 135343,
         "spell_id": 11237,
+        "name": "Improved Channeling",
+        "icon": "spell_nature_starfall",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -21,6 +30,8 @@
       {
         "definition_id": 135332,
         "spell_id": 28574,
+        "name": "Arcane Resilience",
+        "icon": "spell_arcane_arcaneresilience",
         "max_rank": 3,
         "row": 0,
         "column": 2
@@ -28,6 +39,8 @@
       {
         "definition_id": 135342,
         "spell_id": 11210,
+        "name": "Arcane Subtlety",
+        "icon": "spell_holy_dispelmagic",
         "max_rank": 2,
         "row": 1,
         "column": 0
@@ -35,6 +48,8 @@
       {
         "definition_id": 135341,
         "spell_id": 29441,
+        "name": "Magic Absorption",
+        "icon": "spell_nature_astralrecalgroup",
         "max_rank": 2,
         "row": 1,
         "column": 1
@@ -42,6 +57,8 @@
       {
         "definition_id": 135340,
         "spell_id": 11213,
+        "name": "Arcane Concentration",
+        "icon": "spell_shadow_manaburn",
         "max_rank": 5,
         "row": 1,
         "column": 2
@@ -49,6 +66,8 @@
       {
         "definition_id": 135339,
         "spell_id": 400588,
+        "name": "Missile Barrage",
+        "icon": "ability_mage_missilebarrage",
         "max_rank": 2,
         "row": 1,
         "column": 3
@@ -56,6 +75,8 @@
       {
         "definition_id": 135338,
         "spell_id": 11247,
+        "name": "Arcane Geometry",
+        "icon": "inv_ability_mage_radiantspark",
         "max_rank": 2,
         "row": 2,
         "column": 0
@@ -63,6 +84,8 @@
       {
         "definition_id": 135337,
         "spell_id": 11242,
+        "name": "Arcane Impact",
+        "icon": "spell_nature_wispsplode",
         "max_rank": 3,
         "row": 2,
         "column": 1
@@ -70,6 +93,8 @@
       {
         "definition_id": 135336,
         "spell_id": 400574,
+        "name": "Arcane Blast",
+        "icon": "spell_arcane_blast",
         "max_rank": 1,
         "row": 2,
         "column": 3
@@ -77,6 +102,8 @@
       {
         "definition_id": 135335,
         "spell_id": 11252,
+        "name": "Arcane Shielding",
+        "icon": "spell_shadow_detectlesserinvisibility",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -84,6 +111,8 @@
       {
         "definition_id": 135334,
         "spell_id": 11255,
+        "name": "Improved Counterspell",
+        "icon": "spell_frost_iceshock",
         "max_rank": 2,
         "row": 3,
         "column": 1
@@ -91,6 +120,8 @@
       {
         "definition_id": 135333,
         "spell_id": 18462,
+        "name": "Arcane Meditation",
+        "icon": "spell_shadow_siphonmana",
         "max_rank": 3,
         "row": 3,
         "column": 2,
@@ -102,6 +133,8 @@
       {
         "definition_id": 145958,
         "spell_id": 1326079,
+        "name": "Arcane Wrath",
+        "icon": "ability_mage_netherwindpresence",
         "max_rank": 1,
         "row": 3,
         "column": 3,
@@ -113,6 +146,8 @@
       {
         "definition_id": 135331,
         "spell_id": 12043,
+        "name": "Presence of Mind",
+        "icon": "spell_nature_enchantarmor",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -120,6 +155,8 @@
       {
         "definition_id": 135330,
         "spell_id": 11232,
+        "name": "Arcane Mind",
+        "icon": "spell_shadow_charm",
         "max_rank": 5,
         "row": 4,
         "column": 2
@@ -127,6 +164,8 @@
       {
         "definition_id": 135329,
         "spell_id": 15058,
+        "name": "Arcane Instability",
+        "icon": "spell_shadow_teleport",
         "max_rank": 3,
         "row": 5,
         "column": 2
@@ -134,6 +173,8 @@
       {
         "definition_id": 135328,
         "spell_id": 12042,
+        "name": "Arcane Power",
+        "icon": "spell_nature_lightning",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -147,6 +188,8 @@
       {
         "definition_id": 135326,
         "spell_id": 18459,
+        "name": "Incineration",
+        "icon": "spell_fire_flameshock",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -154,6 +197,8 @@
       {
         "definition_id": 135325,
         "spell_id": 11069,
+        "name": "Accelerant",
+        "icon": "spell_fire_flamebolt",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -161,6 +206,8 @@
       {
         "definition_id": 135324,
         "spell_id": 11119,
+        "name": "Ignite",
+        "icon": "spell_fire_incinerate",
         "max_rank": 5,
         "row": 1,
         "column": 0
@@ -168,6 +215,8 @@
       {
         "definition_id": 135323,
         "spell_id": 11100,
+        "name": "Flame Throwing",
+        "icon": "spell_fire_flare",
         "max_rank": 2,
         "row": 1,
         "column": 1
@@ -175,6 +224,8 @@
       {
         "definition_id": 135322,
         "spell_id": 11103,
+        "name": "Impact",
+        "icon": "spell_fire_meteorstorm",
         "max_rank": 3,
         "row": 1,
         "column": 2
@@ -182,6 +233,8 @@
       {
         "definition_id": 135319,
         "spell_id": 11083,
+        "name": "Burning Soul",
+        "icon": "spell_fire_fire",
         "max_rank": 3,
         "row": 2,
         "column": 0
@@ -189,6 +242,8 @@
       {
         "definition_id": 135321,
         "spell_id": 11108,
+        "name": "Improved Flamestrike",
+        "icon": "spell_fire_selfdestruct",
         "max_rank": 3,
         "row": 2,
         "column": 1
@@ -196,6 +251,8 @@
       {
         "definition_id": 135320,
         "spell_id": 11366,
+        "name": "Pyroblast",
+        "icon": "spell_fire_fireball02",
         "max_rank": 1,
         "row": 2,
         "column": 2
@@ -203,6 +260,8 @@
       {
         "definition_id": 135327,
         "spell_id": 11078,
+        "name": "Improved Fire Blast",
+        "icon": "spell_fire_lavaspawn",
         "max_rank": 2,
         "row": 2,
         "column": 3
@@ -210,6 +269,8 @@
       {
         "definition_id": 135318,
         "spell_id": 11095,
+        "name": "Improved Scorch",
+        "icon": "spell_fire_soulburn",
         "max_rank": 3,
         "row": 3,
         "column": 0
@@ -217,6 +278,8 @@
       {
         "definition_id": 135317,
         "spell_id": 11094,
+        "name": "Improved Fire Ward",
+        "icon": "spell_fire_firearmor",
         "max_rank": 2,
         "row": 3,
         "column": 1
@@ -224,6 +287,8 @@
       {
         "definition_id": 135316,
         "spell_id": 400624,
+        "name": "Heating Up",
+        "icon": "spell_fire_firebolt",
         "max_rank": 1,
         "row": 3,
         "column": 2,
@@ -235,6 +300,8 @@
       {
         "definition_id": 135315,
         "spell_id": 29074,
+        "name": "Master of Elements",
+        "icon": "spell_fire_masterofelements",
         "max_rank": 3,
         "row": 3,
         "column": 3
@@ -242,6 +309,8 @@
       {
         "definition_id": 135314,
         "spell_id": 11115,
+        "name": "Critical Mass",
+        "icon": "spell_nature_wispheal",
         "max_rank": 3,
         "row": 4,
         "column": 1
@@ -249,6 +318,8 @@
       {
         "definition_id": 135313,
         "spell_id": 11113,
+        "name": "Blast Wave",
+        "icon": "spell_holy_excorcism_02",
         "max_rank": 1,
         "row": 4,
         "column": 2
@@ -256,6 +327,8 @@
       {
         "definition_id": 135312,
         "spell_id": 11124,
+        "name": "Fire Power",
+        "icon": "spell_fire_immolation",
         "max_rank": 3,
         "row": 5,
         "column": 2
@@ -263,6 +336,8 @@
       {
         "definition_id": 135311,
         "spell_id": 11129,
+        "name": "Combustion",
+        "icon": "spell_fire_sealoffire",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -276,6 +351,8 @@
       {
         "definition_id": 135310,
         "spell_id": 11189,
+        "name": "Frost Warding",
+        "icon": "spell_frost_frostward",
         "max_rank": 2,
         "row": 0,
         "column": 0
@@ -283,6 +360,8 @@
       {
         "definition_id": 135309,
         "spell_id": 11070,
+        "name": "Improved Frostbolt",
+        "icon": "spell_frost_frostbolt02",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -290,6 +369,8 @@
       {
         "definition_id": 135308,
         "spell_id": 29438,
+        "name": "Precision",
+        "icon": "spell_ice_magicdamage",
         "max_rank": 3,
         "row": 0,
         "column": 2
@@ -297,6 +378,8 @@
       {
         "definition_id": 135307,
         "spell_id": 11207,
+        "name": "Ice Shards",
+        "icon": "spell_frost_iceshard",
         "max_rank": 5,
         "row": 1,
         "column": 0
@@ -304,6 +387,8 @@
       {
         "definition_id": 135304,
         "spell_id": 11071,
+        "name": "Frostbite",
+        "icon": "spell_frost_frostarmor",
         "max_rank": 3,
         "row": 1,
         "column": 1
@@ -311,6 +396,8 @@
       {
         "definition_id": 135305,
         "spell_id": 11165,
+        "name": "Improved Frost Nova",
+        "icon": "spell_frost_freezingbreath",
         "max_rank": 2,
         "row": 1,
         "column": 2
@@ -318,6 +405,8 @@
       {
         "definition_id": 135306,
         "spell_id": 11175,
+        "name": "Permafrost",
+        "icon": "spell_frost_wisp",
         "max_rank": 3,
         "row": 1,
         "column": 3
@@ -325,6 +414,8 @@
       {
         "definition_id": 135302,
         "spell_id": 11160,
+        "name": "Frost Channeling",
+        "icon": "spell_frost_stun",
         "max_rank": 3,
         "row": 2,
         "column": 0
@@ -332,6 +423,8 @@
       {
         "definition_id": 135301,
         "spell_id": 11185,
+        "name": "Improved Blizzard",
+        "icon": "spell_frost_icestorm",
         "max_rank": 3,
         "row": 2,
         "column": 1
@@ -339,6 +432,8 @@
       {
         "definition_id": 135297,
         "spell_id": 1312002,
+        "name": "Ice Lance",
+        "icon": "spell_frost_frostblast",
         "max_rank": 1,
         "row": 2,
         "column": 2
@@ -346,6 +441,8 @@
       {
         "definition_id": 135300,
         "spell_id": 16757,
+        "name": "Arctic Reach",
+        "icon": "spell_shadow_darkritual",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -353,6 +450,8 @@
       {
         "definition_id": 135299,
         "spell_id": 11958,
+        "name": "Ice Block",
+        "icon": "spell_frost_frost",
         "max_rank": 1,
         "row": 3,
         "column": 1
@@ -360,6 +459,8 @@
       {
         "definition_id": 135298,
         "spell_id": 11170,
+        "name": "Shatter",
+        "icon": "spell_frost_frostshock",
         "max_rank": 3,
         "row": 3,
         "column": 3
@@ -367,6 +468,8 @@
       {
         "definition_id": 135295,
         "spell_id": 11190,
+        "name": "Improved Cone of Cold",
+        "icon": "spell_frost_glacier",
         "max_rank": 3,
         "row": 4,
         "column": 0
@@ -374,6 +477,8 @@
       {
         "definition_id": 135296,
         "spell_id": 12472,
+        "name": "Cold Snap",
+        "icon": "spell_frost_wizardmark",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -381,6 +486,8 @@
       {
         "definition_id": 135294,
         "spell_id": 400647,
+        "name": "Fingers of Frost",
+        "icon": "ability_mage_wintersgrasp",
         "max_rank": 2,
         "row": 4,
         "column": 2,
@@ -392,6 +499,8 @@
       {
         "definition_id": 135293,
         "spell_id": 11180,
+        "name": "Winter's Chill",
+        "icon": "spell_frost_chillingblast",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -399,6 +508,8 @@
       {
         "definition_id": 135292,
         "spell_id": 11426,
+        "name": "Ice Barrier",
+        "icon": "spell_ice_lament",
         "max_rank": 1,
         "row": 6,
         "column": 1,

@@ -191,3 +191,27 @@ func TestItemIconsAndHoverTooltipsAreWired(t *testing.T) {
 		t.Error("index.html fixture panel must attach item icon frames with data-item-id")
 	}
 }
+
+func TestTalentSelectorIsWired(t *testing.T) {
+	html, script, css := read(t, "index.html"), read(t, "dashboard.js"), read(t, "dashboard.css")
+	for _, id := range []string{
+		"talents-summary", "talents-edit", "talents-reset", "talents-error",
+		"talent-modal", "talent-trees", "talent-preset-select",
+		"talent-string-input", "talent-string-apply", "talent-string-copy",
+		"talent-modal-reset", "talent-modal-clear", "talent-modal-done",
+	} {
+		if !strings.Contains(html, `id="`+id+`"`) {
+			t.Errorf("index.html lacks #%s", id)
+		}
+	}
+	for _, want := range []string{"/api/v1/talents/", "/api/v1/spells/", "initializeTalentSelector()", "activeCustomTalents()", "findBrokenTalents"} {
+		if !strings.Contains(script, want) {
+			t.Errorf("dashboard.js missing %q", want)
+		}
+	}
+	for _, want := range []string{".talent-modal", ".talent-trees", ".talent-grid", ".talent-node", ".talent-arrow"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("dashboard.css missing %q", want)
+		}
+	}
+}

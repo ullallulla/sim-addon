@@ -2,11 +2,18 @@
   "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "source_path": "ui/sim/talents/trees/hunter.json",
   "source_sha256": "8ff089954f299d4e51e70c84c9bc7d9e8c9f6dd333bec6432151ce958a87a7c4",
+  "tree_names": [
+    "Beast Mastery",
+    "Marksmanship",
+    "Survival"
+  ],
   "trees": [
     [
       {
         "definition_id": 134422,
         "spell_id": 19552,
+        "name": "Deadly Aspects",
+        "icon": "spell_nature_ravenform",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -14,6 +21,8 @@
       {
         "definition_id": 134438,
         "spell_id": 19583,
+        "name": "Endurance Training",
+        "icon": "spell_nature_reincarnation",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -21,6 +30,8 @@
       {
         "definition_id": 134437,
         "spell_id": 1223755,
+        "name": "Focused Fire",
+        "icon": "inv_weapon_crossbow_10",
         "max_rank": 2,
         "row": 1,
         "column": 0
@@ -28,6 +39,8 @@
       {
         "definition_id": 134436,
         "spell_id": 19549,
+        "name": "Improved Aspect of the Monkey",
+        "icon": "ability_hunter_aspectofthemonkey",
         "max_rank": 3,
         "row": 1,
         "column": 1
@@ -35,6 +48,8 @@
       {
         "definition_id": 134434,
         "spell_id": 24443,
+        "name": "Improved Revive Pet",
+        "icon": "ability_hunter_beastsoothe",
         "max_rank": 2,
         "row": 1,
         "column": 2
@@ -42,6 +57,8 @@
       {
         "definition_id": 134435,
         "spell_id": 19559,
+        "name": "Pathfinding",
+        "icon": "ability_mount_jungletiger",
         "max_rank": 2,
         "row": 2,
         "column": 0
@@ -49,6 +66,8 @@
       {
         "definition_id": 134432,
         "spell_id": 19596,
+        "name": "Bestial Swiftness",
+        "icon": "ability_druid_dash",
         "max_rank": 1,
         "row": 2,
         "column": 1
@@ -56,6 +75,8 @@
       {
         "definition_id": 134431,
         "spell_id": 19616,
+        "name": "Unleashed Fury",
+        "icon": "ability_bullrush",
         "max_rank": 5,
         "row": 2,
         "column": 2
@@ -63,6 +84,8 @@
       {
         "definition_id": 134430,
         "spell_id": 19572,
+        "name": "Improved Mend Pet",
+        "icon": "ability_hunter_mendpet",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -70,6 +93,8 @@
       {
         "definition_id": 134429,
         "spell_id": 19598,
+        "name": "Ferocity",
+        "icon": "inv_misc_monsterclaw_04",
         "max_rank": 5,
         "row": 3,
         "column": 2
@@ -77,6 +102,8 @@
       {
         "definition_id": 134428,
         "spell_id": 1293241,
+        "name": "Summon Hawk",
+        "icon": "ability_hunter_animalhandler",
         "max_rank": 1,
         "row": 3,
         "column": 3
@@ -84,6 +111,8 @@
       {
         "definition_id": 134427,
         "spell_id": 19578,
+        "name": "Spirit Bond",
+        "icon": "ability_druid_demoralizingroar",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -91,6 +120,8 @@
       {
         "definition_id": 134426,
         "spell_id": 19577,
+        "name": "Intimidation",
+        "icon": "ability_devour",
         "max_rank": 1,
         "row": 4,
         "column": 1,
@@ -102,6 +133,8 @@
       {
         "definition_id": 134425,
         "spell_id": 19590,
+        "name": "Bestial Discipline",
+        "icon": "spell_nature_abolishmagic",
         "max_rank": 2,
         "row": 4,
         "column": 3
@@ -109,6 +142,8 @@
       {
         "definition_id": 134424,
         "spell_id": 19621,
+        "name": "Frenzy",
+        "icon": "inv_misc_monsterclaw_03",
         "max_rank": 5,
         "row": 5,
         "column": 2,
@@ -120,6 +155,8 @@
       {
         "definition_id": 134423,
         "spell_id": 19574,
+        "name": "Bestial Wrath",
+        "icon": "ability_druid_ferociousbite",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -133,6 +170,8 @@
       {
         "definition_id": 134478,
         "spell_id": 19498,
+        "name": "Hawk Eye",
+        "icon": "ability_townwatch",
         "max_rank": 3,
         "row": 0,
         "column": 0
@@ -140,6 +179,8 @@
       {
         "definition_id": 134477,
         "spell_id": 19407,
+        "name": "Improved Concussive Shot",
+        "icon": "spell_frost_stun",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -147,6 +188,8 @@
       {
         "definition_id": 134476,
         "spell_id": 19426,
+        "name": "Lethal Attacks",
+        "icon": "ability_searingarrow",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -154,6 +197,8 @@
       {
         "definition_id": 142622,
         "spell_id": 1310661,
+        "name": "Improved Stings",
+        "icon": "ability_hunter_quickshot",
         "max_rank": 3,
         "row": 1,
         "column": 0
@@ -161,6 +206,8 @@
       {
         "definition_id": 134474,
         "spell_id": 19416,
+        "name": "Efficiency",
+        "icon": "spell_frost_wizardmark",
         "max_rank": 5,
         "row": 1,
         "column": 1
@@ -168,6 +215,8 @@
       {
         "definition_id": 134473,
         "spell_id": 1223984,
+        "name": "Careful Aim",
+        "icon": "ability_hunter_zenarchery",
         "max_rank": 5,
         "row": 1,
         "column": 2
@@ -175,6 +224,8 @@
       {
         "definition_id": 134470,
         "spell_id": 415405,
+        "name": "Rapid Killing",
+        "icon": "ability_hunter_rapidkilling",
         "max_rank": 2,
         "row": 2,
         "column": 0
@@ -182,6 +233,8 @@
       {
         "definition_id": 134471,
         "spell_id": 19454,
+        "name": "Improved Arcane Shot",
+        "icon": "ability_impalingbolt",
         "max_rank": 5,
         "row": 2,
         "column": 1
@@ -189,6 +242,8 @@
       {
         "definition_id": 134472,
         "spell_id": 415370,
+        "name": "Lone Wolf",
+        "icon": "ability_mount_whitedirewolf",
         "max_rank": 1,
         "row": 2,
         "column": 3
@@ -196,6 +251,8 @@
       {
         "definition_id": 134469,
         "spell_id": 1299346,
+        "name": "Trueshot Aura",
+        "icon": "ability_trueshot",
         "max_rank": 1,
         "row": 3,
         "column": 1
@@ -203,6 +260,8 @@
       {
         "definition_id": 134467,
         "spell_id": 19485,
+        "name": "Mortal Shots",
+        "icon": "ability_piercedamage",
         "max_rank": 5,
         "row": 3,
         "column": 2,
@@ -214,6 +273,8 @@
       {
         "definition_id": 134464,
         "spell_id": 1223987,
+        "name": "Rapid Recuperation",
+        "icon": "ability_hunter_rapidregeneration",
         "max_rank": 2,
         "row": 4,
         "column": 0,
@@ -225,6 +286,8 @@
       {
         "definition_id": 134466,
         "spell_id": 19461,
+        "name": "Barrage",
+        "icon": "ability_upgrademoonglaive",
         "max_rank": 3,
         "row": 4,
         "column": 2
@@ -232,6 +295,8 @@
       {
         "definition_id": 134465,
         "spell_id": 19503,
+        "name": "Scatter Shot",
+        "icon": "ability_golemstormbolt",
         "max_rank": 1,
         "row": 4,
         "column": 3
@@ -239,6 +304,8 @@
       {
         "definition_id": 134463,
         "spell_id": 19507,
+        "name": "Ranged Weapon Specialization",
+        "icon": "inv_weapon_rifle_06",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -246,6 +313,8 @@
       {
         "definition_id": 134462,
         "spell_id": 1310687,
+        "name": "Sniper Shot",
+        "icon": "hunter_pvp_snipershot",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -259,6 +328,8 @@
       {
         "definition_id": 134461,
         "spell_id": 24293,
+        "name": "Improved Tracking",
+        "icon": "inv_misc_head_dragon_black",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -266,6 +337,8 @@
       {
         "definition_id": 134460,
         "spell_id": 19295,
+        "name": "Deflection",
+        "icon": "ability_parry",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -273,6 +346,8 @@
       {
         "definition_id": 134459,
         "spell_id": 19184,
+        "name": "Entrapment",
+        "icon": "spell_nature_stranglevines",
         "max_rank": 5,
         "row": 1,
         "column": 0
@@ -280,6 +355,8 @@
       {
         "definition_id": 134458,
         "spell_id": 19159,
+        "name": "Savage Strikes",
+        "icon": "ability_racial_bloodrage",
         "max_rank": 2,
         "row": 1,
         "column": 1
@@ -287,6 +364,8 @@
       {
         "definition_id": 134457,
         "spell_id": 19255,
+        "name": "Survivalist",
+        "icon": "spell_shadow_twilight",
         "max_rank": 5,
         "row": 1,
         "column": 2
@@ -294,6 +373,8 @@
       {
         "definition_id": 134455,
         "spell_id": 19228,
+        "name": "Improved Wing Clip",
+        "icon": "ability_rogue_trip",
         "max_rank": 3,
         "row": 1,
         "column": 3
@@ -301,6 +382,8 @@
       {
         "definition_id": 134456,
         "spell_id": 19239,
+        "name": "Clever Traps",
+        "icon": "spell_nature_timestop",
         "max_rank": 2,
         "row": 2,
         "column": 0
@@ -308,6 +391,8 @@
       {
         "definition_id": 134452,
         "spell_id": 19290,
+        "name": "Surefooted",
+        "icon": "ability_kick",
         "max_rank": 3,
         "row": 2,
         "column": 1
@@ -315,6 +400,8 @@
       {
         "definition_id": 134451,
         "spell_id": 19263,
+        "name": "Deterrence",
+        "icon": "ability_whirlwind",
         "max_rank": 1,
         "row": 2,
         "column": 2
@@ -322,6 +409,8 @@
       {
         "definition_id": 134453,
         "spell_id": 19376,
+        "name": "Survival Tactics",
+        "icon": "ability_ensnare",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -329,6 +418,8 @@
       {
         "definition_id": 142607,
         "spell_id": 1310627,
+        "name": "Predator's Edge",
+        "icon": "ability_dualwield",
         "max_rank": 5,
         "row": 3,
         "column": 1
@@ -336,6 +427,8 @@
       {
         "definition_id": 134454,
         "spell_id": 19306,
+        "name": "Counterattack",
+        "icon": "ability_warrior_challange",
         "max_rank": 1,
         "row": 3,
         "column": 2,
@@ -347,6 +440,8 @@
       {
         "definition_id": 134448,
         "spell_id": 440529,
+        "name": "Resourcefulness",
+        "icon": "ability_hunter_resourcefulness",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -354,6 +449,8 @@
       {
         "definition_id": 134450,
         "spell_id": 1310532,
+        "name": "Expose Prey",
+        "icon": "ability_hunter_swiftstrike",
         "max_rank": 2,
         "row": 4,
         "column": 1
@@ -361,6 +458,8 @@
       {
         "definition_id": 142606,
         "spell_id": 1310496,
+        "name": "Survivalist's Discipline",
+        "icon": "ability_hunter_mastertactitian",
         "max_rank": 2,
         "row": 4,
         "column": 2
@@ -368,6 +467,8 @@
       {
         "definition_id": 134446,
         "spell_id": 1317257,
+        "name": "Strider Kick",
+        "icon": "ability_hunter_pet_tallstrider",
         "max_rank": 1,
         "row": 4,
         "column": 3
@@ -375,6 +476,8 @@
       {
         "definition_id": 142605,
         "spell_id": 19168,
+        "name": "Lightning Reflexes",
+        "icon": "spell_nature_invisibilty",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -382,6 +485,8 @@
       {
         "definition_id": 134449,
         "spell_id": 1310533,
+        "name": "Lacerating Strikes",
+        "icon": "ability_gouge",
         "max_rank": 1,
         "row": 6,
         "column": 1,

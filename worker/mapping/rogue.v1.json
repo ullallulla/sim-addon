@@ -2,11 +2,18 @@
   "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "source_path": "ui/sim/talents/trees/rogue.json",
   "source_sha256": "3faaff5b3667fd548b0bdcbe854b6ce74bcb8b95fdf8c6742b308889b37a5b25",
+  "tree_names": [
+    "Assassination",
+    "Combat",
+    "Subtlety"
+  ],
   "trees": [
     [
       {
         "definition_id": 135272,
         "spell_id": 13741,
+        "name": "Improved Gouge",
+        "icon": "ability_gouge",
         "max_rank": 3,
         "row": 0,
         "column": 0
@@ -14,6 +21,8 @@
       {
         "definition_id": 135253,
         "spell_id": 14144,
+        "name": "Remorseless Attacks",
+        "icon": "ability_fiegndead",
         "max_rank": 2,
         "row": 0,
         "column": 1
@@ -21,6 +30,8 @@
       {
         "definition_id": 135252,
         "spell_id": 14138,
+        "name": "Malice",
+        "icon": "ability_racial_bloodrage",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -28,6 +39,8 @@
       {
         "definition_id": 135251,
         "spell_id": 14156,
+        "name": "Ruthlessness",
+        "icon": "ability_druid_disembowel",
         "max_rank": 3,
         "row": 1,
         "column": 0
@@ -35,6 +48,8 @@
       {
         "definition_id": 135247,
         "spell_id": 14168,
+        "name": "Improved Expose Armor",
+        "icon": "ability_warrior_riposte",
         "max_rank": 2,
         "row": 1,
         "column": 1
@@ -42,6 +57,8 @@
       {
         "definition_id": 135269,
         "spell_id": 14165,
+        "name": "Improved Slice and Dice",
+        "icon": "ability_rogue_slicedice",
         "max_rank": 3,
         "row": 1,
         "column": 3
@@ -49,6 +66,8 @@
       {
         "definition_id": 135250,
         "spell_id": 14983,
+        "name": "Vigor",
+        "icon": "spell_nature_earthbindtotem",
         "max_rank": 2,
         "row": 2,
         "column": 0
@@ -56,6 +75,8 @@
       {
         "definition_id": 135248,
         "spell_id": 1329256,
+        "name": "Blood Splatter",
+        "icon": "ability_rogue_rupture",
         "max_rank": 1,
         "row": 2,
         "column": 1
@@ -63,6 +84,8 @@
       {
         "definition_id": 135246,
         "spell_id": 14128,
+        "name": "Lethality",
+        "icon": "ability_criticalstrike",
         "max_rank": 2,
         "row": 2,
         "column": 2,
@@ -74,6 +97,8 @@
       {
         "definition_id": 135244,
         "spell_id": 16513,
+        "name": "Vile Poisons",
+        "icon": "ability_rogue_feigndeath",
         "max_rank": 5,
         "row": 3,
         "column": 0
@@ -81,6 +106,8 @@
       {
         "definition_id": 135245,
         "spell_id": 14177,
+        "name": "Cold Blood",
+        "icon": "spell_ice_lament",
         "max_rank": 1,
         "row": 3,
         "column": 1
@@ -88,6 +115,8 @@
       {
         "definition_id": 135243,
         "spell_id": 14113,
+        "name": "Improved Poisons",
+        "icon": "ability_poisons",
         "max_rank": 5,
         "row": 3,
         "column": 2
@@ -95,6 +124,8 @@
       {
         "definition_id": 145964,
         "spell_id": 14179,
+        "name": "Relentless Strikes",
+        "icon": "ability_warrior_decisivestrike",
         "max_rank": 5,
         "row": 4,
         "column": 0
@@ -102,6 +133,8 @@
       {
         "definition_id": 135242,
         "spell_id": 1329328,
+        "name": "Venom",
+        "icon": "inv_sword_31",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -109,6 +142,8 @@
       {
         "definition_id": 135241,
         "spell_id": 14174,
+        "name": "Improved Kidney Shot",
+        "icon": "ability_rogue_kidneyshot",
         "max_rank": 2,
         "row": 4,
         "column": 2
@@ -116,6 +151,8 @@
       {
         "definition_id": 135240,
         "spell_id": 14186,
+        "name": "Seal Fate",
+        "icon": "spell_shadow_chilltouch",
         "max_rank": 3,
         "row": 5,
         "column": 2
@@ -123,6 +160,8 @@
       {
         "definition_id": 135239,
         "spell_id": 399956,
+        "name": "Mutilate",
+        "icon": "ability_rogue_deadlybrew",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -136,6 +175,8 @@
       {
         "definition_id": 135238,
         "spell_id": 14162,
+        "name": "Coup de Grace",
+        "icon": "ability_rogue_eviscerate",
         "max_rank": 3,
         "row": 0,
         "column": 0
@@ -143,6 +184,8 @@
       {
         "definition_id": 135271,
         "spell_id": 13732,
+        "name": "Efficient Strikes",
+        "icon": "spell_shadow_ritualofsacrifice",
         "max_rank": 2,
         "row": 0,
         "column": 1
@@ -150,6 +193,8 @@
       {
         "definition_id": 145370,
         "spell_id": 13712,
+        "name": "Lightning Reflexes",
+        "icon": "spell_nature_invisibilty",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -157,6 +202,8 @@
       {
         "definition_id": 135249,
         "spell_id": 1224716,
+        "name": "Puncturing Wounds",
+        "icon": "ability_backstab",
         "max_rank": 3,
         "row": 1,
         "column": 0
@@ -164,6 +211,8 @@
       {
         "definition_id": 135268,
         "spell_id": 13713,
+        "name": "Deflection",
+        "icon": "ability_parry",
         "max_rank": 3,
         "row": 1,
         "column": 1
@@ -171,6 +220,8 @@
       {
         "definition_id": 135267,
         "spell_id": 13705,
+        "name": "Precision",
+        "icon": "ability_marksmanship",
         "max_rank": 3,
         "row": 1,
         "column": 2
@@ -178,6 +229,8 @@
       {
         "definition_id": 135262,
         "spell_id": 13743,
+        "name": "Improved Sprint",
+        "icon": "ability_rogue_sprint",
         "max_rank": 2,
         "row": 1,
         "column": 3
@@ -185,6 +238,8 @@
       {
         "definition_id": 135266,
         "spell_id": 13742,
+        "name": "Endurance",
+        "icon": "spell_shadow_shadowward",
         "max_rank": 2,
         "row": 2,
         "column": 0
@@ -192,6 +247,8 @@
       {
         "definition_id": 135265,
         "spell_id": 14251,
+        "name": "Riposte",
+        "icon": "ability_warrior_challange",
         "max_rank": 1,
         "row": 2,
         "column": 1,
@@ -203,6 +260,8 @@
       {
         "definition_id": 135289,
         "spell_id": 1329265,
+        "name": "Composure",
+        "icon": "ability_rogue_fleetfooted",
         "max_rank": 2,
         "row": 2,
         "column": 3
@@ -210,6 +269,8 @@
       {
         "definition_id": 135263,
         "spell_id": 13754,
+        "name": "Improved Kick",
+        "icon": "ability_kick",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -217,6 +278,8 @@
       {
         "definition_id": 138268,
         "spell_id": 1310711,
+        "name": "Flawless Execution",
+        "icon": "inv_sword_35",
         "max_rank": 1,
         "row": 3,
         "column": 1
@@ -224,6 +287,8 @@
       {
         "definition_id": 135256,
         "spell_id": 30919,
+        "name": "Weapon Expertise",
+        "icon": "spell_holy_blessingofstrength",
         "max_rank": 2,
         "row": 3,
         "column": 2,
@@ -235,6 +300,8 @@
       {
         "definition_id": 135260,
         "spell_id": 18427,
+        "name": "Aggression",
+        "icon": "ability_racial_avatar",
         "max_rank": 3,
         "row": 3,
         "column": 3
@@ -242,6 +309,8 @@
       {
         "definition_id": 145965,
         "spell_id": 13715,
+        "name": "Dual Wield Specialization",
+        "icon": "ability_dualwield",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -249,6 +318,8 @@
       {
         "definition_id": 135258,
         "spell_id": 13877,
+        "name": "Blade Flurry",
+        "icon": "ability_warrior_punishingblow",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -256,6 +327,8 @@
       {
         "definition_id": 135257,
         "spell_id": 13960,
+        "name": "Hack and Slash",
+        "icon": "inv_sword_27",
         "max_rank": 5,
         "row": 4,
         "column": 2
@@ -263,6 +336,8 @@
       {
         "definition_id": 135270,
         "spell_id": 1329284,
+        "name": "Flash of Steel",
+        "icon": "ability_rogue_restlessblades",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -270,6 +345,8 @@
       {
         "definition_id": 135254,
         "spell_id": 13750,
+        "name": "Adrenaline Rush",
+        "icon": "spell_shadow_shadowworddominate",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -283,6 +360,8 @@
       {
         "definition_id": 135281,
         "spell_id": 13983,
+        "name": "Setup",
+        "icon": "spell_nature_mirrorimage",
         "max_rank": 3,
         "row": 0,
         "column": 0
@@ -290,6 +369,8 @@
       {
         "definition_id": 135291,
         "spell_id": 13958,
+        "name": "Master of Deception",
+        "icon": "spell_shadow_charm",
         "max_rank": 3,
         "row": 0,
         "column": 1
@@ -297,6 +378,8 @@
       {
         "definition_id": 135290,
         "spell_id": 14057,
+        "name": "Opportunity",
+        "icon": "ability_warrior_warcry",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -304,6 +387,8 @@
       {
         "definition_id": 135275,
         "spell_id": 14082,
+        "name": "Dirty Deeds",
+        "icon": "spell_shadow_summonsuccubus",
         "max_rank": 2,
         "row": 1,
         "column": 0
@@ -311,6 +396,8 @@
       {
         "definition_id": 135286,
         "spell_id": 13975,
+        "name": "Camouflage",
+        "icon": "ability_stealth",
         "max_rank": 3,
         "row": 1,
         "column": 1
@@ -318,6 +405,8 @@
       {
         "definition_id": 135279,
         "spell_id": 14079,
+        "name": "Improved Ambush",
+        "icon": "ability_rogue_ambush",
         "max_rank": 3,
         "row": 1,
         "column": 2
@@ -325,6 +414,8 @@
       {
         "definition_id": 135287,
         "spell_id": 1224782,
+        "name": "Dirty Tricks",
+        "icon": "ability_sap",
         "max_rank": 2,
         "row": 1,
         "column": 3
@@ -332,6 +423,8 @@
       {
         "definition_id": 135285,
         "spell_id": 13976,
+        "name": "Initiative",
+        "icon": "spell_shadow_fumble",
         "max_rank": 3,
         "row": 2,
         "column": 0
@@ -339,6 +432,8 @@
       {
         "definition_id": 135273,
         "spell_id": 14183,
+        "name": "Premeditation",
+        "icon": "spell_shadow_possession",
         "max_rank": 1,
         "row": 2,
         "column": 1
@@ -346,6 +441,8 @@
       {
         "definition_id": 135282,
         "spell_id": 14171,
+        "name": "Serrated Blades",
+        "icon": "inv_sword_17",
         "max_rank": 3,
         "row": 2,
         "column": 2
@@ -353,6 +450,8 @@
       {
         "definition_id": 135283,
         "spell_id": 13981,
+        "name": "Elusiveness",
+        "icon": "spell_magic_lesserinvisibilty",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -360,6 +459,8 @@
       {
         "definition_id": 135284,
         "spell_id": 14278,
+        "name": "Ghostly Strike",
+        "icon": "spell_shadow_curse",
         "max_rank": 1,
         "row": 3,
         "column": 1
@@ -367,6 +468,8 @@
       {
         "definition_id": 142619,
         "spell_id": 1310728,
+        "name": "Quick Getaway",
+        "icon": "ability_rogue_blackjack",
         "max_rank": 2,
         "row": 3,
         "column": 3,
@@ -378,6 +481,8 @@
       {
         "definition_id": 135277,
         "spell_id": 30894,
+        "name": "Heightened Senses",
+        "icon": "ability_ambush",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -385,6 +490,8 @@
       {
         "definition_id": 135276,
         "spell_id": 14185,
+        "name": "Preparation",
+        "icon": "spell_shadow_antishadow",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -392,6 +499,8 @@
       {
         "definition_id": 135278,
         "spell_id": 16511,
+        "name": "Hemorrhage",
+        "icon": "spell_shadow_lifedrain",
         "max_rank": 1,
         "row": 4,
         "column": 2,
@@ -403,6 +512,8 @@
       {
         "definition_id": 135280,
         "spell_id": 1329286,
+        "name": "Boot Knife",
+        "icon": "inv_sword_32",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -410,6 +521,8 @@
       {
         "definition_id": 142618,
         "spell_id": 1316709,
+        "name": "Death Mark",
+        "icon": "ability_creature_cursed_02",
         "max_rank": 1,
         "row": 6,
         "column": 1,

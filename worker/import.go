@@ -72,6 +72,9 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 			if chosen := settings.Options.Consumables; chosen != nil {
 				comparison.Assumptions = append(comparison.Assumptions, consumablesNote(chosen))
 			}
+			if note := customTalentsNote(settings.Options.Talents); note != "" {
+				comparison.Assumptions = append(comparison.Assumptions, note)
+			}
 		}
 		if note := legacyTalentsNote(request.Character.Talents); note != "" {
 			comparison.Assumptions = append(comparison.Assumptions, note)

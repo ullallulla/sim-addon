@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 
 	"needsim/protocol"
 	"needsim/worker/schema"
@@ -20,6 +21,9 @@ type RunOptions struct {
 	PartyBuffs      []string `json:"party_buffs,omitempty"`
 	IndividualBuffs []string `json:"individual_buffs,omitempty"`
 	Debuffs         []string `json:"debuffs,omitempty"`
+	// Talents overrides the exported character's talents with a positional engine talent string
+	// (e.g. "30303213002-050530045122100231"). Empty keeps the talents from the game export.
+	Talents string `json:"talents,omitempty"`
 	// Ammo overrides a Hunter's ammunition with one of the engine's arrows (a gun's shot has
 	// no table, and the engine gives guns arrow damage). Empty keeps what the game reported.
 	Ammo string `json:"ammo,omitempty"`
@@ -75,7 +79,38 @@ func (o *RunOptions) lists() map[string]*[]string {
 
 // IsZero reports whether the options change nothing.
 func (o *RunOptions) IsZero() bool {
-	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Ammo == "" && o.Imbue == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && !o.PrepullClearcasting && !o.CannotShredTarget && o.Encounter.isZero() && o.Consumables == nil && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
+	return o == nil || (o.DurationSeconds == 0 && o.Iterations == 0 && o.Talents == "" && o.Ammo == "" && o.Imbue == "" && !o.InFrontOfTarget && !o.AssumeBleedActive && !o.PrepullClearcasting && !o.CannotShredTarget && o.Encounter.isZero() && o.Consumables == nil && len(o.RaidBuffs)+len(o.PartyBuffs)+len(o.IndividualBuffs)+len(o.Debuffs) == 0)
+}
+
+// canonicalizeTalentString checks the syntax of a positional talent string (up to three
+// dash-separated digit runs) and trims trailing zeros and dashes so equivalent builds
+// fingerprint identically.
+func canonicalizeTalentString(raw string) (string, error) {
+	if len(raw) > 128 {
+		return "", fmt.Errorf("Custom talent string is too long.")
+	}
+	parts := strings.Split(raw, "-")
+	if len(parts) > 3 {
+		return "", fmt.Errorf("Custom talent string may have at most three trees.")
+	}
+	total := 0
+	for i, part := range parts {
+		for j := 0; j < len(part); j++ {
+			ch := part[j]
+			if ch < '0' || ch > '9' {
+				return "", fmt.Errorf("Custom talent string must contain only digits and dashes.")
+			}
+			total += int(ch - '0')
+		}
+		parts[i] = strings.TrimRight(part, "0")
+	}
+	if total == 0 {
+		return "", fmt.Errorf("Custom talents must spend at least one talent point; clear the override to use your exported talents.")
+	}
+	if total > 51 {
+		return "", fmt.Errorf("Custom talent point total (%d) exceeds the level-60 budget of 51.", total)
+	}
+	return strings.TrimRight(strings.Join(parts, "-"), "-"), nil
 }
 
 // Normalize validates the options against the pinned engine schema and returns them
@@ -94,6 +129,14 @@ func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Er
 	if o.Iterations != 0 && (o.Iterations < 3 || o.Iterations > MaxIterations) {
 		return nil, bad(fmt.Sprintf("Iterations must be 3–%d.", MaxIterations))
 	}
+	canonicalTalents := ""
+	if o.Talents != "" {
+		var err error
+		canonicalTalents, err = canonicalizeTalentString(o.Talents)
+		if err != nil {
+			return nil, bad(err.Error())
+		}
+	}
 	if o.Ammo != "" && !slices.Contains(arrowNames, o.Ammo) {
 		return nil, bad(fmt.Sprintf("%q is not an arrow the engine has.", o.Ammo))
 	}
@@ -108,7 +151,7 @@ func (o *RunOptions) Normalize(engineRevision string) (*RunOptions, *protocol.Er
 	if failure != nil {
 		return nil, failure
 	}
-	cleaned := &RunOptions{Encounter: encounter, Consumables: consumables, Imbue: o.Imbue, DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
+	cleaned := &RunOptions{Encounter: encounter, Consumables: consumables, Talents: canonicalTalents, Imbue: o.Imbue, DurationSeconds: o.DurationSeconds, Iterations: o.Iterations, Ammo: o.Ammo, InFrontOfTarget: o.InFrontOfTarget, AssumeBleedActive: o.AssumeBleedActive, PrepullClearcasting: o.PrepullClearcasting, CannotShredTarget: o.CannotShredTarget}
 	targets := cleaned.lists()
 	for _, group := range buffGroups {
 		known, err := buffSwitches(engineRevision, group.Message)

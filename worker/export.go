@@ -118,7 +118,13 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			return nil, failure
 		}
 	}
-	talentString, err := convertTalents(c.Talents, r.manifest.Revision, spec)
+	var talentString string
+	var err *protocol.Error
+	if options != nil && options.Talents != "" {
+		talentString, err = convertTalentString(options.Talents, r.manifest.Revision, spec)
+	} else {
+		talentString, err = convertTalents(c.Talents, r.manifest.Revision, spec)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -374,6 +380,57 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 	if total > 51 {
 		return "", exportProblem("character.talents", "Talent point total exceeds the level-60 budget.")
 	}
+	return validateTalentRanks(ranks, mapping, func(message string) *protocol.Error {
+		return exportProblem("character.talents", message)
+	})
+}
+
+func convertTalentString(raw, revision string, spec specDefinition) (string, *protocol.Error) {
+	bad := func(message string) *protocol.Error {
+		return &protocol.Error{Code: "unsupported_export_settings", Message: message}
+	}
+	canonical, syntaxErr := canonicalizeTalentString(raw)
+	if syntaxErr != nil {
+		return "", bad(syntaxErr.Error())
+	}
+	mapping, failure := loadTalentMapping(spec.Class, revision)
+	if failure != nil {
+		return "", failure
+	}
+	ranks := make([][]int, len(mapping.Trees))
+	for i, tree := range mapping.Trees {
+		ranks[i] = make([]int, len(tree))
+	}
+	parts := strings.Split(canonical, "-")
+	if len(parts) > len(mapping.Trees) {
+		return "", bad("Custom talent string has too many trees for " + titleCase(spec.Class) + ".")
+	}
+	total := 0
+	for treeIndex, part := range parts {
+		tree := mapping.Trees[treeIndex]
+		if len(part) > len(tree) {
+			return "", bad(fmt.Sprintf("Custom talent string has too many entries for %s tree %d.", titleCase(spec.Class), treeIndex+1))
+		}
+		for index := 0; index < len(part); index++ {
+			rank := int(part[index] - '0')
+			if rank < 0 || rank > tree[index].MaxRank {
+				name := tree[index].Name
+				if name == "" {
+					name = fmt.Sprintf("talent %d", index+1)
+				}
+				return "", bad(fmt.Sprintf("Custom talent %s exceeds its maximum rank of %d.", name, tree[index].MaxRank))
+			}
+			ranks[treeIndex][index] = rank
+			total += rank
+		}
+	}
+	if total > 51 {
+		return "", bad("Custom talent point total exceeds the level-60 budget of 51.")
+	}
+	return validateTalentRanks(ranks, mapping, bad)
+}
+
+func validateTalentRanks(ranks [][]int, mapping *talents.Mapping, fail func(string) *protocol.Error) (string, *protocol.Error) {
 	parts := make([]string, len(mapping.Trees))
 	for treeIndex, tree := range mapping.Trees {
 		for index, node := range tree {
@@ -386,7 +443,7 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 					}
 				}
 				if lower < node.Row*5 {
-					return "", exportProblem("character.talents", "Talent selection does not satisfy tier requirements.")
+					return "", fail("Talent selection does not satisfy tier requirements.")
 				}
 				if node.Prerequisite != nil {
 					met := false
@@ -396,7 +453,7 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 						}
 					}
 					if !met {
-						return "", exportProblem("character.talents", "Talent prerequisite is not fully purchased.")
+						return "", fail("Talent prerequisite is not fully purchased.")
 					}
 				}
 			}
@@ -405,6 +462,30 @@ func convertTalents(selections []protocol.Talent, revision string, spec specDefi
 		parts[treeIndex] = strings.TrimRight(parts[treeIndex], "0")
 	}
 	return strings.TrimRight(strings.Join(parts, "-"), "-"), nil
+}
+
+// customTalentsNote returns an explicit assumption note when custom dashboard talents override
+// the exported character's in-game talents.
+func customTalentsNote(talentString string) string {
+	if talentString == "" {
+		return ""
+	}
+	points := talentStringTreePoints(talentString)
+	return fmt.Sprintf("Using custom talents (%d/%d/%d) selected on the dashboard instead of the exported character's talents.", points[0], points[1], points[2])
+}
+
+func talentStringTreePoints(talentString string) [3]int {
+	var points [3]int
+	parts := strings.Split(talentString, "-")
+	for i := 0; i < len(parts) && i < 3; i++ {
+		for j := 0; j < len(parts[i]); j++ {
+			ch := parts[i][j]
+			if ch >= '0' && ch <= '9' {
+				points[i] += int(ch - '0')
+			}
+		}
+	}
+	return points
 }
 
 // legacyTalentsNote returns an explicit assumption note when the exported character

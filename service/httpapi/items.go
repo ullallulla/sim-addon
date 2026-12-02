@@ -53,6 +53,15 @@ type cachedIcon struct {
 	contentType string
 }
 
+type SpellTooltip struct {
+	SpellID int                 `json:"spell_id"`
+	Name    string              `json:"name"`
+	Icon    string              `json:"icon,omitempty"`
+	IconURL string              `json:"icon_url"`
+	Source  string              `json:"source"`
+	Rows    []worker.TooltipRow `json:"rows"`
+}
+
 type itemAssets struct {
 	worker         Simulator
 	cacheDir       string
@@ -61,12 +70,15 @@ type itemAssets struct {
 	iconBaseURL    string
 	client         *http.Client
 
-	mu              sync.Mutex
-	iconBytes       map[string]cachedIcon
-	discoveredIcons map[int]string
-	tooltips        map[string]*worker.ItemTooltip
-	inFlightIcons   map[string]chan struct{}
-	inFlightTips    map[string]chan struct{}
+	mu                   sync.Mutex
+	iconBytes            map[string]cachedIcon
+	discoveredIcons      map[int]string
+	discoveredSpellIcons map[int]string
+	tooltips             map[string]*worker.ItemTooltip
+	spellTooltips        map[string]*SpellTooltip
+	inFlightIcons        map[string]chan struct{}
+	inFlightTips         map[string]chan struct{}
+	inFlightSpellTips    map[string]chan struct{}
 }
 
 func newItemAssets(options Options) *itemAssets {
@@ -83,17 +95,20 @@ func newItemAssets(options Options) *itemAssets {
 		iconBase = defaultWowheadIconBase
 	}
 	return &itemAssets{
-		worker:          options.Worker,
-		cacheDir:        options.CacheDir,
-		disableRemote:   options.DisableRemoteItems,
-		tooltipBaseURL:  tooltipBase,
-		iconBaseURL:     iconBase,
-		client:          client,
-		iconBytes:       map[string]cachedIcon{},
-		discoveredIcons: map[int]string{},
-		tooltips:        map[string]*worker.ItemTooltip{},
-		inFlightIcons:   map[string]chan struct{}{},
-		inFlightTips:    map[string]chan struct{}{},
+		worker:               options.Worker,
+		cacheDir:             options.CacheDir,
+		disableRemote:        options.DisableRemoteItems,
+		tooltipBaseURL:       tooltipBase,
+		iconBaseURL:          iconBase,
+		client:               client,
+		iconBytes:            map[string]cachedIcon{},
+		discoveredIcons:      map[int]string{},
+		discoveredSpellIcons: map[int]string{},
+		tooltips:             map[string]*worker.ItemTooltip{},
+		spellTooltips:        map[string]*SpellTooltip{},
+		inFlightIcons:        map[string]chan struct{}{},
+		inFlightTips:         map[string]chan struct{}{},
+		inFlightSpellTips:    map[string]chan struct{}{},
 	}
 }
 
@@ -101,6 +116,8 @@ func registerItemAssets(mux *http.ServeMux, options Options) {
 	assets := newItemAssets(options)
 	mux.HandleFunc("/api/v1/items/{id}/icon", assets.handleIcon)
 	mux.HandleFunc("/api/v1/items/{id}/tooltip", assets.handleTooltip)
+	mux.HandleFunc("/api/v1/spells/{id}/icon", assets.handleSpellIcon)
+	mux.HandleFunc("/api/v1/spells/{id}/tooltip", assets.handleSpellTooltip)
 }
 
 func (a *itemAssets) handleIcon(w http.ResponseWriter, r *http.Request) {
@@ -170,6 +187,249 @@ func (a *itemAssets) handleTooltip(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 	}
 	writeJSON(w, http.StatusOK, tip)
+}
+
+func (a *itemAssets) handleSpellIcon(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use GET for spell icons.")
+		return
+	}
+	spellID, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || spellID <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid_query", "Specify a positive spell ID.")
+		return
+	}
+	iconName := a.resolveSpellIconName(r.Context(), spellID)
+	if iconName != "" {
+		if img, ok := a.loadIconBytes(r.Context(), iconName); ok {
+			w.Header().Set("Content-Type", img.contentType)
+			w.Header().Set("Cache-Control", "public, max-age=86400")
+			w.WriteHeader(http.StatusOK)
+			if r.Method != http.MethodHead {
+				_, _ = w.Write(img.data)
+			}
+			return
+		}
+	}
+	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=60")
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write([]byte(fallbackIconSVG))
+	}
+}
+
+func (a *itemAssets) handleSpellTooltip(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", "GET")
+		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use GET for spell tooltips.")
+		return
+	}
+	spellID, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || spellID <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid_query", "Specify a positive spell ID.")
+		return
+	}
+	q := r.URL.Query()
+	rank := 1
+	if raw := q.Get("rank"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 0 || parsed > 10 {
+			writeError(w, http.StatusBadRequest, "invalid_query", "rank must be an integer between 0 and 10.")
+			return
+		}
+		rank = parsed
+	}
+	defID := 0
+	if raw := q.Get("def"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 0 {
+			writeError(w, http.StatusBadRequest, "invalid_query", "def must be a non-negative integer.")
+			return
+		}
+		defID = parsed
+	}
+	if defID == 0 {
+		if meta, ok := worker.TalentSpellInfo(spellID); ok {
+			defID = meta.DefinitionID
+		}
+	}
+	tip := a.loadSpellTooltip(r.Context(), spellID, rank, defID)
+	if tip.Source == "wowhead" {
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+	}
+	writeJSON(w, http.StatusOK, tip)
+}
+
+func (a *itemAssets) resolveSpellIconName(ctx context.Context, spellID int) string {
+	if meta, ok := worker.TalentSpellInfo(spellID); ok && validIconName.MatchString(meta.Icon) {
+		return meta.Icon
+	}
+	a.mu.Lock()
+	icon := a.discoveredSpellIcons[spellID]
+	a.mu.Unlock()
+	if validIconName.MatchString(icon) {
+		return icon
+	}
+	if a.disableRemote {
+		return ""
+	}
+	defID := 0
+	if meta, ok := worker.TalentSpellInfo(spellID); ok {
+		defID = meta.DefinitionID
+	}
+	if tip := a.fetchOrLoadWowheadSpellTooltip(ctx, spellID, 1, defID); tip != nil && validIconName.MatchString(tip.Icon) {
+		return tip.Icon
+	}
+	return ""
+}
+
+func (a *itemAssets) loadSpellTooltip(ctx context.Context, spellID, rank, defID int) *SpellTooltip {
+	if !a.disableRemote {
+		if tip := a.fetchOrLoadWowheadSpellTooltip(ctx, spellID, rank, defID); tip != nil {
+			return tip
+		}
+	}
+	meta, known := worker.TalentSpellInfo(spellID)
+	name := fmt.Sprintf("Spell #%d", spellID)
+	icon := ""
+	rows := []worker.TooltipRow{}
+	if known && meta.Name != "" {
+		name = meta.Name
+		icon = meta.Icon
+	}
+	rows = append(rows, worker.TooltipRow{Left: []worker.TooltipSpan{{Text: name, Class: "q1 bold"}}})
+	if known && meta.MaxRank > 0 {
+		shownRank := rank
+		if shownRank < 1 {
+			shownRank = 1
+		}
+		rows = append(rows, worker.TooltipRow{Left: []worker.TooltipSpan{{Text: fmt.Sprintf("Rank %d/%d", shownRank, meta.MaxRank), Class: "q"}}})
+	} else if rank > 0 {
+		rows = append(rows, worker.TooltipRow{Left: []worker.TooltipSpan{{Text: fmt.Sprintf("Rank %d", rank), Class: "q"}}})
+	}
+	rows = append(rows, worker.TooltipRow{Space: true, Left: []worker.TooltipSpan{{Text: fmt.Sprintf("Spell ID %d", spellID), Class: "q0"}}})
+	return &SpellTooltip{
+		SpellID: spellID,
+		Name:    name,
+		Icon:    icon,
+		IconURL: fmt.Sprintf("/api/v1/spells/%d/icon", spellID),
+		Source:  "fallback",
+		Rows:    rows,
+	}
+}
+
+func (a *itemAssets) fetchOrLoadWowheadSpellTooltip(ctx context.Context, spellID, rank, defID int) *SpellTooltip {
+	key := fmt.Sprintf("%d_%d_%d", spellID, rank, defID)
+	for {
+		a.mu.Lock()
+		if cached, ok := a.spellTooltips[key]; ok {
+			a.mu.Unlock()
+			return cached
+		}
+		if wait, busy := a.inFlightSpellTips[key]; busy {
+			a.mu.Unlock()
+			select {
+			case <-wait:
+				continue
+			case <-ctx.Done():
+				return nil
+			}
+		}
+		done := make(chan struct{})
+		a.inFlightSpellTips[key] = done
+		a.mu.Unlock()
+
+		var loaded *SpellTooltip
+		if data, err := a.readDiskCache("spell-tooltips", key+".json"); err == nil && len(data) > 0 {
+			var parsed SpellTooltip
+			if json.Unmarshal(data, &parsed) == nil && len(parsed.Rows) > 0 {
+				loaded = &parsed
+			}
+		}
+		if loaded == nil {
+			if tip, err := a.fetchWowheadSpellTooltip(ctx, spellID, rank, defID); err == nil && tip != nil {
+				loaded = tip
+				if encoded, err := json.Marshal(tip); err == nil {
+					a.writeDiskCache("spell-tooltips", key+".json", encoded)
+				}
+			}
+		}
+
+		a.mu.Lock()
+		if loaded != nil {
+			a.spellTooltips[key] = loaded
+			if validIconName.MatchString(loaded.Icon) {
+				a.discoveredSpellIcons[spellID] = loaded.Icon
+			}
+		}
+		delete(a.inFlightSpellTips, key)
+		close(done)
+		a.mu.Unlock()
+		return loaded
+	}
+}
+
+func (a *itemAssets) fetchWowheadSpellTooltip(ctx context.Context, spellID, rank, defID int) (*SpellTooltip, error) {
+	params := url.Values{}
+	params.Set("dataEnv", "16")
+	params.Set("lvl", "60")
+	if defID > 0 {
+		params.Set("def", strconv.Itoa(defID))
+	}
+	if rank > 0 {
+		params.Set("rank", strconv.Itoa(rank))
+	}
+	endpoint := fmt.Sprintf("%s/forever/tooltip/spell/%d?%s", a.tooltipBaseURL, spellID, params.Encode())
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "NeedSim/1.0")
+	req.Header.Set("Accept", "application/json")
+	resp, err := a.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("wowhead status %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxTooltipBytes+1))
+	if err != nil || len(body) == 0 || len(body) > maxTooltipBytes {
+		return nil, fmt.Errorf("invalid wowhead spell tooltip payload")
+	}
+	var payload struct {
+		Name    string `json:"name"`
+		Icon    string `json:"icon"`
+		Tooltip string `json:"tooltip"`
+		Error   string `json:"error"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return nil, err
+	}
+	if payload.Error != "" || strings.TrimSpace(payload.Tooltip) == "" {
+		return nil, fmt.Errorf("empty wowhead spell tooltip")
+	}
+	rows := parseWowheadTooltipHTML(payload.Tooltip)
+	if len(rows) == 0 {
+		return nil, fmt.Errorf("unparseable wowhead spell tooltip")
+	}
+	icon := strings.ToLower(strings.TrimSpace(payload.Icon))
+	if !validIconName.MatchString(icon) {
+		if meta, ok := worker.TalentSpellInfo(spellID); ok {
+			icon = meta.Icon
+		}
+	}
+	return &SpellTooltip{
+		SpellID: spellID,
+		Name:    payload.Name,
+		Icon:    icon,
+		IconURL: fmt.Sprintf("/api/v1/spells/%d/icon", spellID),
+		Source:  "wowhead",
+		Rows:    rows,
+	}, nil
 }
 
 func (a *itemAssets) resolveIconName(ctx context.Context, itemID int) string {

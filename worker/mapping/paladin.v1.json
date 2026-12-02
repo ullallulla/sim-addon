@@ -2,11 +2,18 @@
   "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "source_path": "ui/sim/talents/trees/paladin.json",
   "source_sha256": "36039cc623612e47b00e51628f2e56dad55a970f1a39731aee40039fa8022538",
+  "tree_names": [
+    "Holy",
+    "Protection",
+    "Retribution"
+  ],
   "trees": [
     [
       {
         "definition_id": 134830,
         "spell_id": 20205,
+        "name": "Spiritual Focus",
+        "icon": "spell_arcane_blink",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -14,6 +21,8 @@
       {
         "definition_id": 145961,
         "spell_id": 20262,
+        "name": "Divine Strength",
+        "icon": "ability_golemthunderclap",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -21,6 +30,8 @@
       {
         "definition_id": 134828,
         "spell_id": 20237,
+        "name": "Healing Light",
+        "icon": "spell_holy_holybolt",
         "max_rank": 3,
         "row": 1,
         "column": 0
@@ -28,6 +39,8 @@
       {
         "definition_id": 142623,
         "spell_id": 1310899,
+        "name": "Reverence",
+        "icon": "spell_holy_divineillumination",
         "max_rank": 2,
         "row": 1,
         "column": 1
@@ -35,6 +48,8 @@
       {
         "definition_id": 134829,
         "spell_id": 20224,
+        "name": "Improved Seals",
+        "icon": "ability_thunderbolt",
         "max_rank": 5,
         "row": 1,
         "column": 2
@@ -42,6 +57,8 @@
       {
         "definition_id": 134822,
         "spell_id": 429144,
+        "name": "Purifying Power",
+        "icon": "spell_holy_purifyingpower",
         "max_rank": 2,
         "row": 1,
         "column": 3
@@ -49,6 +66,8 @@
       {
         "definition_id": 134820,
         "spell_id": 20216,
+        "name": "Divine Favor",
+        "icon": "spell_holy_heal",
         "max_rank": 1,
         "row": 2,
         "column": 0
@@ -56,6 +75,8 @@
       {
         "definition_id": 134824,
         "spell_id": 20210,
+        "name": "Illumination",
+        "icon": "spell_holy_greaterheal",
         "max_rank": 5,
         "row": 2,
         "column": 1,
@@ -67,6 +88,8 @@
       {
         "definition_id": 135234,
         "spell_id": 1237268,
+        "name": "Holy Conduit",
+        "icon": "spell_holy_devineaegis",
         "max_rank": 2,
         "row": 2,
         "column": 2
@@ -74,6 +97,8 @@
       {
         "definition_id": 134819,
         "spell_id": 1310904,
+        "name": "Divine Precision",
+        "icon": "spell_holy_mindsooth",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -81,6 +106,8 @@
       {
         "definition_id": 142625,
         "spell_id": 426065,
+        "name": "Infusion of Light",
+        "icon": "ability_paladin_infusionoflight",
         "max_rank": 2,
         "row": 3,
         "column": 1
@@ -88,6 +115,8 @@
       {
         "definition_id": 134825,
         "spell_id": 1328548,
+        "name": "Oath of Light",
+        "icon": "spell_holy_greaterblessingoflight",
         "max_rank": 1,
         "row": 3,
         "column": 2
@@ -95,6 +124,8 @@
       {
         "definition_id": 142624,
         "spell_id": 1310905,
+        "name": "Consecrated Ground",
+        "icon": "spell_holy_innerfire",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -102,6 +133,8 @@
       {
         "definition_id": 134818,
         "spell_id": 1311606,
+        "name": "Holy Shock",
+        "icon": "spell_holy_searinglight",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -109,6 +142,8 @@
       {
         "definition_id": 145962,
         "spell_id": 1328550,
+        "name": "Boundless Light",
+        "icon": "ability_paladin_sacredcleansing",
         "max_rank": 2,
         "row": 4,
         "column": 2,
@@ -120,6 +155,8 @@
       {
         "definition_id": 134816,
         "spell_id": 5923,
+        "name": "Holy Power",
+        "icon": "spell_holy_power",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -127,6 +164,8 @@
       {
         "definition_id": 134815,
         "spell_id": 1310911,
+        "name": "Light's Vigil",
+        "icon": "ability_paladin_judgementofthepure",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -140,6 +179,8 @@
       {
         "definition_id": 134827,
         "spell_id": 20257,
+        "name": "Divine Intellect",
+        "icon": "spell_nature_sleep",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -147,6 +188,8 @@
       {
         "definition_id": 135151,
         "spell_id": 20127,
+        "name": "Redoubt",
+        "icon": "ability_defend",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -154,6 +197,8 @@
       {
         "definition_id": 135163,
         "spell_id": 20189,
+        "name": "Precision",
+        "icon": "ability_rogue_ambush",
         "max_rank": 3,
         "row": 1,
         "column": 0
@@ -161,6 +206,8 @@
       {
         "definition_id": 135162,
         "spell_id": 20174,
+        "name": "Guardian's Favor",
+        "icon": "spell_holy_sealofprotection",
         "max_rank": 2,
         "row": 1,
         "column": 1
@@ -168,6 +215,8 @@
       {
         "definition_id": 135157,
         "spell_id": 1224697,
+        "name": "Sacred Duty",
+        "icon": "spell_holy_divineintervention",
         "max_rank": 2,
         "row": 1,
         "column": 3
@@ -175,6 +224,8 @@
       {
         "definition_id": 135150,
         "spell_id": 1311015,
+        "name": "Templar's Bulwark",
+        "icon": "ability_paladin_shieldofthetemplar",
         "max_rank": 1,
         "row": 2,
         "column": 0
@@ -182,6 +233,8 @@
       {
         "definition_id": 135158,
         "spell_id": 20487,
+        "name": "Improved Hammer of Justice",
+        "icon": "spell_holy_sealofmight",
         "max_rank": 3,
         "row": 2,
         "column": 1
@@ -189,6 +242,8 @@
       {
         "definition_id": 142626,
         "spell_id": 20150,
+        "name": "Shield Specialization",
+        "icon": "inv_shield_06",
         "max_rank": 2,
         "row": 2,
         "column": 2,
@@ -200,6 +255,8 @@
       {
         "definition_id": 135155,
         "spell_id": 20143,
+        "name": "Toughness",
+        "icon": "spell_holy_devotion",
         "max_rank": 5,
         "row": 2,
         "column": 3
@@ -207,6 +264,8 @@
       {
         "definition_id": 142630,
         "spell_id": 1310994,
+        "name": "Swift Judgement",
+        "icon": "ability_paladin_judgementred",
         "max_rank": 1,
         "row": 3,
         "column": 0,
@@ -218,6 +277,8 @@
       {
         "definition_id": 135159,
         "spell_id": 20468,
+        "name": "Improved Righteous Fury",
+        "icon": "spell_holy_sealoffury",
         "max_rank": 3,
         "row": 3,
         "column": 1
@@ -225,6 +286,8 @@
       {
         "definition_id": 135161,
         "spell_id": 20096,
+        "name": "Anticipation",
+        "icon": "spell_magic_lesserinvisibilty",
         "max_rank": 5,
         "row": 3,
         "column": 2
@@ -232,6 +295,8 @@
       {
         "definition_id": 135164,
         "spell_id": 1328546,
+        "name": "Stoicism",
+        "icon": "spell_holy_stoicism",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -239,6 +304,8 @@
       {
         "definition_id": 135153,
         "spell_id": 20925,
+        "name": "Holy Shield",
+        "icon": "spell_holy_blessingofprotection",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -246,6 +313,8 @@
       {
         "definition_id": 135152,
         "spell_id": 20177,
+        "name": "Reckoning",
+        "icon": "spell_holy_blessingofstrength",
         "max_rank": 5,
         "row": 4,
         "column": 2
@@ -253,6 +322,8 @@
       {
         "definition_id": 142631,
         "spell_id": 1311034,
+        "name": "Iron Creed",
+        "icon": "spell_holy_improvedresistanceauras",
         "max_rank": 3,
         "row": 5,
         "column": 2
@@ -260,6 +331,8 @@
       {
         "definition_id": 142627,
         "spell_id": 1328544,
+        "name": "Shieldsworn",
+        "icon": "spell_holy_greaterblessingofsanctuary",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -273,6 +346,8 @@
       {
         "definition_id": 135237,
         "spell_id": 20060,
+        "name": "Deflection",
+        "icon": "ability_parry",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -280,6 +355,8 @@
       {
         "definition_id": 135236,
         "spell_id": 20101,
+        "name": "Benediction",
+        "icon": "spell_frost_windwalkon",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -287,6 +364,8 @@
       {
         "definition_id": 135235,
         "spell_id": 25956,
+        "name": "Improved Judgement",
+        "icon": "spell_holy_righteousfury",
         "max_rank": 2,
         "row": 1,
         "column": 0
@@ -294,6 +373,8 @@
       {
         "definition_id": 135233,
         "spell_id": 20117,
+        "name": "Conviction",
+        "icon": "spell_holy_retributionaura",
         "max_rank": 3,
         "row": 1,
         "column": 1
@@ -301,6 +382,8 @@
       {
         "definition_id": 135231,
         "spell_id": 1311074,
+        "name": "Sanctified Judgement",
+        "icon": "ability_paladin_judgementblue",
         "max_rank": 3,
         "row": 1,
         "column": 2
@@ -308,6 +391,8 @@
       {
         "definition_id": 135232,
         "spell_id": 9452,
+        "name": "Vindication",
+        "icon": "spell_holy_vindication",
         "max_rank": 3,
         "row": 2,
         "column": 0
@@ -315,6 +400,8 @@
       {
         "definition_id": 134826,
         "spell_id": 9453,
+        "name": "Unyielding Faith",
+        "icon": "spell_holy_unyieldingfaith",
         "max_rank": 2,
         "row": 2,
         "column": 1
@@ -322,6 +409,8 @@
       {
         "definition_id": 135226,
         "spell_id": 20375,
+        "name": "Seal of Command",
+        "icon": "ability_warrior_innerrage",
         "max_rank": 1,
         "row": 2,
         "column": 2
@@ -329,6 +418,8 @@
       {
         "definition_id": 135229,
         "spell_id": 26022,
+        "name": "Pursuit of Justice",
+        "icon": "spell_holy_persuitofjustice",
         "max_rank": 2,
         "row": 2,
         "column": 3
@@ -336,6 +427,8 @@
       {
         "definition_id": 135228,
         "spell_id": 9799,
+        "name": "Eye for an Eye",
+        "icon": "spell_holy_eyeforaneye",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -343,6 +436,8 @@
       {
         "definition_id": 135230,
         "spell_id": 1311087,
+        "name": "Sacred Arbiter",
+        "icon": "inv_sword_08",
         "max_rank": 1,
         "row": 3,
         "column": 1
@@ -350,6 +445,8 @@
       {
         "definition_id": 135227,
         "spell_id": 20111,
+        "name": "Two-Handed Weapon Specialization",
+        "icon": "inv_hammer_04",
         "max_rank": 3,
         "row": 3,
         "column": 3
@@ -357,6 +454,8 @@
       {
         "definition_id": 145960,
         "spell_id": 1328370,
+        "name": "Turn Evil",
+        "icon": "spell_holy_turnundead",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -364,6 +463,8 @@
       {
         "definition_id": 135224,
         "spell_id": 20066,
+        "name": "Repentance",
+        "icon": "spell_holy_prayerofhealing",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -371,6 +472,8 @@
       {
         "definition_id": 135223,
         "spell_id": 20049,
+        "name": "Vengeance",
+        "icon": "ability_racial_avatar",
         "max_rank": 3,
         "row": 4,
         "column": 2,
@@ -382,6 +485,8 @@
       {
         "definition_id": 142634,
         "spell_id": 1311084,
+        "name": "Champion of the Light",
+        "icon": "ability_paladin_enlightenedjudgements",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -389,6 +494,8 @@
       {
         "definition_id": 135222,
         "spell_id": 1310735,
+        "name": "Unsealed Wrath",
+        "icon": "spell_holy_blessedresillience",
         "max_rank": 1,
         "row": 6,
         "column": 1,

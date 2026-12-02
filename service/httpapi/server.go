@@ -344,6 +344,19 @@ func NewHandler(version string, options Options) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, suggestion)
 	})
+	mux.HandleFunc("/api/v1/talents/{class}", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			writeError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use GET for class talent trees.")
+			return
+		}
+		trees, failure := worker.ClassTalentsFor(r.PathValue("class"))
+		if failure != nil {
+			writeWorkerError(w, failure)
+			return
+		}
+		writeJSON(w, http.StatusOK, trees)
+	})
 	mux.HandleFunc("/api/v1/compare", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", "POST")

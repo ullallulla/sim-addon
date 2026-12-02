@@ -2,11 +2,18 @@
   "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "source_path": "ui/sim/talents/trees/shaman.json",
   "source_sha256": "667febf7c59bf5ebf11cfbfbb465b0ab9dfce8188cc79bb624de803d844e7c8c",
+  "tree_names": [
+    "Elemental",
+    "Enhancement",
+    "Restoration"
+  ],
   "trees": [
     [
       {
         "definition_id": 134234,
         "spell_id": 16039,
+        "name": "Convection",
+        "icon": "spell_nature_wispsplode",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -14,6 +21,8 @@
       {
         "definition_id": 134233,
         "spell_id": 16035,
+        "name": "Concussion",
+        "icon": "spell_nature_earthshock",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -21,6 +30,8 @@
       {
         "definition_id": 134230,
         "spell_id": 30160,
+        "name": "Elemental Devastation",
+        "icon": "spell_fire_elementaldevastation",
         "max_rank": 3,
         "row": 1,
         "column": 0
@@ -28,6 +39,8 @@
       {
         "definition_id": 134228,
         "spell_id": 16040,
+        "name": "Reverberation",
+        "icon": "spell_frost_frostward",
         "max_rank": 5,
         "row": 1,
         "column": 1
@@ -35,6 +48,8 @@
       {
         "definition_id": 134232,
         "spell_id": 16578,
+        "name": "Elemental Alacrity",
+        "icon": "spell_lightning_lightningbolt01",
         "max_rank": 3,
         "row": 1,
         "column": 2
@@ -42,6 +57,8 @@
       {
         "definition_id": 134231,
         "spell_id": 16038,
+        "name": "Call of Flame",
+        "icon": "spell_fire_immolation",
         "max_rank": 3,
         "row": 1,
         "column": 3
@@ -49,6 +66,8 @@
       {
         "definition_id": 134229,
         "spell_id": 16164,
+        "name": "Elemental Focus",
+        "icon": "spell_shadow_manaburn",
         "max_rank": 1,
         "row": 2,
         "column": 0
@@ -56,6 +75,8 @@
       {
         "definition_id": 134226,
         "spell_id": 28996,
+        "name": "Elemental Warding",
+        "icon": "spell_nature_spiritarmor",
         "max_rank": 3,
         "row": 2,
         "column": 1
@@ -63,6 +84,8 @@
       {
         "definition_id": 134225,
         "spell_id": 16086,
+        "name": "Trial by Fire",
+        "icon": "spell_fire_sealoffire",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -70,6 +93,8 @@
       {
         "definition_id": 134224,
         "spell_id": 29062,
+        "name": "Eye of the Storm",
+        "icon": "spell_nature_eyeofthestorm",
         "max_rank": 3,
         "row": 3,
         "column": 1
@@ -77,6 +102,8 @@
       {
         "definition_id": 134223,
         "spell_id": 1222988,
+        "name": "Earthbound",
+        "icon": "spell_nature_stranglevines",
         "max_rank": 1,
         "row": 3,
         "column": 3
@@ -84,6 +111,8 @@
       {
         "definition_id": 134222,
         "spell_id": 28999,
+        "name": "Elemental Reach",
+        "icon": "spell_nature_stormreach",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -91,6 +120,8 @@
       {
         "definition_id": 134221,
         "spell_id": 16120,
+        "name": "Call of Thunder",
+        "icon": "spell_nature_callstorm",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -98,6 +129,8 @@
       {
         "definition_id": 134220,
         "spell_id": 408438,
+        "name": "Lightning Overload",
+        "icon": "spell_nature_lightningoverload",
         "max_rank": 3,
         "row": 4,
         "column": 2,
@@ -109,6 +142,8 @@
       {
         "definition_id": 134227,
         "spell_id": 16089,
+        "name": "Elemental Fury",
+        "icon": "spell_fire_volcano",
         "max_rank": 5,
         "row": 5,
         "column": 2,
@@ -120,6 +155,8 @@
       {
         "definition_id": 134219,
         "spell_id": 16166,
+        "name": "Lightning Mastery",
+        "icon": "spell_nature_unrelentingstorm",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -133,6 +170,8 @@
       {
         "definition_id": 134218,
         "spell_id": 16043,
+        "name": "Earth's Grasp",
+        "icon": "spell_nature_stoneclawtotem",
         "max_rank": 2,
         "row": 0,
         "column": 0
@@ -140,6 +179,8 @@
       {
         "definition_id": 134214,
         "spell_id": 16255,
+        "name": "Thundering Strikes",
+        "icon": "ability_thunderbolt",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -147,6 +188,8 @@
       {
         "definition_id": 134217,
         "spell_id": 17485,
+        "name": "Ancestral Knowledge",
+        "icon": "spell_shadow_grimward",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -154,6 +197,8 @@
       {
         "definition_id": 134215,
         "spell_id": 16258,
+        "name": "Guardian Totems",
+        "icon": "spell_nature_stoneskintotem",
         "max_rank": 2,
         "row": 1,
         "column": 0
@@ -161,6 +206,8 @@
       {
         "definition_id": 134216,
         "spell_id": 415140,
+        "name": "Mental Dexterity",
+        "icon": "spell_nature_mentalquickness",
         "max_rank": 3,
         "row": 1,
         "column": 1
@@ -168,6 +215,8 @@
       {
         "definition_id": 134212,
         "spell_id": 16261,
+        "name": "Improved Lightning Shield",
+        "icon": "spell_nature_lightningshield",
         "max_rank": 3,
         "row": 1,
         "column": 2
@@ -175,6 +224,8 @@
       {
         "definition_id": 134211,
         "spell_id": 16266,
+        "name": "Elemental Weapons",
+        "icon": "spell_fire_flametounge",
         "max_rank": 3,
         "row": 2,
         "column": 0
@@ -182,6 +233,8 @@
       {
         "definition_id": 134210,
         "spell_id": 1223030,
+        "name": "Shamanistic Focus",
+        "icon": "spell_nature_elementalabsorption",
         "max_rank": 1,
         "row": 2,
         "column": 2
@@ -189,6 +242,8 @@
       {
         "definition_id": 134209,
         "spell_id": 16254,
+        "name": "Anticipation",
+        "icon": "spell_nature_mirrorimage",
         "max_rank": 3,
         "row": 2,
         "column": 3
@@ -196,6 +251,8 @@
       {
         "definition_id": 134207,
         "spell_id": 16252,
+        "name": "Toughness",
+        "icon": "spell_holy_devotion",
         "max_rank": 5,
         "row": 3,
         "column": 0
@@ -203,6 +260,8 @@
       {
         "definition_id": 134208,
         "spell_id": 16256,
+        "name": "Flurry",
+        "icon": "ability_ghoulfrenzy",
         "max_rank": 5,
         "row": 3,
         "column": 1,
@@ -214,6 +273,8 @@
       {
         "definition_id": 134204,
         "spell_id": 17364,
+        "name": "Stormstrike",
+        "icon": "ability_shaman_stormstrike",
         "max_rank": 1,
         "row": 3,
         "column": 2
@@ -221,6 +282,8 @@
       {
         "definition_id": 134213,
         "spell_id": 16262,
+        "name": "Improved Ghost Wolf",
+        "icon": "spell_nature_spiritwolf",
         "max_rank": 2,
         "row": 3,
         "column": 3
@@ -228,6 +291,8 @@
       {
         "definition_id": 134206,
         "spell_id": 16268,
+        "name": "Spirit Weapons",
+        "icon": "ability_parry",
         "max_rank": 1,
         "row": 4,
         "column": 0
@@ -235,6 +300,8 @@
       {
         "definition_id": 134205,
         "spell_id": 30812,
+        "name": "Mental Quickness",
+        "icon": "spell_nature_sleep",
         "max_rank": 2,
         "row": 4,
         "column": 1
@@ -242,6 +309,8 @@
       {
         "definition_id": 134203,
         "spell_id": 1223031,
+        "name": "Improved Stormstrike",
+        "icon": "spell_shaman_improvedstormstrike",
         "max_rank": 2,
         "row": 4,
         "column": 2,
@@ -253,6 +322,8 @@
       {
         "definition_id": 134202,
         "spell_id": 408498,
+        "name": "Maelstrom Weapon",
+        "icon": "spell_shaman_maelstromweapon",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -260,6 +331,8 @@
       {
         "definition_id": 134201,
         "spell_id": 425336,
+        "name": "Rage of the Farseer",
+        "icon": "spell_nature_bloodlust",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -273,6 +346,8 @@
       {
         "definition_id": 134200,
         "spell_id": 16182,
+        "name": "Improved Healing Wave",
+        "icon": "spell_nature_magicimmunity",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -280,6 +355,8 @@
       {
         "definition_id": 134190,
         "spell_id": 16179,
+        "name": "Tidal Focus",
+        "icon": "spell_frost_manarecharge",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -287,6 +364,8 @@
       {
         "definition_id": 134195,
         "spell_id": 1223033,
+        "name": "Mindfulness",
+        "icon": "spell_nature_sleep",
         "max_rank": 3,
         "row": 1,
         "column": 0
@@ -294,6 +373,8 @@
       {
         "definition_id": 134197,
         "spell_id": 29187,
+        "name": "Natural Grace",
+        "icon": "spell_nature_healingtouch",
         "max_rank": 3,
         "row": 1,
         "column": 1
@@ -301,6 +382,8 @@
       {
         "definition_id": 134196,
         "spell_id": 16173,
+        "name": "Totemic Focus",
+        "icon": "spell_nature_moonglow",
         "max_rank": 5,
         "row": 1,
         "column": 2
@@ -308,6 +391,8 @@
       {
         "definition_id": 134198,
         "spell_id": 16184,
+        "name": "Improved Reincarnation",
+        "icon": "spell_nature_reincarnation",
         "max_rank": 2,
         "row": 1,
         "column": 3
@@ -315,6 +400,8 @@
       {
         "definition_id": 134192,
         "spell_id": 16176,
+        "name": "Ancestral Healing",
+        "icon": "spell_nature_undyingstrength",
         "max_rank": 3,
         "row": 2,
         "column": 0
@@ -322,6 +409,8 @@
       {
         "definition_id": 134194,
         "spell_id": 16181,
+        "name": "Healing Focus",
+        "icon": "spell_nature_healingwavelesser",
         "max_rank": 3,
         "row": 2,
         "column": 1
@@ -329,6 +418,8 @@
       {
         "definition_id": 134193,
         "spell_id": 408510,
+        "name": "Water Shield",
+        "icon": "ability_shaman_watershield",
         "max_rank": 1,
         "row": 2,
         "column": 2
@@ -336,6 +427,8 @@
       {
         "definition_id": 134199,
         "spell_id": 16194,
+        "name": "Tidal Mastery",
+        "icon": "spell_nature_tranquility",
         "max_rank": 5,
         "row": 3,
         "column": 0
@@ -343,6 +436,8 @@
       {
         "definition_id": 134191,
         "spell_id": 16187,
+        "name": "Restorative Totems",
+        "icon": "spell_nature_manaregentotem",
         "max_rank": 5,
         "row": 3,
         "column": 1
@@ -350,6 +445,8 @@
       {
         "definition_id": 134189,
         "spell_id": 16190,
+        "name": "Mana Tide Totem",
+        "icon": "spell_frost_summonwaterelemental",
         "max_rank": 1,
         "row": 3,
         "column": 2
@@ -357,6 +454,8 @@
       {
         "definition_id": 134188,
         "spell_id": 29206,
+        "name": "Healing Way",
+        "icon": "spell_nature_healingway",
         "max_rank": 3,
         "row": 4,
         "column": 1
@@ -364,6 +463,8 @@
       {
         "definition_id": 134187,
         "spell_id": 16188,
+        "name": "Nature's Swiftness",
+        "icon": "spell_nature_ravenform",
         "max_rank": 1,
         "row": 4,
         "column": 2
@@ -371,6 +472,8 @@
       {
         "definition_id": 134186,
         "spell_id": 16178,
+        "name": "Purification",
+        "icon": "spell_frost_wizardmark",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -378,6 +481,8 @@
       {
         "definition_id": 134185,
         "spell_id": 408521,
+        "name": "Riptide",
+        "icon": "spell_nature_riptide",
         "max_rank": 1,
         "row": 6,
         "column": 1,

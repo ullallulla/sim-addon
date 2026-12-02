@@ -520,28 +520,148 @@ async function showItemTooltip(frame) {
   }
 }
 
+const spellTooltipCache = new Map(); // "spellId:rank:defId" -> Promise<SpellTooltip> | SpellTooltip
+
+function spellIconUrl(spellId) {
+  return `/api/v1/spells/${encodeURIComponent(spellId)}/icon`;
+}
+
+function fetchSpellTooltip(spellId, rank, defId) {
+  const key = `${spellId}:${rank}:${defId}`;
+  const cached = spellTooltipCache.get(key);
+  if (cached) return Promise.resolve(cached);
+  const params = new URLSearchParams();
+  if (rank > 0) params.set("rank", String(rank));
+  if (defId > 0) params.set("def", String(defId));
+  const qs = params.toString();
+  const url = `/api/v1/spells/${encodeURIComponent(spellId)}/tooltip${qs ? `?${qs}` : ""}`;
+  const promise = fetch(url, { cache: "default" })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .then((data) => {
+      spellTooltipCache.set(key, data);
+      return data;
+    })
+    .catch((err) => {
+      spellTooltipCache.delete(key);
+      throw err;
+    });
+  spellTooltipCache.set(key, promise);
+  return promise;
+}
+
+function renderSpellTooltipContent(tip, frame) {
+  const ui = ensureTooltipPortal();
+  ui.iconImg.src = tip.icon_url || spellIconUrl(tip.spell_id);
+  ui.box.replaceChildren();
+  const rows = Array.isArray(tip.rows) ? tip.rows : [];
+  for (const row of rows) {
+    const line = document.createElement("div");
+    const hasRight = Array.isArray(row.right) && row.right.length > 0;
+    line.className = "tt-row" + (row.space ? " tt-space" : "") + (hasRight ? " tt-row-split" : "");
+    if (hasRight) {
+      const left = document.createElement("span");
+      for (const span of row.left || []) left.append(renderTooltipSpan(span));
+      const right = document.createElement("span");
+      right.className = "tt-right";
+      for (const span of row.right || []) right.append(renderTooltipSpan(span));
+      line.append(left, right);
+    } else {
+      for (const span of row.left || []) line.append(renderTooltipSpan(span));
+    }
+    ui.box.append(line);
+  }
+  const extra = talentTooltipFooter(frame);
+  for (const note of extra) {
+    const line = document.createElement("div");
+    line.className = "tt-row" + (note.space ? " tt-space" : "");
+    line.append(renderTooltipSpan({ text: note.text, class: note.class }));
+    ui.box.append(line);
+  }
+}
+
+async function showSpellTooltip(frame) {
+  const spellId = Number(frame.dataset.spellId) || 0;
+  if (spellId <= 0) return;
+  const points = Number(frame.dataset.points) || 0;
+  const rank = Math.max(points, 1);
+  const defId = Number(frame.dataset.defId) || 0;
+  const key = `${spellId}:${rank}:${defId}`;
+  tooltipAnchor = frame;
+  const seq = ++tooltipSeq;
+  const ui = ensureTooltipPortal();
+  const cached = spellTooltipCache.get(key);
+
+  if (cached && typeof cached.then !== "function") {
+    renderSpellTooltipContent(cached, frame);
+    ui.portal.hidden = false;
+    positionItemTooltip(frame);
+    return;
+  }
+
+  ui.iconImg.src = spellIconUrl(spellId);
+  ui.box.replaceChildren();
+  const loading = document.createElement("div");
+  loading.className = "tt-row";
+  loading.append(renderTooltipSpan({ text: frame.dataset.name || `Spell #${spellId}`, class: "q1 bold" }));
+  const sub = document.createElement("div");
+  sub.className = "tt-loading";
+  sub.textContent = "Loading spell tooltip…";
+  ui.box.append(loading, sub);
+  ui.portal.hidden = false;
+  positionItemTooltip(frame);
+
+  try {
+    const tip = await fetchSpellTooltip(spellId, rank, defId);
+    if (seq !== tooltipSeq || tooltipAnchor !== frame) return;
+    if (!frame.isConnected) {
+      hideItemTooltip();
+      return;
+    }
+    renderSpellTooltipContent(tip, frame);
+    positionItemTooltip(frame);
+  } catch {
+    if (seq !== tooltipSeq || tooltipAnchor !== frame) return;
+    hideItemTooltip();
+  }
+}
+
+function tooltipTarget(node) {
+  return node?.closest?.(".item-icon-frame[data-item-id], .talent-node[data-spell-id]") || null;
+}
+
+function showTooltipFor(frame) {
+  if (frame.dataset.spellId) showSpellTooltip(frame);
+  else showItemTooltip(frame);
+}
+
 function initializeItemTooltips() {
   document.addEventListener("pointerover", (event) => {
-    const frame = event.target?.closest?.(".item-icon-frame[data-item-id]");
+    const frame = tooltipTarget(event.target);
     if (!frame || frame === tooltipAnchor) return;
-    showItemTooltip(frame);
+    showTooltipFor(frame);
   });
   document.addEventListener("pointerout", (event) => {
     if (!tooltipAnchor) return;
-    const leaving = event.target?.closest?.(".item-icon-frame[data-item-id]");
+    const leaving = tooltipTarget(event.target);
     if (!leaving || leaving !== tooltipAnchor) return;
     if (event.relatedTarget && leaving.contains(event.relatedTarget)) return;
     hideItemTooltip();
   });
   document.addEventListener("focusin", (event) => {
-    const frame = event.target?.closest?.(".item-icon-frame[data-item-id]");
-    if (frame) showItemTooltip(frame);
+    const frame = tooltipTarget(event.target);
+    if (frame) showTooltipFor(frame);
   });
   document.addEventListener("focusout", (event) => {
     if (tooltipAnchor && event.target === tooltipAnchor) hideItemTooltip();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && tooltipAnchor) hideItemTooltip();
+    if (event.key === "Escape") {
+      if (tooltipAnchor) hideItemTooltip();
+      if (talentModalOpen) closeTalentModal();
+    }
   });
   window.addEventListener("scroll", () => {
     if (!tooltipAnchor) return;
@@ -941,6 +1061,7 @@ async function applyExample() {
   const box = byId("export-text");
   box.value = text;
   replaceableText = text;
+  customTalentsByClass.clear();
   showLoadNote("Example loaded: a level-60 Fury Warrior's export, not your character, with a chest piece as the drop. Press Import & simulate to see a full result.");
   scrollToIfHidden(byId("export-title"));
   box.focus({ preventScroll: true });
@@ -1010,6 +1131,7 @@ function applyLoadedSettings(loaded) {
     byId("rotation-note").hidden = true; // the suggestion after the check says whether it fits the export
   }
   writeOptions(loaded.options || null);
+  setLoadedCustomTalents(loaded.export?.character?.class || rotation?.class || "", loaded.options?.talents || "");
   saveOptions();
   updateOptionVisibility();
   renderConsumables();
@@ -1300,6 +1422,10 @@ function words(name) {
 function readOptions(everything = false) {
   const applies = (id) => everything || optionApplies(id);
   const options = {};
+  if (!everything) {
+    const customTalents = activeCustomTalents();
+    if (customTalents) options.talents = customTalents;
+  }
   if (customConsumables) options.consumables = customConsumables;
   const duration = Number.parseInt(byId("opt-duration").value, 10);
   const iterations = Number.parseInt(byId("opt-iterations").value, 10);
@@ -1395,6 +1521,7 @@ function rotationLabel(name) {
 function summarizeOptions(options) {
   if (!options) return "a 60-second fight with no buffs";
   const parts = [];
+  if (options.talents) parts.push(`custom talents (${talentStringPoints(options.talents).join("/")})`);
   if (options.duration_seconds) parts.push(`${options.duration_seconds} s fight`);
   if (options.iterations) parts.push(`${number(options.iterations)} iterations`);
   if (options.imbue) parts.push(gameName(options.imbue));
@@ -2159,9 +2286,11 @@ async function validateExport() {
       validatedText = text;
       showValidExport(text, data);
       suggestRotation(text, sequence);
+      syncTalentsForExport(text, sequence);
       inspectExportForBulk(text, sequence);
     } else {
       clearBulkInspection();
+      clearTalentContext(false);
       const [summary, details] = describeServerError(response.status, data?.error, text);
       showImportError(summary, details);
     }
@@ -2179,6 +2308,7 @@ function scheduleValidation() {
   validateSeq++;
   validateController?.abort();
   validatedText = null; // an edit disables Import & simulate until it is checked again
+  clearTalentContext(false);
   hideRotationNote();
   updateImportButton();
   // A result describes the text that was checked; never leave it showing for edited text.
@@ -2195,6 +2325,8 @@ function importBlocker() {
   if (workerChecked && !workerReady) return "The simulator is unavailable (see the status at the top), so nothing can be simulated.";
   const range = optionRangeProblem();
   if (range) return range;
+  const talentIssue = customTalentProblem();
+  if (talentIssue) return talentIssue;
   if (validatedText === null || validatedText !== byId("export-text").value) return "Paste a complete export above; Import & simulate is enabled once it checks out.";
   if (!rotationMenu.size || !workerChecked) return "Waiting for the service…";
   return "";
@@ -2423,6 +2555,7 @@ function initializeImport() {
     validateController?.abort();
     validatedText = null;
     clearBulkInspection();
+    clearTalentContext(true);
     hideRotationNote();
     resetImportView();
     updateImportButton();
@@ -2448,6 +2581,7 @@ function initializeImport() {
     refreshBulkForSettingsChange();
   });
   initializeOptions();
+  initializeTalentSelector();
   initializeBulkOptimizer();
   byId("job-cancel").addEventListener("click", cancelCurrentJob);
   byId("job-follow").addEventListener("click", followNewestUnfinished);
@@ -2457,6 +2591,735 @@ function initializeImport() {
   byId("paste-clipboard").disabled = !clipboardReadable;
   byId("paste-clipboard").addEventListener("click", pasteFromClipboard);
   updateImportButton();
+}
+
+// ---- Talent selector: view and override exported talents per class --------------
+const talentDataCache = new Map(); // CLASS -> Promise<ClassTalents> | ClassTalents
+const customTalentsByClass = new Map(); // CLASS -> canonical talent string override
+let talentExportClass = "";
+let talentExportedString = "";
+let talentExportedValid = false;
+let talentActiveData = null; // ClassTalents for talentExportClass
+let talentSyncSeq = 0;
+let talentModalOpen = false;
+let talentDraftPoints = null; // number[][] while editing in modal
+let talentRenderedClass = "";
+let talentNodeButtons = []; // [treeIdx][nodeIdx] -> HTMLButtonElement
+let talentTreeCounts = []; // [treeIdx] -> HTMLElement
+let talentTreeClearBtns = []; // [treeIdx] -> HTMLButtonElement
+let talentTreeArrows = []; // [treeIdx] -> { el, prereqIdx, childIdx }[]
+
+function talentStringPoints(str) {
+  const counts = [0, 0, 0];
+  if (typeof str !== "string" || !str) return counts;
+  const parts = str.split("-");
+  for (let t = 0; t < parts.length && t < 3; t++) {
+    for (let i = 0; i < parts[t].length; i++) {
+      const d = parts[t].charCodeAt(i) - 48;
+      if (d >= 0 && d <= 9) counts[t] += d;
+    }
+  }
+  return counts;
+}
+
+function parseTalentsString(data, str) {
+  const parts = typeof str === "string" ? str.split("-") : [];
+  return (data?.trees || []).map((tree, t) => {
+    const part = parts[t] || "";
+    return tree.talents.map((node, i) => {
+      const ch = part.charAt(i);
+      const val = ch >= "0" && ch <= "9" ? Number(ch) : 0;
+      return Math.min(node.max_rank, Math.max(0, val));
+    });
+  });
+}
+
+function serializeTalentsString(points) {
+  if (!Array.isArray(points)) return "";
+  return points
+    .map((tree) => tree.join("").replace(/0+$/, ""))
+    .join("-")
+    .replace(/-+$/, "");
+}
+
+function treePointTotals(points) {
+  return (points || []).map((tree) => tree.reduce((sum, v) => sum + v, 0));
+}
+
+function totalTalentPoints(points) {
+  return treePointTotals(points).reduce((sum, v) => sum + v, 0);
+}
+
+function talentLocKey(row, col) {
+  return `${row},${col}`;
+}
+
+// Mirrors upstream ui/sim/talents/broken_talents.ts and worker/export.go rules.
+function findBrokenTalents(data, points) {
+  return (data?.trees || []).map((tree, t) => {
+    const talents = tree.talents;
+    const treePts = points[t] || [];
+    const idxByLoc = new Map(talents.map((node, i) => [talentLocKey(node.row, node.column), i]));
+    const broken = talents.map(() => false);
+    const decided = talents.map(() => false);
+    let activeAbove = 0;
+
+    const decide = (idx) => {
+      if (decided[idx]) return broken[idx];
+      decided[idx] = true;
+      if ((treePts[idx] || 0) === 0) return false;
+      const node = talents[idx];
+      const prereqIdx = node.prerequisite ? idxByLoc.get(talentLocKey(node.prerequisite.rowIdx, node.prerequisite.colIdx)) : undefined;
+      broken[idx] =
+        activeAbove < node.row * 5 ||
+        (prereqIdx !== undefined && (decide(prereqIdx) || (treePts[prereqIdx] || 0) < talents[prereqIdx].max_rank));
+      return broken[idx];
+    };
+
+    let row = 0;
+    let rowActive = 0;
+    talents.forEach((node, idx) => {
+      if (node.row !== row) {
+        activeAbove += rowActive;
+        rowActive = 0;
+        row = node.row;
+      }
+      if (!decide(idx)) rowActive += treePts[idx] || 0;
+    });
+    return broken;
+  });
+}
+
+function activePointsAboveRow(data, points, broken, treeIdx, targetRow) {
+  let sum = 0;
+  const talents = data.trees[treeIdx].talents;
+  for (let i = 0; i < talents.length; i++) {
+    if (talents[i].row < targetRow && !broken[treeIdx][i]) {
+      sum += points[treeIdx][i] || 0;
+    }
+  }
+  return sum;
+}
+
+function findPrereqIndex(tree, node) {
+  if (!node.prerequisite) return -1;
+  return tree.talents.findIndex((other) => other.row === node.prerequisite.rowIdx && other.column === node.prerequisite.colIdx);
+}
+
+function canAddTalentPoint(data, points, broken, treeIdx, nodeIdx) {
+  const tree = data.trees[treeIdx];
+  const node = tree.talents[nodeIdx];
+  const maxPoints = data.max_points || 51;
+  if ((points[treeIdx][nodeIdx] || 0) >= node.max_rank) return false;
+  if (totalTalentPoints(points) >= maxPoints) return false;
+  if (broken[treeIdx][nodeIdx]) return false;
+  if (activePointsAboveRow(data, points, broken, treeIdx, node.row) < node.row * 5) return false;
+  const prereqIdx = findPrereqIndex(tree, node);
+  if (prereqIdx >= 0 && (broken[treeIdx][prereqIdx] || (points[treeIdx][prereqIdx] || 0) < tree.talents[prereqIdx].max_rank)) {
+    return false;
+  }
+  return true;
+}
+
+function canRemoveTalentPoint(data, points, broken, treeIdx, nodeIdx) {
+  if ((points[treeIdx][nodeIdx] || 0) <= 0) return false;
+  if (broken[treeIdx][nodeIdx]) return true;
+  const next = points.map((row, t) => (t === treeIdx ? row.map((v, i) => (i === nodeIdx ? v - 1 : v)) : row));
+  const nextBroken = findBrokenTalents(data, next);
+  for (let i = 0; i < nextBroken[treeIdx].length; i++) {
+    if (nextBroken[treeIdx][i] && !broken[treeIdx][i]) return false;
+  }
+  return true;
+}
+
+function talentLockReason(data, points, broken, treeIdx, nodeIdx) {
+  const tree = data.trees[treeIdx];
+  const node = tree.talents[nodeIdx];
+  const reasons = [];
+  if (activePointsAboveRow(data, points, broken, treeIdx, node.row) < node.row * 5) {
+    reasons.push(`Requires ${node.row * 5} points in ${tree.name}`);
+  }
+  const prereqIdx = findPrereqIndex(tree, node);
+  if (prereqIdx >= 0 && (points[treeIdx][prereqIdx] || 0) < tree.talents[prereqIdx].max_rank) {
+    const prereq = tree.talents[prereqIdx];
+    reasons.push(`Requires ${prereq.max_rank} ${prereq.max_rank === 1 ? "point" : "points"} in ${prereq.name}`);
+  }
+  return reasons;
+}
+
+function talentTooltipFooter(frame) {
+  if (!talentActiveData || !talentDraftPoints) return [];
+  const t = Number(frame.dataset.treeIdx);
+  const i = Number(frame.dataset.nodeIdx);
+  if (!Number.isInteger(t) || !Number.isInteger(i) || !talentActiveData.trees[t]?.talents[i]) return [];
+  const broken = findBrokenTalents(talentActiveData, talentDraftPoints);
+  const pts = talentDraftPoints[t][i] || 0;
+  const node = talentActiveData.trees[t].talents[i];
+  const addable = canAddTalentPoint(talentActiveData, talentDraftPoints, broken, t, i);
+  const removable = canRemoveTalentPoint(talentActiveData, talentDraftPoints, broken, t, i);
+  const out = [];
+  if (broken[t][i]) {
+    out.push({ text: "Broken: tier or prerequisite requirement is not met", class: "q10", space: true });
+  } else {
+    for (const reason of talentLockReason(talentActiveData, talentDraftPoints, broken, t, i)) {
+      out.push({ text: reason, class: "q10", space: out.length === 0 });
+    }
+  }
+  if (pts === 0 && addable) {
+    out.push({ text: "Left-click to learn", class: "q2", space: true });
+  } else if (addable && removable) {
+    out.push({ text: "Left-click to add · Right-click to remove", class: "q2", space: true });
+  } else if (addable) {
+    out.push({ text: "Left-click to add point", class: "q2", space: true });
+  } else if (pts >= node.max_rank && removable) {
+    out.push({ text: "Max rank · Right-click to remove", class: "q0", space: true });
+  } else if (removable) {
+    out.push({ text: "Right-click to remove point", class: "q0", space: true });
+  }
+  return out;
+}
+
+function extractExportedTalents(parsed, data) {
+  const ranks = (data?.trees || []).map((tree) => tree.talents.map(() => 0));
+  const byDef = new Map();
+  (data?.trees || []).forEach((tree, t) => {
+    tree.talents.forEach((node, i) => byDef.set(node.definition_id, [t, i, node.max_rank]));
+  });
+  let total = 0;
+  let valid = true;
+  for (const sel of parsed?.character?.talents || []) {
+    if (sel?.kind === "legacy") continue;
+    if (sel?.kind !== "class" || !byDef.has(sel.definition_id)) {
+      valid = false;
+      continue;
+    }
+    const [t, i, maxRank] = byDef.get(sel.definition_id);
+    const rank = Number(sel.rank) || 0;
+    if (rank < 1 || rank > maxRank || ranks[t][i] !== 0) {
+      valid = false;
+      continue;
+    }
+    ranks[t][i] = rank;
+    total += rank;
+  }
+  const broken = findBrokenTalents(data, ranks);
+  if (total > (data.max_points || 51) || broken.some((row) => row.some(Boolean))) {
+    valid = false;
+  }
+  return {
+    talentsString: serializeTalentsString(ranks),
+    treePoints: treePointTotals(ranks),
+    total,
+    valid: valid && total > 0,
+  };
+}
+
+function activeCustomTalents() {
+  if (!talentExportClass) return "";
+  const custom = customTalentsByClass.get(talentExportClass) || "";
+  if (!custom) return "";
+  if (talentExportedValid && custom === talentExportedString) return "";
+  return custom;
+}
+
+function customTalentProblem() {
+  const custom = activeCustomTalents();
+  if (!custom || !talentActiveData || talentActiveData.class !== talentExportClass) return "";
+  const points = parseTalentsString(talentActiveData, custom);
+  const total = totalTalentPoints(points);
+  if (total === 0) return "Custom talents must spend at least one point, or reset to your exported talents.";
+  if (total > (talentActiveData.max_points || 51)) return "Custom talents exceed 51 points.";
+  if (findBrokenTalents(talentActiveData, points).some((row) => row.some(Boolean))) {
+    return "Custom talents have unmet tier or prerequisite requirements. Open Edit talents to fix or reset them.";
+  }
+  return "";
+}
+
+function fetchClassTalents(className) {
+  const upper = String(className || "").toUpperCase();
+  if (!upper) return Promise.reject(new Error("Missing class"));
+  const cached = talentDataCache.get(upper);
+  if (cached) return Promise.resolve(cached);
+  const promise = jsonRequest(`/api/v1/talents/${encodeURIComponent(upper)}`)
+    .then((data) => {
+      talentDataCache.set(upper, data);
+      return data;
+    })
+    .catch((err) => {
+      talentDataCache.delete(upper);
+      throw err;
+    });
+  talentDataCache.set(upper, promise);
+  return promise;
+}
+
+function setLoadedCustomTalents(className, talentString) {
+  const upper = String(className || "").toUpperCase();
+  if (!upper) return;
+  if (talentString) customTalentsByClass.set(upper, talentString);
+  else customTalentsByClass.delete(upper);
+  updateTalentSummary();
+}
+
+function clearTalentContext(clearOverrides) {
+  talentSyncSeq++;
+  if (clearOverrides) customTalentsByClass.clear();
+  talentExportClass = "";
+  talentExportedString = "";
+  talentExportedValid = false;
+  talentActiveData = null;
+  if (talentModalOpen) closeTalentModal();
+  updateTalentSummary();
+}
+
+async function syncTalentsForExport(text, seq) {
+  const parsed = parsedExport(text);
+  const cls = String(parsed?.character?.class || "").toUpperCase();
+  if (!cls) {
+    clearTalentContext(false);
+    return;
+  }
+  const syncId = ++talentSyncSeq;
+  talentExportClass = cls;
+  talentExportedString = "";
+  talentExportedValid = false;
+  byId("talents-summary").textContent = `Loading ${titleWord(cls)} talent trees…`;
+  byId("talents-summary").classList.remove("is-custom");
+  byId("talents-edit").disabled = true;
+  byId("talents-reset").hidden = true;
+  byId("talents-error").hidden = true;
+  try {
+    const data = await fetchClassTalents(cls);
+    if (syncId !== talentSyncSeq || seq !== validateSeq) return;
+    talentActiveData = data;
+    const extracted = extractExportedTalents(parsed, data);
+    talentExportedString = extracted.talentsString;
+    talentExportedValid = extracted.valid;
+    // If the player respecced in-game to match their previous custom build, collapse back to "from WoW".
+    if (extracted.valid && customTalentsByClass.get(cls) === extracted.talentsString) {
+      customTalentsByClass.delete(cls);
+    }
+    updateTalentSummary();
+    updateImportButton();
+    updateBulkSubmitButton();
+  } catch (err) {
+    if (syncId !== talentSyncSeq) return;
+    talentActiveData = null;
+    byId("talents-summary").textContent = `Talent trees unavailable for ${titleWord(cls)}.`;
+    byId("talents-edit").disabled = true;
+    byId("talents-reset").hidden = true;
+    byId("talents-error").textContent = err.message || "";
+    byId("talents-error").hidden = !err.message;
+  }
+}
+
+function updateTalentSummary() {
+  const summary = byId("talents-summary");
+  const editBtn = byId("talents-edit");
+  const resetBtn = byId("talents-reset");
+  const errEl = byId("talents-error");
+  if (!talentExportClass || !talentActiveData) {
+    summary.textContent = "Paste an export to view or change your character's talents.";
+    summary.classList.remove("is-custom");
+    editBtn.disabled = true;
+    resetBtn.hidden = true;
+    errEl.hidden = true;
+    return;
+  }
+  editBtn.disabled = false;
+  const custom = activeCustomTalents();
+  const names = talentActiveData.trees.map((t) => t.name);
+  if (custom) {
+    const pts = talentStringPoints(custom);
+    const total = pts[0] + pts[1] + pts[2];
+    const expPts = talentStringPoints(talentExportedString);
+    const breakdown = names.map((name, idx) => `${name} ${pts[idx]}`).join(" · ");
+    summary.textContent = `Custom: ${pts.join(" / ")} (${total}/${talentActiveData.max_points} pts · ${breakdown})`
+      + (talentExportedValid ? ` — overrides exported ${expPts.join("/")}` : "");
+    summary.classList.add("is-custom");
+    resetBtn.hidden = !talentExportedValid;
+  } else if (talentExportedValid) {
+    const pts = talentStringPoints(talentExportedString);
+    const total = pts[0] + pts[1] + pts[2];
+    const breakdown = names.map((name, idx) => `${name} ${pts[idx]}`).join(" · ");
+    summary.textContent = `From WoW: ${pts.join(" / ")} (${total}/${talentActiveData.max_points} pts · ${breakdown})`;
+    summary.classList.remove("is-custom");
+    resetBtn.hidden = true;
+  } else {
+    summary.textContent = `Exported ${titleWord(talentExportClass)} talents have 0 valid class points. Click Edit talents to choose a build.`;
+    summary.classList.remove("is-custom");
+    resetBtn.hidden = true;
+  }
+  const problem = customTalentProblem();
+  errEl.textContent = problem;
+  errEl.hidden = !problem;
+}
+
+function buildTalentTreesDOM(data) {
+  const container = byId("talent-trees");
+  container.replaceChildren();
+  talentRenderedClass = data.class;
+  talentNodeButtons = [];
+  talentTreeCounts = [];
+  talentTreeClearBtns = [];
+  talentTreeArrows = [];
+
+  data.trees.forEach((tree, t) => {
+    const card = document.createElement("section");
+    card.className = "talent-tree";
+    card.setAttribute("aria-label", `${tree.name} talent tree`);
+
+    const head = document.createElement("div");
+    head.className = "talent-tree-head";
+    const title = document.createElement("div");
+    title.className = "talent-tree-title";
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = tree.name;
+    const countSpan = document.createElement("span");
+    countSpan.className = "talent-tree-count";
+    countSpan.textContent = "0";
+    title.append(nameSpan, countSpan);
+
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "secondary talent-tree-clear";
+    clearBtn.textContent = "Clear";
+    clearBtn.setAttribute("aria-label", `Clear ${tree.name} tree`);
+    clearBtn.addEventListener("click", () => {
+      if (!talentDraftPoints) return;
+      talentDraftPoints[t] = talentDraftPoints[t].map(() => 0);
+      refreshTalentTreesUI();
+    });
+    head.append(title, clearBtn);
+
+    const grid = document.createElement("div");
+    grid.className = "talent-grid";
+
+    const arrows = [];
+    tree.talents.forEach((node, i) => {
+      if (!node.prerequisite) return;
+      const prereqIdx = findPrereqIndex(tree, node);
+      if (prereqIdx < 0) return;
+      const dRow = node.row - node.prerequisite.rowIdx;
+      const dCol = node.column - node.prerequisite.colIdx;
+      const arrow = document.createElement("div");
+      arrow.className = "talent-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.dataset.row = String(node.prerequisite.rowIdx);
+      arrow.dataset.col = String(node.prerequisite.colIdx);
+      if (dRow > 0 && dCol === 0) {
+        arrow.dataset.dir = "down";
+        arrow.dataset.span = String(dRow);
+      } else if (dRow === 0 && dCol > 0) {
+        arrow.dataset.dir = "right";
+        arrow.dataset.span = String(dCol);
+      }
+      grid.append(arrow);
+      arrows.push({ el: arrow, prereqIdx, childIdx: i });
+    });
+
+    const buttons = [];
+    tree.talents.forEach((node, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "talent-node";
+      btn.dataset.row = String(node.row);
+      btn.dataset.col = String(node.column);
+      btn.dataset.treeIdx = String(t);
+      btn.dataset.nodeIdx = String(i);
+      btn.dataset.spellId = String(node.spell_id);
+      btn.dataset.defId = String(node.definition_id);
+      btn.dataset.name = node.name;
+      btn.dataset.maxRank = String(node.max_rank);
+
+      const img = document.createElement("img");
+      img.className = "talent-node-img";
+      img.src = node.icon_url || spellIconUrl(node.spell_id);
+      img.alt = "";
+      img.width = 42;
+      img.height = 42;
+      img.loading = "lazy";
+      img.decoding = "async";
+
+      const badge = document.createElement("span");
+      badge.className = "talent-node-rank";
+      badge.textContent = `0/${node.max_rank}`;
+
+      btn.append(img, badge);
+
+      const tryAdjust = (delta) => {
+        if (!talentActiveData || !talentDraftPoints) return;
+        const broken = findBrokenTalents(talentActiveData, talentDraftPoints);
+        if (delta > 0 && canAddTalentPoint(talentActiveData, talentDraftPoints, broken, t, i)) {
+          talentDraftPoints[t][i] += 1;
+          refreshTalentTreesUI();
+          if (tooltipAnchor === btn) showSpellTooltip(btn);
+        } else if (delta < 0 && canRemoveTalentPoint(talentActiveData, talentDraftPoints, broken, t, i)) {
+          talentDraftPoints[t][i] -= 1;
+          refreshTalentTreesUI();
+          if (tooltipAnchor === btn) showSpellTooltip(btn);
+        }
+      };
+
+      btn.addEventListener("click", (event) => {
+        event.preventDefault();
+        tryAdjust(event.shiftKey ? -1 : 1);
+      });
+      btn.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        tryAdjust(-1);
+      });
+      btn.addEventListener("keydown", (event) => {
+        if (event.key === "-" || event.key === "Backspace" || event.key === "Delete") {
+          event.preventDefault();
+          tryAdjust(-1);
+        } else if (event.key === "+" || event.key === "=") {
+          event.preventDefault();
+          tryAdjust(1);
+        }
+      });
+
+      grid.append(btn);
+      buttons.push(btn);
+    });
+
+    card.append(head, grid);
+    container.append(card);
+    talentNodeButtons.push(buttons);
+    talentTreeCounts.push(countSpan);
+    talentTreeClearBtns.push(clearBtn);
+    talentTreeArrows.push(arrows);
+  });
+}
+
+function populateTalentPresetMenu(data) {
+  const select = byId("talent-preset-select");
+  select.replaceChildren();
+  select.append(menuOption("", "— Choose a build —"));
+  if (talentExportedValid && talentExportedString) {
+    const expPts = talentStringPoints(talentExportedString);
+    select.append(menuOption(`export:${talentExportedString}`, `Exported from WoW (${expPts.join("/")})`));
+  }
+  for (const preset of data.presets || []) {
+    const pts = (preset.tree_points || talentStringPoints(preset.talents)).join("/");
+    select.append(menuOption(`preset:${preset.talents}`, `${preset.label} (${pts})`));
+  }
+  select.value = "";
+}
+
+function refreshTalentTreesUI() {
+  if (!talentActiveData || !talentDraftPoints) return;
+  const data = talentActiveData;
+  const points = talentDraftPoints;
+  const broken = findBrokenTalents(data, points);
+  const treeTotals = treePointTotals(points);
+  const total = treeTotals.reduce((a, b) => a + b, 0);
+  const maxPoints = data.max_points || 51;
+  const brokenNames = [];
+
+  data.trees.forEach((tree, t) => {
+    talentTreeCounts[t].textContent = String(treeTotals[t]);
+    talentTreeClearBtns[t].disabled = treeTotals[t] === 0;
+
+    for (const arrow of talentTreeArrows[t]) {
+      const prereq = tree.talents[arrow.prereqIdx];
+      const met = !broken[t][arrow.prereqIdx] && (points[t][arrow.prereqIdx] || 0) >= prereq.max_rank;
+      arrow.el.dataset.met = String(met);
+    }
+
+    tree.talents.forEach((node, i) => {
+      const btn = talentNodeButtons[t][i];
+      const pts = points[t][i] || 0;
+      const isBroken = broken[t][i];
+      if (isBroken) brokenNames.push(node.name);
+      const addable = canAddTalentPoint(data, points, broken, t, i);
+      let state = "locked";
+      if (isBroken) state = "broken";
+      else if (pts >= node.max_rank) state = "maxed";
+      else if (pts > 0) state = "spent";
+      else if (addable) state = "available";
+
+      btn.dataset.points = String(pts);
+      btn.dataset.state = state;
+      btn.querySelector(".talent-node-rank").textContent = `${pts}/${node.max_rank}`;
+      btn.setAttribute("aria-label", `${node.name}, ${pts} of ${node.max_rank} points${isBroken ? ", requirements not met" : ""}`);
+    });
+  });
+
+  const canonical = serializeTalentsString(points);
+  const strInput = byId("talent-string-input");
+  if (document.activeElement !== strInput) {
+    strInput.value = canonical;
+  }
+
+  const isCustom = !(talentExportedValid && canonical === talentExportedString);
+  const pointsLine = byId("talent-modal-points");
+  const split = data.trees.map((tree, idx) => `${tree.name} ${treeTotals[idx]}`).join(" · ");
+  pointsLine.textContent = `${total} / ${maxPoints} points spent (${treeTotals.join(" / ")}) · ${split}`
+    + (isCustom ? " · modified" : " · matches WoW export");
+  pointsLine.classList.toggle("is-custom", isCustom);
+
+  const warning = byId("talent-modal-warning");
+  let warnText = "";
+  if (brokenNames.length) {
+    warnText = `Unmet talent requirements: ${brokenNames.slice(0, 4).join(", ")}${brokenNames.length > 4 ? "…" : ""}. Fix or clear them before applying.`;
+  } else if (total === 0) {
+    warnText = "Spend at least 1 talent point, or click Reset to exported.";
+  } else if (total > maxPoints) {
+    warnText = `Too many points spent (${total} / ${maxPoints}).`;
+  }
+  warning.textContent = warnText;
+  warning.hidden = !warnText;
+
+  byId("talent-modal-done").disabled = Boolean(warnText);
+  byId("talent-modal-reset").disabled = !talentExportedValid || canonical === talentExportedString;
+  byId("talent-modal-clear").disabled = total === 0;
+  byId("talent-string-copy").disabled = !canonical;
+}
+
+function commitDraftTalents() {
+  if (!talentActiveData || !talentDraftPoints) return false;
+  const total = totalTalentPoints(talentDraftPoints);
+  const broken = findBrokenTalents(talentActiveData, talentDraftPoints);
+  if (total === 0 || total > (talentActiveData.max_points || 51) || broken.some((row) => row.some(Boolean))) {
+    return false;
+  }
+  const canonical = serializeTalentsString(talentDraftPoints);
+  if (talentExportedValid && canonical === talentExportedString) {
+    customTalentsByClass.delete(talentExportClass);
+  } else {
+    customTalentsByClass.set(talentExportClass, canonical);
+    byId("rotation-note").hidden = true;
+  }
+  updateTalentSummary();
+  updateImportButton();
+  updateBulkSubmitButton();
+  refreshBulkForSettingsChange();
+  return true;
+}
+
+function openTalentModal() {
+  if (!talentActiveData || !talentExportClass) return;
+  const current = activeCustomTalents() || talentExportedString;
+  talentDraftPoints = parseTalentsString(talentActiveData, current);
+  byId("talent-modal-title").textContent = `${titleWord(talentExportClass)} Talents`;
+  if (talentRenderedClass !== talentActiveData.class) {
+    buildTalentTreesDOM(talentActiveData);
+  }
+  populateTalentPresetMenu(talentActiveData);
+  byId("talent-string-input").value = serializeTalentsString(talentDraftPoints);
+  refreshTalentTreesUI();
+  talentModalOpen = true;
+  byId("talent-modal").hidden = false;
+  byId("talent-modal-done").focus();
+}
+
+function closeTalentModal(commitIfValid = true) {
+  if (!talentModalOpen) return;
+  if (commitIfValid) commitDraftTalents();
+  talentModalOpen = false;
+  hideItemTooltip();
+  byId("talent-modal").hidden = true;
+  byId("talents-edit").focus();
+}
+
+function applyTalentStringInput() {
+  if (!talentActiveData) return;
+  const raw = byId("talent-string-input").value.trim();
+  const warning = byId("talent-modal-warning");
+  if (!raw) {
+    warning.textContent = "Paste a talent string (digits separated by dashes, e.g. 30303213002-050530045122100231).";
+    warning.hidden = false;
+    return;
+  }
+  const parts = raw.split("-");
+  if (parts.length > talentActiveData.trees.length) {
+    warning.textContent = "That talent string has too many trees.";
+    warning.hidden = false;
+    return;
+  }
+  for (let t = 0; t < parts.length; t++) {
+    const part = parts[t];
+    if (!/^\d*$/.test(part)) {
+      warning.textContent = "A talent string may contain only digits (0–9) and dashes (-).";
+      warning.hidden = false;
+      return;
+    }
+    if (part.length > talentActiveData.trees[t].talents.length) {
+      warning.textContent = `Tree ${t + 1} (${talentActiveData.trees[t].name}) has too many digits for ${titleWord(talentActiveData.class)}.`;
+      warning.hidden = false;
+      return;
+    }
+    for (let i = 0; i < part.length; i++) {
+      const node = talentActiveData.trees[t].talents[i];
+      if (Number(part[i]) > node.max_rank) {
+        warning.textContent = `${node.name} has a maximum rank of ${node.max_rank}.`;
+        warning.hidden = false;
+        return;
+      }
+    }
+  }
+  talentDraftPoints = parseTalentsString(talentActiveData, raw);
+  byId("talent-preset-select").value = "";
+  refreshTalentTreesUI();
+}
+
+function resetTalentsToExported() {
+  if (!talentExportClass) return;
+  customTalentsByClass.delete(talentExportClass);
+  if (talentModalOpen && talentActiveData) {
+    talentDraftPoints = parseTalentsString(talentActiveData, talentExportedString);
+    byId("talent-preset-select").value = "";
+    refreshTalentTreesUI();
+  }
+  updateTalentSummary();
+  updateImportButton();
+  updateBulkSubmitButton();
+  refreshBulkForSettingsChange();
+}
+
+function initializeTalentSelector() {
+  byId("talents-edit").addEventListener("click", openTalentModal);
+  byId("talents-reset").addEventListener("click", resetTalentsToExported);
+  byId("talent-modal-backdrop").addEventListener("click", () => closeTalentModal(true));
+  byId("talent-modal-close").addEventListener("click", () => closeTalentModal(true));
+  byId("talent-modal-done").addEventListener("click", () => {
+    if (commitDraftTalents()) closeTalentModal(false);
+  });
+  byId("talent-modal-reset").addEventListener("click", resetTalentsToExported);
+  byId("talent-modal-clear").addEventListener("click", () => {
+    if (!talentActiveData) return;
+    talentDraftPoints = talentActiveData.trees.map((tree) => tree.talents.map(() => 0));
+    byId("talent-preset-select").value = "";
+    refreshTalentTreesUI();
+  });
+  byId("talent-preset-select").addEventListener("change", (event) => {
+    const val = event.target.value;
+    if (!val || !talentActiveData) return;
+    const str = val.replace(/^(export|preset):/, "");
+    talentDraftPoints = parseTalentsString(talentActiveData, str);
+    refreshTalentTreesUI();
+  });
+  byId("talent-string-apply").addEventListener("click", applyTalentStringInput);
+  byId("talent-string-input").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      applyTalentStringInput();
+    }
+  });
+  byId("talent-string-copy").addEventListener("click", async () => {
+    const str = byId("talent-string-input").value.trim();
+    if (!str) return;
+    const btn = byId("talent-string-copy");
+    try {
+      await navigator.clipboard.writeText(str);
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+    } catch {
+      byId("talent-string-input").select();
+    }
+  });
+  updateTalentSummary();
 }
 
 // ---- Gear Optimizer (multi-slot bulk simulator) --------------------------------
@@ -3247,7 +4110,7 @@ function updateBulkSubmitButton() {
   const hasSelection = bulkAddedItems.some((e) => e.enabled) || activeExcludedEquippedSlots().length > 0;
   const canRun = workerReady && bulkAvailable && !bulkSubmitting && Boolean(validatedText) && Boolean(bulkInspection)
     && hasSelection && Boolean(bulkLastEstimate) && !bulkLastEstimate.over_limit && bulkLastEstimate.combinations > 0
-    && !optionRangeProblem();
+    && !optionRangeProblem() && !customTalentProblem();
   btn.disabled = !canRun;
   if (workerChecked && workerReady && !bulkAvailable) {
     showBulkError("The bulk simulator binary is not built yet. Run `needsim engine build` and restart the service.");

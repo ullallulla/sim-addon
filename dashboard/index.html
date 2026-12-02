@@ -62,6 +62,15 @@
             <label class="field-label"><input id="opt-noshred" type="checkbox"> Feral Cat: cannot Shred the target</label>
           </div>
         </div>
+        <section class="talent-choice" aria-labelledby="talents-title">
+          <p id="talents-title" class="field-label">Talents</p>
+          <p id="talents-summary" class="muted" role="status">Paste an export to view or change your character's talents.</p>
+          <div class="actions">
+            <button id="talents-edit" type="button" class="secondary" disabled>Edit talents</button>
+            <button id="talents-reset" type="button" class="secondary" hidden>Reset to exported</button>
+          </div>
+          <p id="talents-error" class="error" role="alert" hidden></p>
+        </section>
         <section class="consumable-choice" aria-labelledby="consumables-title">
           <p id="consumables-title" class="field-label">Consumables</p>
           <!-- The preset the buttons choose; kept in the page for the preset logic, never shown. -->
@@ -335,5 +344,41 @@
     <footer>Powered by WoWSims Forever. <a href="/guide">Quick start</a></footer>
     <noscript>Enable JavaScript to import an export and receive live comparison updates.</noscript>
   </main>
+  <div id="talent-modal" class="talent-modal" role="dialog" aria-modal="true" aria-labelledby="talent-modal-title" hidden>
+    <div id="talent-modal-backdrop" class="talent-modal-backdrop"></div>
+    <div class="talent-modal-dialog">
+      <header class="talent-modal-head">
+        <div>
+          <h2 id="talent-modal-title">Talents</h2>
+          <p id="talent-modal-points" class="muted" role="status"></p>
+        </div>
+        <button id="talent-modal-close" type="button" class="secondary">Close</button>
+      </header>
+      <div class="talent-toolbar">
+        <div class="talent-toolbar-group">
+          <label for="talent-preset-select" class="talent-toolbar-label">Load preset</label>
+          <select id="talent-preset-select"></select>
+        </div>
+        <div class="talent-toolbar-group talent-string-group">
+          <label for="talent-string-input" class="talent-toolbar-label">Talent string</label>
+          <div class="talent-string-row">
+            <input id="talent-string-input" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="e.g. 30303213002-050530045122100231">
+            <button id="talent-string-apply" type="button" class="secondary">Apply</button>
+            <button id="talent-string-copy" type="button" class="secondary">Copy</button>
+          </div>
+        </div>
+      </div>
+      <p id="talent-modal-warning" class="talent-warning" role="alert" hidden></p>
+      <div id="talent-trees" class="talent-trees"></div>
+      <footer class="talent-modal-foot">
+        <p class="muted talent-help">Left-click to add a point · Right-click (or Shift+click) to remove · Hover for spell tooltip.</p>
+        <div class="actions">
+          <button id="talent-modal-reset" type="button" class="secondary">Reset to exported</button>
+          <button id="talent-modal-clear" type="button" class="secondary">Clear all</button>
+          <button id="talent-modal-done" type="button">Apply &amp; close</button>
+        </div>
+      </footer>
+    </div>
+  </div>
 </body>
 </html>

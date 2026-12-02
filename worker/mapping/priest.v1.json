@@ -2,11 +2,18 @@
   "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "source_path": "ui/sim/talents/trees/priest.json",
   "source_sha256": "d331fccf6b27c54efe4ecfd881a754a61d29b9ffb0b7a75a23ef2a8bda1355a0",
+  "tree_names": [
+    "Discipline",
+    "Holy",
+    "Shadow"
+  ],
   "trees": [
     [
       {
         "definition_id": 142599,
         "spell_id": 1309969,
+        "name": "Power in Light",
+        "icon": "spell_holy_searinglight",
         "max_rank": 5,
         "row": 0,
         "column": 0
@@ -14,6 +21,8 @@
       {
         "definition_id": 135380,
         "spell_id": 14524,
+        "name": "Wand Specialization",
+        "icon": "inv_wand_01",
         "max_rank": 2,
         "row": 0,
         "column": 1
@@ -21,6 +30,8 @@
       {
         "definition_id": 135379,
         "spell_id": 1225132,
+        "name": "Twin Disciplines",
+        "icon": "spell_holy_sealofvengeance",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -28,6 +39,8 @@
       {
         "definition_id": 135378,
         "spell_id": 14523,
+        "name": "Silent Resolve",
+        "icon": "spell_nature_manaregentotem",
         "max_rank": 3,
         "row": 1,
         "column": 0
@@ -35,6 +48,8 @@
       {
         "definition_id": 142598,
         "spell_id": 1309957,
+        "name": "Holy Precision",
+        "icon": "spell_holy_divineillumination",
         "max_rank": 3,
         "row": 1,
         "column": 1
@@ -42,6 +57,8 @@
       {
         "definition_id": 135367,
         "spell_id": 18551,
+        "name": "Mental Strength",
+        "icon": "spell_nature_enchantarmor",
         "max_rank": 5,
         "row": 1,
         "column": 2
@@ -49,6 +66,8 @@
       {
         "definition_id": 135375,
         "spell_id": 14531,
+        "name": "Martyrdom",
+        "icon": "spell_nature_tranquility",
         "max_rank": 2,
         "row": 1,
         "column": 3
@@ -56,6 +75,8 @@
       {
         "definition_id": 135372,
         "spell_id": 14520,
+        "name": "Mental Agility",
+        "icon": "ability_hibernation",
         "max_rank": 3,
         "row": 2,
         "column": 0
@@ -63,6 +84,8 @@
       {
         "definition_id": 135374,
         "spell_id": 14751,
+        "name": "Inner Focus",
+        "icon": "spell_frost_windwalkon",
         "max_rank": 1,
         "row": 2,
         "column": 1
@@ -70,6 +93,8 @@
       {
         "definition_id": 135376,
         "spell_id": 14748,
+        "name": "Improved Power Word: Shield",
+        "icon": "spell_holy_powerwordshield",
         "max_rank": 3,
         "row": 2,
         "column": 2
@@ -77,6 +102,8 @@
       {
         "definition_id": 135373,
         "spell_id": 14521,
+        "name": "Meditation",
+        "icon": "spell_nature_sleep",
         "max_rank": 3,
         "row": 2,
         "column": 3
@@ -84,6 +111,8 @@
       {
         "definition_id": 135371,
         "spell_id": 14747,
+        "name": "Improved Inner Fire",
+        "icon": "spell_holy_innerfire",
         "max_rank": 3,
         "row": 3,
         "column": 0
@@ -91,6 +120,8 @@
       {
         "definition_id": 135368,
         "spell_id": 14750,
+        "name": "Improved Mana Burn",
+        "icon": "spell_shadow_manaburn",
         "max_rank": 2,
         "row": 3,
         "column": 1
@@ -98,6 +129,8 @@
       {
         "definition_id": 135369,
         "spell_id": 402000,
+        "name": "Soul Warding",
+        "icon": "spell_holy_pureofheart",
         "max_rank": 1,
         "row": 3,
         "column": 2,
@@ -109,6 +142,8 @@
       {
         "definition_id": 135364,
         "spell_id": 402174,
+        "name": "Penance",
+        "icon": "spell_holy_penance",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -116,6 +151,8 @@
       {
         "definition_id": 135365,
         "spell_id": 425280,
+        "name": "Renewed Hope",
+        "icon": "spell_holy_holyprotection",
         "max_rank": 5,
         "row": 4,
         "column": 2,
@@ -127,6 +164,8 @@
       {
         "definition_id": 135370,
         "spell_id": 431622,
+        "name": "Divine Aegis",
+        "icon": "spell_holy_devineaegis",
         "max_rank": 3,
         "row": 5,
         "column": 2
@@ -134,6 +173,8 @@
       {
         "definition_id": 135366,
         "spell_id": 10060,
+        "name": "Power Infusion",
+        "icon": "spell_holy_powerinfusion",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -147,6 +188,8 @@
       {
         "definition_id": 135397,
         "spell_id": 14913,
+        "name": "Twilight Focus",
+        "icon": "spell_holy_healingfocus",
         "max_rank": 3,
         "row": 0,
         "column": 0
@@ -154,6 +197,8 @@
       {
         "definition_id": 135396,
         "spell_id": 14908,
+        "name": "Improved Renew",
+        "icon": "spell_holy_renew",
         "max_rank": 3,
         "row": 0,
         "column": 1
@@ -161,6 +206,8 @@
       {
         "definition_id": 142601,
         "spell_id": 14889,
+        "name": "Holy Specialization",
+        "icon": "spell_holy_sealofsalvation",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -168,6 +215,8 @@
       {
         "definition_id": 135394,
         "spell_id": 27900,
+        "name": "Spell Warding",
+        "icon": "spell_holy_spellwarding",
         "max_rank": 5,
         "row": 1,
         "column": 1
@@ -175,6 +224,8 @@
       {
         "definition_id": 135393,
         "spell_id": 18530,
+        "name": "Divine Fury",
+        "icon": "spell_holy_sealofwrath",
         "max_rank": 5,
         "row": 1,
         "column": 2
@@ -182,6 +233,8 @@
       {
         "definition_id": 135392,
         "spell_id": 15237,
+        "name": "Holy Nova",
+        "icon": "spell_holy_holynova",
         "max_rank": 1,
         "row": 2,
         "column": 0
@@ -189,6 +242,8 @@
       {
         "definition_id": 135391,
         "spell_id": 27811,
+        "name": "Blessed Recovery",
+        "icon": "spell_holy_blessedrecovery",
         "max_rank": 3,
         "row": 2,
         "column": 1
@@ -196,6 +251,8 @@
       {
         "definition_id": 135390,
         "spell_id": 14892,
+        "name": "Inspiration",
+        "icon": "spell_holy_layonhands",
         "max_rank": 3,
         "row": 2,
         "column": 3
@@ -203,6 +260,8 @@
       {
         "definition_id": 135389,
         "spell_id": 27789,
+        "name": "Holy Reach",
+        "icon": "spell_holy_purify",
         "max_rank": 2,
         "row": 3,
         "column": 0
@@ -210,6 +269,8 @@
       {
         "definition_id": 135388,
         "spell_id": 14912,
+        "name": "Improved Healing",
+        "icon": "spell_holy_heal02",
         "max_rank": 3,
         "row": 3,
         "column": 1
@@ -217,6 +278,8 @@
       {
         "definition_id": 135387,
         "spell_id": 14909,
+        "name": "Searing Light",
+        "icon": "spell_holy_searinglightpriest",
         "max_rank": 2,
         "row": 3,
         "column": 2,
@@ -228,6 +291,8 @@
       {
         "definition_id": 135386,
         "spell_id": 1328569,
+        "name": "Holy Binding",
+        "icon": "spell_holy_blindingheal",
         "max_rank": 1,
         "row": 3,
         "column": 3
@@ -235,6 +300,8 @@
       {
         "definition_id": 135385,
         "spell_id": 1317006,
+        "name": "Litany of Light",
+        "icon": "inv_scroll_07",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -242,6 +309,8 @@
       {
         "definition_id": 135384,
         "spell_id": 20711,
+        "name": "Spirit of Redemption",
+        "icon": "inv_enchant_essenceeternallarge",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -249,6 +318,8 @@
       {
         "definition_id": 135383,
         "spell_id": 14901,
+        "name": "Spiritual Guidance",
+        "icon": "spell_holy_spiritualguidence",
         "max_rank": 5,
         "row": 4,
         "column": 2
@@ -256,6 +327,8 @@
       {
         "definition_id": 135382,
         "spell_id": 14898,
+        "name": "Spiritual Healing",
+        "icon": "spell_nature_moonglow",
         "max_rank": 3,
         "row": 5,
         "column": 2
@@ -263,6 +336,8 @@
       {
         "definition_id": 135381,
         "spell_id": 401859,
+        "name": "Prayer of Mending",
+        "icon": "spell_holy_prayerofmendingtga",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -276,6 +351,8 @@
       {
         "definition_id": 142597,
         "spell_id": 15260,
+        "name": "Shadow Focus",
+        "icon": "spell_shadow_burningspirit",
         "max_rank": 5,
         "row": 0,
         "column": 0
@@ -283,6 +360,8 @@
       {
         "definition_id": 135362,
         "spell_id": 15326,
+        "name": "Blackout",
+        "icon": "spell_shadow_gathershadows",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -290,6 +369,8 @@
       {
         "definition_id": 135363,
         "spell_id": 15270,
+        "name": "Spirit Tap",
+        "icon": "spell_shadow_requiem",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -297,6 +378,8 @@
       {
         "definition_id": 135361,
         "spell_id": 15273,
+        "name": "Improved Mind Blast",
+        "icon": "spell_shadow_unholyfrenzy",
         "max_rank": 5,
         "row": 1,
         "column": 0
@@ -304,6 +387,8 @@
       {
         "definition_id": 135360,
         "spell_id": 15275,
+        "name": "Improved Shadow Word: Pain",
+        "icon": "spell_shadow_shadowwordpain",
         "max_rank": 2,
         "row": 1,
         "column": 2
@@ -311,6 +396,8 @@
       {
         "definition_id": 135359,
         "spell_id": 17322,
+        "name": "Shadow Reach",
+        "icon": "spell_shadow_chilltouch",
         "max_rank": 2,
         "row": 1,
         "column": 3
@@ -318,6 +405,8 @@
       {
         "definition_id": 135358,
         "spell_id": 15392,
+        "name": "Improved Psychic Scream",
+        "icon": "spell_shadow_psychicscream",
         "max_rank": 2,
         "row": 2,
         "column": 1,
@@ -329,6 +418,8 @@
       {
         "definition_id": 135356,
         "spell_id": 15407,
+        "name": "Mind Flay",
+        "icon": "spell_shadow_siphonmana",
         "max_rank": 1,
         "row": 2,
         "column": 2
@@ -336,6 +427,8 @@
       {
         "definition_id": 135355,
         "spell_id": 1225139,
+        "name": "Improved Mind Flay",
+        "icon": "spell_shadow_soulleech_2",
         "max_rank": 2,
         "row": 2,
         "column": 3,
@@ -347,6 +440,8 @@
       {
         "definition_id": 135353,
         "spell_id": 1326159,
+        "name": "Dark Inspiration",
+        "icon": "spell_warlock_demonsoul",
         "max_rank": 5,
         "row": 3,
         "column": 0
@@ -354,6 +449,8 @@
       {
         "definition_id": 135350,
         "spell_id": 15286,
+        "name": "Vampiric Embrace",
+        "icon": "spell_shadow_unsummonbuilding",
         "max_rank": 1,
         "row": 3,
         "column": 1
@@ -361,6 +458,8 @@
       {
         "definition_id": 135351,
         "spell_id": 15257,
+        "name": "Shadow Weaving",
+        "icon": "spell_shadow_blackplague",
         "max_rank": 3,
         "row": 3,
         "column": 2
@@ -368,6 +467,8 @@
       {
         "definition_id": 135354,
         "spell_id": 15487,
+        "name": "Silence",
+        "icon": "spell_shadow_impphaseshift",
         "max_rank": 1,
         "row": 4,
         "column": 0
@@ -375,6 +476,8 @@
       {
         "definition_id": 135349,
         "spell_id": 1309950,
+        "name": "Devouring Contagion",
+        "icon": "spell_shadow_devouringplague.",
         "max_rank": 2,
         "row": 4,
         "column": 2
@@ -382,6 +485,8 @@
       {
         "definition_id": 142600,
         "spell_id": 1310076,
+        "name": "Early Demise",
+        "icon": "spell_shadow_demonicfortitude",
         "max_rank": 2,
         "row": 5,
         "column": 0
@@ -389,6 +494,8 @@
       {
         "definition_id": 135348,
         "spell_id": 15259,
+        "name": "Darkness",
+        "icon": "spell_shadow_twilight",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -396,6 +503,8 @@
       {
         "definition_id": 135347,
         "spell_id": 15473,
+        "name": "Shadowform",
+        "icon": "spell_shadow_shadowform",
         "max_rank": 1,
         "row": 6,
         "column": 1,

@@ -2,11 +2,18 @@
   "engine_revision": "98707e94839f0d4c0a3e2828699a9aa2bd032836",
   "source_path": "ui/sim/talents/trees/warrior.json",
   "source_sha256": "0e8dd79d3bdce660bc5ec9b6cc07dd730752faa6fd331a84f518e87efd0c5480",
+  "tree_names": [
+    "Arms",
+    "Fury",
+    "Protection"
+  ],
   "trees": [
     [
       {
         "definition_id": 135489,
         "spell_id": 12282,
+        "name": "Improved Heroic Strike",
+        "icon": "ability_rogue_ambush",
         "max_rank": 3,
         "row": 0,
         "column": 0
@@ -14,6 +21,8 @@
       {
         "definition_id": 135488,
         "spell_id": 16462,
+        "name": "Deflection",
+        "icon": "ability_parry",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -21,6 +30,8 @@
       {
         "definition_id": 135487,
         "spell_id": 12286,
+        "name": "Improved Rend",
+        "icon": "ability_gouge",
         "max_rank": 3,
         "row": 0,
         "column": 2
@@ -28,6 +39,8 @@
       {
         "definition_id": 135486,
         "spell_id": 12285,
+        "name": "Improved Charge",
+        "icon": "ability_warrior_charge",
         "max_rank": 2,
         "row": 1,
         "column": 0
@@ -35,6 +48,8 @@
       {
         "definition_id": 135485,
         "spell_id": 12295,
+        "name": "Improved Tactical Mastery",
+        "icon": "spell_nature_enchantarmor",
         "max_rank": 3,
         "row": 1,
         "column": 1
@@ -42,6 +57,8 @@
       {
         "definition_id": 135483,
         "spell_id": 12290,
+        "name": "Improved Overpower",
+        "icon": "inv_sword_05",
         "max_rank": 2,
         "row": 1,
         "column": 3
@@ -49,6 +66,8 @@
       {
         "definition_id": 135482,
         "spell_id": 12296,
+        "name": "Anger Management",
+        "icon": "spell_holy_blessingofstamina",
         "max_rank": 1,
         "row": 2,
         "column": 1,
@@ -60,6 +79,8 @@
       {
         "definition_id": 135481,
         "spell_id": 12834,
+        "name": "Deep Wounds",
+        "icon": "ability_backstab",
         "max_rank": 3,
         "row": 2,
         "column": 2,
@@ -71,6 +92,8 @@
       {
         "definition_id": 135480,
         "spell_id": 1310222,
+        "name": "Spearing Strike",
+        "icon": "inv_spear_01",
         "max_rank": 1,
         "row": 3,
         "column": 0
@@ -78,6 +101,8 @@
       {
         "definition_id": 135479,
         "spell_id": 12163,
+        "name": "Two-Handed Weapon Specialization",
+        "icon": "inv_axe_09",
         "max_rank": 3,
         "row": 3,
         "column": 1
@@ -85,6 +110,8 @@
       {
         "definition_id": 135478,
         "spell_id": 16493,
+        "name": "Impale",
+        "icon": "ability_searingarrow",
         "max_rank": 2,
         "row": 3,
         "column": 2,
@@ -96,6 +123,8 @@
       {
         "definition_id": 141974,
         "spell_id": 1289682,
+        "name": "Bloodthrill",
+        "icon": "inv_sword_01",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -103,6 +132,8 @@
       {
         "definition_id": 135476,
         "spell_id": 12292,
+        "name": "Sweeping Strikes",
+        "icon": "ability_rogue_slicedice",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -110,6 +141,8 @@
       {
         "definition_id": 135475,
         "spell_id": 1290261,
+        "name": "Weaponmaster",
+        "icon": "garrison_weaponupgrade",
         "max_rank": 5,
         "row": 4,
         "column": 2
@@ -117,6 +150,8 @@
       {
         "definition_id": 142604,
         "spell_id": 12862,
+        "name": "Improved Slam",
+        "icon": "ability_warrior_decisivestrike",
         "max_rank": 2,
         "row": 5,
         "column": 0
@@ -124,6 +159,8 @@
       {
         "definition_id": 135473,
         "spell_id": 12289,
+        "name": "Improved Hamstring",
+        "icon": "ability_shockwave",
         "max_rank": 3,
         "row": 5,
         "column": 2
@@ -131,6 +168,8 @@
       {
         "definition_id": 135472,
         "spell_id": 12294,
+        "name": "Mortal Strike",
+        "icon": "ability_warrior_savageblow",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -144,6 +183,8 @@
       {
         "definition_id": 135469,
         "spell_id": 12321,
+        "name": "Booming Voice",
+        "icon": "spell_nature_purge",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -151,6 +192,8 @@
       {
         "definition_id": 135470,
         "spell_id": 12320,
+        "name": "Cruelty",
+        "icon": "ability_rogue_eviscerate",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -158,6 +201,8 @@
       {
         "definition_id": 142603,
         "spell_id": 1323964,
+        "name": "Lingering Rage",
+        "icon": "ability_warrior_secondwind",
         "max_rank": 5,
         "row": 1,
         "column": 1
@@ -165,6 +210,8 @@
       {
         "definition_id": 135468,
         "spell_id": 12322,
+        "name": "Unbridled Wrath",
+        "icon": "spell_nature_stoneclawtotem",
         "max_rank": 5,
         "row": 1,
         "column": 2
@@ -172,6 +219,8 @@
       {
         "definition_id": 135484,
         "spell_id": 1323963,
+        "name": "Furious Precision",
+        "icon": "ability_warrior_incite",
         "max_rank": 3,
         "row": 2,
         "column": 0
@@ -179,6 +228,8 @@
       {
         "definition_id": 135466,
         "spell_id": 12323,
+        "name": "Piercing Howl",
+        "icon": "spell_shadow_deathscream",
         "max_rank": 1,
         "row": 2,
         "column": 1
@@ -186,6 +237,8 @@
       {
         "definition_id": 135465,
         "spell_id": 16487,
+        "name": "Blood Craze",
+        "icon": "spell_shadow_summonimp",
         "max_rank": 3,
         "row": 2,
         "column": 2
@@ -193,6 +246,8 @@
       {
         "definition_id": 135462,
         "spell_id": 12317,
+        "name": "Enrage",
+        "icon": "spell_shadow_unholyfrenzy",
         "max_rank": 5,
         "row": 2,
         "column": 3
@@ -200,6 +255,8 @@
       {
         "definition_id": 135464,
         "spell_id": 23584,
+        "name": "Dual Wield Specialization",
+        "icon": "ability_dualwield",
         "max_rank": 5,
         "row": 3,
         "column": 0
@@ -207,6 +264,8 @@
       {
         "definition_id": 145966,
         "spell_id": 1329555,
+        "name": "Reckless Swings",
+        "icon": "ability_warrior_bloodfrenzy",
         "max_rank": 1,
         "row": 3,
         "column": 1
@@ -214,6 +273,8 @@
       {
         "definition_id": 135463,
         "spell_id": 20502,
+        "name": "Improved Execute",
+        "icon": "inv_sword_48",
         "max_rank": 2,
         "row": 3,
         "column": 3
@@ -221,6 +282,8 @@
       {
         "definition_id": 135509,
         "spell_id": 20500,
+        "name": "Improved Berserker Rage",
+        "icon": "spell_nature_ancestralguardian",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -228,6 +291,8 @@
       {
         "definition_id": 135458,
         "spell_id": 12328,
+        "name": "Death Wish",
+        "icon": "spell_shadow_deathpact",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -235,6 +300,8 @@
       {
         "definition_id": 145863,
         "spell_id": 1323967,
+        "name": "Gore Drinker",
+        "icon": "racial_troll_berserk",
         "max_rank": 2,
         "row": 4,
         "column": 2,
@@ -246,6 +313,8 @@
       {
         "definition_id": 135457,
         "spell_id": 20504,
+        "name": "Improved Intercept",
+        "icon": "ability_rogue_sprint",
         "max_rank": 2,
         "row": 4,
         "column": 3
@@ -253,6 +322,8 @@
       {
         "definition_id": 135508,
         "spell_id": 1310315,
+        "name": "Improved Whirlwind",
+        "icon": "ability_whirlwind",
         "max_rank": 2,
         "row": 5,
         "column": 0
@@ -260,6 +331,8 @@
       {
         "definition_id": 135459,
         "spell_id": 12319,
+        "name": "Flurry",
+        "icon": "ability_ghoulfrenzy",
         "max_rank": 3,
         "row": 5,
         "column": 2
@@ -267,6 +340,8 @@
       {
         "definition_id": 135461,
         "spell_id": 23881,
+        "name": "Bloodthirst",
+        "icon": "spell_nature_bloodlust",
         "max_rank": 1,
         "row": 6,
         "column": 1,
@@ -280,6 +355,8 @@
       {
         "definition_id": 135505,
         "spell_id": 12301,
+        "name": "Improved Bloodrage",
+        "icon": "ability_racial_bloodrage",
         "max_rank": 2,
         "row": 0,
         "column": 0
@@ -287,6 +364,8 @@
       {
         "definition_id": 135507,
         "spell_id": 12298,
+        "name": "Shield Specialization",
+        "icon": "inv_shield_06",
         "max_rank": 5,
         "row": 0,
         "column": 1
@@ -294,6 +373,8 @@
       {
         "definition_id": 145864,
         "spell_id": 12962,
+        "name": "Iron Will",
+        "icon": "spell_magic_magearmor",
         "max_rank": 5,
         "row": 0,
         "column": 2
@@ -301,6 +382,8 @@
       {
         "definition_id": 135506,
         "spell_id": 12297,
+        "name": "Anticipation",
+        "icon": "spell_nature_mirrorimage",
         "max_rank": 5,
         "row": 1,
         "column": 0
@@ -308,6 +391,8 @@
       {
         "definition_id": 135500,
         "spell_id": 12797,
+        "name": "Improved Revenge",
+        "icon": "ability_warrior_revenge",
         "max_rank": 3,
         "row": 1,
         "column": 2
@@ -315,6 +400,8 @@
       {
         "definition_id": 135503,
         "spell_id": 12287,
+        "name": "Improved Thunder Clap",
+        "icon": "ability_thunderclap",
         "max_rank": 3,
         "row": 1,
         "column": 3
@@ -322,6 +409,8 @@
       {
         "definition_id": 135501,
         "spell_id": 12975,
+        "name": "Last Stand",
+        "icon": "spell_holy_ashestoashes",
         "max_rank": 1,
         "row": 2,
         "column": 0
@@ -329,6 +418,8 @@
       {
         "definition_id": 135502,
         "spell_id": 1310316,
+        "name": "Master of Defense",
+        "icon": "ability_warrior_shieldguard",
         "max_rank": 2,
         "row": 2,
         "column": 1,
@@ -340,6 +431,8 @@
       {
         "definition_id": 135498,
         "spell_id": 12313,
+        "name": "Improved Disarm",
+        "icon": "ability_warrior_disarm",
         "max_rank": 3,
         "row": 2,
         "column": 2
@@ -347,6 +440,8 @@
       {
         "definition_id": 142602,
         "spell_id": 12792,
+        "name": "Defiance",
+        "icon": "ability_warrior_innerrage",
         "max_rank": 3,
         "row": 2,
         "column": 3
@@ -354,6 +449,8 @@
       {
         "definition_id": 135499,
         "spell_id": 12308,
+        "name": "Improved Sunder Armor",
+        "icon": "ability_warrior_sunder",
         "max_rank": 3,
         "row": 3,
         "column": 0
@@ -361,6 +458,8 @@
       {
         "definition_id": 135497,
         "spell_id": 1310317,
+        "name": "Vanguard",
+        "icon": "ability_warrior_shieldcharge",
         "max_rank": 1,
         "row": 3,
         "column": 1
@@ -368,6 +467,8 @@
       {
         "definition_id": 135494,
         "spell_id": 12311,
+        "name": "Improved Shield Bash",
+        "icon": "ability_warrior_shieldbash",
         "max_rank": 2,
         "row": 3,
         "column": 2
@@ -375,6 +476,8 @@
       {
         "definition_id": 135495,
         "spell_id": 12312,
+        "name": "Improved Shield Wall",
+        "icon": "ability_warrior_shieldwall",
         "max_rank": 2,
         "row": 4,
         "column": 0
@@ -382,6 +485,8 @@
       {
         "definition_id": 135496,
         "spell_id": 12809,
+        "name": "Concussion Blow",
+        "icon": "ability_thunderbolt",
         "max_rank": 1,
         "row": 4,
         "column": 1
@@ -389,6 +494,8 @@
       {
         "definition_id": 135492,
         "spell_id": 29787,
+        "name": "Focused Rage",
+        "icon": "ability_warrior_focusedrage",
         "max_rank": 3,
         "row": 4,
         "column": 2
@@ -396,6 +503,8 @@
       {
         "definition_id": 135493,
         "spell_id": 16538,
+        "name": "Bastion",
+        "icon": "inv_shield_04",
         "max_rank": 5,
         "row": 5,
         "column": 2
@@ -403,6 +512,8 @@
       {
         "definition_id": 135490,
         "spell_id": 23922,
+        "name": "Shield Slam",
+        "icon": "inv_shield_05",
         "max_rank": 1,
         "row": 6,
         "column": 1,

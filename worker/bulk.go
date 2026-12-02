@@ -616,6 +616,9 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 		if chosen := settings.Options.Consumables; chosen != nil {
 			assumptions = append(assumptions, consumablesNote(chosen))
 		}
+		if note := customTalentsNote(settings.Options.Talents); note != "" {
+			assumptions = append(assumptions, note)
+		}
 	}
 	if note := legacyTalentsNote(req.Export.Character.Talents); note != "" {
 		assumptions = append(assumptions, note)
