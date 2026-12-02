@@ -134,7 +134,6 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	}
 	items := make([]map[string]int, len(exportSlots))
 	used, limits := map[int]bool{}, map[int]bool{}
-	requiredSkills := map[string]bool{}
 	for index, slot := range exportSlots {
 		items[index] = map[string]int{}
 		entry := c.Equipment[slot]
@@ -205,9 +204,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			if (slot == protocol.MainHand && row.HandType == "HandTypeOffHand") || (slot == protocol.OffHand && row.HandType == "HandTypeMainHand") {
 				return nil, exportProblem(path, "Weapon cannot be equipped in that hand.")
 			}
-			if skill := capabilities.WeaponSkill(row.WeaponType, twoHanded); skill != "" {
-				requiredSkills[skill] = true
-			} else if !wornNotWielded(row.WeaponType) {
+			if capabilities.WeaponSkill(row.WeaponType, twoHanded) == "" && !wornNotWielded(row.WeaponType) {
 				// An off-hand holdable (an orb, a tome) or a shield is worn, not wielded: it has no weapon skill.
 				return nil, exportProblem(path, "Unsupported weapon type.")
 			}
@@ -220,11 +217,6 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 			if skill == "" && !isRelic(row.RangedType) {
 				return nil, exportProblem(path, "Unsupported ranged weapon type.")
 			}
-			// The client's skill line ID for Wands is not known yet, so the rank cannot be asked for; the
-			// engine's full-skill default applies and the result says so (wandAssumption).
-			if skill != "" && skill != "Wands" {
-				requiredSkills[skill] = true
-			}
 		}
 		items[index] = itemSpec
 	}
@@ -235,6 +227,10 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 	}
 	// Cosmetic slots (shirt and tabard) have no combat stats and no representation
 	// in WoWSims Forever's 17-slot EquipmentSpec, so equipped items there are ignored.
+	// Base weapon skills are defaulted to 300 (level-60 maximum) so simulated DPS
+	// reflects maxed weapon skill rather than current unleveled or untrained skill.
+	// The engine adds gear and talent weapon-skill bonuses (e.g. Edgemaster's Handguards)
+	// on top of 300, and any weapon skill omitted here also defaults to 300 in the engine.
 	weaponSkills := []map[string]any{}
 	sortedSkills := append([]protocol.WeaponSkill(nil), c.WeaponSkills...)
 	sort.Slice(sortedSkills, func(i, j int) bool { return sortedSkills[i].ID < sortedSkills[j].ID })
@@ -243,11 +239,7 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		if name == "" || value.Rank < 1 || value.Rank > 300 {
 			return nil, exportProblem("character.weapon_skills", "Unknown skill or base rank outside 1–300; bonuses must not be included.")
 		}
-		delete(requiredSkills, name)
-		weaponSkills = append(weaponSkills, map[string]any{"skill": "WeaponSkill" + name, "value": value.Rank})
-	}
-	if len(requiredSkills) != 0 {
-		return nil, exportProblem("character.weapon_skills", "Explicit base weapon skill is required for every equipped weapon; missing skills cannot default to 300.")
+		weaponSkills = append(weaponSkills, map[string]any{"skill": "WeaponSkill" + name, "value": 300})
 	}
 	if len(c.Professions) > 2 {
 		return nil, exportProblem("character.professions", "At most two primary professions are supported.")

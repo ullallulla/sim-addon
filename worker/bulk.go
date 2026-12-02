@@ -429,7 +429,7 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 		return nil, problem("invalid_bulk_request", "Select at least one additional item or uncheck an equipped item to compare against your equipped gear.")
 	}
 
-	// Build sets of character's professions (rank 300) and weapon skills.
+	// Build set of character's professions (rank 300).
 	charProfs := map[string]bool{}
 	for _, p := range req.Export.Character.Professions {
 		if p.Rank == 300 {
@@ -438,7 +438,6 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 			}
 		}
 	}
-	charSkills := baselineWeaponSkills(baseInput)
 	canDualWield := caps.SpecCanDualWield(spec.EngineSpec)
 
 	bulkItems := make([]map[string]any, 0, len(req.Items))
@@ -461,9 +460,7 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 				return nil, problem("invalid_candidate", fmt.Sprintf("This class cannot wield %s.", row.Name))
 			}
 			if row.HandType == "HandTypeOffHand" || row.HandType == "HandTypeOneHand" || row.HandType == "HandTypeMainHand" || twoHanded || row.HandType == "HandTypeUnknown" {
-				if skill := caps.WeaponSkill(row.WeaponType, twoHanded); skill != "" && !charSkills["WeaponSkill"+skill] {
-					return nil, problem("candidate_not_equippable", fmt.Sprintf("%s requires base %s skill, which the export does not report.", row.Name, skill))
-				} else if skill == "" && !wornNotWielded(row.WeaponType) {
+				if skill := caps.WeaponSkill(row.WeaponType, twoHanded); skill == "" && !wornNotWielded(row.WeaponType) {
 					return nil, problem("unsupported_candidate", fmt.Sprintf("%s has an unsupported weapon type.", row.Name))
 				}
 			}
@@ -478,9 +475,6 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 			skill := caps.RangedSkill(row.RangedType)
 			if skill == "" && !isRelic(row.RangedType) {
 				return nil, problem("unsupported_candidate", fmt.Sprintf("%s has an unsupported ranged weapon type.", row.Name))
-			}
-			if skill != "" && skill != "Wands" && !charSkills["WeaponSkill"+skill] {
-				return nil, problem("candidate_not_equippable", fmt.Sprintf("%s requires base %s skill, which the export does not report.", row.Name, skill))
 			}
 		} else {
 			if itemTypeToSlot(row) == "" {

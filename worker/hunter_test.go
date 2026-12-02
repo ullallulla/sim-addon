@@ -457,7 +457,7 @@ func TestRangedCandidatesGoToTheRangedSlotAndAreChecked(t *testing.T) {
 			t.Fatalf("%s: the ranged slot holds %d", name, ids[rangedIndex])
 		}
 	}
-	// A skill the export did not report is never assumed to be 300.
+	// A class-usable ranged weapon whose skill was not reported defaults to 300.
 	runner, request := hunterRunner(t)
 	add(runner, 900081, "RangedWeaponTypeGun")
 	kept := request.Character.WeaponSkills[:0]
@@ -468,8 +468,8 @@ func TestRangedCandidatesGoToTheRangedSlotAndAreChecked(t *testing.T) {
 	}
 	request.Character.WeaponSkills = kept
 	request.Candidate = protocol.Candidate{Item: protocol.Item{ID: 900081, Link: "item:900081:0:0:0:0:0:0:0:60"}, EquipLocation: "INVTYPE_RANGEDRIGHT"}
-	if _, failure := runner.ComparisonFromExport(request, hunterSettings("default")); failure == nil || failure.Code != "candidate_not_equippable" {
-		t.Fatalf("a gun without the Guns skill must be refused: %+v", failure)
+	if _, failure := runner.ComparisonFromExport(request, hunterSettings("default")); failure != nil {
+		t.Fatalf("a gun without an exported Guns skill should default to 300: %+v", failure)
 	}
 }
 

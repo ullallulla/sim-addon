@@ -183,15 +183,6 @@ func TestArmsLoadoutRules(t *testing.T) {
 		"off hand equipped": func(r *protocol.Request, w *Runner) {
 			r.Character.Equipment[protocol.OffHand] = r.Character.Equipment[protocol.MainHand]
 		},
-		"two-hand skill not reported": func(r *protocol.Request, _ *Runner) {
-			kept := r.Character.WeaponSkills[:0]
-			for _, skill := range r.Character.WeaponSkills {
-				if skill.ID != 172 {
-					kept = append(kept, skill)
-				}
-			}
-			r.Character.WeaponSkills = kept
-		},
 		"class cannot wield it in two hands": func(_ *protocol.Request, w *Runner) {
 			row := w.catalog.items[12784]
 			row.WeaponType = "WeaponTypeWand"
@@ -203,6 +194,18 @@ func TestArmsLoadoutRules(t *testing.T) {
 		if _, failure := runner.ConvertExport(request, armsSettings); failure == nil {
 			t.Fatalf("%s was accepted", name)
 		}
+	}
+	// Missing two-hand skill is allowed and defaults to 300 in the engine.
+	runner, request := armsRunner(t)
+	kept := request.Character.WeaponSkills[:0]
+	for _, skill := range request.Character.WeaponSkills {
+		if skill.ID != 172 {
+			kept = append(kept, skill)
+		}
+	}
+	request.Character.WeaponSkills = kept
+	if _, failure := runner.ConvertExport(request, armsSettings); failure != nil {
+		t.Fatalf("missing two-hand skill should default to 300: %+v", failure)
 	}
 }
 

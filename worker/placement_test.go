@@ -281,24 +281,21 @@ func TestWeaponsFollowHandTypeAndNeverMergeHands(t *testing.T) {
 	}
 }
 
-func TestWeaponCandidatesAreRefusedUnlessTheRotationAndSkillsAreValidated(t *testing.T) {
+func TestWeaponCandidatesDefaultMissingWeaponSkillTo300(t *testing.T) {
 	runner := weaponRunner(t)
 	for _, tt := range []struct {
 		name   string
 		id     int
 		skills []string
-		code   string
 	}{
-		{"two-handed, skill not reported", 900033, []string{"Swords"}, "candidate_not_equippable"},
-		{"skill not reported", 900035, []string{"Swords"}, "candidate_not_equippable"},
-		{"no skills at all", 900030, nil, "candidate_not_equippable"},
+		{"two-handed, skill not reported", 900033, []string{"Swords"}},
+		{"skill not reported", 900035, []string{"Swords"}},
+		{"no skills at all", 900030, nil},
+		{"reported skill", 900035, []string{"Swords", "Daggers"}},
 	} {
-		if _, err := runner.preparePlacements(weaponRequest(t, tt.id, tt.skills...)); err == nil || err.Code != tt.code {
-			t.Fatalf("%s: want %s, got %v", tt.name, tt.code, err)
+		if _, err := runner.preparePlacements(weaponRequest(t, tt.id, tt.skills...)); err != nil {
+			t.Fatalf("%s: expected weapon candidate to be accepted (missing skills default to 300), got %v", tt.name, err)
 		}
-	}
-	if _, err := runner.preparePlacements(weaponRequest(t, 900035, "Swords", "Daggers")); err != nil {
-		t.Fatalf("a reported skill must be accepted: %v", err)
 	}
 }
 

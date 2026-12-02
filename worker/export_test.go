@@ -127,8 +127,8 @@ func TestExportChangesArePreservedAndSnapshotsAreIndependent(t *testing.T) {
 	if items[4].(map[string]any)["id"] != float64(12618) || items[4].(map[string]any)["enchant"] != float64(1891) {
 		t.Fatal("gear/enchant lost during conversion")
 	}
-	if p2["weaponSkills"].([]any)[1].(map[string]any)["value"] != float64(237) {
-		t.Fatal("weapon skill defaulted to maximum")
+	if p2["weaponSkills"].([]any)[1].(map[string]any)["value"] != float64(300) {
+		t.Fatalf("weapon skill did not default to 300: got %v", p2["weaponSkills"].([]any)[1])
 	}
 	if _, exists := p2["consumables"]; exists {
 		t.Fatal("unbuffed preset enabled reference consumables")
@@ -159,7 +159,6 @@ func TestUnsupportedExportsNeverBecomeDefaultBuilds(t *testing.T) {
 			v.NodeID++
 			r.Character.Talents = append(r.Character.Talents, v)
 		}, "unsupported_export"},
-		{"no equipped skill", func(r *protocol.Request, _ *Runner) { r.Character.WeaponSkills = []protocol.WeaponSkill{} }, "unsupported_export"},
 		{"skill bonus included", func(r *protocol.Request, _ *Runner) { r.Character.WeaponSkills[0].Rank = 305 }, "unsupported_export"},
 		{"unknown skill", func(r *protocol.Request, _ *Runner) { r.Character.WeaponSkills[0].ID = 99999 }, "unsupported_export"},
 		{"unknown profession", func(r *protocol.Request, _ *Runner) { r.Character.Professions[0].ID = 99999 }, "unsupported_export"},
@@ -417,6 +416,107 @@ func TestRealExportParity(t *testing.T) {
 	if _, err := runner.Run(ctx, changed); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestEmptyWeaponSkillsDefaultTo300(t *testing.T) {
+	runner, request := exportRunner(t), exportRequest(t)
+	request.Character.WeaponSkills = []protocol.WeaponSkill{}
+	job, failure := runner.ConvertExport(request, ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"})
+	if failure != nil {
+		t.Fatalf("export with empty weapon skills should succeed and default to 300: %+v", failure)
+	}
+	var input map[string]any
+	if err := json.Unmarshal(job.Input, &input); err != nil {
+		t.Fatal(err)
+	}
+	player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
+	if list, ok := player["weaponSkills"].([]any); ok && len(list) != 0 {
+		t.Fatalf("expected empty weaponSkills (engine defaults omitted skills to 300), got %v", list)
+	}
+}
+
+func TestRealWeaponSkillDefaultsTo300AndPreservesGearBonus(t *testing.T) {
+	runner := realEngineRunner(t)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	settings := ExportSettings{Rotation: "fury", Preset: "unbuffed-v1", Options: &RunOptions{Iterations: 200}}
+
+	// 1. Export with all skills at 300 vs under-leveled (200) vs empty (untrained):
+	//    all three must produce identical DPS because base weapon skill defaults to 300.
+	req300 := exportRequest(t)
+	reqLow := exportRequest(t)
+	for i := range reqLow.Character.WeaponSkills {
+		reqLow.Character.WeaponSkills[i].Rank = 200
+	}
+	reqEmpty := exportRequest(t)
+	reqEmpty.Character.WeaponSkills = []protocol.WeaponSkill{}
+
+	job300, err := runner.ConvertExport(req300, settings)
+	if err != nil {
+		t.Fatalf("convert 300: %+v", err)
+	}
+	jobLow, err := runner.ConvertExport(reqLow, settings)
+	if err != nil {
+		t.Fatalf("convert low: %+v", err)
+	}
+	jobEmpty, err := runner.ConvertExport(reqEmpty, settings)
+	if err != nil {
+		t.Fatalf("convert empty: %+v", err)
+	}
+	res300, err := runner.Run(ctx, job300)
+	if err != nil {
+		t.Fatalf("run 300: %+v", err)
+	}
+	resLow, err := runner.Run(ctx, jobLow)
+	if err != nil {
+		t.Fatalf("run low: %+v", err)
+	}
+	resEmpty, err := runner.Run(ctx, jobEmpty)
+	if err != nil {
+		t.Fatalf("run empty: %+v", err)
+	}
+	if resLow.DPS != res300.DPS || resEmpty.DPS != res300.DPS {
+		t.Fatalf("defaulted weapon skills must match 300 DPS: 300=%.6f low=%.6f empty=%.6f", res300.DPS, resLow.DPS, resEmpty.DPS)
+	}
+
+	// 2. Equip Edgemaster's Handguards (14551: +7 Axes/Daggers/Swords) on a character
+	//    with low reported weapon skill (200) and verify it still increases weapon skill
+	//    above 300 (to 307) and outperforms empty gloves.
+	reqBareHands := exportRequest(t)
+	for i := range reqBareHands.Character.WeaponSkills {
+		reqBareHands.Character.WeaponSkills[i].Rank = 200
+	}
+	reqBareHands.Character.Equipment[protocol.Hands] = protocol.EquipmentEntry{Status: "empty"}
+	jobBareHands, err := runner.ConvertExport(reqBareHands, settings)
+	if err != nil {
+		t.Fatalf("convert bare hands: %+v", err)
+	}
+	resBareHands, err := runner.Run(ctx, jobBareHands)
+	if err != nil {
+		t.Fatalf("run bare hands: %+v", err)
+	}
+
+	reqEdgemaster := exportRequest(t)
+	for i := range reqEdgemaster.Character.WeaponSkills {
+		reqEdgemaster.Character.WeaponSkills[i].Rank = 200
+	}
+	reqEdgemaster.Character.Equipment[protocol.Hands] = protocol.EquipmentEntry{
+		Status: "equipped",
+		Item:   &protocol.Item{ID: 14551, Link: "item:14551:0:0:0:0:0:0:0:60"},
+	}
+	jobEdgemaster, err := runner.ConvertExport(reqEdgemaster, settings)
+	if err != nil {
+		t.Fatalf("convert edgemaster: %+v", err)
+	}
+	resEdgemaster, err := runner.Run(ctx, jobEdgemaster)
+	if err != nil {
+		t.Fatalf("run edgemaster: %+v", err)
+	}
+	if resEdgemaster.DPS <= resBareHands.DPS {
+		t.Fatalf("expected Edgemaster's Handguards (+7 weapon skill over 300) to beat empty hands: edgemaster=%.2f bare=%.2f", resEdgemaster.DPS, resBareHands.DPS)
+	}
+	t.Logf("weapon skill verification: base300=%.2f low200=%.2f empty=%.2f bareHands=%.2f edgemaster=%.2f (+%.2f DPS)",
+		res300.DPS, resLow.DPS, resEmpty.DPS, resBareHands.DPS, resEdgemaster.DPS, resEdgemaster.DPS-resBareHands.DPS)
 }
 
 func FuzzExportItemLink(f *testing.F) {

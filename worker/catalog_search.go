@@ -471,11 +471,9 @@ func (r *Runner) InspectExport(request *protocol.Request) (*ExportInspection, *p
 		Professions: append([]protocol.Profession(nil), c.Professions...),
 		Equipment:   make([]InspectedItem, 0, len(exportSlots)),
 	}
-	charSkills := map[string]bool{}
 	for _, ws := range c.WeaponSkills {
 		if name := skills[ws.ID]; name != "" {
 			inspection.WeaponSkills = append(inspection.WeaponSkills, name)
-			charSkills[name] = true
 		}
 	}
 	sort.Strings(inspection.WeaponSkills)
@@ -565,15 +563,6 @@ func (r *Runner) InspectExport(request *protocol.Request) (*ExportInspection, *p
 					entry.Equippable, entry.Reason = false, "Requires " + row.RequiredProfession + " 300."
 				case !canEquipInCatalog(row, class, caps, canDualWield, itemTypeToSlot(row)):
 					entry.Equippable, entry.Reason = false, "This class cannot equip this item type."
-				case row.Type == "ItemTypeWeapon":
-					twoHanded := row.HandType == "HandTypeTwoHand"
-					if skill := caps.WeaponSkill(row.WeaponType, twoHanded); skill != "" && !charSkills[skill] {
-						entry.Equippable, entry.Reason = false, "Missing base weapon skill: " + skill + "."
-					}
-				case row.Type == "ItemTypeRanged":
-					if skill := caps.RangedSkill(row.RangedType); skill != "" && skill != "Wands" && !charSkills[skill] {
-						entry.Equippable, entry.Reason = false, "Missing base weapon skill: " + skill + "."
-					}
 				}
 			}
 			if entry.Equippable && (suffixID != 0 || row.HasRandomSuffix) {

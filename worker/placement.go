@@ -139,21 +139,6 @@ func candidateIndexes(gear *baselineGear, candidate catalogItem) (indexes []int,
 	return nil, false, problem("unsupported_candidate", "This weapon's hand type is not supported.")
 }
 
-// baselineWeaponSkills lists the base skills the baseline job reports.
-func baselineWeaponSkills(input map[string]any) map[string]bool {
-	player := input["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
-	known := map[string]bool{}
-	list, _ := player["weaponSkills"].([]any)
-	for _, value := range list {
-		if entry, ok := value.(map[string]any); ok {
-			if name, ok := entry["skill"].(string); ok && jsonInt(entry, "value") > 0 {
-				known[name] = true
-			}
-		}
-	}
-	return known
-}
-
 func ReadPlacementComparison(reader io.Reader) (*PlacementComparison, *protocol.Error) {
 	var request PlacementComparison
 	if err := protocol.DecodeObject(reader, &request); err != nil {
@@ -239,17 +224,6 @@ func (r *Runner) preparePlacements(request *PlacementComparison) (*preparedPlace
 		}
 	}
 
-	skill := ""
-	switch candidate.Type {
-	case "ItemTypeWeapon":
-		skill = gear.rules.WeaponSkill(candidate.WeaponType, candidate.HandType == "HandTypeTwoHand")
-	case "ItemTypeRanged":
-		skill = gear.rules.RangedSkill(candidate.RangedType)
-	}
-	// Wands are the one skill that cannot be asked for: the client's skill line ID is not known yet.
-	if skill != "" && skill != "Wands" && !baselineWeaponSkills(gear.input)["WeaponSkill"+skill] {
-		return nil, problem("candidate_not_equippable", "The character reports no base skill for "+skill+"; the export must include every weapon skill compared, and a missing one is never assumed to be 300.")
-	}
 	// A candidate identical to what is already worn changes nothing, and two
 	// placements that produce the same set of items are one comparison.
 	seen := map[string]bool{}

@@ -99,10 +99,25 @@ func TestLiveLevel60WarriorBagsExportConvertsAndOptimizes(t *testing.T) {
 	if got := bagByID[250546]; !got.Equippable || got.EnchantID != 464 {
 		t.Fatalf("expected enchanted Officer's Boots (464): %+v", got)
 	}
+	if got := bagByID[13401]; !got.Equippable {
+		t.Fatalf("expected untrained Fist Weapon (The Cruel Hand of Timmy) to be equippable with default 300 skill: %+v", got)
+	}
 
 	settings := ExportSettings{Rotation: "fury", Preset: "unbuffed-v1", Options: &RunOptions{Iterations: 50}}
-	if _, err := runner.ConvertExport(req, settings); err != nil {
+	converted, err := runner.ConvertExport(req, settings)
+	if err != nil {
 		t.Fatalf("ConvertExport failed: %+v", err)
+	}
+	var convertedInput map[string]any
+	if err := json.Unmarshal(converted.Input, &convertedInput); err != nil {
+		t.Fatalf("unmarshal converted input: %v", err)
+	}
+	convertedPlayer := convertedInput["raid"].(map[string]any)["parties"].([]any)[0].(map[string]any)["players"].([]any)[0].(map[string]any)
+	for _, raw := range convertedPlayer["weaponSkills"].([]any) {
+		entry := raw.(map[string]any)
+		if entry["value"] != float64(300) {
+			t.Fatalf("expected base weapon skill %v to default to 300, got %v", entry["skill"], entry["value"])
+		}
 	}
 
 	bulkReq := &BulkRequest{
