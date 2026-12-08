@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,25 +54,25 @@
         {
           "players": [
             {
-              "apiVersion": 3,
+              "apiVersion": 4,
               "class": "ClassHunter",
               "consumables": {
                 "conjuredId": 12662,
                 "elixirIds": [
                   13452,
+                  9206,
                   250341
                 ],
                 "explosiveId": 18588,
                 "extraIds": [
                   10646,
-                  10310,
                   12460,
                   12217,
                   8412
                 ],
                 "flaskId": 274274,
                 "foodId": 250072,
-                "mhImbueId": 18262,
+                "mhImbueId": 12404,
                 "offensivePotId": 250943,
                 "ohImbueId": 12404,
                 "resourcePotId": 13444
@@ -202,6 +202,36 @@
                           }
                         },
                         "notes": "Instants on the way in."
+                      },
+                      {
+                        "action": {
+                          "condition": {
+                            "cmp": {
+                              "lhs": {
+                                "currentManaPercent": {}
+                              },
+                              "op": "OpGt",
+                              "rhs": {
+                                "const": {
+                                  "val": "50%"
+                                }
+                              }
+                            }
+                          },
+                          "multidot": {
+                            "maxDots": 3,
+                            "maxOverlap": {
+                              "const": {
+                                "val": "0ms"
+                              }
+                            },
+                            "spellId": {
+                              "rank": 8,
+                              "spellId": 13555
+                            }
+                          }
+                        },
+                        "notes": "Serpent Sting on up to three targets while I have mana to spare."
                       },
                       {
                         "action": {
@@ -425,6 +455,77 @@
                         }
                       }
                     }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 14317
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "numberTargets": {}
+                                },
+                                "op": "OpGe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "2"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "unitDistance": {
+                                    "sourceUnit": {
+                                      "type": "Self"
+                                    }
+                                  }
+                                },
+                                "op": "OpLe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "5"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "notes": "Two or more targets and I'm in melee: Explosive Trap at my feet."
+                  },
+                  {
+                    "action": {
+                      "channelSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 14295
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "numberTargets": {}
+                          },
+                          "op": "OpGe",
+                          "rhs": {
+                            "const": {
+                              "val": "5"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Five or more targets: Volley."
                   },
                   {
                     "action": {

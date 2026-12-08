@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,8 +54,9 @@
         {
           "players": [
             {
-              "apiVersion": 3,
-              "channelClipDelayMs": 50,
+              "apiVersion": 4,
+              "channelClipDelayMaxMs": 250,
+              "channelClipDelayMs": 100,
               "class": "ClassMage",
               "consumables": {
                 "elixirIds": [
@@ -126,6 +127,7 @@
                     "id": 22383
                   },
                   {
+                    "enchant": 7659,
                     "id": 19315
                   },
                   {
@@ -144,7 +146,8 @@
               "profession1": "Engineering",
               "profession2": "Tailoring",
               "race": "RaceGnome",
-              "reactionTimeMs": 100,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rotation": {
                 "groups": [
                   {

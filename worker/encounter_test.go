@@ -187,15 +187,15 @@ func TestEncounterFeaturesRunInTheEngine(t *testing.T) {
 			t.Errorf("%s: DPS %.3f, engine run gave %.2f", name, got, want)
 		}
 	}
-	// These values were produced by running the CLI directly on the same request with the encounter changed (engine f6ef2e6).
-	same("the raid target preset is the default target", run(&EncounterOptions{Preset: "Default/Raid Target", Targets: []json.RawMessage{raid}}), 299.09)
-	same("movement", run(&EncounterOptions{Preset: "Default/Movement", Targets: []json.RawMessage{movement}}), 301.05)
-	same("two targets", run(&EncounterOptions{Targets: []json.RawMessage{raid, raid}}), 323.12)
-	same("dynamic adds", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Dynamic Adds", 0), presetTarget(t, "Default/Dynamic Adds", 1)}}), 316.05)
-	same("custom boss", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Custom Boss", 0)}}), 300.82)
-	same("variation", run(&EncounterOptions{DurationVariationSeconds: f(10)}), 295.76)
-	same("no execute", run(&EncounterOptions{Execute20Percent: f(0), Execute35Percent: f(0)}), 264.96)
-	if got := run(&EncounterOptions{AreaTypes: []string{"AreaTypeCavernous"}}); math.Abs(got-299.09) > 0.005 {
+	// These values were produced by running the CLI directly on the same request with the encounter changed (engine 16b2294).
+	same("the raid target preset is the default target", run(&EncounterOptions{Preset: "Default/Raid Target", Targets: []json.RawMessage{raid}}), 302.47)
+	same("movement", run(&EncounterOptions{Preset: "Default/Movement", Targets: []json.RawMessage{movement}}), 304.14)
+	same("two targets", run(&EncounterOptions{Targets: []json.RawMessage{raid, raid}}), 323.79)
+	same("dynamic adds", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Dynamic Adds", 0), presetTarget(t, "Default/Dynamic Adds", 1)}}), 321.43)
+	same("custom boss", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Custom Boss", 0)}}), 291.59)
+	same("variation", run(&EncounterOptions{DurationVariationSeconds: f(10)}), 300.16)
+	same("no execute", run(&EncounterOptions{Execute20Percent: f(0), Execute35Percent: f(0)}), 267.72)
+	if got := run(&EncounterOptions{AreaTypes: []string{"AreaTypeCavernous"}}); math.Abs(got-302.47) > 0.005 {
 		t.Errorf("an area type this build does not use must not change a Fury run: %.3f", got)
 	}
 }

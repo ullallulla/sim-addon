@@ -65,8 +65,8 @@
    "chest": {
     "status": "equipped",
     "item": {
-     "id": 226825,
-     "link": "item:226825:1891:0:0:0:0:0:0:60",
+     "id": 15056,
+     "link": "item:15056:1891:0:0:0:0:0:0:60",
      "enchant_id": 1891,
      "random_suffix_id": 0
     }
@@ -101,8 +101,8 @@
    "legs": {
     "status": "equipped",
     "item": {
-     "id": 15057,
-     "link": "item:15057:1508:0:0:0:0:0:0:60",
+     "id": 226827,
+     "link": "item:226827:1508:0:0:0:0:0:0:60",
      "enchant_id": 1508,
      "random_suffix_id": 0
     }

@@ -1,15 +1,15 @@
 {
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
-  "fixture_sha256": "3de8b9ab010b18fda56d3fd955ec6ec1edb1185d47acc881020bd1b8dcaae7bd",
-  "note": "Two-handed weapon build (The Blackrock Slicer). The imbue is a real choice that moves DPS (Orc, no buffs, 20 iterations, engine d7a4d67: Windfury 477, Rockbiter 451, Flametongue 448, Frostbrand 442); the reference uses Windfury, the suite's primary option set, and says so.",
-  "recipe": "The Fury reference fixture with the Shaman class, Orc race (the suite's primary), Engineering and Leatherworking, the Windfury Weapon main-hand imbue (the suite's primary option set), the default build's talents, gear, consumables and APL taken unchanged (upstream's suite runs the default build since engine f6ef2e6, replacing testing, and takes its consumables from it: Flask of Supreme Power, Smoked Desert Dumplings, Demonic Rune, Dense Sharpening Stone, Dragonbreath Chili, R.O.I.D.S., the Elixirs of Nature Power, the Grizzly and Greater Agility, Greater Arcane Elixir, Greater Mageblood Elixir, Winterfall Firewater and a Major Mana Potion; no explosive, so it needs no Engineering), a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold. Shipped at 100 iterations.",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
+  "fixture_sha256": "cc31bdbf3839822df7efce48b6b5d4a9d1ae6533a9d038258c74863c3a97e45a",
+  "note": "Two-handed weapon build (Manual Crowd Pummeler). The imbue is a real choice that moves DPS (Orc, no buffs, 20 iterations, engine 16b2294: Flametongue 547, Windfury 527, Rockbiter 514, Frostbrand 501); the reference uses Windfury, the suite's primary option set, and says so.",
+  "recipe": "The Fury reference fixture with the Shaman class, Orc race (the suite's primary), Engineering and Leatherworking, the Windfury Weapon main-hand imbue (the suite's primary option set), the talents, gear, consumables and APL taken unchanged from ui/specs/shaman/enhancement/defaults.siml (replacing builds/default.build.json at engine 16b2294; its consumables include SAF-T Clever Dynamite, so the reference preset needs Engineering 300), a 0 yard start, a 150 to 350 ms reaction time, a 100 to 250 ms channel clip delay and the 35% execute threshold. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
-    "sim/shaman/enhancement/enhancement_test.go": "cb15b2e293268af27870a0160e9efc517aec530b7989c14d28e78a34c2e18d78",
-    "ui/specs/shaman/enhancement/builds/default.build.json": "64c91aa6fb44a56d1b9274005dc36ab1943d967e79194a0d8ee5912f258568ce"
+    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
+    "sim/shaman/enhancement/enhancement_test.go": "e10caca86d2e08a45d99e2fe5e883fe5c9c052b54b81995e3f9ded597cc07b47",
+    "ui/specs/shaman/enhancement/defaults.siml": "12b87d9911fb553c746d20ce0d08e9e14d12eb5a9b628c9416e5965076d2021a"
   },
-  "talents_source": "ui/specs/shaman/enhancement/builds/default.build.json (talents, rotation, consumables and gear taken unchanged)",
+  "talents_source": "ui/specs/shaman/enhancement/defaults.siml (talents, rotation, consumables and gear taken unchanged)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "All 16 ShortSingleTarget lines of sim/shaman/enhancement/TestEnhancement.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards (engine d7a4d67): Orc and Troll, the Windfury, Flametongue, Frostbrand and Rockbiter imbues, with no consumables or buffs and with the build's consumables plus upstream's full buffs; for example Orc Windfury 477.37689 and 981.19339. The build's item-swap set is not used by upstream's suite either, so the APL's swap actions do nothing there as here."
+  "upstream_check": "All 16 ShortSingleTarget lines of sim/shaman/enhancement/TestEnhancement.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards (engine 16b2294): Orc and Troll, the Windfury, Flametongue, Frostbrand and Rockbiter imbues, with no consumables or buffs and with the build's consumables plus upstream's full buffs; for example Orc Windfury 526.88382 and 1096.61516. The build's item-swap set is not used by upstream's suite either, so the APL's swap actions do nothing there as here."
 }

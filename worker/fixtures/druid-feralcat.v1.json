@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,8 +54,9 @@
         {
           "players": [
             {
-              "apiVersion": 3,
-              "channelClipDelayMs": 50,
+              "apiVersion": 4,
+              "channelClipDelayMaxMs": 250,
+              "channelClipDelayMs": 100,
               "class": "ClassDruid",
               "consumables": {
                 "conjuredId": 7676,
@@ -143,7 +144,8 @@
               "name": "NeedSim Feral Cat reference",
               "profession1": "Engineering",
               "race": "RaceNightElf",
-              "reactionTimeMs": 100,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rotation": {
                 "prepullActions": [
                   {
@@ -545,11 +547,26 @@
                       },
                       "condition": {
                         "variableRef": {
-                          "name": "Rune can restore mana after Tea"
+                          "name": "Demonic Rune can restore mana after Tea"
                         }
                       }
                     },
                     "notes": "Use Demonic Rune after Tea when missing 1500 mana"
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "itemId": 20520
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Dark Rune can restore mana after Tea"
+                        }
+                      }
+                    },
+                    "notes": "Use Dark Rune after Tea when missing 1500 mana"
                   },
                   {
                     "action": {
@@ -1580,6 +1597,13 @@
                                       "itemId": 12662
                                     }
                                   }
+                                },
+                                {
+                                  "selectedConjured": {
+                                    "conjuredId": {
+                                      "itemId": 20520
+                                    }
+                                  }
                                 }
                               ]
                             }
@@ -1606,20 +1630,6 @@
                     "value": {
                       "and": {
                         "vals": [
-                          {
-                            "spellIsKnown": {
-                              "spellId": {
-                                "itemId": 12662
-                              }
-                            }
-                          },
-                          {
-                            "selectedConjured": {
-                              "conjuredId": {
-                                "itemId": 12662
-                              }
-                            }
-                          },
                           {
                             "cmp": {
                               "lhs": {
@@ -1669,6 +1679,62 @@
                                   "val": "2000"
                                 }
                               }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Demonic Rune can restore mana after Tea",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 12662
+                              }
+                            }
+                          },
+                          {
+                            "selectedConjured": {
+                              "conjuredId": {
+                                "itemId": 12662
+                              }
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Rune can restore mana after Tea"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Dark Rune can restore mana after Tea",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "spellIsKnown": {
+                              "spellId": {
+                                "itemId": 20520
+                              }
+                            }
+                          },
+                          {
+                            "selectedConjured": {
+                              "conjuredId": {
+                                "itemId": 20520
+                              }
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Rune can restore mana after Tea"
                             }
                           }
                         ]

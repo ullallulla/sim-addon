@@ -466,7 +466,7 @@ func TestFury2HReferenceProvenanceAndUpstreamDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	if math.Abs(result.DPS-192.06264) > 0.00001 {
-		t.Fatalf("Fury 2H NoBuffs DPS %.5f, upstream recorded 192.06264", result.DPS)
+	if math.Abs(result.DPS-193.70500) > 0.00001 {
+		t.Fatalf("Fury 2H NoBuffs DPS %.5f, upstream recorded 193.70500", result.DPS)
 	}
 }

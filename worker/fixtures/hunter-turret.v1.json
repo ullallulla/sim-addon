@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 3,
+              "apiVersion": 4,
               "class": "ClassHunter",
               "consumables": {
                 "conjuredId": 12662,
@@ -147,7 +147,8 @@
               "profession1": "Engineering",
               "profession2": "Blacksmithing",
               "race": "RaceOrc",
-              "reactionTimeMs": 250,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rotation": {
                 "groups": [
                   {
@@ -419,6 +420,53 @@
                   },
                   {
                     "action": {
+                      "channelSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 14295
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "numberTargets": {}
+                          },
+                          "op": "OpGe",
+                          "rhs": {
+                            "const": {
+                              "val": "4"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Four or more targets: Volley."
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 2643
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "numberTargets": {}
+                          },
+                          "op": "OpGe",
+                          "rhs": {
+                            "const": {
+                              "val": "2"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Two or more targets: Multi-Shot first."
+                  },
+                  {
+                    "action": {
                       "castSpell": {
                         "spellId": {
                           "rank": 8,
@@ -438,6 +486,23 @@
                         }
                       }
                     }
+                  },
+                  {
+                    "action": {
+                      "multidot": {
+                        "maxDots": 3,
+                        "maxOverlap": {
+                          "const": {
+                            "val": "0ms"
+                          }
+                        },
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 13555
+                        }
+                      }
+                    },
+                    "notes": "Serpent Sting on up to three targets."
                   },
                   {
                     "action": {

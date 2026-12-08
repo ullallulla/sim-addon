@@ -1,13 +1,13 @@
 {
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
-  "fixture_sha256": "9c80805823edbb2832f047234b2a21b2b7345346d2552f005d44f392ee99f8d7",
-  "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear prebis_weave, DefaultMMTalents, the turret_multi APL ('Turret (Multi-Shot)'), upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables (Goblin Sapper Charge and Scroll of Strength IV as extras), Engineering and Blacksmithing, a 12 yard start and a 250 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
+  "fixture_sha256": "cb817c712c6daebb748f77c056712f23df06f0766edbaeb808eeb463850fb884",
+  "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear prebis_weave, DefaultMMTalents, the turret_multi APL ('Turret (Multi-Shot)'), upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables (Goblin Sapper Charge and Scroll of Strength IV as extras), Engineering and Blacksmithing, a 12 yard start and a 150 to 350 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "source_files": {
-    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
-    "sim/hunter/hunter_test.go": "1ce928d5849b3c14a16a75e105b499d00302a26d858ce44ca15ee4bd57d55f94",
+    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
+    "sim/hunter/hunter_test.go": "98060150ed4fb216f13b8eb812677af387867253975a216efcefc106774db708",
     "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
     "ui/specs/hunter/dps/apls/track.apl.siml": "134fbd94a68a2f39959d50b50af08dd3387b9f288a2af3d6b2175c4d24c5d09d",
-    "ui/specs/hunter/dps/apls/turret.apl.siml": "180cd9bd625fa89c159e433894203ae618c71e3f8314d33ef5a07aab734b31ae",
+    "ui/specs/hunter/dps/apls/turret.apl.siml": "8bbfd1f7dd9d57b750f88d426e0de12de6ddd4b8d455d26897c142232eb4ca3a",
     "ui/specs/hunter/dps/apls/turret_multi.apl.siml": "f9850ad9ec96dda0890ad117be86fa3be4b0ca2851a6e3d1b03453d8f60c5495",
     "ui/specs/hunter/dps/apls/walk_in.apl.siml": "6a7da5602a5146904880fabe86b7ef29c86ebb95e3ee0bf7e50c11412f70d87f",
     "ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml": "4a657a89888bedfa12c58f8427cc075a7b3f3fcf6c23a29d1d24e4ca27b2582e"

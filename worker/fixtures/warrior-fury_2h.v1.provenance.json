@@ -1,14 +1,14 @@
 {
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
-  "fixture_sha256": "a67f654d92d70389a4074531b8649cf57b9ab6ff30700eccc8ec4255856d916f",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
+  "fixture_sha256": "7a014a8b1321a12a497d8a91a95100b9ab45c41b15598044d995a091397e1020",
   "note": "The upstream test applies DefaultConsumables, including ohImbueId 12404, to Fury 2H although its off hand is empty; kept verbatim so the fixture matches an upstream run.",
   "recipe": "The Fury reference fixture with gear p1_arms, the fury_2h APL and DefaultFury2HTalents substituted, as the upstream dpsWarriorSuite does for its Fury 2H combination; every other setting (options, consumables, target, encounter, iterations, seed) is unchanged.",
   "source_files": {
-    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
+    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
     "sim/warrior/dps/dps_test.go": "eec90eef112eaaa55a060bc77cffb62fcf6c5f984444fa803c32735ba847b811",
-    "ui/specs/warrior/dps/apls/fury_2h.apl.json": "07d104b097cda2c4e3a998164404e038e7df0c9f108d6e1f4e37f0a6e99ce952",
+    "ui/specs/warrior/dps/apls/fury_2h.apl.json": "a721624b9bf6587f24a16ef12a14280170fbb353216d31dd95e92a08c699108e",
     "ui/specs/warrior/dps/gear_sets/p1_arms.gear.json": "e30befed8737172a87eab9c9391ba75c652dc5c553a5afaa2ee5c9aa06e7e759"
   },
   "talents_source": "sim/warrior/dps/dps_test.go (DefaultFury2HTalents)",
-  "upstream_check": "At 20 iterations, 60 s, 0 yards, Orc, p1_arms, DefaultFury2HTalents: 192.06264 DPS with no consumables or buffs and 610.25404 with upstream's full buffs plus DefaultConsumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines for fury_2h in sim/warrior/dps/TestDpsWarrior.results (engine d7a4d67)."
+  "upstream_check": "At 20 iterations, 60 s, 0 yards, Orc, p1_arms, DefaultFury2HTalents: 193.70500 DPS with no consumables or buffs and 607.92436 with upstream's full buffs plus DefaultConsumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines for fury_2h in sim/warrior/dps/TestDpsWarrior.results (engine 16b2294)."
 }

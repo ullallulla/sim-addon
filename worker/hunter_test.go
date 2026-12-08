@@ -114,7 +114,7 @@ func TestHunterReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	for _, apl := range []string{"default", "clean_weave"} {
+	for apl, want := range map[string]float64{"default": 382.31036, "clean_weave": 384.77838} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.Hunter(apl)), &job)
 		var input map[string]any
@@ -127,8 +127,8 @@ func TestHunterReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		if failure != nil {
 			t.Fatalf("%s: %+v", apl, failure)
 		}
-		if math.Abs(result.DPS-421.23422) > 0.0001 {
-			t.Fatalf("%s: DPS %.5f, upstream recorded 421.23422", apl, result.DPS)
+		if math.Abs(result.DPS-want) > 0.0001 {
+			t.Fatalf("%s: DPS %.5f, upstream recorded %.5f", apl, result.DPS, want)
 		}
 	}
 }

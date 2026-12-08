@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,13 +54,15 @@
         {
           "players": [
             {
-              "apiVersion": 3,
-              "channelClipDelayMs": 50,
+              "apiVersion": 4,
+              "channelClipDelayMaxMs": 250,
+              "channelClipDelayMs": 100,
               "class": "ClassShaman",
               "consumables": {
                 "conjuredId": 12662,
                 "elixirIds": [
                   250343,
+                  6373,
                   13454,
                   250338,
                   250341,
@@ -146,7 +148,8 @@
               "profession1": "Leatherworking",
               "profession2": "Enchanting",
               "race": "RaceOrc",
-              "reactionTimeMs": 100,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rotation": {
                 "groups": [
                   {
@@ -449,20 +452,68 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "itemId": 20520
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "selectedConjured": {
+                                "conjuredId": {
+                                  "itemId": 20520
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentManaPercent": {}
+                                },
+                                "op": "OpLt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "70%"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
                           "itemId": 12662
                         }
                       },
                       "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "currentManaPercent": {}
-                          },
-                          "op": "OpLt",
-                          "rhs": {
-                            "const": {
-                              "val": "70%"
+                        "and": {
+                          "vals": [
+                            {
+                              "selectedConjured": {
+                                "conjuredId": {
+                                  "itemId": 12662
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentManaPercent": {}
+                                },
+                                "op": "OpLt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "70%"
+                                  }
+                                }
+                              }
                             }
-                          }
+                          ]
                         }
                       }
                     }
@@ -583,29 +634,15 @@
                               }
                             },
                             {
-                              "and": {
-                                "vals": [
-                                  {
-                                    "auraIsActive": {
-                                      "auraId": {
-                                        "spellId": 16246
-                                      },
-                                      "includeReactionTime": true
-                                    }
-                                  },
-                                  {
-                                    "not": {
-                                      "val": {
-                                        "auraIsActive": {
-                                          "auraId": {
-                                            "spellId": 16166
-                                          },
-                                          "includeReactionTime": true
-                                        }
-                                      }
-                                    }
+                              "not": {
+                                "val": {
+                                  "auraIsActive": {
+                                    "auraId": {
+                                      "spellId": 16166
+                                    },
+                                    "includeReactionTime": true
                                   }
-                                ]
+                                }
                               }
                             }
                           ]
@@ -640,42 +677,6 @@
                         "spellId": {
                           "rank": 5,
                           "spellId": 10448
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "rank": 7,
-                          "spellId": 10414
-                        }
-                      },
-                      "condition": {
-                        "and": {
-                          "vals": [
-                            {
-                              "variableRef": {
-                                "name": "Single Target"
-                              }
-                            },
-                            {
-                              "auraIsKnown": {
-                                "auraId": {
-                                  "spellId": 1323418
-                                }
-                              }
-                            },
-                            {
-                              "auraIsActive": {
-                                "auraId": {
-                                  "spellId": 1323418
-                                },
-                                "includeReactionTime": true
-                              }
-                            }
-                          ]
                         }
                       }
                     }

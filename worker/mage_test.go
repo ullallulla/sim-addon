@@ -85,7 +85,7 @@ func TestMageReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	for apl, want := range map[string]float64{"arcane": 635.84834, "ffb": 578.03013, "deepFire": 695.67806, "frost": 596.35879} {
+	for apl, want := range map[string]float64{"arcane": 626.06572, "ffb": 588.59387, "deepFire": 697.47378, "frost": 598.52957} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.Mage(apl)), &job)
 		var input map[string]any

@@ -264,14 +264,15 @@ func TestBulkExcludeEquippedSlots(t *testing.T) {
 		t.Fatalf("expected 1 combination with equipped chest excluded, got %+v %v", estExcluded, err)
 	}
 
-	// Excluding 1 equipped ring with 0 added rings returns a clear ring error
-	if _, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+	// Excluding 1 equipped ring with 0 added rings is allowed since engine 16b2294 (single-ring combination)
+	singleRingEst, err := runner.EstimateBulk(context.Background(), &BulkRequest{
 		Export:                export,
 		Settings:              ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
 		Items:                 []BulkItemChoice{{ItemID: 12618}},
 		ExcludedEquippedSlots: []string{"finger1"},
-	}); err == nil || err.Code != "invalid_bulk_request" || !strings.Contains(strings.ToLower(err.Message), "ring") {
-		t.Fatalf("expected clear ring error when only 1 ring remains, got %v", err)
+	})
+	if err != nil || singleRingEst.Combinations != 2 {
+		t.Fatalf("expected 2 combinations (1 single-ring slot x 2 chests) when only 1 ring remains, got %+v %v", singleRingEst, err)
 	}
 
 	// Excluding 1 equipped ring with 1 added ring => 1 ring pair (instead of 3)

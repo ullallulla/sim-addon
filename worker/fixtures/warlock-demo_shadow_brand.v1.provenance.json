@@ -1,16 +1,16 @@
 {
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
-  "fixture_sha256": "5e2d3d5f58837c44bf209819df5a33ab6abe69d5c9d363ab4d7f3650a4650629",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
+  "fixture_sha256": "9bf7a4bc480ab42c565295d2fa536de2bb04b34509f85f370ee67b0f005aa4eb",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. The demon, sacrifice, armor, curse and shards are the build's, not read from the game, and every result says so.",
-  "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Orc since engine f6ef2e6, Human before), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file demo_shadow_brand, the gear set of the same name (demo_shadow_brand.gear.json; the suites shared preraid before engine f6ef2e6), a 20 yard start (the suite's), a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
+  "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Orc since engine f6ef2e6, Human before), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file demo_shadow_brand, the gear set of the same name (demo_shadow_brand.gear.json; the suites shared preraid before engine f6ef2e6), a 20 yard start (the suite's), a 150 to 350 ms reaction time, a 100 to 250 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
-    "sim/warlock/warlock_test.go": "81b8bdcd7d7162cc33449aea9b511ac669026cb8b42d026495f269ca8548fbee",
-    "ui/specs/warlock/dps/builds/demo_shadow_brand.build.json": "fc2586a2dd10c2e0517eb94910cc65e9a14f09ec43d4a2d9d147f607b9215625",
+    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
+    "sim/warlock/warlock_test.go": "0a4d92ab49ffc2a7de27046777fa8e78ecdcf240e775dfc09e87dc747493139e",
+    "ui/specs/warlock/dps/builds/demo_shadow_brand.build.json": "7491e34d8b50441b13cf3398f3cb19021fc18515119a8bf59a25a4bf8e3129c6",
     "ui/specs/warlock/dps/gear_sets/demo_shadow_brand.gear.json": "ee84010a4426f2c2370cd413f6ef39be953e1d7a171e669c215e473fb97fee0c"
   },
   "talents_source": "ui/specs/warlock/dps/builds/demo_shadow_brand.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Orc, the demo_shadow_brand gear set, 20 yards: 616.15501 with no consumables or buffs and 1045.46541 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestDemonologyShadowBrand.results (engine d7a4d67)."
+  "upstream_check": "At 20 iterations, 60 s, Orc, the demo_shadow_brand gear set, 20 yards: 599.76596 with no consumables or buffs and 1016.65916 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestDemonologyShadowBrand.results (engine 16b2294)."
 }

@@ -1,15 +1,15 @@
 {
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
-  "fixture_sha256": "beb4f84283b632137c288f8b3e17c088c46f4fdd6600946e9ee5ab9c17adbc11",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
+  "fixture_sha256": "28f5a21a895a6f9a2c6c0425159abdc88378dc1749d6a1b91f6ada4259b541ce",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. No weapon imbue is set in the class options (the suite sets none); the Wizard Oil is a consumable.",
-  "recipe": "The Fury reference fixture with the Shaman class, Orc race (one of the races the suite records; its primary, Windshaper Skyborne, is unknown to the converter), the gear, talents, consumables and rotation taken unchanged from ui/specs/shaman/elemental/defaults.siml (replacing builds/default.build.json at engine 98707e9), empty Elemental options (no shield proc rate), Leatherworking and Enchanting, a 0 yard start, a 100 ms reaction time, a 50 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). The build file's own encounter, buffs, distance and item-swap set are not used. Shipped at 100 iterations.",
+  "recipe": "The Fury reference fixture with the Shaman class, Orc race (one of the races the suite records; its primary, Windshaper Skyborne, is unknown to the converter), the gear, talents, consumables and rotation taken unchanged from ui/specs/shaman/elemental/defaults.siml (replacing builds/default.build.json at engine 98707e9), empty Elemental options (no shield proc rate), Leatherworking and Enchanting, a 0 yard start, a 150 to 350 ms reaction time, a 100 to 250 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). The build file's own encounter, buffs, distance and item-swap set are not used. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "aaa6b8dd2f4a1f867130213f0077d8c5e0cc18639acfda675203a16677a77660",
+    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
     "sim/shaman/elemental/elemental_test.go": "7c7fdcabe2aa9be76c31f9f248dbd2d6e8617f0de3364fb9a1957d4c4a09ebf0",
-    "ui/specs/shaman/elemental/defaults.siml": "6cdf5ef4fe1e9ac28e73c58ddd03ec6fd8951aceebbb64420c020a48aaa37e5c"
+    "ui/specs/shaman/elemental/defaults.siml": "a6b8205ee878016f135aa28c28acb1490ed98643234822259bfb2e66d7f88d37"
   },
   "talents_source": "ui/specs/shaman/elemental/defaults.siml (read by sim/shaman/elemental/elemental_test.go as DefaultTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, 0 yards, with no consumables or buffs the native job gave 575.8715 DPS as a Windshaper Skyborne, 566.29907 as a Troll, 581.67527 as an Orc and 578.70085 as a Dwarf, and with upstream's full buffs plus the build's consumables (Greater Arcane Elixir since d7a4d67) 920.37435, 914.39027, 918.76433 and 910.87499: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines of sim/shaman/elemental/TestElemental.results (engine d7a4d67)."
+  "upstream_check": "At 20 iterations, 60 s, 0 yards, with no consumables or buffs the native job gave 600.97766 DPS as a Windshaper Skyborne, 609.35341 as a Troll, 600.77084 as an Orc and 598.86977 as a Dwarf, and with upstream's full buffs plus the build's consumables 904.05808, 924.19883, 899.83200 and 891.06443: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines of sim/shaman/elemental/TestElemental.results (engine 16b2294)."
 }

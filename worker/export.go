@@ -260,16 +260,19 @@ func (r *Runner) ConvertExport(request *protocol.Request, settings ExportSetting
 		player["distanceFromTarget"] = distance
 	}
 	if delay, ok := presetPlayer["channelClipDelayMs"]; ok {
-		// Upstream's tests clip channelled spells after 50 ms; it only matters for casters.
+		// Upstream's tests clip channelled spells after 100–250 ms; it only matters for casters.
 		player["channelClipDelayMs"] = delay
 	}
+	if delayMax, ok := presetPlayer["channelClipDelayMaxMs"]; ok {
+		// High end of a channel clip delay range (e.g. 100 to 250 ms, since engine 16b2294).
+		player["channelClipDelayMaxMs"] = delayMax
+	}
 	if reaction, ok := presetPlayer["reactionTimeMs"]; ok {
-		// Upstream's own tests set a 100 ms reaction time; a template that records one keeps it.
+		// Upstream's own tests set a reaction time (150–350 ms since engine 16b2294); a template that records one keeps it.
 		player["reactionTimeMs"] = reaction
 	}
 	if reactionMax, ok := presetPlayer["reactionTimeMaxMs"]; ok {
-		// A template may record a reaction time range instead (the Hunter melee build's 150 to 350 ms, since engine
-		// f6ef2e6): reactionTimeMs is then its low end and this its high end.
+		// High end of a reaction time range (reactionTimeMs is its low end).
 		player["reactionTimeMaxMs"] = reactionMax
 	}
 	templateRaid := input["raid"].(map[string]any)

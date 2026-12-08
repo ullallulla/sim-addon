@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 3,
+              "apiVersion": 4,
               "class": "ClassRogue",
               "consumables": {
                 "conjuredId": 7676,
@@ -84,7 +84,7 @@
                   },
                   {
                     "enchant": 1891,
-                    "id": 226825
+                    "id": 15056
                   },
                   {
                     "enchant": 7656,
@@ -99,7 +99,7 @@
                   },
                   {
                     "enchant": 1508,
-                    "id": 15057
+                    "id": 226827
                   },
                   {
                     "enchant": 8737,
@@ -133,7 +133,8 @@
               "name": "NeedSim Rogue reference",
               "profession1": "Engineering",
               "race": "RaceOrc",
-              "reactionTimeMs": 100,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rogue": {
                 "options": {
                   "classOptions": {}
@@ -147,6 +148,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
+                              "rank": 5,
                               "spellId": 11198
                             }
                           },
@@ -263,6 +265,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 6,
                           "spellId": 11269
                         }
                       },
@@ -322,7 +325,6 @@
                                                   "val": {
                                                     "talentIsKnown": {
                                                       "talentId": {
-                                                        "rank": 1,
                                                         "spellId": 14278
                                                       }
                                                     }
@@ -334,6 +336,7 @@
                                                   "lhs": {
                                                     "dotRemainingTime": {
                                                       "spellId": {
+                                                        "rank": 6,
                                                         "spellId": 11290
                                                       }
                                                     }
@@ -369,6 +372,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 6,
                           "spellId": 11290
                         }
                       },
@@ -420,6 +424,7 @@
                                 "val": {
                                   "dotIsActive": {
                                     "spellId": {
+                                      "rank": 6,
                                       "spellId": 11290
                                     }
                                   }
@@ -451,6 +456,11 @@
                               "variableRef": {
                                 "name": "Vanish - Ambush"
                               }
+                            },
+                            {
+                              "variableRef": {
+                                "name": "Vanish - Ghostly Missed"
+                              }
                             }
                           ]
                         }
@@ -468,59 +478,115 @@
                         "and": {
                           "vals": [
                             {
-                              "not": {
-                                "val": {
-                                  "spellIsReady": {
-                                    "spellId": {
-                                      "rank": 2,
-                                      "spellId": 1857
+                              "or": {
+                                "vals": [
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "spellIsReady": {
+                                          "spellId": {
+                                            "spellId": 14278
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "talentIsKnown": {
+                                          "talentId": {
+                                            "spellId": 14278
+                                          }
+                                        }
+                                      }
                                     }
                                   }
-                                }
+                                ]
                               }
                             },
                             {
-                              "not": {
-                                "val": {
-                                  "spellIsReady": {
-                                    "spellId": {
-                                      "spellId": 14278
+                              "or": {
+                                "vals": [
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "spellIsReady": {
+                                          "spellId": {
+                                            "spellId": 14183
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "talentIsKnown": {
+                                          "talentId": {
+                                            "spellId": 14183
+                                          }
+                                        }
+                                      }
                                     }
                                   }
-                                }
+                                ]
                               }
                             },
                             {
-                              "not": {
-                                "val": {
-                                  "spellIsReady": {
-                                    "spellId": {
-                                      "spellId": 14183
+                              "or": {
+                                "vals": [
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "spellIsReady": {
+                                          "spellId": {
+                                            "spellId": 14177
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "talentIsKnown": {
+                                          "talentId": {
+                                            "spellId": 14177
+                                          }
+                                        }
+                                      }
                                     }
                                   }
-                                }
+                                ]
                               }
                             },
                             {
-                              "not": {
-                                "val": {
-                                  "spellIsReady": {
-                                    "spellId": {
-                                      "spellId": 14177
+                              "or": {
+                                "vals": [
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "spellIsReady": {
+                                          "spellId": {
+                                            "spellId": 13877
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "talentIsKnown": {
+                                          "talentId": {
+                                            "spellId": 13877
+                                          }
+                                        }
+                                      }
                                     }
                                   }
-                                }
-                              }
-                            },
-                            {
-                              "not": {
-                                "val": {
-                                  "spellIsReady": {
-                                    "spellId": {
-                                      "spellId": 13877
-                                    }
-                                  }
-                                }
+                                ]
                               }
                             },
                             {
@@ -531,9 +597,45 @@
                                 "op": "OpLe",
                                 "rhs": {
                                   "const": {
-                                    "val": "85"
+                                    "val": "75"
                                   }
                                 }
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "spellIsReady": {
+                                    "spellId": {
+                                      "spellId": 1329549
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "talentIsKnown": {
+                                          "talentId": {
+                                            "spellId": 1316709
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "dotIsActive": {
+                                      "spellId": {
+                                        "rank": 6,
+                                        "spellId": 11275
+                                      }
+                                    }
+                                  }
+                                ]
                               }
                             }
                           ]
@@ -620,11 +722,26 @@
                     "action": {
                       "autocastOtherCooldowns": {},
                       "condition": {
-                        "auraIsActive": {
-                          "auraId": {
-                            "spellId": 6774
-                          },
-                          "includeReactionTime": true
+                        "or": {
+                          "vals": [
+                            {
+                              "auraIsActive": {
+                                "auraId": {
+                                  "rank": 2,
+                                  "spellId": 6774
+                                },
+                                "includeReactionTime": true
+                              }
+                            },
+                            {
+                              "dotIsActive": {
+                                "spellId": {
+                                  "rank": 4,
+                                  "spellId": 1325758
+                                }
+                              }
+                            }
+                          ]
                         }
                       }
                     }
@@ -742,6 +859,7 @@
                             {
                               "auraIsActive": {
                                 "auraId": {
+                                  "rank": 2,
                                   "spellId": 6774
                                 },
                                 "includeReactionTime": true
@@ -829,6 +947,7 @@
                             {
                               "auraIsActive": {
                                 "auraId": {
+                                  "rank": 2,
                                   "spellId": 6774
                                 },
                                 "includeReactionTime": true
@@ -879,6 +998,7 @@
                             {
                               "auraIsActive": {
                                 "auraId": {
+                                  "rank": 2,
                                   "spellId": 6774
                                 },
                                 "includeReactionTime": true
@@ -1015,7 +1135,6 @@
                                             "val": {
                                               "talentIsKnown": {
                                                 "talentId": {
-                                                  "rank": 1,
                                                   "spellId": 1316709
                                                 }
                                               }
@@ -1081,9 +1200,77 @@
                                           }
                                         },
                                         {
-                                          "dotIsActive": {
-                                            "spellId": {
-                                              "spellId": 1325758
+                                          "talentIsKnown": {
+                                            "talentId": {
+                                              "spellId": 1316709
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "cmp": {
+                                            "lhs": {
+                                              "dotRemainingTime": {
+                                                "spellId": {
+                                                  "rank": 6,
+                                                  "spellId": 11290
+                                                }
+                                              }
+                                            },
+                                            "op": "OpLe",
+                                            "rhs": {
+                                              "const": {
+                                                "val": "5s"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "cmp": {
+                                            "lhs": {
+                                              "dotRemainingTime": {
+                                                "spellId": {
+                                                  "rank": 6,
+                                                  "spellId": 11275
+                                                }
+                                              }
+                                            },
+                                            "op": "OpLe",
+                                            "rhs": {
+                                              "const": {
+                                                "val": "5s"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "and": {
+                                      "vals": [
+                                        {
+                                          "cmp": {
+                                            "lhs": {
+                                              "remainingTime": {}
+                                            },
+                                            "op": "OpLe",
+                                            "rhs": {
+                                              "const": {
+                                                "val": "20s"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "cmp": {
+                                            "lhs": {
+                                              "currentEnergy": {}
+                                            },
+                                            "op": "OpLe",
+                                            "rhs": {
+                                              "const": {
+                                                "val": "25"
+                                              }
                                             }
                                           }
                                         }
@@ -1097,6 +1284,14 @@
                               "or": {
                                 "vals": [
                                   {
+                                    "auraIsActive": {
+                                      "auraId": {
+                                        "spellId": 1259812
+                                      },
+                                      "includeReactionTime": true
+                                    }
+                                  },
+                                  {
                                     "cmp": {
                                       "lhs": {
                                         "currentComboPoints": {}
@@ -1104,7 +1299,7 @@
                                       "op": "OpLt",
                                       "rhs": {
                                         "const": {
-                                          "val": "3"
+                                          "val": "5"
                                         }
                                       }
                                     }
@@ -1115,11 +1310,23 @@
                                     }
                                   },
                                   {
-                                    "auraIsActive": {
-                                      "auraId": {
-                                        "spellId": 1259812
+                                    "talentIsKnown": {
+                                      "talentId": {
+                                        "spellId": 1316709
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "remainingTime": {}
                                       },
-                                      "includeReactionTime": true
+                                      "op": "OpLe",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "20s"
+                                        }
+                                      }
                                     }
                                   }
                                 ]
@@ -1156,6 +1363,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 1325758
                         }
                       },
@@ -1184,6 +1392,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 6,
                           "spellId": 11275
                         }
                       },
@@ -1196,7 +1405,6 @@
                                   {
                                     "talentIsKnown": {
                                       "talentId": {
-                                        "rank": 1,
                                         "spellId": 1329256
                                       }
                                     }
@@ -1204,7 +1412,6 @@
                                   {
                                     "talentIsKnown": {
                                       "talentId": {
-                                        "rank": 1,
                                         "spellId": 16511
                                       }
                                     }
@@ -1223,9 +1430,39 @@
                                       "op": "OpGe",
                                       "rhs": {
                                         "const": {
-                                          "val": "3"
+                                          "val": "4"
                                         }
                                       }
+                                    }
+                                  },
+                                  {
+                                    "and": {
+                                      "vals": [
+                                        {
+                                          "not": {
+                                            "val": {
+                                              "talentIsKnown": {
+                                                "talentId": {
+                                                  "spellId": 1316709
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "cmp": {
+                                            "lhs": {
+                                              "currentComboPoints": {}
+                                            },
+                                            "op": "OpGe",
+                                            "rhs": {
+                                              "const": {
+                                                "val": "3"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
                                     }
                                   }
                                 ]
@@ -1236,6 +1473,7 @@
                                 "val": {
                                   "dotIsActive": {
                                     "spellId": {
+                                      "rank": 6,
                                       "spellId": 11275
                                     }
                                   }
@@ -1265,7 +1503,6 @@
                                 "val": {
                                   "talentIsKnown": {
                                     "talentId": {
-                                      "rank": 1,
                                       "spellId": 1310711
                                     }
                                   }
@@ -1315,6 +1552,13 @@
                                   }
                                 }
                               }
+                            },
+                            {
+                              "talentIsKnown": {
+                                "talentId": {
+                                  "spellId": 14165
+                                }
+                              }
                             }
                           ]
                         }
@@ -1353,7 +1597,6 @@
                                         {
                                           "talentIsKnown": {
                                             "talentId": {
-                                              "rank": 1,
                                               "spellId": 399956
                                             }
                                           }
@@ -1395,6 +1638,7 @@
                                 "rhs": {
                                   "spellCurrentCost": {
                                     "spellId": {
+                                      "rank": 8,
                                       "spellId": 11300
                                     }
                                   }
@@ -1431,6 +1675,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 8,
                           "spellId": 11300
                         }
                       },
@@ -1499,7 +1744,7 @@
                                               {
                                                 "spellIsKnown": {
                                                   "spellId": {
-                                                    "rank": 3,
+                                                    "rank": 4,
                                                     "spellId": 1241584
                                                   }
                                                 }
@@ -1513,6 +1758,14 @@
                                           }
                                         }
                                       ]
+                                    }
+                                  },
+                                  {
+                                    "auraIsActive": {
+                                      "auraId": {
+                                        "spellId": 14177
+                                      },
+                                      "includeReactionTime": true
                                     }
                                   }
                                 ]
@@ -1528,15 +1781,27 @@
                               }
                             },
                             {
-                              "not": {
-                                "val": {
-                                  "talentIsKnown": {
-                                    "talentId": {
-                                      "rank": 1,
-                                      "spellId": 1316709
+                              "or": {
+                                "vals": [
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "talentIsKnown": {
+                                          "talentId": {
+                                            "spellId": 1316709
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "talentIsKnown": {
+                                      "talentId": {
+                                        "spellId": 1310711
+                                      }
                                     }
                                   }
-                                }
+                                ]
                               }
                             },
                             {
@@ -1547,7 +1812,6 @@
                                       "val": {
                                         "talentIsKnown": {
                                           "talentId": {
-                                            "rank": 1,
                                             "spellId": 14171
                                           }
                                         }
@@ -1559,6 +1823,7 @@
                                       "lhs": {
                                         "dotRemainingTime": {
                                           "spellId": {
+                                            "rank": 6,
                                             "spellId": 11275
                                           }
                                         }
@@ -1568,6 +1833,13 @@
                                         "const": {
                                           "val": "3s"
                                         }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "talentIsKnown": {
+                                      "talentId": {
+                                        "spellId": 1310711
                                       }
                                     }
                                   }
@@ -1682,6 +1954,11 @@
                                               }
                                             }
                                           }
+                                        },
+                                        {
+                                          "variableRef": {
+                                            "name": "Use Ambush with Ghostly"
+                                          }
                                         }
                                       ]
                                     }
@@ -1738,6 +2015,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 8,
                           "spellId": 11281
                         }
                       },
@@ -1792,6 +2070,7 @@
                                                 "lhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
+                                                      "rank": 2,
                                                       "spellId": 6774
                                                     }
                                                   }
@@ -1800,6 +2079,7 @@
                                                 "rhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
+                                                      "rank": 8,
                                                       "spellId": 11281
                                                     }
                                                   }
@@ -1856,7 +2136,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "rank": 3,
+                          "rank": 4,
                           "spellId": 1241584
                         }
                       },
@@ -1894,6 +2174,7 @@
                                                 "lhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
+                                                      "rank": 2,
                                                       "spellId": 6774
                                                     }
                                                   }
@@ -1902,6 +2183,7 @@
                                                 "rhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
+                                                      "rank": 4,
                                                       "spellId": 1241584
                                                     }
                                                   }
@@ -1974,8 +2256,19 @@
                               }
                             },
                             {
-                              "variableRef": {
-                                "name": "Current Points less than 5"
+                              "or": {
+                                "vals": [
+                                  {
+                                    "variableRef": {
+                                      "name": "Current Points less than 5"
+                                    }
+                                  },
+                                  {
+                                    "variableRef": {
+                                      "name": "In Danger of Energy Capping"
+                                    }
+                                  }
+                                ]
                               }
                             },
                             {
@@ -2004,6 +2297,7 @@
                                                 "lhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
+                                                      "rank": 2,
                                                       "spellId": 6774
                                                     }
                                                   }
@@ -2072,7 +2366,6 @@
                                       "val": {
                                         "talentIsKnown": {
                                           "talentId": {
-                                            "rank": 1,
                                             "spellId": 14278
                                           }
                                         }
@@ -2096,6 +2389,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 8,
                           "spellId": 11294
                         }
                       },
@@ -2107,7 +2401,7 @@
                                 "val": {
                                   "spellIsKnown": {
                                     "spellId": {
-                                      "rank": 3,
+                                      "rank": 4,
                                       "spellId": 1241584
                                     }
                                   }
@@ -2165,6 +2459,7 @@
                                                 "lhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
+                                                      "rank": 2,
                                                       "spellId": 6774
                                                     }
                                                   }
@@ -2173,6 +2468,7 @@
                                                 "rhs": {
                                                   "spellCurrentCost": {
                                                     "spellId": {
+                                                      "rank": 8,
                                                       "spellId": 11294
                                                     }
                                                   }
@@ -2269,19 +2565,26 @@
                     }
                   },
                   {
+                    "name": "Use Ambush with Ghostly",
+                    "value": {
+                      "const": {
+                        "val": "false"
+                      }
+                    }
+                  },
+                  {
                     "name": "Use Ambush when Vanishing",
                     "value": {
                       "and": {
                         "vals": [
                           {
                             "const": {
-                              "val": "true"
+                              "val": "false"
                             }
                           },
                           {
                             "talentIsKnown": {
                               "talentId": {
-                                "rank": 1,
                                 "spellId": 14079
                               }
                             }
@@ -2324,6 +2627,7 @@
                               "lhs": {
                                 "auraRemainingTime": {
                                   "auraId": {
+                                    "rank": 2,
                                     "spellId": 6774
                                   }
                                 }
@@ -2395,6 +2699,7 @@
                         "lhs": {
                           "auraRemainingTime": {
                             "auraId": {
+                              "rank": 2,
                               "spellId": 6774
                             }
                           }
@@ -2733,7 +3038,6 @@
                           {
                             "talentIsKnown": {
                               "talentId": {
-                                "rank": 1,
                                 "spellId": 1329286
                               }
                             }
@@ -2865,33 +3169,14 @@
                               "op": "OpGe",
                               "rhs": {
                                 "const": {
-                                  "val": "8s"
+                                  "val": "6s"
                                 }
                               }
                             }
                           },
                           {
-                            "auraIsInactive": {
-                              "auraId": {
-                                "spellId": 1329326
-                              },
-                              "includeReactionTime": true
-                            }
-                          },
-                          {
                             "or": {
                               "vals": [
-                                {
-                                  "not": {
-                                    "val": {
-                                      "spellIsReady": {
-                                        "spellId": {
-                                          "spellId": 14278
-                                        }
-                                      }
-                                    }
-                                  }
-                                },
                                 {
                                   "and": {
                                     "vals": [
@@ -2933,6 +3218,15 @@
                                       }
                                     ]
                                   }
+                                },
+                                {
+                                  "not": {
+                                    "val": {
+                                      "variableRef": {
+                                        "name": "Use Ambush with Ghostly"
+                                      }
+                                    }
+                                  }
                                 }
                               ]
                             }
@@ -2951,6 +3245,7 @@
                               "val": {
                                 "dotIsActive": {
                                   "spellId": {
+                                    "rank": 6,
                                     "spellId": 11290
                                   }
                                 }
@@ -2966,17 +3261,9 @@
                               "rhs": {
                                 "spellCurrentCost": {
                                   "spellId": {
+                                    "rank": 6,
                                     "spellId": 11290
                                   }
-                                }
-                              }
-                            }
-                          },
-                          {
-                            "not": {
-                              "val": {
-                                "variableRef": {
-                                  "name": "Use Ambush Opener"
                                 }
                               }
                             }
@@ -2987,17 +3274,17 @@
                             }
                           },
                           {
-                            "variableRef": {
-                              "name": "Current Points less than 5"
-                            }
-                          },
-                          {
                             "not": {
                               "val": {
                                 "variableRef": {
-                                  "name": "SnD Fall Imminent"
+                                  "name": "Use Ambush when Vanishing"
                                 }
                               }
+                            }
+                          },
+                          {
+                            "variableRef": {
+                              "name": "Current Points less than 5"
                             }
                           },
                           {
@@ -3059,17 +3346,13 @@
                             }
                           },
                           {
-                            "not": {
-                              "val": {
-                                "variableRef": {
-                                  "name": "Use Ambush Opener"
-                                }
-                              }
+                            "variableRef": {
+                              "name": "Use Vanish for Damage"
                             }
                           },
                           {
                             "variableRef": {
-                              "name": "Use Vanish for Damage"
+                              "name": "Use Ambush when Vanishing"
                             }
                           },
                           {
@@ -3086,15 +3369,6 @@
                             }
                           },
                           {
-                            "not": {
-                              "val": {
-                                "variableRef": {
-                                  "name": "SnD Fall Imminent"
-                                }
-                              }
-                            }
-                          },
-                          {
                             "cmp": {
                               "lhs": {
                                 "currentTime": {}
@@ -3103,6 +3377,57 @@
                               "rhs": {
                                 "const": {
                                   "val": "1s"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "name": "Vanish - Ghostly Missed",
+                    "value": {
+                      "and": {
+                        "vals": [
+                          {
+                            "talentIsKnown": {
+                              "talentId": {
+                                "spellId": 14278
+                              }
+                            }
+                          },
+                          {
+                            "not": {
+                              "val": {
+                                "dotIsActive": {
+                                  "spellId": {
+                                    "rank": 6,
+                                    "spellId": 11290
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "not": {
+                              "val": {
+                                "spellIsReady": {
+                                  "spellId": {
+                                    "spellId": 14278
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "not": {
+                              "val": {
+                                "auraIsActive": {
+                                  "auraId": {
+                                    "spellId": 1329326
+                                  },
+                                  "includeReactionTime": true
                                 }
                               }
                             }

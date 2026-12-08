@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 3,
+              "apiVersion": 4,
               "class": "ClassWarrior",
               "consumables": {
                 "elixirIds": [
@@ -141,7 +141,8 @@
               "profession1": "Engineering",
               "profession2": "Blacksmithing",
               "race": "RaceOrc",
-              "reactionTimeMs": 100,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rotation": {
                 "groups": [
                   {
@@ -438,22 +439,53 @@
                             }
                           },
                           "condition": {
-                            "cmp": {
-                              "lhs": {
-                                "auraNumStacks": {
-                                  "auraId": {
-                                    "spellId": 11597
-                                  },
-                                  "includeReactionTime": true,
-                                  "sourceUnit": {
-                                    "type": "CurrentTarget"
-                                  }
-                                }
-                              },
-                              "op": "OpLt",
-                              "rhs": {
-                                "const": {
-                                  "val": "5"
+                            "not": {
+                              "val": {
+                                "or": {
+                                  "vals": [
+                                    {
+                                      "cmp": {
+                                        "lhs": {
+                                          "auraNumStacks": {
+                                            "auraId": {
+                                              "spellId": 11597
+                                            },
+                                            "includeReactionTime": true,
+                                            "sourceUnit": {
+                                              "type": "CurrentTarget"
+                                            }
+                                          }
+                                        },
+                                        "op": "OpGe",
+                                        "rhs": {
+                                          "const": {
+                                            "val": "5"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "auraIsActive": {
+                                        "auraId": {
+                                          "spellId": 11198,
+                                          "tag": -1
+                                        },
+                                        "sourceUnit": {
+                                          "type": "CurrentTarget"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "auraIsActive": {
+                                        "auraId": {
+                                          "spellId": 11198
+                                        },
+                                        "sourceUnit": {
+                                          "type": "CurrentTarget"
+                                        }
+                                      }
+                                    }
+                                  ]
                                 }
                               }
                             }
@@ -473,34 +505,69 @@
                             }
                           },
                           "condition": {
-                            "and": {
-                              "vals": [
-                                {
-                                  "variableRef": {
-                                    "name": "Delay Check"
-                                  }
-                                },
-                                {
-                                  "cmp": {
-                                    "lhs": {
-                                      "auraRemainingTime": {
+                            "not": {
+                              "val": {
+                                "or": {
+                                  "vals": [
+                                    {
+                                      "not": {
+                                        "val": {
+                                          "and": {
+                                            "vals": [
+                                              {
+                                                "variableRef": {
+                                                  "name": "Delay Check"
+                                                }
+                                              },
+                                              {
+                                                "cmp": {
+                                                  "lhs": {
+                                                    "auraRemainingTime": {
+                                                      "auraId": {
+                                                        "spellId": 11597
+                                                      },
+                                                      "sourceUnit": {
+                                                        "type": "CurrentTarget"
+                                                      }
+                                                    }
+                                                  },
+                                                  "op": "OpLe",
+                                                  "rhs": {
+                                                    "const": {
+                                                      "val": "10s"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "auraIsActive": {
                                         "auraId": {
-                                          "spellId": 11597
+                                          "spellId": 11198,
+                                          "tag": -1
                                         },
                                         "sourceUnit": {
                                           "type": "CurrentTarget"
                                         }
                                       }
                                     },
-                                    "op": "OpLe",
-                                    "rhs": {
-                                      "const": {
-                                        "val": "10s"
+                                    {
+                                      "auraIsActive": {
+                                        "auraId": {
+                                          "spellId": 11198
+                                        },
+                                        "sourceUnit": {
+                                          "type": "CurrentTarget"
+                                        }
                                       }
                                     }
-                                  }
+                                  ]
                                 }
-                              ]
+                              }
                             }
                           }
                         }

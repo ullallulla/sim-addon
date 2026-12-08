@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,8 +54,9 @@
         {
           "players": [
             {
-              "apiVersion": 3,
-              "channelClipDelayMs": 50,
+              "apiVersion": 4,
+              "channelClipDelayMaxMs": 250,
+              "channelClipDelayMs": 100,
               "class": "ClassShaman",
               "consumables": {
                 "conjuredId": 12662,
@@ -63,23 +64,30 @@
                   11952,
                   12662,
                   15723,
-                  17747
+                  17747,
+                  20520
                 ],
                 "elixirIds": [
+                  250341,
                   250343,
                   13454,
-                  250351,
-                  250341,
-                  12820,
-                  9187
+                  9264,
+                  13452,
+                  9088,
+                  250329,
+                  6373
                 ],
+                "explosiveId": 260814,
                 "extraIds": [
+                  10646,
                   12217,
-                  8410
+                  12460,
+                  8410,
+                  12451
                 ],
                 "flaskId": 13512,
-                "foodId": 20452,
-                "mhImbueId": 12404,
+                "foodId": 250067,
+                "mhImbueId": 3829,
                 "potions": [
                   1072,
                   2455,
@@ -128,7 +136,8 @@
                   274935,
                   282013
                 ],
-                "resourcePotId": 13444
+                "resourcePotId": 13444,
+                "swapMhImbueId": 3824
               },
               "distanceFromTarget": 0,
               "enhancementShaman": {
@@ -142,14 +151,14 @@
                 "items": [
                   {
                     "enchant": 2543,
-                    "id": 227021
+                    "id": 252605
                   },
                   {
                     "enchant": 856,
-                    "id": 15411
+                    "id": 22403
                   },
                   {
-                    "id": 227003
+                    "id": 227019
                   },
                   {
                     "enchant": 7667,
@@ -160,29 +169,29 @@
                     "id": 227024
                   },
                   {
-                    "enchant": 1885,
+                    "enchant": 7665,
                     "id": 227017
                   },
                   {
-                    "enchant": 931,
-                    "id": 227022
+                    "enchant": 2563,
+                    "id": 227006
                   },
                   {
                     "id": 227018
                   },
                   {
                     "enchant": 2543,
-                    "id": 252606
+                    "id": 252486
                   },
                   {
-                    "enchant": 1887,
-                    "id": 273336
-                  },
-                  {
-                    "id": 19325
+                    "enchant": 8737,
+                    "id": 227023
                   },
                   {
                     "id": 272406
+                  },
+                  {
+                    "id": 19325
                   },
                   {
                     "id": 22321
@@ -192,11 +201,11 @@
                   },
                   {
                     "enchant": 1900,
-                    "id": 13285
+                    "id": 9449
                   },
                   {},
                   {
-                    "id": 22395
+                    "id": 272432
                   }
                 ]
               },
@@ -204,7 +213,8 @@
               "profession1": "Engineering",
               "profession2": "Leatherworking",
               "race": "RaceOrc",
-              "reactionTimeMs": 100,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rotation": {
                 "groups": [
                   {
@@ -230,16 +240,6 @@
                           "castSpell": {
                             "spellId": {
                               "spellId": 17364
-                            }
-                          }
-                        }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "rank": 7,
-                              "spellId": 10414
                             }
                           }
                         }
@@ -289,6 +289,17 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
+                              "rank": 7,
+                              "spellId": 10414
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "rank": 5,
                               "spellId": 408345
                             }
                           }
@@ -311,10 +322,19 @@
                             "and": {
                               "vals": [
                                 {
-                                  "talentIsKnown": {
-                                    "talentId": {
-                                      "rank": 3,
-                                      "spellId": 16578
+                                  "cmp": {
+                                    "lhs": {
+                                      "talentRank": {
+                                        "talentId": {
+                                          "spellId": 16578
+                                        }
+                                      }
+                                    },
+                                    "op": "OpGe",
+                                    "rhs": {
+                                      "const": {
+                                        "val": "3"
+                                      }
                                     }
                                   }
                                 },
@@ -356,6 +376,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
+                              "rank": 5,
                               "spellId": 408345
                             }
                           }
@@ -382,6 +403,16 @@
                           "castSpell": {
                             "spellId": {
                               "spellId": 17364
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "action": {
+                          "castSpell": {
+                            "spellId": {
+                              "rank": 7,
+                              "spellId": 10414
                             }
                           }
                         }
@@ -426,16 +457,6 @@
                             }
                           }
                         }
-                      },
-                      {
-                        "action": {
-                          "castSpell": {
-                            "spellId": {
-                              "rank": 7,
-                              "spellId": 10414
-                            }
-                          }
-                        }
                       }
                     ],
                     "name": "AOE Rotation"
@@ -460,6 +481,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 3,
                           "spellId": 10614
                         }
                       }
@@ -474,6 +496,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 10497
                         }
                       }
@@ -503,6 +526,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 10587
                         }
                       }
@@ -512,6 +536,22 @@
                         "val": "-1s"
                       }
                     }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 16362
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-10s"
+                      }
+                    },
+                    "hide": true
                   }
                 ],
                 "priorityList": [
@@ -530,7 +570,7 @@
                           "op": "OpLt",
                           "rhs": {
                             "const": {
-                              "val": "60%"
+                              "val": "75%"
                             }
                           }
                         }
@@ -584,6 +624,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 3,
                           "spellId": 10614
                         }
                       },
@@ -633,6 +674,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 10497
                         }
                       },
@@ -657,6 +699,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 4,
                           "spellId": 10587
                         }
                       },
@@ -779,7 +822,7 @@
                   }
                 ]
               },
-              "talentsString": "053303102-053030310051012251-02"
+              "talentsString": "053303102-055030110051212151-01"
             }
           ]
         }

@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 3,
+              "apiVersion": 4,
               "class": "ClassHunter",
               "consumables": {
                 "conjuredId": 12662,
@@ -147,7 +147,8 @@
               "profession1": "Engineering",
               "profession2": "Blacksmithing",
               "race": "RaceOrc",
-              "reactionTimeMs": 250,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rotation": {
                 "groups": [
                   {
@@ -644,6 +645,100 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 3,
+                          "spellId": 14317
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "numberTargets": {}
+                                },
+                                "op": "OpGe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "2"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "unitDistance": {
+                                    "sourceUnit": {
+                                      "type": "Self"
+                                    }
+                                  }
+                                },
+                                "op": "OpLe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "5"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "notes": "Two or more targets and I'm in melee: Explosive Trap at my feet."
+                  },
+                  {
+                    "action": {
+                      "channelSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 14295
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "numberTargets": {}
+                          },
+                          "op": "OpGe",
+                          "rhs": {
+                            "const": {
+                              "val": "5"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Five or more targets: Volley."
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 2643
+                        }
+                      },
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "numberTargets": {}
+                          },
+                          "op": "OpGe",
+                          "rhs": {
+                            "const": {
+                              "val": "2"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Two or more targets: Multi-Shot first."
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
                           "rank": 6,
                           "spellId": 20904
                         }
@@ -671,6 +766,36 @@
                         }
                       }
                     }
+                  },
+                  {
+                    "action": {
+                      "condition": {
+                        "cmp": {
+                          "lhs": {
+                            "currentManaPercent": {}
+                          },
+                          "op": "OpGt",
+                          "rhs": {
+                            "const": {
+                              "val": "50%"
+                            }
+                          }
+                        }
+                      },
+                      "multidot": {
+                        "maxDots": 3,
+                        "maxOverlap": {
+                          "const": {
+                            "val": "0ms"
+                          }
+                        },
+                        "spellId": {
+                          "rank": 8,
+                          "spellId": 13555
+                        }
+                      }
+                    },
+                    "notes": "Serpent Sting on up to three targets while I have mana to spare."
                   },
                   {
                     "action": {
@@ -786,7 +911,7 @@
                                 "op": "OpGt",
                                 "rhs": {
                                   "const": {
-                                    "val": "1.5s"
+                                    "val": "1s"
                                   }
                                 }
                               }
@@ -804,7 +929,7 @@
                                 "op": "OpGt",
                                 "rhs": {
                                   "const": {
-                                    "val": "1.5s"
+                                    "val": "1s"
                                   }
                                 }
                               }
@@ -832,7 +957,7 @@
                                       "op": "OpGt",
                                       "rhs": {
                                         "const": {
-                                          "val": "1.5s"
+                                          "val": "1s"
                                         }
                                       }
                                     }
@@ -900,7 +1025,7 @@
                                 "op": "OpGt",
                                 "rhs": {
                                   "const": {
-                                    "val": "1.5s"
+                                    "val": "1s"
                                   }
                                 }
                               }
@@ -918,7 +1043,7 @@
                                 "op": "OpGt",
                                 "rhs": {
                                   "const": {
-                                    "val": "1.5s"
+                                    "val": "1s"
                                   }
                                 }
                               }
@@ -969,7 +1094,7 @@
                                 "op": "OpGt",
                                 "rhs": {
                                   "const": {
-                                    "val": "1.5s"
+                                    "val": "1s"
                                   }
                                 }
                               }
@@ -987,7 +1112,7 @@
                                 "op": "OpGt",
                                 "rhs": {
                                   "const": {
-                                    "val": "1.5s"
+                                    "val": "1s"
                                   }
                                 }
                               }
@@ -1015,7 +1140,7 @@
                                       "op": "OpGt",
                                       "rhs": {
                                         "const": {
-                                          "val": "1.5s"
+                                          "val": "1s"
                                         }
                                       }
                                     }

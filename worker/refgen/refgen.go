@@ -183,7 +183,7 @@ func Build(recipe Recipe, source, revision, engine string) (fixture []byte, sour
 	}
 	input := map[string]any{
 		"type": "SimTypeIndividual",
-		"encounter": map[string]any{"apiVersion": json.Number("3"), "duration": json.Number("60"), "durationVariation": json.Number("0"),
+		"encounter": map[string]any{"apiVersion": json.Number("4"), "duration": json.Number("60"), "durationVariation": json.Number("0"),
 			"executeProportion20": json.Number("0.2"), "executeProportion35": json.Number("0.35"), "targets": []any{targetValue}},
 		"simOptions": map[string]any{"isTest": true, "iterations": json.Number("100"), "randomSeed": "101"},
 		"raid":       raid,

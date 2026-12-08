@@ -41,6 +41,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -53,7 +54,37 @@ import (
 	googleProto "google.golang.org/protobuf/proto"
 )
 
-var Version string
+var (
+	Version      string
+	subSimSeq    atomic.Uint64
+	activeSubMu  sync.Mutex
+	activeSubIDs = map[string]struct{}{}
+)
+
+func registerSubSim(id string) {
+	activeSubMu.Lock()
+	activeSubIDs[id] = struct{}{}
+	activeSubMu.Unlock()
+}
+
+func unregisterSubSim(id string) {
+	activeSubMu.Lock()
+	delete(activeSubIDs, id)
+	activeSubMu.Unlock()
+}
+
+func abortAllActiveSims(reqID string) {
+	simsignals.AbortById(reqID)
+	activeSubMu.Lock()
+	ids := make([]string, 0, len(activeSubIDs))
+	for id := range activeSubIDs {
+		ids = append(ids, id)
+	}
+	activeSubMu.Unlock()
+	for _, id := range ids {
+		simsignals.AbortById(id)
+	}
+}
 
 func init() {
 	sim.RegisterAll()
@@ -92,12 +123,69 @@ type progressLine struct {
 }
 
 type precisionStagePlan struct {
-	Stage        proto.BulkSimStage
+	Stage        string
 	Name         string
 	MaxInputSets int
 	MinSurvivors int
 	MaxSurvivors int
 	Iterations   int32
+}
+
+type bulkItemSpecOut struct {
+	ID           int32 ` + "`json:\"id\"`" + `
+	Enchant      int32 ` + "`json:\"enchant\"`" + `
+	RandomSuffix int32 ` + "`json:\"randomSuffix\"`" + `
+}
+
+type bulkGearOut struct {
+	Items []bulkItemSpecOut ` + "`json:\"items\"`" + `
+}
+
+type bulkDPSMetricsOut struct {
+	Avg   float64 ` + "`json:\"avg\"`" + `
+	Stdev float64 ` + "`json:\"stdev\"`" + `
+}
+
+type bulkGearResultOut struct {
+	CandidateIndex          int32             ` + "`json:\"candidateIndex\"`" + `
+	Gear                    bulkGearOut       ` + "`json:\"gear\"`" + `
+	DPSMetrics              bulkDPSMetricsOut ` + "`json:\"dpsMetrics\"`" + `
+	PairedErrorToNextResult float64           ` + "`json:\"pairedErrorToNextResult\"`" + `
+	PairedErrorToBaseline   float64           ` + "`json:\"pairedErrorToBaseline\"`" + `
+}
+
+type bulkStageMetricsOut struct {
+	Stage               string  ` + "`json:\"stage\"`" + `
+	InputGearSets       int32   ` + "`json:\"inputGearSets\"`" + `
+	Survivors           int32   ` + "`json:\"survivors\"`" + `
+	Iterations          int32   ` + "`json:\"iterations\"`" + `
+	Concurrency         int32   ` + "`json:\"concurrency\"`" + `
+	DurationSeconds     float64 ` + "`json:\"durationSeconds\"`" + `
+	TargetErrorPct      float64 ` + "`json:\"targetErrorPct\"`" + `
+	ObservedErrorPct    float64 ` + "`json:\"observedErrorPct\"`" + `
+	BaselineAvgDps      float64 ` + "`json:\"baselineAvgDps\"`" + `
+	BestCandidateAvgDps float64 ` + "`json:\"bestCandidateAvgDps\"`" + `
+}
+
+type bulkTimingsOut struct {
+	TotalSeconds       float64 ` + "`json:\"totalSeconds\"`" + `
+	SimmingSeconds     float64 ` + "`json:\"simmingSeconds\"`" + `
+	LowStageSeconds    float64 ` + "`json:\"lowStageSeconds\"`" + `
+	MediumStageSeconds float64 ` + "`json:\"mediumStageSeconds\"`" + `
+	HighStageSeconds   float64 ` + "`json:\"highStageSeconds\"`" + `
+}
+
+type bulkErrorOut struct {
+	Type    string ` + "`json:\"type\"`" + `
+	Message string ` + "`json:\"message\"`" + `
+}
+
+type bulkSimResultOut struct {
+	Baseline     *bulkGearResultOut     ` + "`json:\"baseline,omitempty\"`" + `
+	TopResults   []*bulkGearResultOut   ` + "`json:\"topResults\"`" + `
+	StageMetrics []*bulkStageMetricsOut ` + "`json:\"stageMetrics\"`" + `
+	Timings      *bulkTimingsOut        ` + "`json:\"timings,omitempty\"`" + `
+	Error        *bulkErrorOut          ` + "`json:\"error,omitempty\"`" + `
 }
 
 type bulkCandidate struct {
@@ -117,22 +205,13 @@ type stageCarryOver struct {
 	byCandidate map[int32]*candidateResult
 }
 
-func stageName(stage proto.BulkSimStage) string {
-	switch stage {
-	case proto.BulkSimStage_BulkSimStageLow:
-		return "low"
-	case proto.BulkSimStage_BulkSimStageMedium:
-		return "medium"
-	case proto.BulkSimStage_BulkSimStageHigh:
-		return "high"
-	case proto.BulkSimStage_BulkSimStageFinalist:
-		return "finalist"
-	case proto.BulkSimStage_BulkSimStageComplete:
-		return "complete"
-	case proto.BulkSimStage_BulkSimStageError:
-		return "error"
-	default:
-		return strings.ToLower(strings.TrimPrefix(stage.String(), "BulkSimStage"))
+func errorOutcomeOut(err *proto.ErrorOutcome) *bulkErrorOut {
+	if err == nil {
+		return nil
+	}
+	return &bulkErrorOut{
+		Type:    err.GetType().String(),
+		Message: err.GetMessage(),
 	}
 }
 
@@ -212,19 +291,22 @@ func runBulk(args []string) {
 		fmt.Fprintf(os.Stderr, "decode request: %v\n", err)
 		os.Exit(1)
 	}
-	if len(excludedSlots) > 0 && len(req.GetCandidates()) == 0 {
-		genReq := googleProto.Clone(req).(*proto.BulkSimRequest)
-		clearEquipmentSlots(genReq, excludedSlots)
-		if err := bulk.EnsureBulkSimCandidatesGenerated(genReq); err != nil {
-			fmt.Fprintf(os.Stderr, "generate candidates: %v\n", err)
+	if len(req.GetCandidates()) == 0 {
+		candReq := &proto.BulkCandidatesRequest{
+			BaseRequest:  req.GetBaseRequest(),
+			BulkSettings: req.GetBulkSettings(),
+		}
+		if len(excludedSlots) > 0 {
+			genReq := googleProto.Clone(req).(*proto.BulkSimRequest)
+			clearEquipmentSlots(genReq, excludedSlots)
+			candReq.BaseRequest = genReq.GetBaseRequest()
+		}
+		candRes := bulk.BulkCandidates(candReq)
+		if candRes.GetError() != nil && candRes.GetError().GetMessage() != "" {
+			fmt.Fprintf(os.Stderr, "generate candidates: %s\n", candRes.GetError().GetMessage())
 			os.Exit(1)
 		}
-		req.Candidates = genReq.Candidates
-	} else {
-		if err := bulk.EnsureBulkSimCandidatesGenerated(req); err != nil {
-			fmt.Fprintf(os.Stderr, "generate candidates: %v\n", err)
-			os.Exit(1)
-		}
+		req.Candidates = candRes.GetCandidates()
 	}
 	applyExplicitItemEnchants(req, excludedSlots)
 	reqID := req.GetRequestId()
@@ -247,7 +329,7 @@ func runBulk(args []string) {
 	go func() {
 		select {
 		case <-sigCh:
-			simsignals.AbortById(reqID)
+			abortAllActiveSims(reqID)
 		case <-done:
 		}
 	}()
@@ -257,7 +339,7 @@ func runBulk(args []string) {
 			select {
 			case <-done:
 			default:
-				simsignals.AbortById(reqID)
+				abortAllActiveSims(reqID)
 			}
 		}()
 	}
@@ -268,7 +350,7 @@ func runBulk(args []string) {
 		fmt.Fprintln(os.Stderr, "bulk simulator exited without a final result")
 		os.Exit(1)
 	}
-	out, err := protojson.MarshalOptions{EmitUnpopulated: true}.Marshal(finalResult)
+	out, err := json.Marshal(finalResult)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "encode result: %v\n", err)
 		os.Exit(1)
@@ -304,7 +386,7 @@ func planPrecisionStages(combinations, topResults, highIterations int) []precisi
 	highTarget := max(topResults+5, int(math.Ceil(float64(topResults)*1.5)))
 	if combinations <= highTarget || highIterations <= minLowStageIterations {
 		return []precisionStagePlan{{
-			Stage:        proto.BulkSimStage_BulkSimStageHigh,
+			Stage:        "high",
 			Name:         "high",
 			MaxInputSets: combinations,
 			MinSurvivors: topResults,
@@ -344,7 +426,7 @@ func planPrecisionStages(combinations, topResults, highIterations int) []precisi
 				lowMin = lowMax
 			}
 			stages = append(stages, precisionStagePlan{
-				Stage:        proto.BulkSimStage_BulkSimStageLow,
+				Stage:        "low",
 				Name:         "low",
 				MaxInputSets: remaining,
 				MinSurvivors: lowMin,
@@ -355,7 +437,7 @@ func planPrecisionStages(combinations, topResults, highIterations int) []precisi
 		}
 	} else if !hasMedium && remaining > highTarget {
 		stages = append(stages, precisionStagePlan{
-			Stage:        proto.BulkSimStage_BulkSimStageLow,
+			Stage:        "low",
 			Name:         "low",
 			MaxInputSets: remaining,
 			MinSurvivors: topResults,
@@ -367,7 +449,7 @@ func planPrecisionStages(combinations, topResults, highIterations int) []precisi
 
 	if hasMedium && remaining > highTarget {
 		stages = append(stages, precisionStagePlan{
-			Stage:        proto.BulkSimStage_BulkSimStageMedium,
+			Stage:        "medium",
 			Name:         "medium",
 			MaxInputSets: remaining,
 			MinSurvivors: topResults,
@@ -378,7 +460,7 @@ func planPrecisionStages(combinations, topResults, highIterations int) []precisi
 	}
 
 	stages = append(stages, precisionStagePlan{
-		Stage:        proto.BulkSimStage_BulkSimStageHigh,
+		Stage:        "high",
 		Name:         "high",
 		MaxInputSets: remaining,
 		MinSurvivors: topResults,
@@ -389,14 +471,14 @@ func planPrecisionStages(combinations, topResults, highIterations int) []precisi
 	return stages
 }
 
-func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc *json.Encoder) *proto.BulkSimResult {
+func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc *json.Encoder) *bulkSimResultOut {
 	startedAt := time.Now()
 	if req == nil || req.GetBaseRequest() == nil || req.GetBaseRequest().GetRaid() == nil || req.GetBaseRequest().GetSimOptions() == nil {
-		return &proto.BulkSimResult{Error: &proto.ErrorOutcome{Message: "Bulk sim request is incomplete"}}
+		return &bulkSimResultOut{Error: &bulkErrorOut{Message: "Bulk sim request is incomplete"}}
 	}
 	baselineGear := bulk.GetBulkSimBaselineGear(req)
 	if baselineGear == nil {
-		return &proto.BulkSimResult{Error: &proto.ErrorOutcome{Message: "Bulk sim baseline gear is missing"}}
+		return &bulkSimResultOut{Error: &bulkErrorOut{Message: "Bulk sim baseline gear is missing"}}
 	}
 
 	candidates := make([]bulkCandidate, 0, len(req.GetCandidates()))
@@ -418,14 +500,18 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 		topResults = defaultTopResults
 	}
 
-	result := &proto.BulkSimResult{Timings: &proto.BulkSimTimings{}}
+	result := &bulkSimResultOut{
+		TopResults:   []*bulkGearResultOut{},
+		StageMetrics: []*bulkStageMetricsOut{},
+		Timings:      &bulkTimingsOut{},
+	}
 	if len(candidates) == 0 {
 		baseRes := runSingleCandidateSegment(req, bulkCandidate{Index: -1, Gear: baselineGear}, int32(highIterations), 0, signals, true, nil)
 		if baseRes.Error != nil {
-			result.Error = baseRes.Error
+			result.Error = errorOutcomeOut(baseRes.Error)
 			return result
 		}
-		result.Baseline = candidateResultToProto(baseRes)
+		result.Baseline = candidateResultToOut(baseRes)
 		result.Timings.TotalSeconds = time.Since(startedAt).Seconds()
 		result.Timings.SimmingSeconds = result.Timings.TotalSeconds
 		return result
@@ -456,7 +542,7 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 
 	for stageIdx, plan := range stages {
 		if signals.Abort.IsTriggered() {
-			result.Error = abortedError()
+			result.Error = errorOutcomeOut(abortedError())
 			return result
 		}
 		stageStart := time.Now()
@@ -509,20 +595,20 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 		)
 
 		if signals.Abort.IsTriggered() {
-			result.Error = abortedError()
+			result.Error = errorOutcomeOut(abortedError())
 			return result
 		}
 		if baseRes == nil || baseRes.Error != nil {
 			if baseRes != nil && baseRes.Error != nil {
-				result.Error = baseRes.Error
+				result.Error = errorOutcomeOut(baseRes.Error)
 			} else {
-				result.Error = &proto.ErrorOutcome{Message: "Baseline simulation did not return a result"}
+				result.Error = &bulkErrorOut{Message: "Baseline simulation did not return a result"}
 			}
 			return result
 		}
 		for _, cr := range candResults {
 			if cr != nil && cr.Error != nil {
-				result.Error = cr.Error
+				result.Error = errorOutcomeOut(cr.Error)
 				return result
 			}
 		}
@@ -553,7 +639,7 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 			}
 		}
 
-		stageMetrics := &proto.BulkSimStageMetrics{
+		stageMetrics := &bulkStageMetricsOut{
 			Stage:               plan.Stage,
 			InputGearSets:       int32(len(candidates)),
 			Survivors:           int32(len(nextCandidates)),
@@ -601,19 +687,19 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 	}
 
 	if signals.Abort.IsTriggered() {
-		result.Error = abortedError()
+		result.Error = errorOutcomeOut(abortedError())
 		return result
 	}
 	if latestBaseline == nil {
-		result.Error = &proto.ErrorOutcome{Message: "Bulk simulation completed without baseline metrics"}
+		result.Error = &bulkErrorOut{Message: "Bulk simulation completed without baseline metrics"}
 		return result
 	}
 
-	result.Baseline = candidateResultToProto(latestBaseline)
+	result.Baseline = candidateResultToOut(latestBaseline)
 	limit := min(topResults, len(latestResults))
 	top := latestResults[:limit]
 	for idx, cr := range top {
-		pr := candidateResultToProto(cr)
+		pr := candidateResultToOut(cr)
 		if idx+1 < len(top) {
 			if pe, ok := pairedDpsError(top[idx+1].DpsMetrics, cr.DpsMetrics); ok {
 				pr.PairedErrorToNextResult = pe
@@ -787,25 +873,35 @@ func runSingleCandidateSegment(
 	player.Equipment = googleProto.Clone(candidate.Gear).(*proto.EquipmentSpec)
 	adjustCandidateImbues(player)
 
-	var simProgress chan *proto.ProgressMetrics
-	var progressWg sync.WaitGroup
-	if progressCallback != nil && !simRequest.SimOptions.IsTest {
-		simProgress = make(chan *proto.ProgressMetrics, 16)
-		progressWg.Go(func() {
-			for pm := range simProgress {
-				progressCallback(pm)
-			}
-		})
-	}
-
 	var simResult *proto.RaidSimResult
 	if useConcurrentSim {
-		simResult = core.RunRaidSimConcurrentWithSignals(simRequest, simProgress, signals)
+		subID := fmt.Sprintf("needsim-bulk-sub-%d", subSimSeq.Add(1))
+		concurrentProgress := make(chan *proto.ProgressMetrics, 16)
+		registerSubSim(subID)
+		core.RunRaidSimConcurrentAsync(simRequest, concurrentProgress, subID)
+		for pm := range concurrentProgress {
+			if pm.FinalRaidResult != nil {
+				simResult = pm.FinalRaidResult
+			} else if progressCallback != nil && !simRequest.SimOptions.IsTest {
+				progressCallback(pm)
+			}
+		}
+		unregisterSubSim(subID)
 	} else {
+		var simProgress chan *proto.ProgressMetrics
+		var progressWg sync.WaitGroup
+		if progressCallback != nil && !simRequest.SimOptions.IsTest {
+			simProgress = make(chan *proto.ProgressMetrics, 16)
+			progressWg.Go(func() {
+				for pm := range simProgress {
+					progressCallback(pm)
+				}
+			})
+		}
 		simResult = core.RunSim(simRequest, simProgress, signals)
-	}
-	if simProgress != nil {
-		progressWg.Wait()
+		if simProgress != nil {
+			progressWg.Wait()
+		}
 	}
 	if simResult == nil {
 		return &candidateResult{Candidate: candidate, Error: &proto.ErrorOutcome{Message: "Bulk sim did not return a result"}}
@@ -890,20 +986,36 @@ func mergeDistributionMetrics(a, b *proto.DistributionMetrics) *proto.Distributi
 	if totalN <= 0 {
 		return googleProto.Clone(a).(*proto.DistributionMetrics)
 	}
-	combined := &proto.DistributionMetrics{
-		Min:            math.MaxFloat64,
-		MinSeed:        math.MaxInt64,
-		Hist:           make(map[int32]int32),
-		AllValues:      make([]float64, 0, len(a.AllValues)+len(b.AllValues)),
-		AggregatorData: &proto.AggregatorData{},
+	nA, nB := float64(aggA.N), float64(aggB.N)
+	avg := (a.Avg*nA + b.Avg*nB) / float64(totalN)
+	sumSq := aggA.SumSq + aggB.SumSq
+	stdev := math.Sqrt(math.Max(0, sumSq/float64(totalN)-avg*avg))
+	if math.IsNaN(stdev) || math.IsInf(stdev, 0) {
+		stdev = 0
 	}
-	core.CombineDistributionMetrics(combined, a, false, float64(aggA.N)/float64(totalN))
-	core.CombineDistributionMetrics(combined, b, true, float64(aggB.N)/float64(totalN))
-	if math.IsNaN(combined.Stdev) || math.IsInf(combined.Stdev, 0) {
-		combined.Stdev = 0
+	minVal, minSeed := a.Min, a.MinSeed
+	if b.Min == 0 || b.Min < minVal {
+		minVal, minSeed = b.Min, b.MinSeed
+	} else if b.Min == minVal {
+		minSeed = b.MinSeed
 	}
-	combined.Hist = nil
-	return combined
+	maxVal, maxSeed := a.Max, a.MaxSeed
+	if b.Max > maxVal {
+		maxVal, maxSeed = b.Max, b.MaxSeed
+	}
+	allValues := make([]float64, 0, len(a.AllValues)+len(b.AllValues))
+	allValues = append(allValues, a.AllValues...)
+	allValues = append(allValues, b.AllValues...)
+	return &proto.DistributionMetrics{
+		Avg:            avg,
+		Stdev:          stdev,
+		Min:            minVal,
+		MinSeed:        minSeed,
+		Max:            maxVal,
+		MaxSeed:        maxSeed,
+		AllValues:      allValues,
+		AggregatorData: &proto.AggregatorData{N: totalN, SumSq: sumSq},
+	}
 }
 
 func aggregatorData(m *proto.DistributionMetrics) *proto.AggregatorData {
@@ -1040,35 +1152,40 @@ func bestAvgDps(results []*candidateResult) float64 {
 	return best
 }
 
-func setStageTiming(timings *proto.BulkSimTimings, stage proto.BulkSimStage, sec float64) {
+func setStageTiming(timings *bulkTimingsOut, stage string, sec float64) {
 	switch stage {
-	case proto.BulkSimStage_BulkSimStageLow:
+	case "low":
 		timings.LowStageSeconds = sec
-	case proto.BulkSimStage_BulkSimStageMedium:
+	case "medium":
 		timings.MediumStageSeconds = sec
-	case proto.BulkSimStage_BulkSimStageHigh:
+	case "high":
 		timings.HighStageSeconds = sec
-	case proto.BulkSimStage_BulkSimStageFinalist:
-		timings.FinalistStageSeconds = sec
 	}
 }
 
-func candidateResultToProto(r *candidateResult) *proto.BulkGearResult {
+func candidateResultToOut(r *candidateResult) *bulkGearResultOut {
 	if r == nil {
 		return nil
 	}
-	dps := r.DpsMetrics
-	if dps != nil && len(dps.AllValues) > 0 {
-		saved := dps.AllValues
-		dps.AllValues = nil
-		cloned := googleProto.Clone(dps).(*proto.DistributionMetrics)
-		dps.AllValues = saved
-		dps = cloned
+	items := make([]bulkItemSpecOut, 0, len(r.Candidate.Gear.GetItems()))
+	for _, it := range r.Candidate.Gear.GetItems() {
+		if it == nil {
+			items = append(items, bulkItemSpecOut{})
+			continue
+		}
+		items = append(items, bulkItemSpecOut{
+			ID:           it.GetId(),
+			Enchant:      it.GetEnchant(),
+			RandomSuffix: it.GetRandomSuffix(),
+		})
 	}
-	return &proto.BulkGearResult{
+	return &bulkGearResultOut{
 		CandidateIndex: r.Candidate.Index,
-		Gear:           r.Candidate.Gear,
-		DpsMetrics:     dps,
+		Gear:           bulkGearOut{Items: items},
+		DPSMetrics: bulkDPSMetricsOut{
+			Avg:   r.DpsMetrics.GetAvg(),
+			Stdev: r.DpsMetrics.GetStdev(),
+		},
 	}
 }
 

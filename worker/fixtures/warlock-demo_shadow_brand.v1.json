@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "403367c88847b972dfa4363b963f72fcf77c04e7",
+  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
   "input": {
     "encounter": {
-      "apiVersion": 3,
+      "apiVersion": 4,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,8 +54,9 @@
         {
           "players": [
             {
-              "apiVersion": 3,
-              "channelClipDelayMs": 50,
+              "apiVersion": 4,
+              "channelClipDelayMaxMs": 250,
+              "channelClipDelayMs": 100,
               "class": "ClassWarlock",
               "consumables": {
                 "conjuredId": 12662,
@@ -215,7 +216,8 @@
               "profession1": "Engineering",
               "profession2": "Tailoring",
               "race": "RaceOrc",
-              "reactionTimeMs": 100,
+              "reactionTimeMaxMs": 350,
+              "reactionTimeMs": 150,
               "rotation": {
                 "groups": [
                   {
@@ -1072,7 +1074,8 @@
                               ]
                             }
                           }
-                        }
+                        },
+                        "hide": true
                       }
                     ],
                     "name": "Single Target DoT Logic"
@@ -1083,7 +1086,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
-                              "itemId": 18820
+                              "itemId": 272438
                             }
                           },
                           "condition": {
@@ -1408,6 +1411,7 @@
                         "action": {
                           "castSpell": {
                             "spellId": {
+                              "rank": 9,
                               "spellId": 11661
                             }
                           },
@@ -1554,44 +1558,6 @@
                   }
                 ],
                 "prepullActions": [
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "itemId": 13937
-                        }
-                      }
-                    },
-                    "doAtValue": {
-                      "math": {
-                        "lhs": {
-                          "math": {
-                            "lhs": {
-                              "spellCastTime": {
-                                "spellId": {
-                                  "spellId": 11661
-                                }
-                              }
-                            },
-                            "op": "OpAdd",
-                            "rhs": {
-                              "spellTravelTime": {
-                                "spellId": {
-                                  "spellId": 11661
-                                }
-                              }
-                            }
-                          }
-                        },
-                        "op": "OpMul",
-                        "rhs": {
-                          "const": {
-                            "val": "-0.9"
-                          }
-                        }
-                      }
-                    }
-                  },
                   {
                     "action": {
                       "castSpell": {
@@ -1882,6 +1848,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 9,
                           "spellId": 11661
                         }
                       },
@@ -2094,6 +2061,7 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "rank": 9,
                           "spellId": 11661
                         }
                       }

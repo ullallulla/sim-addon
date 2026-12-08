@@ -73,7 +73,7 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 - History (added 2026-11-04): Open on an older row retitles the panel "Earlier comparison: <item>, <time>", highlights that
   row with its button reading "Shown", and shows "Back to the latest comparison", which returns; checked only against a fake page in Node;
 - the rotation and preset menus, now loaded from the service (`GET /api/v1/rotations`): they fill in on page load with
-  all 34 rotations in their groups, the Fury reference preset says "needs Engineering 300" (Enhancement's no longer does since engine f6ef2e6), a Rogue rotation
+  all 34 rotations in their groups, the Fury and Enhancement reference presets say "needs Engineering 300" (Enhancement's regained its explosive in `defaults.siml` at engine 16b2294), a Rogue rotation
   offers only "Reference consumables and poisons", and picking a reference preset then another rotation keeps a
   reference preset; with the service stopped, the menu says rotations are unavailable and fills in once it is back.
 
@@ -82,7 +82,7 @@ browser. `scripts/workflow-smoke.mjs` covers part of it once Playwright and a br
 The first real bump (f2a4871 to 2990867) was done on 2026-11-04 on branch `engine-bump-2990867`; what it needed by hand is in
 docs/RELEASING.md. When upstream moves again, run `go run ./scripts/engine-bump -revision <commit>`.
 
-**Bump to 403367c (2026-12-02).** Every test passes against the new engine (34 verified rotations total), and the provenance text and `docs/RELEASING.md` are updated. Still open:
+**Bump to 16b2294 (2026-12-08).** Every test passes against the new engine (34 verified rotations total), and the provenance text and `docs/RELEASING.md` are updated. Still open:
 - The browser smoke scripts were not run (Playwright not installed).
 - Optional trade-off kept as before: `mage/deepFire` keeps `ScrollOfImbuePrecision` (matching `sim/mage/mage_test.go`'s `DefaultConsumables` for 5-decimal verification against `TestFire.results`) rather than the UI preset's `ScrollOfImbueGreaterFlame`.
-- Upstream also has Hunter build presets (`bm`, `mm`, `sv`, `sv_weave`) reusing the existing APLs, Warrior Protection's `prebis_offensive` / Offensive talent set, book-rank variants of Hunter, Mage, Warrior and Enhancement rotations, and early Priest healer test builds (`disc_testing.build.json`, `holy_testing.build.json`); all four healers remain `LaunchStatus.GearPlanner` upstream.
+- Upstream also has Hunter build presets (`bm`, `mm`, `sv`, `sv_weave`) and Retribution Paladin build presets (`holy_shock`, `unsealed_wrath`) reusing the existing APLs, Warrior Protection's `prebis_offensive` / Offensive talent set, book-rank variants of Hunter, Mage, Warrior and Enhancement rotations, and early Priest healer test builds (`disc_testing.build.json`, `holy_testing.build.json`); all four healers remain `LaunchStatus.GearPlanner` upstream.
