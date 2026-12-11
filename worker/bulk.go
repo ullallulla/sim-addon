@@ -50,6 +50,33 @@ type BulkRequest struct {
 	ExcludedEquippedSlots []string          `json:"excluded_equipped_slots,omitempty"`
 	Freeze                BulkFreeze        `json:"freeze,omitempty"`
 	TopResults            int               `json:"top_results,omitempty"`
+	RequireMeleeHitCap    bool              `json:"require_melee_hit_cap,omitempty"`
+	RequireSpellHitCap    bool              `json:"require_spell_hit_cap,omitempty"`
+}
+
+// BulkHitStats records one loadout's effective melee and spell hit percentages
+// alongside the encounter target's hit caps computed by the engine.
+type BulkHitStats struct {
+	MeleeHitPct float64 `json:"melee_hit_pct"`
+	MeleeCapPct float64 `json:"melee_cap_pct"`
+	SpellHitPct float64 `json:"spell_hit_pct"`
+	SpellCapPct float64 `json:"spell_cap_pct"`
+}
+
+// BulkHitCapSummary summarizes hit cap thresholds and best available hit across
+// an optimizer pool when melee and/or spell hit cap filtering is enabled.
+type BulkHitCapSummary struct {
+	RequireMelee        bool    `json:"require_melee,omitempty"`
+	RequireSpell        bool    `json:"require_spell,omitempty"`
+	MeleeCapMinPct      float64 `json:"melee_cap_min_pct"`
+	MeleeCapMaxPct      float64 `json:"melee_cap_max_pct"`
+	SpellCapPct         float64 `json:"spell_cap_pct"`
+	BaselineMeleeHitPct float64 `json:"baseline_melee_hit_pct"`
+	BaselineMeleeCapPct float64 `json:"baseline_melee_cap_pct"`
+	BaselineSpellHitPct float64 `json:"baseline_spell_hit_pct"`
+	BaselineSpellCapPct float64 `json:"baseline_spell_cap_pct"`
+	BestMeleeHitPct     float64 `json:"best_melee_hit_pct"`
+	BestSpellHitPct     float64 `json:"best_spell_hit_pct"`
 }
 
 // BulkProgress reports live multi-stage progress from needsim-bulk.
@@ -70,13 +97,15 @@ type BulkProgress struct {
 
 // BulkEstimate is the pre-flight combination count returned before running a bulk job.
 type BulkEstimate struct {
-	Combinations     int             `json:"combinations"`
-	RawCombinations  int             `json:"raw_combinations"`
-	MaxCombinations  int             `json:"max_combinations"`
-	WarnCombinations int             `json:"warn_combinations"`
-	OverLimit        bool            `json:"over_limit"`
-	Warnings         []string        `json:"warnings,omitempty"`
-	Stages           []BulkStagePlan `json:"stages,omitempty"`
+	Combinations           int                `json:"combinations"`
+	UnfilteredCombinations int                `json:"unfiltered_combinations,omitempty"`
+	RawCombinations        int                `json:"raw_combinations"`
+	MaxCombinations        int                `json:"max_combinations"`
+	WarnCombinations       int                `json:"warn_combinations"`
+	OverLimit              bool               `json:"over_limit"`
+	HitCap                 *BulkHitCapSummary `json:"hit_cap,omitempty"`
+	Warnings               []string           `json:"warnings,omitempty"`
+	Stages                 []BulkStagePlan    `json:"stages,omitempty"`
 }
 
 // BulkSlotItem describes one resolved equipment slot in a baseline or ranked loadout.
@@ -115,6 +144,7 @@ type BulkRankedLoadout struct {
 	DPS               float64          `json:"dps"`
 	DPSStdev          float64          `json:"dps_stdev"`
 	Difference        DPSDifference    `json:"difference"`
+	HitStats          *BulkHitStats    `json:"hit_stats,omitempty"`
 	PairedErrorToNext float64          `json:"paired_error_to_next,omitempty"`
 	TiedWithBest      bool             `json:"tied_with_best,omitempty"`
 	IsBaseline        bool             `json:"is_baseline,omitempty"`
@@ -125,23 +155,26 @@ type BulkRankedLoadout struct {
 
 // BulkResult is the final stored result of a completed Gear Optimizer run.
 type BulkResult struct {
-	Status         string              `json:"status"`
-	BulkID         string              `json:"bulk_id"`
-	RequestID      string              `json:"request_id"`
-	EngineRevision string              `json:"engine_revision"`
-	EngineSHA256   string              `json:"engine_sha256"`
-	Rotation       string              `json:"rotation"`
-	Preset         string              `json:"preset"`
-	Tank           bool                `json:"tank,omitempty"`
-	Assumptions    []string            `json:"assumptions,omitempty"`
-	Combinations   int                 `json:"combinations"`
-	BaselineDPS    float64             `json:"baseline_dps"`
-	BaselineStdev  float64             `json:"baseline_stdev"`
-	BaselineGear   []BulkSlotItem      `json:"baseline_gear"`
-	TopResults     []BulkRankedLoadout `json:"top_results"`
-	Stages         []BulkStageSummary  `json:"stages,omitempty"`
-	ElapsedMS      int64               `json:"elapsed_ms"`
-	Artifacts      ComparisonArtifacts `json:"artifacts"`
+	Status                 string              `json:"status"`
+	BulkID                 string              `json:"bulk_id"`
+	RequestID              string              `json:"request_id"`
+	EngineRevision         string              `json:"engine_revision"`
+	EngineSHA256           string              `json:"engine_sha256"`
+	Rotation               string              `json:"rotation"`
+	Preset                 string              `json:"preset"`
+	Tank                   bool                `json:"tank,omitempty"`
+	Assumptions            []string            `json:"assumptions,omitempty"`
+	Combinations           int                 `json:"combinations"`
+	UnfilteredCombinations int                 `json:"unfiltered_combinations,omitempty"`
+	HitCap                 *BulkHitCapSummary  `json:"hit_cap,omitempty"`
+	BaselineDPS            float64             `json:"baseline_dps"`
+	BaselineStdev          float64             `json:"baseline_stdev"`
+	BaselineHitStats       *BulkHitStats       `json:"baseline_hit_stats,omitempty"`
+	BaselineGear           []BulkSlotItem      `json:"baseline_gear"`
+	TopResults             []BulkRankedLoadout `json:"top_results"`
+	Stages                 []BulkStageSummary  `json:"stages,omitempty"`
+	ElapsedMS              int64               `json:"elapsed_ms"`
+	Artifacts              ComparisonArtifacts `json:"artifacts"`
 }
 
 // ReadBulkRequest strictly decodes one JSON BulkRequest body.
@@ -569,7 +602,10 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 		bulkSettings["freezeWeaponSlot"] = freezeWeapon
 	}
 
-	countBaseInput := cloneBaseInputClearingSlots(baseInput, excludedSet)
+	countBaseInput := baseInput
+	if !req.RequireMeleeHitCap && !req.RequireSpellHitCap {
+		countBaseInput = cloneBaseInputClearingSlots(baseInput, excludedSet)
+	}
 	countRaw, marshalErr := json.Marshal(map[string]any{
 		"baseRequest":  countBaseInput,
 		"bulkSettings": bulkSettings,
@@ -648,7 +684,13 @@ func (r *Runner) EstimateBulk(ctx context.Context, req *BulkRequest) (*BulkEstim
 }
 
 func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) (*BulkEstimate, *protocol.Error) {
-	countCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	requireMelee := prepared.request.RequireMeleeHitCap
+	requireSpell := prepared.request.RequireSpellHitCap
+	timeout := 10 * time.Second
+	if requireMelee || requireSpell {
+		timeout = 30 * time.Second
+	}
+	countCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	tmpFile, err := os.CreateTemp("", "needsim-bulk-count-*.json")
 	if err != nil {
@@ -663,8 +705,24 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 	if err := tmpFile.Close(); err != nil {
 		return nil, problem("worker_io_error", err.Error())
 	}
-	cmd := exec.CommandContext(countCtx, r.manifest.BulkBinaryPath, "count", "--infile", tmpPath)
-	cmd.Env = environmentWithThreads(r.threads)
+	cmdArgs := []string{"count", "--infile", tmpPath}
+	if requireMelee || requireSpell {
+		if len(prepared.excludedSlots) > 0 {
+			cmdArgs = append(cmdArgs, "--exclude-equipped-slots", joinSlotIndices(prepared.excludedSlots))
+		}
+		if requireMelee {
+			cmdArgs = append(cmdArgs, "--require-melee-hit-cap")
+		}
+		if requireSpell {
+			cmdArgs = append(cmdArgs, "--require-spell-hit-cap")
+		}
+	}
+	cmd := exec.CommandContext(countCtx, r.manifest.BulkBinaryPath, cmdArgs...)
+	if requireMelee || requireSpell {
+		cmd.Env = environmentWithThreads(r.bulkThreads)
+	} else {
+		cmd.Env = environmentWithThreads(r.threads)
+	}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -678,9 +736,11 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 		return nil, problem("engine_process_failed", "Could not count gear combinations: "+shortMessage(msg))
 	}
 	var raw struct {
-		Combinations    int `json:"combinations"`
-		RawCombinations int `json:"rawCombinations"`
-		Error           *struct {
+		Combinations           int                    `json:"combinations"`
+		UnfilteredCombinations int                    `json:"unfilteredCombinations"`
+		RawCombinations        int                    `json:"rawCombinations"`
+		HitCap                 *nativeHitCapSummary   `json:"hitCap"`
+		Error                  *struct {
 			Message string `json:"message"`
 		} `json:"error"`
 	}
@@ -697,16 +757,21 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 		}
 		return nil, problem("invalid_bulk_request", msg)
 	}
+	hitSummary := raw.HitCap.toPublic(requireMelee, requireSpell)
 	est := &BulkEstimate{
-		Combinations:     raw.Combinations,
-		RawCombinations:  raw.RawCombinations,
-		MaxCombinations:  r.bulkMaxCombinations,
-		WarnCombinations: BulkWarnCombinations,
-		OverLimit:        raw.Combinations > r.bulkMaxCombinations,
-		Stages:           PlanBulkStages(raw.Combinations, prepared.topResults, prepared.highIterations),
+		Combinations:           raw.Combinations,
+		UnfilteredCombinations: raw.UnfilteredCombinations,
+		RawCombinations:        raw.RawCombinations,
+		MaxCombinations:        r.bulkMaxCombinations,
+		WarnCombinations:       BulkWarnCombinations,
+		OverLimit:              raw.Combinations > r.bulkMaxCombinations,
+		HitCap:                 hitSummary,
+		Stages:                 PlanBulkStages(raw.Combinations, prepared.topResults, prepared.highIterations),
 	}
 	if est.OverLimit {
 		est.Warnings = append(est.Warnings, fmt.Sprintf("%d combinations exceed the limit of %d. Uncheck some items or freeze a slot.", raw.Combinations, r.bulkMaxCombinations))
+	} else if raw.Combinations == 0 && (requireMelee || requireSpell) {
+		est.Warnings = append(est.Warnings, bulkNoHitCapWarning(requireMelee, requireSpell, raw.UnfilteredCombinations, hitSummary))
 	} else if raw.Combinations > BulkWarnCombinations {
 		est.Warnings = append(est.Warnings, fmt.Sprintf("%d combinations will run 3-stage precision screening (low → medium → high) and may take a minute or more. Freeze a slot or uncheck items for a faster run.", raw.Combinations))
 	}
@@ -724,6 +789,9 @@ func (r *Runner) ValidateBulk(ctx context.Context, req *BulkRequest) (*BulkEstim
 		return nil, problem("bulk_limit_exceeded", fmt.Sprintf("This selection produces %d gear combinations, which exceeds the limit of %d. Uncheck some items or freeze a slot.", est.Combinations, est.MaxCombinations))
 	}
 	if est.Combinations <= 0 {
+		if req.RequireMeleeHitCap || req.RequireSpellHitCap {
+			return nil, problem("no_legal_placement", bulkNoHitCapWarning(req.RequireMeleeHitCap, req.RequireSpellHitCap, est.UnfilteredCombinations, est.HitCap))
+		}
 		return nil, problem("no_legal_placement", "No valid gear combinations can be built from these items.")
 	}
 	return est, nil
@@ -747,6 +815,9 @@ func (r *Runner) RunBulk(ctx context.Context, req *BulkRequest, onProgress func(
 		return nil, problem("bulk_limit_exceeded", fmt.Sprintf("This selection produces %d gear combinations, which exceeds the limit of %d.", est.Combinations, est.MaxCombinations))
 	}
 	if est.Combinations <= 0 {
+		if req.RequireMeleeHitCap || req.RequireSpellHitCap {
+			return nil, problem("no_legal_placement", bulkNoHitCapWarning(req.RequireMeleeHitCap, req.RequireSpellHitCap, est.UnfilteredCombinations, est.HitCap))
+		}
 		return nil, problem("no_legal_placement", "No valid gear combinations can be built from these items.")
 	}
 	if err := r.acquire(ctx); err != nil {
@@ -782,11 +853,13 @@ func (r *Runner) RunBulk(ctx context.Context, req *BulkRequest, onProgress func(
 
 	cmdArgs := []string{"run", "--infile", inputPath, "--outfile", outputPath, "--abort-on-stdin-eof"}
 	if len(prepared.excludedSlots) > 0 {
-		parts := make([]string, len(prepared.excludedSlots))
-		for i, idx := range prepared.excludedSlots {
-			parts[i] = strconv.Itoa(idx)
-		}
-		cmdArgs = append(cmdArgs, "--exclude-equipped-slots", strings.Join(parts, ","))
+		cmdArgs = append(cmdArgs, "--exclude-equipped-slots", joinSlotIndices(prepared.excludedSlots))
+	}
+	if req.RequireMeleeHitCap {
+		cmdArgs = append(cmdArgs, "--require-melee-hit-cap")
+	}
+	if req.RequireSpellHitCap {
+		cmdArgs = append(cmdArgs, "--require-spell-hit-cap")
 	}
 	cmd := exec.CommandContext(runCtx, r.manifest.BulkBinaryPath, cmdArgs...)
 	cmd.Dir = directory
@@ -899,6 +972,113 @@ type nativeItemSpec struct {
 	RandomSuffix int `json:"randomSuffix"`
 }
 
+type nativeHitStats struct {
+	MeleeHitPct float64 `json:"meleeHitPct"`
+	MeleeCapPct float64 `json:"meleeCapPct"`
+	SpellHitPct float64 `json:"spellHitPct"`
+	SpellCapPct float64 `json:"spellCapPct"`
+}
+
+func (h *nativeHitStats) toPublic() *BulkHitStats {
+	if h == nil {
+		return nil
+	}
+	return &BulkHitStats{
+		MeleeHitPct: h.MeleeHitPct,
+		MeleeCapPct: h.MeleeCapPct,
+		SpellHitPct: h.SpellHitPct,
+		SpellCapPct: h.SpellCapPct,
+	}
+}
+
+type nativeHitCapSummary struct {
+	MeleeCapMinPct      float64 `json:"meleeCapMinPct"`
+	MeleeCapMaxPct      float64 `json:"meleeCapMaxPct"`
+	SpellCapPct         float64 `json:"spellCapPct"`
+	BaselineMeleeHitPct float64 `json:"baselineMeleeHitPct"`
+	BaselineMeleeCapPct float64 `json:"baselineMeleeCapPct"`
+	BaselineSpellHitPct float64 `json:"baselineSpellHitPct"`
+	BaselineSpellCapPct float64 `json:"baselineSpellCapPct"`
+	BestMeleeHitPct     float64 `json:"bestMeleeHitPct"`
+	BestSpellHitPct     float64 `json:"bestSpellHitPct"`
+}
+
+func (s *nativeHitCapSummary) toPublic(requireMelee, requireSpell bool) *BulkHitCapSummary {
+	if s == nil {
+		return nil
+	}
+	return &BulkHitCapSummary{
+		RequireMelee:        requireMelee,
+		RequireSpell:        requireSpell,
+		MeleeCapMinPct:      s.MeleeCapMinPct,
+		MeleeCapMaxPct:      s.MeleeCapMaxPct,
+		SpellCapPct:         s.SpellCapPct,
+		BaselineMeleeHitPct: s.BaselineMeleeHitPct,
+		BaselineMeleeCapPct: s.BaselineMeleeCapPct,
+		BaselineSpellHitPct: s.BaselineSpellHitPct,
+		BaselineSpellCapPct: s.BaselineSpellCapPct,
+		BestMeleeHitPct:     s.BestMeleeHitPct,
+		BestSpellHitPct:     s.BestSpellHitPct,
+	}
+}
+
+func joinSlotIndices(slots []int) string {
+	parts := make([]string, len(slots))
+	for i, idx := range slots {
+		parts[i] = strconv.Itoa(idx)
+	}
+	return strings.Join(parts, ",")
+}
+
+func formatBulkCapRange(minPct, maxPct float64) string {
+	if math.Abs(maxPct-minPct) < 0.05 {
+		return fmt.Sprintf("%.1f%%", minPct)
+	}
+	return fmt.Sprintf("%.1f%%–%.1f%%", minPct, maxPct)
+}
+
+func bulkNoHitCapWarning(requireMelee, requireSpell bool, unfiltered int, summary *BulkHitCapSummary) string {
+	if summary == nil {
+		return fmt.Sprintf("0 of %d gear combinations meet the required hit cap. Add hit gear/enchants, adjust talents, or uncheck a hit cap toggle.", unfiltered)
+	}
+	switch {
+	case requireMelee && requireSpell:
+		return fmt.Sprintf("0 of %d combinations meet both melee hit cap (%s; best %.1f%%) and spell hit cap (%.1f%%; best %.1f%%). Add hit gear/enchants, adjust talents, or uncheck a hit cap toggle.",
+			unfiltered, formatBulkCapRange(summary.MeleeCapMinPct, summary.MeleeCapMaxPct), summary.BestMeleeHitPct, summary.SpellCapPct, summary.BestSpellHitPct)
+	case requireMelee:
+		return fmt.Sprintf("0 of %d combinations meet the melee hit cap (%s required; highest available is %.1f%%). Add melee hit gear/enchants, weapon skill, adjust talents, or uncheck melee hit cap.",
+			unfiltered, formatBulkCapRange(summary.MeleeCapMinPct, summary.MeleeCapMaxPct), summary.BestMeleeHitPct)
+	default:
+		return fmt.Sprintf("0 of %d combinations meet the spell hit cap (%.1f%% required; highest available is %.1f%%). Add spell hit gear/enchants, adjust talents, or uncheck spell hit cap.",
+			unfiltered, summary.SpellCapPct, summary.BestSpellHitPct)
+	}
+}
+
+func bulkHitCapAssumption(requireMelee, requireSpell bool, kept, unfiltered int, summary *BulkHitCapSummary) string {
+	if !requireMelee && !requireSpell {
+		return ""
+	}
+	var reqs []string
+	if requireMelee {
+		if summary != nil {
+			reqs = append(reqs, fmt.Sprintf("melee hit cap (%s)", formatBulkCapRange(summary.MeleeCapMinPct, summary.MeleeCapMaxPct)))
+		} else {
+			reqs = append(reqs, "melee hit cap")
+		}
+	}
+	if requireSpell {
+		if summary != nil {
+			reqs = append(reqs, fmt.Sprintf("spell hit cap (%.1f%%)", summary.SpellCapPct))
+		} else {
+			reqs = append(reqs, "spell hit cap")
+		}
+	}
+	if unfiltered > 0 {
+		return fmt.Sprintf("Filtered to loadouts meeting %s: %d of %d combinations.", strings.Join(reqs, " and "), kept, unfiltered)
+	}
+	return fmt.Sprintf("Filtered to loadouts meeting %s.", strings.Join(reqs, " and "))
+}
+
 type nativeBulkGearResult struct {
 	CandidateIndex int `json:"candidateIndex"`
 	Gear           struct {
@@ -908,14 +1088,17 @@ type nativeBulkGearResult struct {
 		Avg   float64 `json:"avg"`
 		Stdev float64 `json:"stdev"`
 	} `json:"dpsMetrics"`
-	PairedErrorToNextResult float64 `json:"pairedErrorToNextResult"`
-	PairedErrorToBaseline   float64 `json:"pairedErrorToBaseline"`
+	HitStats                *nativeHitStats `json:"hitStats"`
+	PairedErrorToNextResult float64         `json:"pairedErrorToNextResult"`
+	PairedErrorToBaseline   float64         `json:"pairedErrorToBaseline"`
 }
 
 type nativeBulkSimResult struct {
-	Baseline   *nativeBulkGearResult  `json:"baseline"`
-	TopResults []nativeBulkGearResult `json:"topResults"`
-	Stages     []struct {
+	Baseline               *nativeBulkGearResult  `json:"baseline"`
+	TopResults             []nativeBulkGearResult `json:"topResults"`
+	UnfilteredCombinations int                    `json:"unfilteredCombinations"`
+	HitCap                 *nativeHitCapSummary   `json:"hitCap"`
+	Stages                 []struct {
 		Stage            string  `json:"stage"`
 		InputGearSets    int     `json:"inputGearSets"`
 		Survivors        int     `json:"survivors"`
@@ -1027,6 +1210,7 @@ func (r *Runner) parseBulkResult(data []byte, prepared *preparedBulk, combinatio
 			DPS:               cand.DPSMetrics.Avg,
 			DPSStdev:          cand.DPSMetrics.Stdev,
 			Difference:        *diff,
+			HitStats:          cand.HitStats.toPublic(),
 			PairedErrorToNext: cand.PairedErrorToNextResult,
 			TiedWithBest:      tiedWithBest,
 			IsBaseline:        isBaseline,
@@ -1036,24 +1220,35 @@ func (r *Runner) parseBulkResult(data []byte, prepared *preparedBulk, combinatio
 		})
 	}
 
+	requireMelee := prepared.request.RequireMeleeHitCap
+	requireSpell := prepared.request.RequireSpellHitCap
+	hitCapSummary := raw.HitCap.toPublic(requireMelee, requireSpell)
+	assumptions := append([]string(nil), prepared.assumptions...)
+	if note := bulkHitCapAssumption(requireMelee, requireSpell, combinations, raw.UnfilteredCombinations, hitCapSummary); note != "" {
+		assumptions = append(assumptions, note)
+	}
+
 	return &BulkResult{
-		Status:         "complete",
-		BulkID:         bulkID,
-		RequestID:      prepared.request.Export.RequestID,
-		EngineRevision: r.manifest.Revision,
-		EngineSHA256:   r.manifest.BinarySHA256,
-		Rotation:       prepared.request.Settings.Rotation,
-		Preset:         prepared.request.Settings.Preset,
-		Tank:           prepared.spec.Tank,
-		Assumptions:    prepared.assumptions,
-		Combinations:   combinations,
-		BaselineDPS:    raw.Baseline.DPSMetrics.Avg,
-		BaselineStdev:  raw.Baseline.DPSMetrics.Stdev,
-		BaselineGear:   baselineResolved,
-		TopResults:     topResults,
-		Stages:         stages,
-		ElapsedMS:      elapsedMS,
-		Artifacts:      artifacts,
+		Status:                 "complete",
+		BulkID:                 bulkID,
+		RequestID:              prepared.request.Export.RequestID,
+		EngineRevision:         r.manifest.Revision,
+		EngineSHA256:           r.manifest.BinarySHA256,
+		Rotation:               prepared.request.Settings.Rotation,
+		Preset:                 prepared.request.Settings.Preset,
+		Tank:                   prepared.spec.Tank,
+		Assumptions:            assumptions,
+		Combinations:           combinations,
+		UnfilteredCombinations: raw.UnfilteredCombinations,
+		HitCap:                 hitCapSummary,
+		BaselineDPS:            raw.Baseline.DPSMetrics.Avg,
+		BaselineStdev:          raw.Baseline.DPSMetrics.Stdev,
+		BaselineHitStats:       raw.Baseline.HitStats.toPublic(),
+		BaselineGear:           baselineResolved,
+		TopResults:             topResults,
+		Stages:                 stages,
+		ElapsedMS:              elapsedMS,
+		Artifacts:              artifacts,
 	}, nil
 }
 

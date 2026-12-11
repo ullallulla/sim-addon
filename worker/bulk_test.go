@@ -3,6 +3,7 @@ package worker
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"math"
 	"os"
 	"path/filepath"
@@ -449,5 +450,333 @@ func TestBulkThreeStagePrecisionFunnel(t *testing.T) {
 			t.Fatalf("staged #1 gear differs at slot %s: got %d, want %d",
 				res.TopResults[0].Gear[i].Slot, res.TopResults[0].Gear[i].ItemID, fullRes.TopResults[0].Gear[i].ItemID)
 		}
+	}
+}
+
+func TestBulkHitCapFilters(t *testing.T) {
+	runner := realEngineRunner(t)
+	if !runner.Info().BulkAvailable {
+		t.Skip("bulk binary not built")
+	}
+
+	// 1. Warrior ExampleExport (1% melee hit, 8% melee cap vs lvl 63 boss, 17% spell cap):
+	// verify melee and spell caps differ and 0-match estimates warn + fail ValidateBulk cleanly.
+	warriorExport, err := protocol.ReadRequest(bytes.NewReader(fixtures.ExampleExport))
+	if err != nil {
+		t.Fatalf("ReadRequest warrior: %v", err)
+	}
+	meleeEst, estErr := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:             warriorExport,
+		Settings:           ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:              []BulkItemChoice{{ItemID: 12640}, {ItemID: 12618}},
+		RequireMeleeHitCap: true,
+	})
+	if estErr != nil {
+		t.Fatalf("EstimateBulk melee hit cap failed: %v", estErr)
+	}
+	if meleeEst.UnfilteredCombinations != 4 || meleeEst.Combinations != 0 {
+		t.Fatalf("expected 0/4 low-hit warrior combinations to meet 8%% melee cap, got %+v", meleeEst)
+	}
+	if meleeEst.HitCap == nil || !meleeEst.HitCap.RequireMelee || meleeEst.HitCap.RequireSpell {
+		t.Fatalf("unexpected melee hit cap summary: %+v", meleeEst.HitCap)
+	}
+	if math.Abs(meleeEst.HitCap.MeleeCapMinPct-8.0) > 1e-4 || math.Abs(meleeEst.HitCap.SpellCapPct-17.0) > 1e-4 {
+		t.Fatalf("expected 8.0%% melee cap and 17.0%% spell cap vs lvl 63 boss, got %+v", meleeEst.HitCap)
+	}
+	if meleeEst.HitCap.BestMeleeHitPct <= meleeEst.HitCap.BaselineMeleeHitPct {
+		t.Fatalf("expected Lionheart Helm (+2%% hit) to raise BestMeleeHitPct above baseline, got %+v", meleeEst.HitCap)
+	}
+	if len(meleeEst.Warnings) == 0 {
+		t.Fatalf("expected warning when 0 combinations meet melee hit cap, got %+v", meleeEst)
+	}
+	if _, valErr := runner.ValidateBulk(context.Background(), &BulkRequest{
+		Export:             warriorExport,
+		Settings:           ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:              []BulkItemChoice{{ItemID: 12618}},
+		RequireSpellHitCap: true,
+	}); valErr == nil || valErr.Code != "no_legal_placement" {
+		t.Fatalf("expected no_legal_placement when 0 combinations meet spell hit cap, got %v", valErr)
+	}
+
+	// Strict partial filtering for melee hit cap: Warrior baseline has 1.0% melee hit, Lionheart Helm (12640)
+	// raises it to 3.0%. Against a level 56 target (3.0% melee cap, 0% spell cap), exactly 1 of 2 combinations passes.
+	lvl56Target := json.RawMessage(`{"level":56,"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,320,0,0,0,0,0,0,0,0,0,0,0,0,3731]}`)
+	partialMeleeReq := &BulkRequest{
+		Export: warriorExport,
+		Settings: ExportSettings{
+			Rotation: "fury",
+			Preset:   "unbuffed-v1",
+			Options: &RunOptions{
+				Iterations: 50,
+				Encounter:  &EncounterOptions{Targets: []json.RawMessage{lvl56Target}},
+			},
+		},
+		Items:              []BulkItemChoice{{ItemID: 12640}},
+		RequireMeleeHitCap: true,
+		TopResults:         5,
+	}
+	partialMeleeEst, estErr := runner.EstimateBulk(context.Background(), partialMeleeReq)
+	if estErr != nil {
+		t.Fatalf("EstimateBulk partial melee hit cap failed: %v", estErr)
+	}
+	if partialMeleeEst.UnfilteredCombinations != 2 || partialMeleeEst.Combinations != 1 {
+		t.Fatalf("expected 1/2 warrior combos to meet 3.0%% melee cap (Lionheart only), got %+v", partialMeleeEst)
+	}
+	partialMeleeRes, runErr := runner.RunBulk(context.Background(), partialMeleeReq, nil)
+	if runErr != nil {
+		t.Fatalf("RunBulk partial melee hit cap failed: %v", runErr)
+	}
+	if partialMeleeRes.Combinations != 1 || partialMeleeRes.UnfilteredCombinations != 2 || len(partialMeleeRes.TopResults) != 1 {
+		t.Fatalf("expected 1/2 filtered melee result, got combos=%d unfiltered=%d top=%d",
+			partialMeleeRes.Combinations, partialMeleeRes.UnfilteredCombinations, len(partialMeleeRes.TopResults))
+	}
+	if partialMeleeRes.TopResults[0].IsBaseline {
+		t.Fatal("expected under-cap baseline to be excluded from ranked melee-hit-capped results")
+	}
+	if partialMeleeRes.TopResults[0].Gear[0].ItemID != 12640 {
+		t.Fatalf("expected Lionheart Helm (12640) in head slot, got %+v", partialMeleeRes.TopResults[0].Gear[0])
+	}
+
+	// 2. Rogue export (has Precision + melee hit gear + weapon skill): verify melee hit cap vs lvl 63 boss,
+	// and confirm spell hit cap (17%) rejects all combinations independently.
+	rogueRaw, readErr := os.ReadFile("../fixtures/rogue-export.v1.json")
+	if readErr != nil {
+		t.Fatalf("read rogue fixture: %v", readErr)
+	}
+	rogueExport, protoErr := protocol.ReadRequest(bytes.NewReader(rogueRaw))
+	if protoErr != nil {
+		t.Fatalf("ReadRequest rogue: %v", protoErr)
+	}
+	// Add a zero-hit chest/head replacement (12618 is plate, use leather chest 14637 or cloak 13340 or ring)
+	// Search catalog for a leather chest without hit to pair against Rogue's equipped chest.
+	rogueChests, searchErr := runner.SearchItems(ItemSearchFilter{Class: "ROGUE", Rotation: "assassination", Slot: "chest", Limit: 30, Faction: rogueExport.Character.Faction})
+	if searchErr != nil || len(rogueChests) == 0 {
+		t.Fatalf("SearchItems rogue chest failed: %v %d", searchErr, len(rogueChests))
+	}
+	// Pick a non-equipped chest candidate to create 2 combinations, and also test excluding a hit slot if needed.
+	var altChestID int
+	equippedChestID := rogueExport.Character.Equipment[protocol.Chest].Item.ID
+	for _, it := range rogueChests {
+		if it.ItemID != equippedChestID && !it.HasRandomSuffix {
+			altChestID = it.ItemID
+			break
+		}
+	}
+	if altChestID == 0 {
+		t.Fatal("could not find an alternate rogue chest")
+	}
+	rogueMeleeReq := &BulkRequest{
+		Export: rogueExport,
+		Settings: ExportSettings{
+			Rotation: "assassination",
+			Preset:   "assassination-reference-v1",
+			Options:  &RunOptions{Iterations: 50},
+		},
+		Items:              []BulkItemChoice{{ItemID: altChestID}},
+		RequireMeleeHitCap: true,
+		TopResults:         5,
+	}
+	rogueMeleeEst, estErr := runner.EstimateBulk(context.Background(), rogueMeleeReq)
+	if estErr != nil {
+		t.Fatalf("EstimateBulk rogue melee hit cap failed: %v", estErr)
+	}
+	t.Logf("Rogue melee hit cap (lvl 63): %d/%d kept (baseline %.1f%%/%.1f%%, best %.1f%%)",
+		rogueMeleeEst.Combinations, rogueMeleeEst.UnfilteredCombinations,
+		rogueMeleeEst.HitCap.BaselineMeleeHitPct, rogueMeleeEst.HitCap.BaselineMeleeCapPct, rogueMeleeEst.HitCap.BestMeleeHitPct)
+	if rogueMeleeEst.Combinations <= 0 {
+		t.Fatalf("expected Rogue export to have melee-hit-capped combinations vs lvl 63 boss, got %+v", rogueMeleeEst.HitCap)
+	}
+	rogueRes, runErr := runner.RunBulk(context.Background(), rogueMeleeReq, nil)
+	if runErr != nil {
+		t.Fatalf("RunBulk rogue melee hit cap failed: %v", runErr)
+	}
+	if rogueRes.Combinations != rogueMeleeEst.Combinations || rogueRes.UnfilteredCombinations != rogueMeleeEst.UnfilteredCombinations {
+		t.Fatalf("RunBulk counts (%d/%d) != EstimateBulk (%d/%d)",
+			rogueRes.Combinations, rogueRes.UnfilteredCombinations, rogueMeleeEst.Combinations, rogueMeleeEst.UnfilteredCombinations)
+	}
+	if len(rogueRes.TopResults) == 0 {
+		t.Fatal("expected at least 1 melee-hit-capped Rogue loadout")
+	}
+	for _, lo := range rogueRes.TopResults {
+		if lo.HitStats == nil {
+			t.Fatalf("expected hit_stats on Rogue loadout #%d", lo.Rank)
+		}
+		if lo.HitStats.MeleeHitPct+1e-4 < lo.HitStats.MeleeCapPct {
+			t.Fatalf("Rogue loadout #%d melee hit %.2f%% is below cap %.2f%%", lo.Rank, lo.HitStats.MeleeHitPct, lo.HitStats.MeleeCapPct)
+		}
+	}
+	if !strings.Contains(strings.Join(rogueRes.Assumptions, " "), "melee hit cap") {
+		t.Fatalf("expected melee hit cap assumption on Rogue result, got %v", rogueRes.Assumptions)
+	}
+
+	// Same Rogue request with RequireSpellHitCap=true should keep 0 (spell cap is 17%).
+	rogueSpellReq := *rogueMeleeReq
+	rogueSpellReq.RequireMeleeHitCap = false
+	rogueSpellReq.RequireSpellHitCap = true
+	rogueSpellEst, estErr := runner.EstimateBulk(context.Background(), &rogueSpellReq)
+	if estErr != nil {
+		t.Fatalf("EstimateBulk rogue spell hit cap failed: %v", estErr)
+	}
+	if rogueSpellEst.Combinations != 0 {
+		t.Fatalf("expected 0 Rogue combinations to meet 17%% spell hit cap, got %+v", rogueSpellEst)
+	}
+
+	// 3. Shadow Priest export (has Shadow Focus +10% Shadow hit): verify spell hit cap uses Shadow school hit
+	// against the 17.0% level-63 boss cap, and verify melee hit cap (8%) is checked independently.
+	priestRaw, readErr := os.ReadFile("../fixtures/priest-export.v1.json")
+	if readErr != nil {
+		t.Fatalf("read priest fixture: %v", readErr)
+	}
+	priestExport, protoErr := protocol.ReadRequest(bytes.NewReader(priestRaw))
+	if protoErr != nil {
+		t.Fatalf("ReadRequest priest: %v", protoErr)
+	}
+	priestChests, searchErr := runner.SearchItems(ItemSearchFilter{Class: "PRIEST", Rotation: "shadow", Slot: "chest", Limit: 20, Faction: priestExport.Character.Faction})
+	if searchErr != nil || len(priestChests) == 0 {
+		t.Fatalf("SearchItems priest chest failed: %v %d", searchErr, len(priestChests))
+	}
+	var altPriestChestID int
+	equippedPriestChestID := priestExport.Character.Equipment[protocol.Chest].Item.ID
+	for _, it := range priestChests {
+		if it.ItemID != equippedPriestChestID && !it.HasRandomSuffix {
+			altPriestChestID = it.ItemID
+			break
+		}
+	}
+	if altPriestChestID == 0 {
+		t.Fatal("could not find an alternate priest chest")
+	}
+	priestSpellReq := &BulkRequest{
+		Export: priestExport,
+		Settings: ExportSettings{
+			Rotation: "shadow",
+			Preset:   "unbuffed-v1",
+			Options:  &RunOptions{Iterations: 50},
+		},
+		Items:              []BulkItemChoice{{ItemID: altPriestChestID}},
+		RequireSpellHitCap: true,
+		TopResults:         5,
+	}
+	priestSpellEst, estErr := runner.EstimateBulk(context.Background(), priestSpellReq)
+	if estErr != nil {
+		t.Fatalf("EstimateBulk priest spell hit cap failed: %v", estErr)
+	}
+	t.Logf("Shadow Priest spell hit cap (lvl 63): %d/%d kept (baseline %.1f%%/%.1f%%, best %.1f%%)",
+		priestSpellEst.Combinations, priestSpellEst.UnfilteredCombinations,
+		priestSpellEst.HitCap.BaselineSpellHitPct, priestSpellEst.HitCap.BaselineSpellCapPct, priestSpellEst.HitCap.BestSpellHitPct)
+	if math.Abs(priestSpellEst.HitCap.SpellCapPct-17.0) > 1e-4 {
+		t.Fatalf("expected 17.0%% spell cap vs lvl 63 boss, got %.2f%%", priestSpellEst.HitCap.SpellCapPct)
+	}
+	if priestSpellEst.HitCap.BaselineSpellHitPct < 5.0 {
+		t.Fatalf("expected Shadow Priest spell hit to include Shadow Focus (+5%%), got %.1f%%", priestSpellEst.HitCap.BaselineSpellHitPct)
+	}
+
+	// Strict partial filtering for spell hit cap: Shadow Priest baseline has 5.0% Shadow hit; adding a +2% spell hit
+	// chest (Bloodvine Vest 19682) raises it to 7.0%. Against a level 62 target (6.0% spell cap), exactly 1 of 2 passes.
+	lvl62Target := json.RawMessage(`{"level":62,"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,320,0,0,0,0,0,0,0,0,0,0,0,0,3731]}`)
+	partialSpellReq := &BulkRequest{
+		Export: priestExport,
+		Settings: ExportSettings{
+			Rotation: "shadow",
+			Preset:   "unbuffed-v1",
+			Options: &RunOptions{
+				Iterations: 50,
+				Encounter:  &EncounterOptions{Targets: []json.RawMessage{lvl62Target}},
+			},
+		},
+		Items:              []BulkItemChoice{{ItemID: 19682}},
+		RequireSpellHitCap: true,
+		TopResults:         5,
+	}
+	partialSpellEst, estErr := runner.EstimateBulk(context.Background(), partialSpellReq)
+	if estErr != nil {
+		t.Fatalf("EstimateBulk partial spell hit cap failed: %v", estErr)
+	}
+	if partialSpellEst.UnfilteredCombinations != 2 || partialSpellEst.Combinations != 1 {
+		t.Fatalf("expected 1/2 Shadow Priest combos to meet 6.0%% spell cap (Bloodvine Vest only), got %+v", partialSpellEst)
+	}
+	partialSpellRes, runErr := runner.RunBulk(context.Background(), partialSpellReq, nil)
+	if runErr != nil {
+		t.Fatalf("RunBulk partial spell hit cap failed: %v", runErr)
+	}
+	if partialSpellRes.Combinations != 1 || partialSpellRes.UnfilteredCombinations != 2 || len(partialSpellRes.TopResults) != 1 {
+		t.Fatalf("expected 1/2 filtered spell result, got combos=%d unfiltered=%d top=%d",
+			partialSpellRes.Combinations, partialSpellRes.UnfilteredCombinations, len(partialSpellRes.TopResults))
+	}
+	if partialSpellRes.TopResults[0].IsBaseline {
+		t.Fatal("expected under-cap baseline to be excluded from ranked spell-hit-capped results")
+	}
+	if partialSpellRes.TopResults[0].Gear[4].ItemID != 19682 {
+		t.Fatalf("expected Bloodvine Vest (19682) in chest slot, got %+v", partialSpellRes.TopResults[0].Gear[4])
+	}
+
+	// Against a level-62 target (6% spell cap, 6% melee cap), test Mage with both toggles independently:
+	// spell hit cap passes and RunBulk succeeds, while melee hit cap (6%) rejects Mage (0% melee hit).
+	mageRaw, readErr := os.ReadFile("../fixtures/mage-export.v1.json")
+	if readErr != nil {
+		t.Fatalf("read mage fixture: %v", readErr)
+	}
+	mageExport, protoErr := protocol.ReadRequest(bytes.NewReader(mageRaw))
+	if protoErr != nil {
+		t.Fatalf("ReadRequest mage: %v", protoErr)
+	}
+	lvl60Target := json.RawMessage(`{"level":60,"stats":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,320,0,0,0,0,0,0,0,0,0,0,0,0,3731]}`)
+	mageSpellLvl60Req := &BulkRequest{
+		Export: mageExport,
+		Settings: ExportSettings{
+			Rotation: "arcane",
+			Preset:   "unbuffed-v1",
+			Options: &RunOptions{
+				Iterations: 50,
+				Encounter:  &EncounterOptions{Targets: []json.RawMessage{lvl60Target}},
+			},
+		},
+		Items:              []BulkItemChoice{{ItemID: 14152}},
+		RequireSpellHitCap: true,
+		TopResults:         5,
+	}
+	mageSpellRes, runErr := runner.RunBulk(context.Background(), mageSpellLvl60Req, nil)
+	if runErr != nil {
+		t.Fatalf("RunBulk mage spell hit cap (lvl 60) failed: %v", runErr)
+	}
+	if len(mageSpellRes.TopResults) == 0 {
+		t.Fatal("expected spell-hit-capped Mage loadouts vs lvl 60 target")
+	}
+	for _, lo := range mageSpellRes.TopResults {
+		if lo.HitStats == nil || lo.HitStats.SpellHitPct+1e-4 < lo.HitStats.SpellCapPct {
+			t.Fatalf("expected every Mage loadout to meet spell hit cap, got %+v", lo.HitStats)
+		}
+	}
+	if !strings.Contains(strings.Join(mageSpellRes.Assumptions, " "), "spell hit cap") {
+		t.Fatalf("expected spell hit cap assumption, got %v", mageSpellRes.Assumptions)
+	}
+
+	// Same Shadow Priest level-62 request with RequireMeleeHitCap=true checks melee hit cap (6.0%)
+	// instead of Shadow spell hit (7.0% with Shadow Focus + Bloodvine), yielding 0 combinations.
+	partialSpellAsMelee := *partialSpellReq
+	partialSpellAsMelee.RequireSpellHitCap = false
+	partialSpellAsMelee.RequireMeleeHitCap = true
+	partialSpellAsMeleeEst, estErr := runner.EstimateBulk(context.Background(), &partialSpellAsMelee)
+	if estErr != nil {
+		t.Fatalf("EstimateBulk priest melee hit cap failed: %v", estErr)
+	}
+	if partialSpellAsMeleeEst.Combinations != 0 {
+		t.Fatalf("expected 0 Shadow Priest combinations to meet 6.0%% melee hit cap, got %+v", partialSpellAsMeleeEst)
+	}
+
+	// Same Mage request with RequireMeleeHitCap=true against a level 63 boss (8.0% melee cap, 17.0% spell cap):
+	// Mage's gear hit rating (~5.9%) is below both 8% melee cap and 17% spell cap, while at level 60 (4% spell cap) it passes spell cap.
+	mageMeleeLvl60Req := *mageSpellLvl60Req
+	mageMeleeLvl60Req.RequireSpellHitCap = false
+	mageMeleeLvl60Req.RequireMeleeHitCap = true
+	mageMeleeEst, estErr := runner.EstimateBulk(context.Background(), &mageMeleeLvl60Req)
+	if estErr != nil {
+		t.Fatalf("EstimateBulk mage melee hit cap failed: %v", estErr)
+	}
+	if mageMeleeEst.HitCap == nil || !mageMeleeEst.HitCap.RequireMelee || mageMeleeEst.HitCap.RequireSpell {
+		t.Fatalf("unexpected mage melee hit cap summary: %+v", mageMeleeEst.HitCap)
+	}
+	if math.Abs(mageMeleeEst.HitCap.MeleeCapMinPct-5.0) > 1e-4 || math.Abs(mageMeleeEst.HitCap.SpellCapPct-4.0) > 1e-4 {
+		t.Fatalf("expected 5%% melee cap and 4%% spell cap vs lvl 60 target, got %+v", mageMeleeEst.HitCap)
 	}
 }

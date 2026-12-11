@@ -50,6 +50,7 @@ import (
 	"github.com/wowsims/forever/sim/core/bulk"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/simsignals"
+	"github.com/wowsims/forever/sim/core/stats"
 	"google.golang.org/protobuf/encoding/protojson"
 	googleProto "google.golang.org/protobuf/proto"
 )
@@ -91,11 +92,13 @@ func init() {
 }
 
 const (
-	defaultHighIterations   = 5000
-	defaultTopResults       = 10
-	minLowStageIterations   = 250
-	cullingZBase            = 1.65
-	progressThrottle        = 100 * time.Millisecond
+	defaultHighIterations       = 5000
+	defaultTopResults           = 10
+	minLowStageIterations       = 250
+	cullingZBase                = 1.65
+	progressThrottle            = 100 * time.Millisecond
+	defaultMaxFilterCandidates  = 100000
+	hitCapTolerancePct          = 1e-4
 )
 
 type stageSummaryLine struct {
@@ -146,10 +149,38 @@ type bulkDPSMetricsOut struct {
 	Stdev float64 ` + "`json:\"stdev\"`" + `
 }
 
+type hitStatsOut struct {
+	MeleeHitPct float64 ` + "`json:\"meleeHitPct\"`" + `
+	MeleeCapPct float64 ` + "`json:\"meleeCapPct\"`" + `
+	SpellHitPct float64 ` + "`json:\"spellHitPct\"`" + `
+	SpellCapPct float64 ` + "`json:\"spellCapPct\"`" + `
+}
+
+type hitCapSummaryOut struct {
+	MeleeCapMinPct      float64 ` + "`json:\"meleeCapMinPct\"`" + `
+	MeleeCapMaxPct      float64 ` + "`json:\"meleeCapMaxPct\"`" + `
+	SpellCapPct         float64 ` + "`json:\"spellCapPct\"`" + `
+	BaselineMeleeHitPct float64 ` + "`json:\"baselineMeleeHitPct\"`" + `
+	BaselineMeleeCapPct float64 ` + "`json:\"baselineMeleeCapPct\"`" + `
+	BaselineSpellHitPct float64 ` + "`json:\"baselineSpellHitPct\"`" + `
+	BaselineSpellCapPct float64 ` + "`json:\"baselineSpellCapPct\"`" + `
+	BestMeleeHitPct     float64 ` + "`json:\"bestMeleeHitPct\"`" + `
+	BestSpellHitPct     float64 ` + "`json:\"bestSpellHitPct\"`" + `
+}
+
+type countResultOut struct {
+	Combinations           int               ` + "`json:\"combinations\"`" + `
+	UnfilteredCombinations int               ` + "`json:\"unfilteredCombinations,omitempty\"`" + `
+	RawCombinations        int               ` + "`json:\"rawCombinations\"`" + `
+	HitCap                 *hitCapSummaryOut ` + "`json:\"hitCap,omitempty\"`" + `
+	Error                  *bulkErrorOut     ` + "`json:\"error,omitempty\"`" + `
+}
+
 type bulkGearResultOut struct {
 	CandidateIndex          int32             ` + "`json:\"candidateIndex\"`" + `
 	Gear                    bulkGearOut       ` + "`json:\"gear\"`" + `
 	DPSMetrics              bulkDPSMetricsOut ` + "`json:\"dpsMetrics\"`" + `
+	HitStats                *hitStatsOut      ` + "`json:\"hitStats,omitempty\"`" + `
 	PairedErrorToNextResult float64           ` + "`json:\"pairedErrorToNextResult\"`" + `
 	PairedErrorToBaseline   float64           ` + "`json:\"pairedErrorToBaseline\"`" + `
 }
@@ -181,16 +212,19 @@ type bulkErrorOut struct {
 }
 
 type bulkSimResultOut struct {
-	Baseline     *bulkGearResultOut     ` + "`json:\"baseline,omitempty\"`" + `
-	TopResults   []*bulkGearResultOut   ` + "`json:\"topResults\"`" + `
-	StageMetrics []*bulkStageMetricsOut ` + "`json:\"stageMetrics\"`" + `
-	Timings      *bulkTimingsOut        ` + "`json:\"timings,omitempty\"`" + `
-	Error        *bulkErrorOut          ` + "`json:\"error,omitempty\"`" + `
+	Baseline               *bulkGearResultOut     ` + "`json:\"baseline,omitempty\"`" + `
+	TopResults             []*bulkGearResultOut   ` + "`json:\"topResults\"`" + `
+	StageMetrics           []*bulkStageMetricsOut ` + "`json:\"stageMetrics\"`" + `
+	Timings                *bulkTimingsOut        ` + "`json:\"timings,omitempty\"`" + `
+	UnfilteredCombinations int                    ` + "`json:\"unfilteredCombinations,omitempty\"`" + `
+	HitCap                 *hitCapSummaryOut      ` + "`json:\"hitCap,omitempty\"`" + `
+	Error                  *bulkErrorOut          ` + "`json:\"error,omitempty\"`" + `
 }
 
 type bulkCandidate struct {
-	Index int32
-	Gear  *proto.EquipmentSpec
+	Index    int32
+	Gear     *proto.EquipmentSpec
+	HitStats *hitStatsOut
 }
 
 type candidateResult struct {
@@ -237,11 +271,20 @@ func main() {
 func runCount(args []string) {
 	flags := flag.NewFlagSet("count", flag.ExitOnError)
 	infile := flags.String("infile", "", "path to BulkCombinationCountRequest JSON")
+	excludeEquippedSlots := flags.String("exclude-equipped-slots", "", "comma-separated equipment slot indices to exclude from generated candidates")
+	requireMeleeHitCap := flags.Bool("require-melee-hit-cap", false, "keep only combinations that meet the melee hit cap")
+	requireSpellHitCap := flags.Bool("require-spell-hit-cap", false, "keep only combinations that meet the spell hit cap")
+	maxFilterCandidates := flags.Int("max-filter-candidates", defaultMaxFilterCandidates, "maximum unfiltered combinations to evaluate for hit cap filtering")
 	if err := flags.Parse(args); err != nil {
 		os.Exit(2)
 	}
 	if *infile == "" {
 		fmt.Fprintln(os.Stderr, "--infile is required")
+		os.Exit(2)
+	}
+	excludedSlots, err := parseSlotIndices(*excludeEquippedSlots)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "invalid --exclude-equipped-slots: %v\n", err)
 		os.Exit(2)
 	}
 	data, err := os.ReadFile(*infile)
@@ -254,8 +297,76 @@ func runCount(args []string) {
 		fmt.Fprintf(os.Stderr, "decode request: %v\n", err)
 		os.Exit(1)
 	}
-	res := bulk.BulkCombinationCount(req)
-	out, err := protojson.MarshalOptions{EmitUnpopulated: true}.Marshal(res)
+	countReq := req
+	if len(excludedSlots) > 0 {
+		cloned := googleProto.Clone(req).(*proto.BulkCombinationCountRequest)
+		clearBaseRequestSlots(cloned.GetBaseRequest(), excludedSlots)
+		countReq = cloned
+	}
+	res := bulk.BulkCombinationCount(countReq)
+	if !*requireMeleeHitCap && !*requireSpellHitCap {
+		out, err := protojson.MarshalOptions{EmitUnpopulated: true}.Marshal(res)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "encode result: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println(string(out))
+		return
+	}
+	if res.GetError() != nil && res.GetError().GetMessage() != "" {
+		out, _ := json.Marshal(countResultOut{Error: &bulkErrorOut{Message: res.GetError().GetMessage()}})
+		fmt.Println(string(out))
+		return
+	}
+	unfiltered := int(res.GetCombinations())
+	rawCount := int(res.GetRawCombinations())
+	limit := *maxFilterCandidates
+	if limit <= 0 {
+		limit = defaultMaxFilterCandidates
+	}
+	if unfiltered > limit {
+		out, _ := json.Marshal(countResultOut{
+			Combinations:           unfiltered,
+			UnfilteredCombinations: unfiltered,
+			RawCombinations:        rawCount,
+			Error:                  &bulkErrorOut{Message: fmt.Sprintf("Too many combinations (%d) to filter by hit cap (limit %d). Uncheck some items or freeze a slot first.", unfiltered, limit)},
+		})
+		fmt.Println(string(out))
+		return
+	}
+	simReq := &proto.BulkSimRequest{
+		BaseRequest:  req.GetBaseRequest(),
+		BulkSettings: req.GetBulkSettings(),
+	}
+	if err := populateCandidates(simReq, excludedSlots); err != nil {
+		out, _ := json.Marshal(countResultOut{Error: &bulkErrorOut{Message: err.Error()}})
+		fmt.Println(string(out))
+		return
+	}
+	totalGenerated := len(simReq.GetCandidates())
+	if totalGenerated > limit {
+		out, _ := json.Marshal(countResultOut{
+			Combinations:           totalGenerated,
+			UnfilteredCombinations: totalGenerated,
+			RawCombinations:        rawCount,
+			Error:                  &bulkErrorOut{Message: fmt.Sprintf("Too many combinations (%d) to filter by hit cap (limit %d). Uncheck some items or freeze a slot first.", totalGenerated, limit)},
+		})
+		fmt.Println(string(out))
+		return
+	}
+	baselineGear := bulk.GetBulkSimBaselineGear(simReq)
+	filtered, _, summary, filterErr := filterCandidatesByHitCap(simReq.GetBaseRequest(), baselineGear, simReq.GetCandidates(), *requireMeleeHitCap, *requireSpellHitCap)
+	if filterErr != nil {
+		out, _ := json.Marshal(countResultOut{Error: &bulkErrorOut{Message: filterErr.Error()}})
+		fmt.Println(string(out))
+		return
+	}
+	out, err := json.Marshal(countResultOut{
+		Combinations:           len(filtered),
+		UnfilteredCombinations: totalGenerated,
+		RawCombinations:        rawCount,
+		HitCap:                 summary,
+	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "encode result: %v\n", err)
 		os.Exit(1)
@@ -269,6 +380,9 @@ func runBulk(args []string) {
 	outfile := flags.String("outfile", "", "path to write BulkSimResult JSON")
 	abortOnStdinEOF := flags.Bool("abort-on-stdin-eof", false, "abort the bulk simulation when stdin closes")
 	excludeEquippedSlots := flags.String("exclude-equipped-slots", "", "comma-separated equipment slot indices to exclude from generated candidates")
+	requireMeleeHitCap := flags.Bool("require-melee-hit-cap", false, "keep only combinations that meet the melee hit cap")
+	requireSpellHitCap := flags.Bool("require-spell-hit-cap", false, "keep only combinations that meet the spell hit cap")
+	maxFilterCandidates := flags.Int("max-filter-candidates", defaultMaxFilterCandidates, "maximum unfiltered combinations to evaluate for hit cap filtering")
 	if err := flags.Parse(args); err != nil {
 		os.Exit(2)
 	}
@@ -291,24 +405,52 @@ func runBulk(args []string) {
 		fmt.Fprintf(os.Stderr, "decode request: %v\n", err)
 		os.Exit(1)
 	}
-	if len(req.GetCandidates()) == 0 {
-		candReq := &proto.BulkCandidatesRequest{
-			BaseRequest:  req.GetBaseRequest(),
-			BulkSettings: req.GetBulkSettings(),
-		}
-		if len(excludedSlots) > 0 {
-			genReq := googleProto.Clone(req).(*proto.BulkSimRequest)
-			clearEquipmentSlots(genReq, excludedSlots)
-			candReq.BaseRequest = genReq.GetBaseRequest()
-		}
-		candRes := bulk.BulkCandidates(candReq)
-		if candRes.GetError() != nil && candRes.GetError().GetMessage() != "" {
-			fmt.Fprintf(os.Stderr, "generate candidates: %s\n", candRes.GetError().GetMessage())
-			os.Exit(1)
-		}
-		req.Candidates = candRes.GetCandidates()
+	if err := populateCandidates(req, excludedSlots); err != nil {
+		fmt.Fprintf(os.Stderr, "generate candidates: %v\n", err)
+		os.Exit(1)
 	}
-	applyExplicitItemEnchants(req, excludedSlots)
+	var hitStatsByIdx map[int32]*hitStatsOut
+	var baselineHitStats *hitStatsOut
+	var hitCapSummary *hitCapSummaryOut
+	var unfilteredCombinations int
+	if *requireMeleeHitCap || *requireSpellHitCap {
+		unfilteredCombinations = len(req.GetCandidates())
+		limit := *maxFilterCandidates
+		if limit <= 0 {
+			limit = defaultMaxFilterCandidates
+		}
+		if unfilteredCombinations > limit {
+			writeBulkResult(outfile, &bulkSimResultOut{
+				Error: &bulkErrorOut{Message: fmt.Sprintf("Too many combinations (%d) to filter by hit cap (limit %d). Uncheck some items or freeze a slot first.", unfilteredCombinations, limit)},
+			})
+			return
+		}
+		baselineGear := bulk.GetBulkSimBaselineGear(req)
+		filtered, byIdx, summary, filterErr := filterCandidatesByHitCap(req.GetBaseRequest(), baselineGear, req.GetCandidates(), *requireMeleeHitCap, *requireSpellHitCap)
+		if filterErr != nil {
+			writeBulkResult(outfile, &bulkSimResultOut{Error: &bulkErrorOut{Message: filterErr.Error()}})
+			return
+		}
+		if len(filtered) == 0 {
+			writeBulkResult(outfile, &bulkSimResultOut{
+				UnfilteredCombinations: unfilteredCombinations,
+				HitCap:                 summary,
+				Error:                  &bulkErrorOut{Message: noHitCapMatchMessage(*requireMeleeHitCap, *requireSpellHitCap, unfilteredCombinations, summary)},
+			})
+			return
+		}
+		req.Candidates = filtered
+		hitStatsByIdx = byIdx
+		hitCapSummary = summary
+		if summary != nil {
+			baselineHitStats = &hitStatsOut{
+				MeleeHitPct: summary.BaselineMeleeHitPct,
+				MeleeCapPct: summary.BaselineMeleeCapPct,
+				SpellHitPct: summary.BaselineSpellHitPct,
+				SpellCapPct: summary.BaselineSpellCapPct,
+			}
+		}
+	}
 	reqID := req.GetRequestId()
 	if reqID == "" {
 		reqID = "needsim-bulk"
@@ -345,11 +487,21 @@ func runBulk(args []string) {
 	}
 
 	enc := json.NewEncoder(os.Stdout)
-	finalResult := runPrecisionBulk(req, signals, enc)
+	finalResult := runPrecisionBulk(req, signals, enc, baselineHitStats, hitStatsByIdx)
 	if finalResult == nil {
 		fmt.Fprintln(os.Stderr, "bulk simulator exited without a final result")
 		os.Exit(1)
 	}
+	if unfilteredCombinations > 0 {
+		finalResult.UnfilteredCombinations = unfilteredCombinations
+	}
+	if hitCapSummary != nil {
+		finalResult.HitCap = hitCapSummary
+	}
+	writeBulkResult(outfile, finalResult)
+}
+
+func writeBulkResult(outfile *string, finalResult *bulkSimResultOut) {
 	out, err := json.Marshal(finalResult)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "encode result: %v\n", err)
@@ -363,6 +515,27 @@ func runBulk(args []string) {
 		fmt.Fprintf(os.Stderr, "write output: %v\n", err)
 		os.Exit(1)
 	}
+}
+
+func populateCandidates(req *proto.BulkSimRequest, excludedSlots map[int]bool) error {
+	if len(req.GetCandidates()) == 0 {
+		candReq := &proto.BulkCandidatesRequest{
+			BaseRequest:  req.GetBaseRequest(),
+			BulkSettings: req.GetBulkSettings(),
+		}
+		if len(excludedSlots) > 0 {
+			genReq := googleProto.Clone(req).(*proto.BulkSimRequest)
+			clearEquipmentSlots(genReq, excludedSlots)
+			candReq.BaseRequest = genReq.GetBaseRequest()
+		}
+		candRes := bulk.BulkCandidates(candReq)
+		if candRes.GetError() != nil && candRes.GetError().GetMessage() != "" {
+			return fmt.Errorf("%s", candRes.GetError().GetMessage())
+		}
+		req.Candidates = candRes.GetCandidates()
+	}
+	applyExplicitItemEnchants(req, excludedSlots)
+	return nil
 }
 
 // planPrecisionStages mirrors worker.PlanBulkStages so estimates and execution agree.
@@ -471,7 +644,7 @@ func planPrecisionStages(combinations, topResults, highIterations int) []precisi
 	return stages
 }
 
-func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc *json.Encoder) *bulkSimResultOut {
+func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc *json.Encoder, baselineHit *hitStatsOut, hitByIdx map[int32]*hitStatsOut) *bulkSimResultOut {
 	startedAt := time.Now()
 	if req == nil || req.GetBaseRequest() == nil || req.GetBaseRequest().GetRaid() == nil || req.GetBaseRequest().GetSimOptions() == nil {
 		return &bulkSimResultOut{Error: &bulkErrorOut{Message: "Bulk sim request is incomplete"}}
@@ -486,7 +659,7 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 		if c == nil || c.Gear == nil {
 			continue
 		}
-		candidates = append(candidates, bulkCandidate{Index: c.Index, Gear: c.Gear})
+		candidates = append(candidates, bulkCandidate{Index: c.Index, Gear: c.Gear, HitStats: hitByIdx[c.Index]})
 	}
 
 	highIterations := int(req.GetBaseRequest().GetSimOptions().GetIterations())
@@ -506,7 +679,7 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 		Timings:      &bulkTimingsOut{},
 	}
 	if len(candidates) == 0 {
-		baseRes := runSingleCandidateSegment(req, bulkCandidate{Index: -1, Gear: baselineGear}, int32(highIterations), 0, signals, true, nil)
+		baseRes := runSingleCandidateSegment(req, bulkCandidate{Index: -1, Gear: baselineGear, HitStats: baselineHit}, int32(highIterations), 0, signals, true, nil)
 		if baseRes.Error != nil {
 			result.Error = errorOutcomeOut(baseRes.Error)
 			return result
@@ -696,6 +869,9 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 	}
 
 	result.Baseline = candidateResultToOut(latestBaseline)
+	if result.Baseline != nil && baselineHit != nil {
+		result.Baseline.HitStats = baselineHit
+	}
 	limit := min(topResults, len(latestResults))
 	top := latestResults[:limit]
 	for idx, cr := range top {
@@ -1186,6 +1362,7 @@ func candidateResultToOut(r *candidateResult) *bulkGearResultOut {
 			Avg:   r.DpsMetrics.GetAvg(),
 			Stdev: r.DpsMetrics.GetStdev(),
 		},
+		HitStats: r.Candidate.HitStats,
 	}
 }
 
@@ -1213,7 +1390,11 @@ func parseSlotIndices(raw string) (map[int]bool, error) {
 }
 
 func clearEquipmentSlots(req *proto.BulkSimRequest, excluded map[int]bool) {
-	parties := req.GetBaseRequest().GetRaid().GetParties()
+	clearBaseRequestSlots(req.GetBaseRequest(), excluded)
+}
+
+func clearBaseRequestSlots(baseReq *proto.RaidSimRequest, excluded map[int]bool) {
+	parties := baseReq.GetRaid().GetParties()
 	if len(parties) == 0 || len(parties[0].GetPlayers()) == 0 {
 		return
 	}
@@ -1222,6 +1403,301 @@ func clearEquipmentSlots(req *proto.BulkSimRequest, excluded map[int]bool) {
 		if idx >= 0 && idx < len(items) {
 			items[idx] = &proto.ItemSpec{}
 		}
+	}
+}
+
+type hitSigSlot struct {
+	id           int32
+	enchant      int32
+	randomSuffix int32
+}
+
+type hitSignature [17]hitSigSlot
+
+func hasHitPseudoStat(ps []float64) bool {
+	for _, idx := range []proto.PseudoStat{
+		proto.PseudoStat_PseudoStatMeleeHitPercent,
+		proto.PseudoStat_PseudoStatOffHandHitPercent,
+		proto.PseudoStat_PseudoStatRangedHitPercent,
+		proto.PseudoStat_PseudoStatSpellHitPercent,
+		proto.PseudoStat_PseudoStatSchoolHitPercentArcane,
+		proto.PseudoStat_PseudoStatSchoolHitPercentFire,
+		proto.PseudoStat_PseudoStatSchoolHitPercentFrost,
+		proto.PseudoStat_PseudoStatSchoolHitPercentHoly,
+		proto.PseudoStat_PseudoStatSchoolHitPercentNature,
+		proto.PseudoStat_PseudoStatSchoolHitPercentShadow,
+		proto.PseudoStat_PseudoStatFeralCombatSkill,
+		proto.PseudoStat_PseudoStatMainHandHitRating,
+		proto.PseudoStat_PseudoStatOffHandHitRating,
+		proto.PseudoStat_PseudoStatRangedHitRating,
+	} {
+		if int(idx) < len(ps) && ps[idx] != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func isSlotItemHitRelevant(slotIdx int, spec *proto.ItemSpec) bool {
+	if spec == nil || spec.GetId() == 0 {
+		// Weapon slots matter even when empty (e.g. dual wield vs 1H).
+		return slotIdx >= int(proto.ItemSlot_ItemSlotMainHand)
+	}
+	if slotIdx >= int(proto.ItemSlot_ItemSlotMainHand) {
+		return true
+	}
+	if spec.GetRandomSuffix() != 0 {
+		return true
+	}
+	item := core.GetItemByID(spec.GetId())
+	if item == nil {
+		return true
+	}
+	if item.SetName != "" || item.SetID != 0 || len(item.ItemEffects) > 0 || core.HasItemEffect(item.ID) {
+		return true
+	}
+	if hasHitPseudoStat(item.PseudoStats) {
+		return true
+	}
+	for _, opt := range item.ScalingOptions {
+		if opt == nil {
+			continue
+		}
+		if opt.GetStats()[int32(proto.Stat_StatHitRating)] != 0 ||
+			len(opt.GetWeaponSkills()) > 0 ||
+			len(opt.GetAreaStats()) > 0 ||
+			len(opt.GetMobTypeStats()) > 0 {
+			return true
+		}
+	}
+	if spec.GetEnchant() != 0 {
+		ench := core.GetEnchantByEffectID(spec.GetEnchant())
+		if ench == nil ||
+			ench.Stats[stats.HitRating] != 0 ||
+			ench.Stats[stats.PhysicalHitPercent] != 0 ||
+			ench.Stats[stats.RangedHitPercent] != 0 ||
+			ench.Stats[stats.SpellHitPercent] != 0 ||
+			hasHitPseudoStat(ench.PseudoStats) ||
+			len(ench.EnchantEffects) > 0 ||
+			core.HasEnchantEffect(ench.EffectID) {
+			return true
+		}
+	}
+	return false
+}
+
+func gearHitSignature(gear *proto.EquipmentSpec) hitSignature {
+	var sig hitSignature
+	if gear == nil {
+		return sig
+	}
+	for i, spec := range gear.GetItems() {
+		if i >= len(sig) {
+			break
+		}
+		if isSlotItemHitRelevant(i, spec) && spec != nil {
+			sig[i] = hitSigSlot{
+				id:           spec.GetId(),
+				enchant:      spec.GetEnchant(),
+				randomSuffix: spec.GetRandomSuffix(),
+			}
+		}
+	}
+	return sig
+}
+
+func pseudoStatAt(ps []float64, idx proto.PseudoStat) float64 {
+	if int(idx) >= 0 && int(idx) < len(ps) {
+		return ps[idx]
+	}
+	return 0
+}
+
+func effectiveSpellHitPct(player *proto.Player, ps []float64) float64 {
+	if player != nil {
+		switch {
+		case player.GetDpsPriest() != nil:
+			return pseudoStatAt(ps, proto.PseudoStat_PseudoStatSchoolHitPercentShadow)
+		case player.GetRetributionPaladin() != nil, player.GetProtectionPaladin() != nil:
+			return pseudoStatAt(ps, proto.PseudoStat_PseudoStatSchoolHitPercentHoly)
+		case player.GetElementalShaman() != nil:
+			return pseudoStatAt(ps, proto.PseudoStat_PseudoStatSchoolHitPercentNature)
+		}
+	}
+	return pseudoStatAt(ps, proto.PseudoStat_PseudoStatSpellHitPercent)
+}
+
+func evaluateCandidateHitStats(baseReq *proto.RaidSimRequest, gear *proto.EquipmentSpec) (*hitStatsOut, error) {
+	raid := googleProto.Clone(baseReq.GetRaid()).(*proto.Raid)
+	if raid == nil || len(raid.GetParties()) == 0 || len(raid.Parties[0].GetPlayers()) == 0 {
+		return nil, fmt.Errorf("missing player in bulk sim request")
+	}
+	player := raid.Parties[0].Players[0]
+	player.Equipment = googleProto.Clone(gear).(*proto.EquipmentSpec)
+	adjustCandidateImbues(player)
+	encounter := baseReq.GetEncounter()
+	if encounter == nil {
+		encounter = &proto.Encounter{}
+	}
+	env, raidStats, _ := core.NewEnvironment(raid, encounter, false, true)
+	if env == nil || len(env.Raid.Parties) == 0 || len(env.Raid.Parties[0].Players) == 0 ||
+		raidStats == nil || len(raidStats.Parties) == 0 || len(raidStats.Parties[0].Players) == 0 {
+		return nil, fmt.Errorf("could not evaluate character stats")
+	}
+	char := env.Raid.Parties[0].Players[0].GetCharacter()
+	ps := raidStats.Parties[0].Players[0].GetFinalStats().GetPseudoStats()
+	var meleeCap, spellCap float64
+	if char.CurrentTarget != nil && int(char.CurrentTarget.UnitIndex) < len(char.AttackTables) {
+		table := char.AttackTables[char.CurrentTarget.UnitIndex]
+		if table != nil {
+			meleeCap = table.MH.BaseMissChance * 100
+			spellCap = table.BaseSpellMissChance * 100
+		}
+	}
+	return &hitStatsOut{
+		MeleeHitPct: pseudoStatAt(ps, proto.PseudoStat_PseudoStatMeleeHitPercent),
+		MeleeCapPct: meleeCap,
+		SpellHitPct: effectiveSpellHitPct(player, ps),
+		SpellCapPct: spellCap,
+	}, nil
+}
+
+func filterCandidatesByHitCap(
+	baseReq *proto.RaidSimRequest,
+	baselineGear *proto.EquipmentSpec,
+	candidates []*proto.BulkGearCandidate,
+	requireMelee bool,
+	requireSpell bool,
+) ([]*proto.BulkGearCandidate, map[int32]*hitStatsOut, *hitCapSummaryOut, error) {
+	baseStats, err := evaluateCandidateHitStats(baseReq, baselineGear)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	type uniqueSig struct {
+		sig  hitSignature
+		gear *proto.EquipmentSpec
+	}
+	sigToPos := make(map[hitSignature]int, min(len(candidates), 1024))
+	uniques := make([]uniqueSig, 0, min(len(candidates), 1024))
+	candSigPos := make([]int, len(candidates))
+	for i, c := range candidates {
+		if c == nil || c.Gear == nil {
+			candSigPos[i] = -1
+			continue
+		}
+		sig := gearHitSignature(c.Gear)
+		pos, ok := sigToPos[sig]
+		if !ok {
+			pos = len(uniques)
+			sigToPos[sig] = pos
+			uniques = append(uniques, uniqueSig{sig: sig, gear: c.Gear})
+		}
+		candSigPos[i] = pos
+	}
+
+	uniqueResults := make([]*hitStatsOut, len(uniques))
+	var evalErrMu sync.Mutex
+	var evalErr error
+	workers := min(max(1, runtime.GOMAXPROCS(0)), max(1, len(uniques)))
+	jobs := make(chan int, min(len(uniques), max(workers*2, 64)))
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Go(func() {
+			for pos := range jobs {
+				st, err := evaluateCandidateHitStats(baseReq, uniques[pos].gear)
+				if err != nil {
+					evalErrMu.Lock()
+					if evalErr == nil {
+						evalErr = err
+					}
+					evalErrMu.Unlock()
+					continue
+				}
+				uniqueResults[pos] = st
+			}
+		})
+	}
+	for pos := range uniques {
+		jobs <- pos
+	}
+	close(jobs)
+	wg.Wait()
+	if evalErr != nil {
+		return nil, nil, nil, evalErr
+	}
+
+	summary := &hitCapSummaryOut{
+		MeleeCapMinPct:      baseStats.MeleeCapPct,
+		MeleeCapMaxPct:      baseStats.MeleeCapPct,
+		SpellCapPct:         baseStats.SpellCapPct,
+		BaselineMeleeHitPct: baseStats.MeleeHitPct,
+		BaselineMeleeCapPct: baseStats.MeleeCapPct,
+		BaselineSpellHitPct: baseStats.SpellHitPct,
+		BaselineSpellCapPct: baseStats.SpellCapPct,
+	}
+	hasAny := false
+	filtered := make([]*proto.BulkGearCandidate, 0, len(candidates))
+	byIdx := make(map[int32]*hitStatsOut, len(candidates))
+	for i, c := range candidates {
+		pos := candSigPos[i]
+		if pos < 0 || uniqueResults[pos] == nil {
+			continue
+		}
+		st := uniqueResults[pos]
+		if !hasAny {
+			hasAny = true
+			summary.MeleeCapMinPct = st.MeleeCapPct
+			summary.MeleeCapMaxPct = st.MeleeCapPct
+			summary.SpellCapPct = st.SpellCapPct
+			summary.BestMeleeHitPct = st.MeleeHitPct
+			summary.BestSpellHitPct = st.SpellHitPct
+		} else {
+			if st.MeleeCapPct < summary.MeleeCapMinPct {
+				summary.MeleeCapMinPct = st.MeleeCapPct
+			}
+			if st.MeleeCapPct > summary.MeleeCapMaxPct {
+				summary.MeleeCapMaxPct = st.MeleeCapPct
+			}
+			if st.MeleeHitPct > summary.BestMeleeHitPct {
+				summary.BestMeleeHitPct = st.MeleeHitPct
+			}
+			if st.SpellHitPct > summary.BestSpellHitPct {
+				summary.BestSpellHitPct = st.SpellHitPct
+			}
+		}
+		if requireMelee && st.MeleeHitPct+hitCapTolerancePct < st.MeleeCapPct {
+			continue
+		}
+		if requireSpell && st.SpellHitPct+hitCapTolerancePct < st.SpellCapPct {
+			continue
+		}
+		filtered = append(filtered, c)
+		byIdx[c.Index] = st
+	}
+	return filtered, byIdx, summary, nil
+}
+
+func formatCapRange(minPct, maxPct float64) string {
+	if math.Abs(maxPct-minPct) < 0.05 {
+		return fmt.Sprintf("%.1f%%", minPct)
+	}
+	return fmt.Sprintf("%.1f%%–%.1f%%", minPct, maxPct)
+}
+
+func noHitCapMatchMessage(requireMelee, requireSpell bool, unfiltered int, summary *hitCapSummaryOut) string {
+	if summary == nil {
+		return fmt.Sprintf("0 of %d gear combinations meet the required hit cap.", unfiltered)
+	}
+	switch {
+	case requireMelee && requireSpell:
+		return fmt.Sprintf("0 of %d combinations meet both melee hit cap (%s; best %.1f%%) and spell hit cap (%.1f%%; best %.1f%%).",
+			unfiltered, formatCapRange(summary.MeleeCapMinPct, summary.MeleeCapMaxPct), summary.BestMeleeHitPct, summary.SpellCapPct, summary.BestSpellHitPct)
+	case requireMelee:
+		return fmt.Sprintf("0 of %d combinations meet the melee hit cap (%s required; highest available is %.1f%%).",
+			unfiltered, formatCapRange(summary.MeleeCapMinPct, summary.MeleeCapMaxPct), summary.BestMeleeHitPct)
+	default:
+		return fmt.Sprintf("0 of %d combinations meet the spell hit cap (%.1f%% required; highest available is %.1f%%).",
+			unfiltered, summary.SpellCapPct, summary.BestSpellHitPct)
 	}
 }
 

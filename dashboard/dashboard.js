@@ -3441,6 +3441,8 @@ function saveBulkPool() {
       })),
       excludedEquipped: [...bulkExcludedEquipped],
       freeze: bulkFreeze,
+      requireMeleeHitCap: Boolean(byId("bulk-require-melee-hit-cap")?.checked),
+      requireSpellHitCap: Boolean(byId("bulk-require-spell-hit-cap")?.checked),
     }));
   } catch { /* storage may be unavailable */ }
 }
@@ -3477,6 +3479,12 @@ function loadBulkPool(characterId) {
         if (slot) bulkExcludedEquipped.delete(slot);
       }
     }
+    if (typeof saved?.requireMeleeHitCap === "boolean") {
+      byId("bulk-require-melee-hit-cap").checked = saved.requireMeleeHitCap;
+    }
+    if (typeof saved?.requireSpellHitCap === "boolean") {
+      byId("bulk-require-spell-hit-cap").checked = saved.requireSpellHitCap;
+    }
   } catch { /* ignore corrupt saved state */ }
 }
 
@@ -3486,6 +3494,8 @@ function clearBulkInspection() {
   bulkExcludedEquipped = new Set();
   bulkLastEstimate = null;
   bulkPickerGroup = null;
+  byId("bulk-require-melee-hit-cap").checked = false;
+  byId("bulk-require-spell-hit-cap").checked = false;
   byId("bulk-picker").hidden = true;
   byId("bulk-empty-export").hidden = false;
   byId("bulk-slots").hidden = true;
@@ -3606,6 +3616,8 @@ async function inspectExportForBulk(text, seq) {
         bulkAddedItems = [];
         bulkExcludedEquipped = new Set();
         bulkFreeze = { finger_slot: "", trinket_slot: "", weapon_slot: "" };
+        byId("bulk-require-melee-hit-cap").checked = false;
+        byId("bulk-require-spell-hit-cap").checked = false;
         loadBulkPool(inspected.character_id);
       }
     }
@@ -4043,7 +4055,42 @@ function buildBulkRequestPayload() {
   if (excludedEquipped.length > 0) {
     payload.excluded_equipped_slots = excludedEquipped;
   }
+  if (byId("bulk-require-melee-hit-cap").checked) {
+    payload.require_melee_hit_cap = true;
+  }
+  if (byId("bulk-require-spell-hit-cap").checked) {
+    payload.require_spell_hit_cap = true;
+  }
   return payload;
+}
+
+function formatHitCapRange(minPct, maxPct) {
+  if (Math.abs(maxPct - minPct) < 0.05) return `${number(minPct)}%`;
+  return `${number(minPct)}%–${number(maxPct)}%`;
+}
+
+function formatHitCapRequirementLabel(hitCap) {
+  if (!hitCap) return "";
+  const parts = [];
+  if (hitCap.require_melee) {
+    parts.push(`melee hit cap (${formatHitCapRange(hitCap.melee_cap_min_pct, hitCap.melee_cap_max_pct)})`);
+  }
+  if (hitCap.require_spell) {
+    parts.push(`spell hit cap (${number(hitCap.spell_cap_pct)}%)`);
+  }
+  return parts.join(" and ");
+}
+
+function formatLoadoutHitMeta(hitStats, hitCap) {
+  if (!hitStats || !hitCap) return "";
+  const parts = [];
+  if (hitCap.require_melee) {
+    parts.push(`Melee hit ${number(hitStats.melee_hit_pct)}% / ${number(hitStats.melee_cap_pct)}% cap`);
+  }
+  if (hitCap.require_spell) {
+    parts.push(`Spell hit ${number(hitStats.spell_hit_pct)}% / ${number(hitStats.spell_cap_pct)}% cap`);
+  }
+  return parts.join(" · ");
 }
 
 function scheduleBulkEstimate() {
@@ -4084,13 +4131,18 @@ function scheduleBulkEstimate() {
         return;
       }
       bulkLastEstimate = data;
-      statusEl.textContent = `${number(data.combinations)} valid ${data.combinations === 1 ? "combination" : "combinations"} (limit ${number(data.max_combinations)}).`;
+      const capLabel = formatHitCapRequirementLabel(data.hit_cap);
+      if (capLabel && data.unfiltered_combinations > 0) {
+        statusEl.textContent = `${number(data.combinations)} of ${number(data.unfiltered_combinations)} combinations meet ${capLabel} (limit ${number(data.max_combinations)}).`;
+      } else {
+        statusEl.textContent = `${number(data.combinations)} valid ${data.combinations === 1 ? "combination" : "combinations"} (limit ${number(data.max_combinations)}).`;
+      }
       const planText = !data.over_limit ? formatBulkStagePlan(data.stages) : "";
       planEl.textContent = planText;
       planEl.hidden = !planText;
       if (data.warnings?.length) {
         warnEl.textContent = data.warnings.join(" ");
-        warnEl.className = data.over_limit ? "bulk-warning over-limit" : "bulk-warning";
+        warnEl.className = (data.over_limit || data.combinations === 0) ? "bulk-warning over-limit" : "bulk-warning";
         warnEl.hidden = false;
       }
       updateBulkSubmitButton();
@@ -4239,7 +4291,9 @@ function renderBulkResult(job) {
   const best = result.top_results?.[0];
   byId("bulk-result-tank-note").hidden = !result.tank;
   byId("bulk-baseline-dps").textContent = number(result.baseline_dps);
-  byId("bulk-baseline-meta").textContent = `${number(result.combinations)} combinations evaluated`;
+  byId("bulk-baseline-meta").textContent = result.unfiltered_combinations > 0
+    ? `${number(result.combinations)} of ${number(result.unfiltered_combinations)} combinations evaluated`
+    : `${number(result.combinations)} combinations evaluated`;
 
   if (best) {
     byId("bulk-best-dps").textContent = number(best.dps);
@@ -4301,6 +4355,13 @@ function renderBulkResult(job) {
         label.textContent = `${placementNames[ch.slot] || ch.slot}: `;
         changesCell.append(label, ...[renderSlotItemText(ch.new)].flat());
       });
+    }
+    const hitMetaText = formatLoadoutHitMeta(loadout.hit_stats, result.hit_cap);
+    if (hitMetaText) {
+      const hitMeta = document.createElement("span");
+      hitMeta.className = "bulk-hit-meta";
+      hitMeta.textContent = hitMetaText;
+      changesCell.append(hitMeta);
     }
     const details = document.createElement("details");
     details.className = "bulk-row-details";
@@ -4393,7 +4454,8 @@ function renderBulkResult(job) {
     notesUl.append(li);
   }
 
-  byId("result-context").textContent = `Setup: ${rotationLabel(result.rotation)} · ${setupWords(job.bulk_meta)}; multi-slot Gear Optimizer over ${number(result.combinations)} combinations.`;
+  const hitCapSuffix = result.hit_cap ? `; requiring ${formatHitCapRequirementLabel(result.hit_cap)}` : "";
+  byId("result-context").textContent = `Setup: ${rotationLabel(result.rotation)} · ${setupWords(job.bulk_meta)}; multi-slot Gear Optimizer over ${number(result.combinations)} combinations${hitCapSuffix}.`;
   byId("result-certainty").textContent = `How sure: paired 95% intervals measure simulation noise under the same seed sequence. ${sameBand(best?.difference)}`.trim();
   byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(result.combinations)} combinations · ${number(result.elapsed_ms / 1000)} seconds`;
   byId("revision").textContent = result.engine_revision;
@@ -4416,6 +4478,8 @@ async function restoreBulkRequest(bulkReq) {
       : [],
   );
   if (bulkReq.top_results) byId("bulk-top-results").value = String(bulkReq.top_results);
+  byId("bulk-require-melee-hit-cap").checked = Boolean(bulkReq.require_melee_hit_cap);
+  byId("bulk-require-spell-hit-cap").checked = Boolean(bulkReq.require_spell_hit_cap);
   bulkAddedItems = [];
   for (const choice of bulkReq.items || []) {
     // Resolve item metadata from catalog search by exact item ID across slots.
@@ -4473,6 +4537,14 @@ function initializeBulkOptimizer() {
   });
   byId("bulk-submit").addEventListener("click", submitBulkJob);
   byId("bulk-top-results").addEventListener("change", () => scheduleBulkEstimate());
+  byId("bulk-require-melee-hit-cap").addEventListener("change", () => {
+    saveBulkPool();
+    scheduleBulkEstimate();
+  });
+  byId("bulk-require-spell-hit-cap").addEventListener("change", () => {
+    saveBulkPool();
+    scheduleBulkEstimate();
+  });
 
   const urlMode = new URLSearchParams(window.location?.search || "").get("mode");
   let savedMode = "compare";

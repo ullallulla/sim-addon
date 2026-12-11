@@ -125,6 +125,8 @@ func TestBulkEndpointsProgressAndHistory(t *testing.T) {
 		Settings:              worker.ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
 		Items:                 []worker.BulkItemChoice{{ItemID: 12618}},
 		ExcludedEquippedSlots: []string{"chest"},
+		RequireMeleeHitCap:    true,
+		RequireSpellHitCap:    true,
 	})
 	resp, err = http.Post(server.URL+"/api/v1/bulk/estimate", "application/json", bytes.NewReader(reqPayload))
 	if err != nil || resp.StatusCode != 200 {
@@ -141,7 +143,7 @@ func TestBulkEndpointsProgressAndHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	resp.Body.Close()
-	if accepted.Kind != "bulk" || accepted.BulkMeta == nil || accepted.BulkMeta.Combinations != 6 {
+	if accepted.Kind != "bulk" || accepted.BulkMeta == nil || accepted.BulkMeta.Combinations != 6 || !accepted.BulkMeta.RequireMeleeHitCap || !accepted.BulkMeta.RequireSpellHitCap {
 		t.Fatalf("unexpected accepted bulk job: %+v", accepted)
 	}
 
@@ -203,5 +205,8 @@ func TestBulkEndpointsProgressAndHistory(t *testing.T) {
 	}
 	if len(reloaded.ExcludedEquippedSlots) != 1 || reloaded.ExcludedEquippedSlots[0] != "chest" {
 		t.Fatalf("expected excluded_equipped_slots to round-trip, got %+v", reloaded.ExcludedEquippedSlots)
+	}
+	if !reloaded.RequireMeleeHitCap || !reloaded.RequireSpellHitCap {
+		t.Fatalf("expected hit cap flags to round-trip, got melee=%v spell=%v", reloaded.RequireMeleeHitCap, reloaded.RequireSpellHitCap)
 	}
 }

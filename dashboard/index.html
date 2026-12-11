@@ -165,6 +165,11 @@
         <div id="bulk-slots" class="bulk-slots" hidden></div>
         <div id="bulk-controls" class="bulk-controls" hidden>
           <div class="bulk-controls-row">
+            <fieldset class="bulk-hit-caps">
+              <legend>Hit cap requirements</legend>
+              <label class="field-label"><input id="bulk-require-melee-hit-cap" type="checkbox"> Require melee hit cap <span class="hint">Only keep loadouts at melee yellow hit cap (8% vs level 63, or lower with weapon skill).</span></label>
+              <label class="field-label"><input id="bulk-require-spell-hit-cap" type="checkbox"> Require spell hit cap <span class="hint">Only keep loadouts at spell hit cap (17% vs level 63, including hit talents).</span></label>
+            </fieldset>
             <label for="bulk-top-results" class="field-label">Show top loadouts
               <select id="bulk-top-results">
                 <option value="5">Top 5</option>

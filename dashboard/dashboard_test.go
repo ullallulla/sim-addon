@@ -163,12 +163,12 @@ func TestAbilityBreakdownHasItsMarkupAndHidesWithoutData(t *testing.T) {
 
 func TestGearOptimizerUsesBulkAndCatalogAPIs(t *testing.T) {
 	html, script := read(t, "index.html"), read(t, "dashboard.js")
-	for _, id := range []string{"mode-compare", "mode-bulk", "bulk-builder", "bulk-slots", "bulk-picker", "bulk-submit", "bulk-estimate-plan", "bulk-progress-box", "bulk-stage-steps", "bulk-result", "bulk-stage-summary", "bulk-table"} {
+	for _, id := range []string{"mode-compare", "mode-bulk", "bulk-builder", "bulk-slots", "bulk-picker", "bulk-submit", "bulk-estimate-plan", "bulk-progress-box", "bulk-stage-steps", "bulk-result", "bulk-stage-summary", "bulk-table", "bulk-require-melee-hit-cap", "bulk-require-spell-hit-cap"} {
 		if !strings.Contains(html, `id="`+id+`"`) {
 			t.Errorf("index.html lacks #%s", id)
 		}
 	}
-	for _, endpoint := range []string{"/api/v1/catalog/items", "/api/v1/catalog/enchants", "/api/v1/export/inspect", "/api/v1/bulk/estimate", "/api/v1/bulk-jobs"} {
+	for _, endpoint := range []string{"/api/v1/catalog/items", "/api/v1/catalog/enchants", "/api/v1/export/inspect", "/api/v1/bulk/estimate", "/api/v1/bulk-jobs", "require_melee_hit_cap", "require_spell_hit_cap"} {
 		if !strings.Contains(script, endpoint) {
 			t.Errorf("dashboard.js must call %s", endpoint)
 		}

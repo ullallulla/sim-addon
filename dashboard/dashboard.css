@@ -381,6 +381,11 @@ footer { margin-top: 28px; font-size: var(--text-small); max-width: 720px; }
 .bulk-controls { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid #30394a; }
 .bulk-controls-row { display: grid; gap: var(--s3); }
 .bulk-controls-row .field-label { margin: 0; }
+.bulk-hit-caps { margin: 0; padding: var(--s2) var(--s3); border: 1px solid #30394a; border-radius: 8px; background: #101722; display: grid; gap: var(--s2); }
+.bulk-hit-caps legend { padding: 0 6px; font-size: var(--text-label); text-transform: uppercase; letter-spacing: .05em; color: #a2adc2; font-weight: var(--weight-strong); }
+.bulk-hit-caps .field-label { display: block; font-size: var(--text-small); cursor: pointer; }
+.bulk-hit-caps .field-label input[type="checkbox"] { margin-right: 6px; vertical-align: middle; }
+.bulk-hit-meta { display: block; margin-top: 4px; font-size: var(--text-label); color: #8ddab7; }
 .bulk-estimate p { margin: 2px 0; font-size: var(--text-small); }
 .bulk-plan-line { color: #b8c4d9; font-size: var(--text-label); }
 .bulk-warning { color: #f0d297; font-size: var(--text-small); }

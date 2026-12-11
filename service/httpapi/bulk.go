@@ -13,14 +13,16 @@ import (
 // BulkJobMeta records the character, settings and combination count behind a Gear
 // Optimizer job so History and Reload work without re-parsing the full result.
 type BulkJobMeta struct {
-	CharacterID  string             `json:"character_id"`
-	Class        string             `json:"class"`
-	Rotation     string             `json:"rotation"`
-	Preset       string             `json:"preset"`
-	Options      *worker.RunOptions `json:"options,omitempty"`
-	Combinations int                `json:"combinations"`
-	ItemCount    int                `json:"item_count"`
-	Example      bool               `json:"example,omitempty"`
+	CharacterID        string             `json:"character_id"`
+	Class              string             `json:"class"`
+	Rotation           string             `json:"rotation"`
+	Preset             string             `json:"preset"`
+	Options            *worker.RunOptions `json:"options,omitempty"`
+	Combinations       int                `json:"combinations"`
+	ItemCount          int                `json:"item_count"`
+	RequireMeleeHitCap bool               `json:"require_melee_hit_cap,omitempty"`
+	RequireSpellHitCap bool               `json:"require_spell_hit_cap,omitempty"`
+	Example            bool               `json:"example,omitempty"`
 }
 
 func registerBulkCatalog(mux *http.ServeMux, options Options) {
@@ -176,14 +178,16 @@ func (jobs *comparisonJobs) submitBulk(w http.ResponseWriter, r *http.Request) {
 	}
 	exportJSON, _ := json.Marshal(req.Export)
 	meta := &BulkJobMeta{
-		CharacterID:  req.Export.Character.ID,
-		Class:        req.Export.Character.Class,
-		Rotation:     req.Settings.Rotation,
-		Preset:       req.Settings.Preset,
-		Options:      req.Settings.Options,
-		Combinations: est.Combinations,
-		ItemCount:    len(req.Items),
-		Example:      isExample(req.Export),
+		CharacterID:        req.Export.Character.ID,
+		Class:              req.Export.Character.Class,
+		Rotation:           req.Settings.Rotation,
+		Preset:             req.Settings.Preset,
+		Options:            req.Settings.Options,
+		Combinations:       est.Combinations,
+		ItemCount:          len(req.Items),
+		RequireMeleeHitCap: req.RequireMeleeHitCap,
+		RequireSpellHitCap: req.RequireSpellHitCap,
+		Example:            isExample(req.Export),
 	}
 	jobs.mu.Lock()
 	job, _, busy := jobs.enqueueLocked(jobWork{bulk: req}, nil, meta, persistence{export: exportJSON})
