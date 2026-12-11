@@ -220,3 +220,23 @@ func TestTalentSelectorIsWired(t *testing.T) {
 		}
 	}
 }
+
+func TestHistoryLoadAwaitsOptionsInspectionAndPreservesRotation(t *testing.T) {
+	script := read(t, "dashboard.js")
+	fn := regexp.MustCompile(`(?s)async function applyHistoryLoad\(id\) \{(.*?)\n\}`).FindStringSubmatch(script)
+	if fn == nil {
+		t.Fatal("applyHistoryLoad not found in dashboard.js")
+	}
+	body := fn[1]
+	for _, want := range []string{
+		"Promise.all([menuLoaded, optionsLoaded])",
+		"preserveRotation: kept",
+		"skipBulkInspect: isBulkHistory",
+		"await inspectExportForBulk(text, seq, { skipAutoPoolSync: true, force: true })",
+		"await restoreBulkRequest(data.bulk_request)",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("applyHistoryLoad must contain %q so history loads in a new tab restore buffs, rotation, and gear reliably", want)
+		}
+	}
+}

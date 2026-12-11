@@ -323,8 +323,16 @@ func (r *Runner) SearchItems(filter ItemSearchFilter) ([]CatalogItemView, *proto
 		return nil, classErr
 	}
 	slot := strings.ToLower(strings.TrimSpace(filter.Slot))
-	wantType, ok := slotToItemType[slot]
-	if !ok {
+	query := strings.ToLower(strings.TrimSpace(filter.Query))
+	queryID, _ := strconv.Atoi(query)
+	wantType := ""
+	if slot != "" {
+		var ok bool
+		wantType, ok = slotToItemType[slot]
+		if !ok {
+			return nil, problem("invalid_query", "Specify a valid equipment slot.")
+		}
+	} else if queryID <= 0 {
 		return nil, problem("invalid_query", "Specify a valid equipment slot.")
 	}
 	faction := strings.ToLower(strings.TrimSpace(filter.Faction))
@@ -338,15 +346,20 @@ func (r *Runner) SearchItems(filter ItemSearchFilter) ([]CatalogItemView, *proto
 	if limit > 100 {
 		limit = 100
 	}
-	query := strings.ToLower(strings.TrimSpace(filter.Query))
-	queryID, _ := strconv.Atoi(query)
 
 	matches := make([]catalogItem, 0, limit)
 	for _, item := range catalog.items {
-		if item.Type != wantType {
+		if wantType != "" && item.Type != wantType {
 			continue
 		}
-		if !canEquipInCatalog(item, class, caps, canDualWield, slot) {
+		itemSlot := slot
+		if itemSlot == "" {
+			itemSlot = itemTypeToSlot(item)
+			if itemSlot == "" {
+				continue
+			}
+		}
+		if !canEquipInCatalog(item, class, caps, canDualWield, itemSlot) {
 			continue
 		}
 		if faction != "" && ((item.Faction == 1 && faction != "alliance") || (item.Faction == 2 && faction != "horde")) {

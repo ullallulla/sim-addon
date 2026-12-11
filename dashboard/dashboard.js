@@ -1099,12 +1099,19 @@ async function applyHistoryLoad(id) {
     showLoadNote("Cannot reach the local NeedSim service, so the export could not be loaded. The box is unchanged.", true);
     return;
   }
-  await menuLoaded;
+  if (!optionChoices) optionsLoaded = loadOptionChoices();
+  await Promise.all([menuLoaded, optionsLoaded]);
   const text = JSON.stringify(data.export);
   const box = byId("export-text");
   box.value = text;
   replaceableText = text;
-  const kept = applyLoadedSettings(data);
+  const loaded = {
+    ...data,
+    rotation: data.rotation || data.bulk_request?.settings?.rotation || "",
+    preset: data.preset || data.bulk_request?.settings?.preset || "",
+    options: data.options ?? data.bulk_request?.settings?.options ?? null,
+  };
+  const kept = applyLoadedSettings(loaded);
   const item = data.kind === "bulk" ? "Gear Optimizer run" : (data.candidate || "the item");
   const when = new Date(data.queued_at).toLocaleString();
   showLoadNote(`Loaded from the History: ${item}, ${when}, with the settings it ran with. ` +
@@ -1112,9 +1119,13 @@ async function applyHistoryLoad(id) {
     (data.kind === "bulk" ? "Adjust any items or settings, then press Find highest DPS." : "Change any setting, then Import & simulate. Unchanged settings show that comparison again."));
   scrollToIfHidden(byId("export-title"));
   box.focus({ preventScroll: true });
-  await validateExport(); // setting the value fires no input event
-  if (data.kind === "bulk" && data.bulk_request) {
-    setMode("bulk");
+  const isBulkHistory = data.kind === "bulk" && Boolean(data.bulk_request);
+  await validateExport({ preserveRotation: kept, skipBulkInspect: isBulkHistory }); // setting the value fires no input event
+  if (isBulkHistory) {
+    const seq = validateSeq;
+    await inspectExportForBulk(text, seq, { skipAutoPoolSync: true, force: true });
+    if (seq !== validateSeq) return;
+    setMode("bulk", { skipAutoInspect: true });
     await restoreBulkRequest(data.bulk_request);
   }
 }
@@ -1128,6 +1139,10 @@ function applyLoadedSettings(loaded) {
     const preset = rotation.presets.find((candidate) => candidate.name === loaded.preset);
     if (preset) lastPresetKind = Boolean(preset.consumables);
     rotationChanged(false);
+    if (preset) {
+      byId("preset").value = preset.name;
+      try { localStorage.setItem(PRESET_KEY, lastPresetKind ? "reference" : "unbuffed"); } catch { /* ignore */ }
+    }
     byId("rotation-note").hidden = true; // the suggestion after the check says whether it fits the export
   }
   writeOptions(loaded.options || null);
@@ -1298,7 +1313,7 @@ async function refreshWorker() {
   updateButton();
   if (workerReady && !wasReady && pageStarted) {
     // The service came back (or finished starting): catch up on what the page could not load while it was away.
-    if (!optionChoices) loadOptionChoices();
+    if (!optionChoices) optionsLoaded = loadOptionChoices();
     loadHistory();
     followActiveJob();
   }
@@ -1399,6 +1414,7 @@ const MAX_LISTED = 8;
 const OPTIONS_KEY = "needsim.options";
 const OPTION_GROUPS = [["raid_buffs", "Raid buffs"], ["party_buffs", "Party buffs"], ["individual_buffs", "Blessings and self buffs"], ["debuffs", "Target debuffs"]];
 let optionChoices = null;
+let optionsLoaded = Promise.resolve();
 
 // A buff or arrow identifier as the game writes it: "markOfTheWild" is "Mark of the Wild". A few names the
 // identifier cannot spell (an apostrophe, a colon) are listed.
@@ -1999,7 +2015,7 @@ function initializeOptions() {
   byId("cons-reference").addEventListener("click", () => setConsumablePreset(true));
   byId("cons-none").addEventListener("click", () => setConsumablePreset(false));
   byId("cons-all").addEventListener("change", renderConsumables);
-  loadOptionChoices();
+  optionsLoaded = loadOptionChoices();
 }
 
 const PRESET_KEY = "needsim.preset"; // "reference" or "unbuffed" (older pages saved a preset name)
@@ -2027,7 +2043,7 @@ function hideRotationNote() {
   byId("rotation-note").hidden = true;
 }
 
-async function suggestRotation(text, sequence) {
+async function suggestRotation(text, sequence, { preserveRotation = false } = {}) {
   let suggestion;
   try {
     const response = await fetch("/api/v1/rotations", {
@@ -2038,16 +2054,21 @@ async function suggestRotation(text, sequence) {
   } catch { return; }
   await menuLoaded;
   if (sequence !== validateSeq) return; // the text changed while the service answered
-  applySuggestion(suggestion);
+  applySuggestion(suggestion, { preserveRotation });
 }
 
-function applySuggestion(suggestion) {
+function applySuggestion(suggestion, { preserveRotation = false } = {}) {
   const select = byId("rotation");
   const note = byId("rotation-note");
   const className = titleWord(suggestion.class);
   const points = (suggestion.tree_points || []).join("/");
   const available = (suggestion.rotations || []).filter((name) => rotationOption(name));
   exportClass = suggestion.class;
+  if (preserveRotation) {
+    // Loading from History explicitly chose a rotation; keep it intact even if it differs from the export's default suggestion.
+    note.hidden = true;
+    return;
+  }
   if (!available.length) {
     note.textContent = suggestion.tree_points
       ? `No simulated rotation fits this ${className} build (talents ${points}); healer builds have only a gear planner upstream.`
@@ -2253,7 +2274,7 @@ function describeServerError(status, error, text) {
   }
 }
 
-async function validateExport() {
+async function validateExport({ preserveRotation = false, skipBulkInspect = false } = {}) {
   clearTimeout(validateTimer);
   const text = byId("export-text").value;
   const sequence = ++validateSeq;
@@ -2285,9 +2306,9 @@ async function validateExport() {
     if (response.ok && data?.valid) {
       validatedText = text;
       showValidExport(text, data);
-      suggestRotation(text, sequence);
+      suggestRotation(text, sequence, { preserveRotation });
       syncTalentsForExport(text, sequence);
-      inspectExportForBulk(text, sequence);
+      if (!skipBulkInspect) inspectExportForBulk(text, sequence);
     } else {
       clearBulkInspection();
       clearTalentContext(false);
@@ -3397,7 +3418,7 @@ function bulkSlotGroupForItem(item) {
   return BULK_SLOT_GROUPS.some((g) => g.key === s) ? s : "";
 }
 
-function setMode(mode) {
+function setMode(mode, { skipAutoInspect = false } = {}) {
   activeMode = mode === "bulk" ? "bulk" : "compare";
   const isBulk = activeMode === "bulk";
   byId("mode-compare").classList.toggle("active", !isBulk);
@@ -3411,7 +3432,7 @@ function setMode(mode) {
   if (isBulk) {
     refreshBulkTankNote();
     updateBulkSubmitButton();
-    if (validatedText && !bulkInspection) inspectExportForBulk(validatedText, validateSeq);
+    if (!skipAutoInspect && validatedText && !bulkInspection) inspectExportForBulk(validatedText, validateSeq);
   }
 }
 
@@ -3595,8 +3616,8 @@ function applyBagItemsFromInspection(inspected, requestId) {
   }
 }
 
-async function inspectExportForBulk(text, seq) {
-  if (!workerReady) return;
+async function inspectExportForBulk(text, seq, { skipAutoPoolSync = false, force = false } = {}) {
+  if (!workerReady && !force) return;
   try {
     const response = await fetch("/api/v1/export/inspect", {
       method: "POST", cache: "no-store",
@@ -3634,6 +3655,7 @@ async function inspectExportForBulk(text, seq) {
         );
       }
     }
+    if (skipAutoPoolSync) return;
     if (inspected.trigger_type === "bags" || (Array.isArray(inspected.bag_items) && inspected.bag_items.length > 0)) {
       applyBagItemsFromInspection(inspected, parsed?.request_id || "");
       if (inspected.trigger_type === "bags") setMode("bulk");
@@ -4618,6 +4640,8 @@ function renderBulkResult(job) {
 
 async function restoreBulkRequest(bulkReq) {
   if (!bulkReq || !bulkInspection) return;
+  const parsed = parsedExport(byId("export-text").value);
+  bulkLoadedBagsRequestId = parsed?.request_id || "";
   bulkFreeze = {
     finger_slot: bulkReq.freeze?.finger_slot || "",
     trinket_slot: bulkReq.freeze?.trinket_slot || "",
@@ -4640,32 +4664,104 @@ async function restoreBulkRequest(bulkReq) {
   if (bulkReq.top_results) byId("bulk-top-results").value = String(bulkReq.top_results);
   byId("bulk-require-melee-hit-cap").checked = Boolean(bulkReq.require_melee_hit_cap);
   byId("bulk-require-spell-hit-cap").checked = Boolean(bulkReq.require_spell_hit_cap);
-  bulkAddedItems = [];
-  for (const choice of bulkReq.items || []) {
-    // Resolve item metadata from catalog search by exact item ID across slots.
-    let resolved = null;
+
+  // Index equippable bag items from the export so bag items restore instantaneously
+  // and any unchecked bag items can stay visible as unchecked in the item list.
+  const bagEntries = Array.isArray(bulkInspection.bag_items) ? bulkInspection.bag_items : [];
+  const bagByItemId = new Map();
+  const equippableBag = [];
+  const skippedBag = [];
+  for (const entry of bagEntries) {
+    const groupKey = entry.equippable ? bulkSlotGroupForItem(entry.item) : "";
+    if (entry.equippable && groupKey && entry.item?.item_id) {
+      equippableBag.push({ entry, groupKey });
+      if (!bagByItemId.has(entry.item.item_id)) {
+        bagByItemId.set(entry.item.item_id, { groupKey, item: entry.item });
+      }
+    } else if (!entry.equippable) {
+      skippedBag.push(entry);
+    }
+  }
+
+  // Resolve all distinct non-bag item IDs in parallel via exact-ID catalog lookup.
+  const choices = Array.isArray(bulkReq.items) ? bulkReq.items : [];
+  const uniqueMissingIds = [...new Set(choices.map((c) => c.item_id).filter((id) => id > 0 && !bagByItemId.has(id)))];
+  const resolvedById = new Map(bagByItemId);
+  await Promise.all(uniqueMissingIds.map(async (itemId) => {
+    try {
+      const params = new URLSearchParams({ class: bulkInspection.class, q: String(itemId), limit: "5" });
+      if (bulkInspection.faction) params.set("faction", bulkInspection.faction);
+      const data = await jsonRequest(`/api/v1/catalog/items?${params.toString()}`);
+      const hit = (data.items || []).find((it) => it.item_id === itemId);
+      if (hit) {
+        const groupKey = bulkSlotGroupForItem(hit);
+        if (groupKey) {
+          resolvedById.set(itemId, { groupKey, item: hit });
+          return;
+        }
+      }
+    } catch { /* fall through to per-slot fallback */ }
     for (const group of BULK_SLOT_GROUPS) {
       try {
-        const params = new URLSearchParams({ class: bulkInspection.class, slot: group.searchSlot, q: String(choice.item_id), limit: "5" });
+        const params = new URLSearchParams({ class: bulkInspection.class, slot: group.searchSlot, q: String(itemId), limit: "5" });
         const data = await jsonRequest(`/api/v1/catalog/items?${params.toString()}`);
-        const hit = (data.items || []).find((it) => it.item_id === choice.item_id);
+        const hit = (data.items || []).find((it) => it.item_id === itemId);
         if (hit) {
-          resolved = { groupKey: group.key, item: hit };
-          break;
+          resolvedById.set(itemId, { groupKey: group.key, item: hit });
+          return;
         }
       } catch { /* keep trying */ }
     }
-    if (resolved) {
-      bulkAddedItems.push({
-        uid: bulkUidCounter++,
-        groupKey: resolved.groupKey,
-        item: resolved.item,
-        enchantId: choice.enchant_id || 0,
-        randomSuffixId: choice.random_suffix_id || 0,
-        enabled: true,
-      });
-    }
+  }));
+
+  bulkAddedItems = [];
+  const restoredBagKeys = new Set();
+  for (const choice of choices) {
+    const resolved = resolvedById.get(choice.item_id);
+    if (!resolved) continue;
+    const suffixId = choice.random_suffix_id || 0;
+    restoredBagKeys.add(`${choice.item_id}:${suffixId}`);
+    bulkAddedItems.push({
+      uid: bulkUidCounter++,
+      groupKey: resolved.groupKey,
+      item: resolved.item,
+      enchantId: choice.enchant_id || 0,
+      randomSuffixId: suffixId,
+      enabled: true,
+    });
   }
+  // Keep any bag items from the export that were unchecked before the run visible as unchecked.
+  for (const { entry, groupKey } of equippableBag) {
+    const suffixId = entry.random_suffix_id || (entry.item.suffixes?.length ? entry.item.suffixes[0].id : 0);
+    const key = `${entry.item.item_id}:${suffixId}`;
+    if (restoredBagKeys.has(key)) continue;
+    restoredBagKeys.add(key);
+    bulkAddedItems.push({
+      uid: bulkUidCounter++,
+      groupKey,
+      item: entry.item,
+      enchantId: entry.enchant_id || 0,
+      randomSuffixId: suffixId,
+      enabled: false,
+    });
+  }
+
+  byId("bulk-bag-status").hidden = true;
+  const skippedBox = byId("bulk-bag-skipped");
+  const skippedList = byId("bulk-bag-skipped-list");
+  if (skippedBag.length) {
+    byId("bulk-bag-skipped-summary").textContent = `${skippedBag.length} bag ${skippedBag.length === 1 ? "item" : "items"} skipped`;
+    skippedList.replaceChildren();
+    for (const s of skippedBag) {
+      const li = document.createElement("li");
+      li.append(itemName(s.item?.name || `Item #${s.item?.item_id || "?"}`, s.item?.quality, s.item?.item_id, { enchantId: s.enchant_id || 0, suffixId: s.random_suffix_id || 0 }), ` — ${s.reason || "cannot be equipped"}`);
+      skippedList.append(li);
+    }
+    skippedBox.hidden = false;
+  } else {
+    skippedBox.hidden = true;
+  }
+
   saveBulkPool();
   renderBulkBuilder();
   scheduleBulkEstimate();

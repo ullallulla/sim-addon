@@ -40,6 +40,19 @@ func TestCatalogSearchAndEnchants(t *testing.T) {
 		t.Fatalf("expected Enchanted Thorium Breastplate (12618) in Warrior chest search, got %d items", len(chests))
 	}
 
+	// Exact item ID lookup works without specifying a slot (used when restoring Gear Optimizer history).
+	byID, err := runner.SearchItems(ItemSearchFilter{Class: "WARRIOR", Query: "12618", Limit: 5})
+	if err != nil {
+		t.Fatalf("SearchItems by exact ID without slot failed: %v", err)
+	}
+	if len(byID) == 0 || byID[0].ItemID != 12618 || byID[0].Slot != "chest" {
+		t.Fatalf("expected item 12618 first in slotless ID lookup, got %+v", byID)
+	}
+	// Non-numeric search without a slot is still rejected.
+	if _, err := runner.SearchItems(ItemSearchFilter{Class: "WARRIOR", Query: "Thorium"}); err == nil || err.Code != "invalid_query" {
+		t.Fatalf("expected invalid_query for non-numeric slotless search, got %v", err)
+	}
+
 	// Mage should not see plate chest armor
 	mageChests, err := runner.SearchItems(ItemSearchFilter{Class: "MAGE", Rotation: "arcane", Slot: "chest", Query: "12618"})
 	if err != nil {
