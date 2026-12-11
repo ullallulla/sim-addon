@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"crypto/ed25519"
+	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -100,4 +102,40 @@ func TestUpdateCheckerRunChecksOnceSoonAndOnlyWhenConfigured(t *testing.T) {
 		t.Fatal("a saved source must be checked")
 	}
 	var _ httpapi.UpdateChecker = checker
+}
+
+func TestUpdateCheckerSupportsPublicRepoAndDefaultUpdateRepo(t *testing.T) {
+	public, private, _ := ed25519.GenerateKey(nil)
+	manifest, _ := json.Marshal(update.Manifest{
+		Version: "1.2.0", Created: "2026-12-11T00:00:00Z",
+		Assets: []update.Asset{{Name: "pkg.zip", OS: "linux", Arch: "amd64", Size: 10, SHA256: strings.Repeat("a", 64)}},
+	})
+	sig := base64.StdEncoding.EncodeToString(ed25519.Sign(private, manifest))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		base := "http://" + r.Host
+		switch r.URL.Path {
+		case "/repos/ullallulla/sim-addon/releases/latest":
+			json.NewEncoder(w).Encode(map[string]any{"tag_name": "v1.2.0", "assets": []map[string]any{
+				{"name": "release.json", "url": base + "/m"}, {"name": "release.json.sig", "url": base + "/s"},
+			}})
+		case "/m":
+			w.Write(manifest)
+		case "/s":
+			w.Write([]byte(sig))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	saved := defaultUpdateRepo
+	defaultUpdateRepo = "ullallulla/sim-addon"
+	t.Cleanup(func() { defaultUpdateRepo = saved })
+
+	checker := newUpdateChecker(t.TempDir(), "1.0.0", server.URL)
+	checker.public = func() (ed25519.PublicKey, error) { return public, nil }
+	status := checker.CheckNow(context.Background())
+	if !status.Configured || status.Available != "1.2.0" || status.Error != "" {
+		t.Fatalf("public default repo check: %+v", status)
+	}
 }

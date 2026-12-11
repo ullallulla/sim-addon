@@ -5,65 +5,76 @@ zip that contains the service, the prebuilt engine and the addon, and update it 
 
 ## How it works
 
-- You build **signed release packages** with `go run ./scripts/release`. It writes, to `dist/`, one zip
-  per platform (Linux and Windows, 64-bit), `release.json` (version, platform packages and each
-  zip's SHA-256) and `release.json.sig` (an ed25519 signature over those exact bytes).
-- You upload those four files to a **GitHub release in a private repository**.
-- A friend runs `needsim update`. It reads the latest release with a read-only token, **checks the
-  signature before it trusts anything in the manifest**, checks the zip against the signed SHA-256,
+- Releases are built and published automatically by [`.github/workflows/release.yml`](../.github/workflows/release.yml)
+  when you push a version tag such as `v0.1.0` (or built locally with `go run ./scripts/release`).
+- Each release publishes five files to **GitHub Releases** on the public repository (`ullallulla/sim-addon`):
+  - `needsim-<version>-windows-amd64.zip` and `needsim-<version>-linux-amd64.zip` (each containing the service,
+    prebuilt PGO-optimized engine, `addon/NeedSim`, quick-start guide, and licenses)
+  - `NeedSim-addon-<version>.zip` (standalone WoW addon zip for anyone who only wants to grab the addon)
+  - `release.json` (version, platform packages, and each zip's SHA-256)
+  - `release.json.sig` (an ed25519 signature over those exact bytes)
+- Friends download their first copy from `https://github.com/ullallulla/sim-addon/releases/latest` (no GitHub
+  account or token required). Release builds embed `ullallulla/sim-addon` as the default update repository.
+- To update later, a friend stops NeedSim and runs `needsim update`. It reads the latest release from GitHub,
+  **checks the signature before it trusts anything in the manifest**, checks the zip against the signed SHA-256,
   unpacks it next to the current version, starts it once to prove it runs, and only then switches to it.
+  If the bundled `addon/NeedSim` files changed between versions, `needsim update` prints a reminder with the
+  path to copy into their WoW `Interface/AddOns/` folder (NeedSim never modifies the WoW folder itself).
   `needsim update --rollback` returns to the previous version; a later `needsim update` switches back to the
   newer one already on disk without downloading it again. Old versions are pruned to the last three.
 - Updates install side by side (`versions/<v>/`) and the `needsim` the friend starts hands over to the
   current one, so it works on Windows, where a running program cannot replace itself.
-- A running service checks for a newer release ten seconds after it starts and then once a day, but only when an update
-  source is saved (`needsim update --repo ... --token ...`); with none it never touches the network. The dashboard shows
-  the version and, when one exists, "version X is available. Stop NeedSim and run: needsim update", with a Check for
-  updates button (`POST /api/v1/update/check`; status at `GET /api/v1/status`). The check verifies the release signature
-  like `update --check` does, only reads, and a failure (offline, bad token) is shown without the token and never stops the
-  service. `serve -no-update-check` turns it off. Installing stays manual, because the service must be stopped. Not yet
-  tried against real GitHub, like the rest of the update flow.
+- A running release service checks for a newer release ten seconds after it starts and then once a day
+  (development builds built from source have no default repo and never touch the network unless a source is saved).
+  The dashboard shows the version and, when one exists, "version X is available. Stop NeedSim and run: needsim update",
+  with a Check for updates button (`POST /api/v1/update/check`; status at `GET /api/v1/status`). The check verifies
+  the release signature like `update --check` does, only reads, and a failure (offline, rate-limited) is shown and
+  never stops the service. `serve -no-update-check` turns it off. Installing stays manual, because the service must be stopped.
+- Private release repositories are still supported via `needsim update --repo OWNER/REPO --token THE_TOKEN`
+  if you ever want to point an install at a private repo instead.
 - **Start at boot is opt-in and only for a server.** NeedSim never registers itself to start at login or boot. On a home
   server (Linux with systemd), `needsim service unit` prints a unit file (`-system -user NAME` for a system unit that
   starts at boot; without them a user unit, which with `loginctl enable-linger` also starts at boot). It installs and
   enables nothing; the printed instructions say where to save it. The service stays on loopback, so use an SSH tunnel to
   reach the dashboard from another machine. Not tried on a real systemd machine; Windows and macOS have no equivalent.
-- The data folder (history, results, the saved token) is separate and survives updates.
+- The data folder (history, results, optional custom update settings) is separate and survives updates.
 
 ## One-time setup
 
-1. **Signing key.** `go run ./service/cmd/needsim release keygen` writes the private key outside the
-   repository (in your user config folder) and prints the public key. Put the public key, one line, in
-   `service/update/release.pub`, commit it, and **back up the private key**. Without that public key
-   builds refuse every update ("this build has no release key"); without the private key you cannot
-   publish updates that existing installs will accept.
-2. **A private repository for releases only**, for example `needsim-releases`. Keep it separate from
-   the source repository: the token you share can then read only the releases, not your source.
-3. **A read-only token.** In GitHub: Settings → Developer settings → Fine-grained personal access
-   tokens → Generate. Resource owner: you. Repository access: *Only select repositories* →
-   the releases repository. Permission: *Contents → Read-only*. Choose an expiry (the maximum is one
-   year; put the date in your calendar). One token can be given to all your friends, and you revoke
-   or replace it in one place. Friends do not create their own tokens, and they do not need GitHub
-   accounts: GitHub does not let outside collaborators use fine-grained tokens, and a classic token
-   would be far too broad.
-   *This token flow has been tested only against a simulated GitHub API in this repository, not
-   against real GitHub. Do a first real `needsim update --check` yourself before telling friends.*
-4. Friends run once: `needsim update --repo YOU/needsim-releases --token THE_TOKEN`. The token is
-   stored in plain text in their data folder (`update.json`, mode 0600 on Linux; Windows does not
-   enforce that), which the friends' guide tells them.
+1. **Signing key.** Run `go run ./service/cmd/needsim release keygen`. It writes the private key outside the
+   repository (in your user config folder) and prints the public key.
+2. **Commit the public key.** Put the printed one-line public key into `service/update/release.pub` and commit it.
+   **Back up the private key** somewhere safe and never commit it. Without the public key, builds refuse every
+   update ("this build has no release key"); without the private key you cannot publish updates that existing
+   installs will accept.
+3. **Add the GitHub Actions secret.** In your GitHub repository: **Settings → Secrets and variables → Actions →
+   New repository secret**:
+   - Name: `RELEASE_SIGNING_KEY`
+   - Value: the single hex line inside your `release.key` file.
 
-## Each release
+## Each release (via GitHub Actions)
+
+1. Make sure `main` is up to date and pushed.
+2. Create and push a version tag (the version must be newer than every installed one; `needsim update` never
+   installs an older one; pre-releases like `v0.1.0-rc.1` are marked as GitHub pre-releases automatically):
+   ```sh
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+3. GitHub Actions (`.github/workflows/release.yml`) builds and smoke-tests both the Linux and Windows engines
+   natively (with Go PGO), runs tests, packages and signs the release, and publishes it to GitHub Releases.
+4. You can also run a dry-run build without publishing from the GitHub **Actions → Release → Run workflow** button
+   (leave *publish* unchecked).
+
+### Manual local release (alternative)
 
 1. Make sure the code is committed, the tests pass, and both engines are built:
+   ```sh
+   go run ./service/cmd/needsim engine build -target linux/amd64
+   go run ./service/cmd/needsim engine build -target windows/amd64
    ```
-   go run ./service/cmd/needsim engine build                      # Linux
-   go run ./service/cmd/needsim engine build -target windows/amd64   # Windows (cross-compiled)
-   ```
-2. `go run ./scripts/release -version 0.3.0 -key PATH/TO/release.key`
-   (the version must be newer than every installed one; `needsim update` never installs an older one).
-3. Upload `dist/needsim-*.zip`, `dist/release.json` and `dist/release.json.sig` to a new release of the
-   private repository tagged `v0.3.0`. Publishing is deliberately a manual step.
-4. Run `needsim update --check` from an older install to confirm it sees the release.
+2. `go run ./scripts/release -version 0.1.0 -key PATH/TO/release.key`
+3. Upload `dist/*` to a new GitHub Release tagged `v0.1.0`.
 
 ## What was and was not checked
 

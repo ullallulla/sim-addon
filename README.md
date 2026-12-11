@@ -17,7 +17,7 @@ See the [project plan](docs/PROJECT_PLAN.md) for scope, architecture, milestones
 
 The [implementation chunks](docs/IMPLEMENTATION_CHUNKS.md) break that plan into focused tasks with dependencies and completion checks.
 
-Releases reach friends through signed packages in a private GitHub repository (see [docs/RELEASING.md](docs/RELEASING.md) and [docs/FRIENDS.md](docs/FRIENDS.md)). The
+Releases reach friends as signed packages on [GitHub Releases](https://github.com/ullallulla/sim-addon/releases/latest) (see [docs/RELEASING.md](docs/RELEASING.md) and [docs/FRIENDS.md](docs/FRIENDS.md)). The
 live-game and Windows checks are listed, not run, in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md), and what is left to do is in [docs/TODO_LATER.md](docs/TODO_LATER.md).
 The [Retail UI test guide](addon/README.md#test-the-button-on-retail) includes a Mainline TOC and `/needsim testroll` preview; Retail simulations remain unsupported.
 

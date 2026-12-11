@@ -442,3 +442,140 @@ func TestTokenIsNotSentToAnotherHost(t *testing.T) {
 		t.Fatalf("token sent to another host: %q", got)
 	}
 }
+
+func TestPublicReleaseUsesBrowserDownloadURLWithoutToken(t *testing.T) {
+	public, private, _ := ed25519.GenerateKey(nil)
+	zipBytes := goodPackage(t, "1.2.0")
+	zipName := fmt.Sprintf("needsim-1.2.0-%s-%s.zip", runtime.GOOS, runtime.GOARCH)
+	digest := sha256.Sum256(zipBytes)
+	manifestBytes, _ := json.MarshalIndent(Manifest{
+		Version: "1.2.0", Created: "2026-12-11T00:00:00Z", EngineRevision: "abc",
+		Assets: []Asset{{Name: zipName, OS: runtime.GOOS, Arch: runtime.GOARCH, Size: int64(len(zipBytes)), SHA256: hex.EncodeToString(digest[:])}},
+	}, "", "  ")
+	signature := base64.StdEncoding.EncodeToString(ed25519.Sign(private, manifestBytes))
+
+	var apiHits, directHits int
+	direct := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		directHits++
+		if r.Header.Get("Authorization") != "" {
+			t.Errorf("unexpected auth header on public download: %q", r.Header.Get("Authorization"))
+		}
+		switch r.URL.Path {
+		case "/release.json":
+			w.Write(manifestBytes)
+		case "/release.json.sig":
+			w.Write([]byte(signature))
+		case "/" + zipName:
+			w.Write(zipBytes)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer direct.Close()
+
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		apiHits++
+		if r.Header.Get("Authorization") != "" {
+			t.Errorf("unexpected auth header on public API request: %q", r.Header.Get("Authorization"))
+		}
+		switch r.URL.Path {
+		case "/repos/ullallulla/sim-addon/releases/latest":
+			json.NewEncoder(w).Encode(map[string]any{"tag_name": "v1.2.0", "assets": []map[string]any{
+				{"name": "release.json", "url": "http://unused/1", "browser_download_url": direct.URL + "/release.json", "size": len(manifestBytes)},
+				{"name": "release.json.sig", "url": "http://unused/2", "browser_download_url": direct.URL + "/release.json.sig", "size": len(signature)},
+				{"name": zipName, "url": "http://unused/3", "browser_download_url": direct.URL + "/" + zipName, "size": len(zipBytes)},
+			}})
+		case "/repos/ullallulla/forbidden/releases/latest":
+			http.Error(w, "rate limit", http.StatusForbidden)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer api.Close()
+
+	client := &Client{Source: Source{Repo: "ullallulla/sim-addon", API: api.URL}}
+	release, err := client.Latest(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := client.Manifest(context.Background(), release, public)
+	if err != nil || manifest.Version != "1.2.0" {
+		t.Fatalf("manifest: %+v %v", manifest, err)
+	}
+	asset, _ := manifest.AssetFor(runtime.GOOS, runtime.GOARCH)
+	got, err := client.Package(context.Background(), release, asset)
+	if err != nil || !bytes.Equal(got, zipBytes) {
+		t.Fatalf("package: %v", err)
+	}
+	if apiHits != 1 || directHits != 3 {
+		t.Fatalf("expected 1 API call and 3 direct downloads, got api=%d direct=%d", apiHits, directHits)
+	}
+
+	forbidden := &Client{Source: Source{Repo: "ullallulla/forbidden", API: api.URL}}
+	if _, err := forbidden.Latest(context.Background()); err == nil || strings.Contains(err.Error(), "refused the token") {
+		t.Fatalf("tokenless 403 error should not mention a token refusal: %v", err)
+	}
+}
+
+func TestAddonChangedDetectsDifferencesBetweenVersions(t *testing.T) {
+	exe := "needsim"
+	if runtime.GOOS == "windows" {
+		exe += ".exe"
+	}
+	install := Install{Root: t.TempDir()}
+	writeAddon := func(dir string, files map[string]string) {
+		for name, body := range files {
+			p := filepath.Join(dir, filepath.FromSlash(name))
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	pkgWithAddon := func(v string, addon map[string]string) []byte {
+		root := fmt.Sprintf("needsim-%s-%s-%s/", v, runtime.GOOS, runtime.GOARCH)
+		files := map[string]string{
+			root + exe:                 "bin",
+			root + "engines/forever/x": "engine",
+			root + "VERSION":           v + "\n",
+		}
+		for name, body := range addon {
+			files[root+"addon/NeedSim/"+name] = body
+		}
+		return makeZip(t, files, map[string]os.FileMode{root + exe: 0o755})
+	}
+
+	// Base install has addon v1.
+	writeAddon(install.AddonDir(""), map[string]string{"NeedSim.toc": "v1", "Core.lua": "print(1)"})
+
+	if err := install.Unpack(pkgWithAddon("1.1.0", map[string]string{"NeedSim.toc": "v1", "Core.lua": "print(1)"}), "1.1.0"); err != nil {
+		t.Fatal(err)
+	}
+	if install.AddonChanged("", "1.1.0") {
+		t.Fatal("identical addon should not report changed")
+	}
+
+	if err := install.Unpack(pkgWithAddon("1.2.0", map[string]string{"NeedSim.toc": "v2", "Core.lua": "print(2)"}), "1.2.0"); err != nil {
+		t.Fatal(err)
+	}
+	if !install.AddonChanged("1.1.0", "1.2.0") {
+		t.Fatal("modified addon must report changed")
+	}
+
+	if err := install.Unpack(pkgWithAddon("1.3.0", map[string]string{"NeedSim.toc": "v2", "Core.lua": "print(2)", "Extra.lua": "new"}), "1.3.0"); err != nil {
+		t.Fatal(err)
+	}
+	if !install.AddonChanged("1.2.0", "1.3.0") || !install.AddonChanged("1.3.0", "1.2.0") {
+		t.Fatal("added or removed addon file must report changed")
+	}
+
+	// Package without an addon folder should not claim the addon changed.
+	if err := install.Unpack(goodPackage(t, "1.4.0"), "1.4.0"); err != nil {
+		t.Fatal(err)
+	}
+	if install.AddonChanged("1.3.0", "1.4.0") {
+		t.Fatal("package with no addon folder should not report changed")
+	}
+}

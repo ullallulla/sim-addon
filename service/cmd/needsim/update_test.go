@@ -235,3 +235,125 @@ func TestKeygenWritesOutsideTheRepositoryAndPrintsTheKey(t *testing.T) {
 		t.Fatal("an existing key must not be overwritten")
 	}
 }
+
+func TestPublicRepoUpdateDefaultRepoAndAddonChangeReminder(t *testing.T) {
+	public, private, _ := ed25519.GenerateKey(nil)
+	exe := "needsim"
+	if runtime.GOOS == "windows" {
+		exe += ".exe"
+	}
+	// Use a synthetic arch so the startup smoke-exec is skipped on Windows while still
+	// exercising the real API fetch, signature check, unpack, activate, addon diff, and rollback.
+	const testArch = "testarch"
+
+	makePkg := func(v string, addonLua string) []byte {
+		root := fmt.Sprintf("needsim-%s-%s-%s/", v, runtime.GOOS, testArch)
+		var buf bytes.Buffer
+		w := zip.NewWriter(&buf)
+		for name, body := range map[string]string{
+			root + exe:                        "bin " + v,
+			root + "engines/forever/file":     "engine",
+			root + "VERSION":                  v + "\n",
+			root + "addon/NeedSim/NeedSim.lua": addonLua,
+		} {
+			hdr := &zip.FileHeader{Name: name, Method: zip.Deflate}
+			hdr.SetMode(0o644)
+			if strings.HasSuffix(name, exe) {
+				hdr.SetMode(0o755)
+			}
+			f, _ := w.CreateHeader(hdr)
+			f.Write([]byte(body))
+		}
+		w.Close()
+		return buf.Bytes()
+	}
+
+	var currentVersion string
+	var currentArchive []byte
+	setRelease := func(v, addonLua string) {
+		currentVersion = v
+		currentArchive = makePkg(v, addonLua)
+	}
+	setRelease("1.1.0", "addon v1")
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			http.Error(w, "public repo should not need auth", http.StatusBadRequest)
+			return
+		}
+		name := fmt.Sprintf("needsim-%s-%s-%s.zip", currentVersion, runtime.GOOS, testArch)
+		digest := sha256.Sum256(currentArchive)
+		manifest, _ := json.Marshal(update.Manifest{
+			Version: currentVersion, Created: "2026-12-11T00:00:00Z",
+			Assets: []update.Asset{{Name: name, OS: runtime.GOOS, Arch: testArch, Size: int64(len(currentArchive)), SHA256: hex.EncodeToString(digest[:])}},
+		})
+		sig := base64.StdEncoding.EncodeToString(ed25519.Sign(private, manifest))
+		base := "http://" + r.Host
+		switch r.URL.Path {
+		case "/repos/ullallulla/sim-addon/releases/latest":
+			json.NewEncoder(w).Encode(map[string]any{"tag_name": "v" + currentVersion, "assets": []map[string]any{
+				{"name": "release.json", "url": base + "/unused", "browser_download_url": base + "/d/manifest"},
+				{"name": "release.json.sig", "url": base + "/unused", "browser_download_url": base + "/d/sig"},
+				{"name": name, "url": base + "/unused", "browser_download_url": base + "/d/pkg"},
+			}})
+		case "/d/manifest":
+			w.Write(manifest)
+		case "/d/sig":
+			w.Write([]byte(sig))
+		case "/d/pkg":
+			w.Write(currentArchive)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	savedDefault := defaultUpdateRepo
+	defaultUpdateRepo = "ullallulla/sim-addon"
+	t.Cleanup(func() { defaultUpdateRepo = savedDefault })
+
+	root, data := t.TempDir(), t.TempDir()
+	os.WriteFile(filepath.Join(root, "VERSION"), []byte("1.0.0\n"), 0o644)
+	os.WriteFile(filepath.Join(root, exe), []byte("base"), 0o755)
+	os.MkdirAll(filepath.Join(root, "addon", "NeedSim"), 0o755)
+	os.WriteFile(filepath.Join(root, "addon", "NeedSim", "NeedSim.lua"), []byte("addon v1"), 0o644)
+
+	env := updateEnvironment{
+		executable: filepath.Join(root, exe),
+		public:     func() (ed25519.PublicKey, error) { return public, nil },
+		goos:       runtime.GOOS,
+		goarch:     testArch,
+	}
+	run := func(args ...string) (int, string, string) {
+		var out, errs bytes.Buffer
+		code := runUpdateIn(env, append([]string{"-data-dir", data, "-api", server.URL}, args...), &out, &errs)
+		return code, out.String(), errs.String()
+	}
+
+	// Works out of the box with defaultUpdateRepo and no token or saved update.json.
+	if code, out, errs := run(); code != 0 || !strings.Contains(out, "Updated 1.0.0 → 1.1.0") {
+		t.Fatalf("public update 1.1.0: %d %q %q", code, out, errs)
+	} else if strings.Contains(out, "WoW addon") {
+		t.Fatalf("unchanged addon must not trigger reminder: %q", out)
+	}
+
+	// Next release changes the addon: reminder must be printed with the new addon path.
+	setRelease("1.2.0", "addon v2")
+	if code, out, errs := run(); code != 0 || !strings.Contains(out, "Updated 1.1.0 → 1.2.0") ||
+		!strings.Contains(out, "The WoW addon changed in this version") ||
+		!strings.Contains(out, filepath.Join("versions", "1.2.0", "addon", "NeedSim")) {
+		t.Fatalf("public update 1.2.0 with addon change: %d %q %q", code, out, errs)
+	}
+
+	// Rolling back to 1.1.0 (which has addon v1) must also remind the user.
+	if code, out, errs := run("-rollback"); code != 0 ||
+		!strings.Contains(out, "The WoW addon differs in this version") ||
+		!strings.Contains(out, filepath.Join("versions", "1.1.0", "addon", "NeedSim")) {
+		t.Fatalf("rollback with addon diff: %d %q %q", code, out, errs)
+	}
+
+	// Saving a public repo explicitly should not warn about storing a plain-text token.
+	if code, out, errs := run("-repo", "ullallulla/sim-addon"); code != 0 || strings.Contains(out, "plain text") {
+		t.Fatalf("saving public repo: %d %q %q", code, out, errs)
+	}
+}

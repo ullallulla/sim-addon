@@ -38,7 +38,7 @@ Usage:
   needsim compare [-timeout 30s] [-engine-cache <directory>] [-data-dir <directory>] <comparison.json|->
   needsim bulk [-timeout 30m] [-threads 0] [-max-combinations 500000] [-engine-cache <directory>] [-data-dir <directory>] <bulk-request.json|->
   needsim convert -rotation <rotation> -preset <rotation>-reference-v1|unbuffed-v1 [-engine-cache <directory>] <export.json|->
-  needsim update [-check] [-rollback] [-repo OWNER/REPO -token TOKEN] [-data-dir <directory>]
+  needsim update [-check] [-rollback] [-repo OWNER/REPO] [-token TOKEN] [-data-dir <directory>]
   needsim service unit [-system -user NAME] [-listen 127.0.0.1:7331] [-exe PATH]
   needsim release keygen [-out <private key file>]
   needsim version
@@ -132,7 +132,7 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	bulkMaxCombinations := flags.Int("bulk-max-combinations", worker.DefaultBulkMaxCombinations, "maximum gear combinations in one Gear Optimizer run")
 	queueSize := flags.Int("queue-size", httpapi.DefaultQueueSize, "comparisons that may wait behind the running one before new ones are refused")
 	dataDir := flags.String("data-dir", store.DefaultDir(), "directory for the database of imports and results and the newest run folders; one service owns it at a time")
-	noUpdateCheck := flags.Bool("no-update-check", false, "never look for newer releases (a daily check runs only when an update source is saved)")
+	noUpdateCheck := flags.Bool("no-update-check", false, "never look for newer releases")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0

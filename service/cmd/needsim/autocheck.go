@@ -38,8 +38,8 @@ func (c *updateChecker) Status() httpapi.UpdateStatus {
 	defer c.mu.Unlock()
 	status := c.status
 	// The source can be saved while the service runs, so ask each time.
-	source := readSource(c.configPath)
-	status.Configured = source.Repo != "" && source.Token != ""
+	source := effectiveSource(c.configPath)
+	status.Configured = source.Repo != ""
 	return status
 }
 
@@ -67,8 +67,8 @@ func (c *updateChecker) CheckNow(ctx context.Context) httpapi.UpdateStatus {
 
 // check returns the newer version, or "" when this one is current.
 func (c *updateChecker) check(ctx context.Context) (string, error) {
-	source := readSource(c.configPath)
-	if source.Repo == "" || source.Token == "" {
+	source := effectiveSource(c.configPath)
+	if source.Repo == "" {
 		return "", nil
 	}
 	if c.api != "" {

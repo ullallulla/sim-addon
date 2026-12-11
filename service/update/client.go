@@ -24,11 +24,11 @@ const (
 	maxPackageBytes  = 300 * 1024 * 1024
 )
 
-// Source says where releases are. The token is a read-only GitHub token for the
-// release repository; it is stored in plain text, so it should be exactly that.
+// Source says where releases are. Token is optional for public repositories; for a
+// private repository it is a read-only GitHub token (stored in plain text).
 type Source struct {
-	Repo  string `json:"repo"`  // OWNER/REPO
-	Token string `json:"token"` // read-only
+	Repo  string `json:"repo"`            // OWNER/REPO
+	Token string `json:"token,omitempty"` // optional for public repos; read-only for private repos
 	API   string `json:"api,omitempty"`
 }
 
@@ -47,9 +47,10 @@ type Client struct {
 }
 
 type releaseAsset struct {
-	Name string `json:"name"`
-	URL  string `json:"url"`
-	Size int64  `json:"size"`
+	Name               string `json:"name"`
+	URL                string `json:"url"`
+	BrowserDownloadURL string `json:"browser_download_url,omitempty"`
+	Size               int64  `json:"size"`
 }
 
 // Release is the latest release as GitHub reports it.
@@ -90,6 +91,7 @@ func (c *Client) get(ctx context.Context, url, accept string, limit int64) ([]by
 		return nil, err
 	}
 	request.Header.Set("Accept", accept)
+	request.Header.Set("User-Agent", "NeedSim")
 	request.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 	// The token goes only to the API's own host, never to a URL a response merely names.
 	if api, err := neturl.Parse(c.api()); c.Token != "" && err == nil && strings.EqualFold(api.Host, request.URL.Host) {
@@ -102,8 +104,14 @@ func (c *Client) get(ctx context.Context, url, accept string, limit int64) ([]by
 	defer response.Body.Close()
 	switch {
 	case response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusForbidden:
+		if c.Token == "" {
+			return nil, errors.New("GitHub refused the request (the repository may be private or rate-limited; try again later or set a token)")
+		}
 		return nil, errors.New("GitHub refused the token (expired, revoked, or without read access to the release repository)")
 	case response.StatusCode == http.StatusNotFound:
+		if c.Token == "" {
+			return nil, errors.New("GitHub could not find that release or repository")
+		}
 		return nil, errors.New("GitHub could not find that release or repository (or the token cannot see it)")
 	case response.StatusCode != http.StatusOK:
 		return nil, fmt.Errorf("GitHub answered %s", response.Status)
@@ -151,6 +159,15 @@ func (r *Release) asset(name string) (releaseAsset, bool) {
 	return releaseAsset{}, false
 }
 
+// assetURL picks the direct download URL for unauthenticated public releases (avoiding
+// REST API rate-limit hits) and the API asset URL when authenticating with a token.
+func (c *Client) assetURL(asset releaseAsset) string {
+	if c.Token == "" && asset.BrowserDownloadURL != "" {
+		return asset.BrowserDownloadURL
+	}
+	return asset.URL
+}
+
 // Manifest downloads and verifies the signed manifest. Nothing in it is trusted,
 // or even parsed, until the signature has been checked.
 func (c *Client) Manifest(ctx context.Context, release *Release, public ed25519.PublicKey) (*Manifest, error) {
@@ -159,11 +176,11 @@ func (c *Client) Manifest(ctx context.Context, release *Release, public ed25519.
 	if !ok || !signed {
 		return nil, errors.New("the release has no signed manifest (release.json and release.json.sig)")
 	}
-	manifestBytes, err := c.get(ctx, body.URL, "application/octet-stream", maxManifestBytes)
+	manifestBytes, err := c.get(ctx, c.assetURL(body), "application/octet-stream", maxManifestBytes)
 	if err != nil {
 		return nil, err
 	}
-	signatureBytes, err := c.get(ctx, signature.URL, "application/octet-stream", 4096)
+	signatureBytes, err := c.get(ctx, c.assetURL(signature), "application/octet-stream", 4096)
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +203,7 @@ func (c *Client) Package(ctx context.Context, release *Release, asset Asset) ([]
 	if asset.Size > maxPackageBytes {
 		return nil, errors.New("the package is larger than allowed")
 	}
-	data, err := c.get(ctx, listed.URL, "application/octet-stream", maxPackageBytes)
+	data, err := c.get(ctx, c.assetURL(listed), "application/octet-stream", maxPackageBytes)
 	if err != nil {
 		return nil, err
 	}

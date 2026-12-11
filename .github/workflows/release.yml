@@ -1,0 +1,206 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version without leading v (for example 0.1.0)'
+        required: true
+        type: string
+      publish:
+        description: 'Create and publish a GitHub Release (leave unchecked for a dry-run build)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-linux-engine:
+    name: Build Linux engine & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '^1.25.0'
+
+      - uses: arduino/setup-protoc@v3
+
+      - name: Restore Linux engine cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/engines
+          key: engine-linux-amd64-${{ hashFiles('worker/engine/engine.lock.json', 'worker/engine/bulk_cli.go', 'worker/engine/build.go', 'worker/engine/pgo.go') }}
+
+      - name: Build & smoke-test Linux engine
+        run: |
+          go run ./service/cmd/needsim engine build -target linux/amd64
+          go run ./service/cmd/needsim engine smoke -target linux/amd64
+
+      - name: Run Go tests
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Stage Linux engine artifacts
+        run: |
+          set -euo pipefail
+          rev=$(jq -r '.revision' worker/engine/engine.lock.json)
+          src=".cache/engines/forever/$rev"
+          dst="stage-linux/forever/$rev"
+          mkdir -p "$dst/build"
+          cp -a "$src/build/linux-amd64" "$dst/build/"
+          cp "$src/registered_effects.txt" "$dst/"
+          while IFS= read -r rel; do
+            mkdir -p "$dst/source/$(dirname "$rel")"
+            cp "$src/source/$rel" "$dst/source/$rel"
+          done < <(jq -r '.files | keys[]' worker/engine/engine.lock.json)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-linux-amd64
+          path: stage-linux
+          retention-days: 1
+
+  build-windows-engine:
+    name: Build Windows engine & test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '^1.25.0'
+
+      - uses: arduino/setup-protoc@v3
+
+      - name: Restore Windows engine cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/engines
+          key: engine-windows-amd64-${{ hashFiles('worker/engine/engine.lock.json', 'worker/engine/bulk_cli.go', 'worker/engine/build.go', 'worker/engine/pgo.go') }}
+
+      - name: Build & smoke-test Windows engine
+        shell: pwsh
+        run: |
+          go run ./service/cmd/needsim engine build -target windows/amd64
+          go run ./service/cmd/needsim engine smoke -target windows/amd64
+
+      - name: Run Go tests on Windows
+        shell: pwsh
+        run: |
+          go test ./service/... ./protocol/... ./addon/... ./scripts/release/...
+
+      - name: Stage Windows engine artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rev = (Get-Content worker/engine/engine.lock.json -Raw | ConvertFrom-Json).revision
+          $src = ".cache/engines/forever/$rev/build/windows-amd64"
+          $dst = "stage-windows/forever/$rev/build/windows-amd64"
+          New-Item -ItemType Directory -Force -Path $dst | Out-Null
+          Copy-Item -Path "$src/*" -Destination $dst -Recurse
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-windows-amd64
+          path: stage-windows
+          retention-days: 1
+
+  package-and-release:
+    name: Package, sign, and publish release
+    needs: [build-linux-engine, build-windows-engine]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '^1.25.0'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-linux-amd64
+          path: .cache/engines
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-windows-amd64
+          path: .cache/engines
+
+      - name: Resolve release version and mode
+        id: meta
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "push" ]; then
+            tag="${{ github.ref_name }}"
+            version="${tag#v}"
+            publish="true"
+          else
+            version="${{ inputs.version }}"
+            version="${version#v}"
+            tag="v${version}"
+            publish="${{ inputs.publish }}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+      - name: Package and sign release artifacts
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          args=(-version "${{ steps.meta.outputs.version }}" -repo "${{ github.repository }}" -out dist)
+          if [ -n "$RELEASE_SIGNING_KEY" ]; then
+            key_file="${RUNNER_TEMP}/release.key"
+            printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key_file"
+            chmod 600 "$key_file"
+            args+=(-key "$key_file")
+          elif [ "${{ steps.meta.outputs.publish }}" = "true" ]; then
+            echo "::error::RELEASE_SIGNING_KEY secret is not set. Run 'go run ./service/cmd/needsim release keygen', commit service/update/release.pub, and add the private key as the RELEASE_SIGNING_KEY repository secret."
+            exit 1
+          else
+            echo "::warning::RELEASE_SIGNING_KEY secret is not set; dry-run packages will be unsigned."
+          fi
+          go run ./scripts/release "${args[@]}"
+          rm -f "${RUNNER_TEMP}/release.key"
+          ls -lh dist/
+
+      - name: Upload built dist artifacts (dry-run or backup)
+        uses: actions/upload-artifact@v4
+        with:
+          name: needsim-dist-${{ steps.meta.outputs.version }}
+          path: dist/*
+          retention-days: 7
+
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ steps.meta.outputs.tag }}"
+          version="${{ steps.meta.outputs.version }}"
+          extra=()
+          if [[ "$version" == *-* ]]; then
+            extra+=(--prerelease)
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* \
+              --title "NeedSim $tag" \
+              --generate-notes \
+              "${extra[@]}"
+          fi

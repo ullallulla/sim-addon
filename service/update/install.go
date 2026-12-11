@@ -3,9 +3,11 @@ package update
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -51,6 +53,71 @@ func (i Install) Current() string {
 }
 
 func (i Install) versionDir(v string) string { return filepath.Join(i.Root, "versions", v) }
+
+// Dir is the directory holding a version ("" means the base install).
+func (i Install) Dir(v string) string {
+	if v == "" {
+		return i.Root
+	}
+	return i.versionDir(v)
+}
+
+// AddonDir is the WoW addon folder bundled with a version ("" means the base install).
+func (i Install) AddonDir(v string) string {
+	return filepath.Join(i.Dir(v), "addon", "NeedSim")
+}
+
+// AddonChanged reports whether the bundled addon/NeedSim files differ between two
+// installed versions. Returns false if the target version does not bundle an addon.
+func (i Install) AddonChanged(fromVersion, toVersion string) bool {
+	toFiles, err := hashDirectory(i.AddonDir(toVersion))
+	if err != nil || len(toFiles) == 0 {
+		return false
+	}
+	fromFiles, err := hashDirectory(i.AddonDir(fromVersion))
+	if err != nil {
+		return true
+	}
+	if len(fromFiles) != len(toFiles) {
+		return true
+	}
+	for name, digest := range toFiles {
+		if other, ok := fromFiles[name]; !ok || other != digest {
+			return true
+		}
+	}
+	return false
+}
+
+func hashDirectory(root string) (map[string][32]byte, error) {
+	info, err := os.Stat(root)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, os.ErrNotExist
+	}
+	files := map[string][32]byte{}
+	err = filepath.WalkDir(root, func(p string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil || entry.IsDir() {
+			return walkErr
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		files[filepath.ToSlash(rel)] = sha256.Sum256(data)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return files, nil
+}
 
 // Executable is the path of the service binary for a version ("" means the base).
 func (i Install) Executable(v string) string {

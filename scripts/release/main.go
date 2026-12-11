@@ -21,6 +21,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -47,17 +48,23 @@ func main() {
 	out := flag.String("out", "dist", "output directory")
 	cache := flag.String("cache-dir", engine.DefaultCacheDir, "cache holding the built engines for both targets")
 	keyFile := flag.String("key", "", "ed25519 private key (from `needsim release keygen`) to sign the manifest")
+	repo := flag.String("repo", "ullallulla/sim-addon", "default public GitHub repository (OWNER/REPO) embedded for `needsim update`; empty disables the default")
 	flag.Parse()
-	if err := run(*version, *out, *cache, *keyFile); err != nil {
+	if err := run(*version, *out, *cache, *keyFile, *repo); err != nil {
 		fmt.Fprintln(os.Stderr, "release:", err)
 		os.Exit(1)
 	}
 }
 
-func run(version, out, cache, keyFile string) error {
+func run(version, out, cache, keyFile, repo string) error {
 	// The updater's own check, so a signed release is always one it accepts.
 	if err := update.ValidVersion(version); err != nil {
 		return fmt.Errorf("-version: %w", err)
+	}
+	if repo != "" {
+		if err := (update.Source{Repo: repo}).Validate(); err != nil {
+			return fmt.Errorf("-repo: %w", err)
+		}
 	}
 	lock, err := engine.Pinned()
 	if err != nil {
@@ -72,13 +79,18 @@ func run(version, out, cache, keyFile string) error {
 	}
 	manifest := update.Manifest{Version: version, Created: time.Now().UTC().Format(time.RFC3339), EngineRevision: lock.Revision}
 	for _, t := range targets {
-		asset, err := build(version, out, cache, lock, t)
+		asset, err := build(version, out, cache, repo, lock, t)
 		if err != nil {
 			return fmt.Errorf("%s: %w", t, err)
 		}
 		manifest.Assets = append(manifest.Assets, asset)
 		fmt.Printf("built %s (%d bytes)\n", asset.Name, asset.Size)
 	}
+	addonZip, addonSize, err := buildAddonZip(version, out, "addon/NeedSim")
+	if err != nil {
+		return fmt.Errorf("addon zip: %w", err)
+	}
+	fmt.Printf("built %s (%d bytes)\n", addonZip, addonSize)
 	data, err := json.MarshalIndent(manifest, "", "  ")
 	if err != nil {
 		return err
@@ -95,6 +107,13 @@ func run(version, out, cache, keyFile string) error {
 	if err != nil {
 		return err
 	}
+	public, err := update.PublicKey()
+	if err != nil {
+		return fmt.Errorf("cannot sign release: %w", err)
+	}
+	if !bytes.Equal(private.Public().(ed25519.PublicKey), public) {
+		return fmt.Errorf("private key %s does not match service/update/release.pub", keyFile)
+	}
 	signature := base64.StdEncoding.EncodeToString(ed25519.Sign(private, data))
 	if err := os.WriteFile(filepath.Join(out, "release.json.sig"), []byte(signature+"\n"), 0o644); err != nil {
 		return err
@@ -103,16 +122,20 @@ func run(version, out, cache, keyFile string) error {
 	return nil
 }
 
-func build(version, out, cache string, lock engine.Lock, t target) (update.Asset, error) {
+func build(version, out, cache, repo string, lock engine.Lock, t target) (update.Asset, error) {
 	name := fmt.Sprintf("needsim-%s-%s-%s", version, t.goos, t.goarch)
 	root := name // top-level folder inside the zip
 	files := map[string][]byte{}
-	add := func(path string, data []byte) { files[root+"/"+filepath.ToSlash(path)] = data }
+	add := func(p string, data []byte) { files[root+"/"+filepath.ToSlash(p)] = data }
 
-	// The service, built reproducibly with the version recorded in it.
+	// The service, built reproducibly with the version (and optional default update repo) recorded in it.
 	binary := filepath.Join(os.TempDir(), fmt.Sprintf("needsim-build-%s-%s%s", t.goos, t.goarch, t.exe("")))
 	defer os.Remove(binary)
-	command := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-ldflags", "-s -w -X main.version="+version, "-o", binary, "./service/cmd/needsim")
+	ldflags := "-s -w -X main.version=" + version
+	if repo != "" {
+		ldflags += " -X main.defaultUpdateRepo=" + repo
+	}
+	command := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-ldflags", ldflags, "-o", binary, "./service/cmd/needsim")
 	command.Env = append(os.Environ(), "GOOS="+t.goos, "GOARCH="+t.goarch, "CGO_ENABLED=0")
 	if output, err := command.CombinedOutput(); err != nil {
 		return update.Asset{}, fmt.Errorf("build the service: %w\n%s", err, output)
@@ -152,19 +175,12 @@ func build(version, out, cache string, lock engine.Lock, t target) (update.Asset
 	add(engineRoot+"/"+engine.RegisteredEffectsFile, effects)
 
 	// The addon, without its tests.
-	err = filepath.WalkDir("addon/NeedSim", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return err
-		}
-		content, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		add(filepath.Join("addon", strings.TrimPrefix(path, "addon/")), content)
-		return nil
-	})
+	addonFiles, err := collectAddonFiles("addon/NeedSim")
 	if err != nil {
 		return update.Asset{}, err
+	}
+	for rel, content := range addonFiles {
+		add("addon/NeedSim/"+rel, content)
 	}
 
 	guide, err := os.ReadFile("docs/FRIENDS.md")
@@ -187,9 +203,50 @@ func build(version, out, cache string, lock engine.Lock, t target) (update.Asset
 	return update.Asset{Name: filepath.Base(path), OS: t.goos, Arch: t.goarch, Size: size, SHA256: digest}, nil
 }
 
+// collectAddonFiles reads every file under addonDir and returns them keyed by
+// forward-slash relative path, so packaging works identically on Windows and Linux.
+func collectAddonFiles(addonDir string) (map[string][]byte, error) {
+	files := map[string][]byte{}
+	err := filepath.WalkDir(addonDir, func(p string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(addonDir, p)
+		if err != nil {
+			return err
+		}
+		content, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		files[filepath.ToSlash(rel)] = content
+		return nil
+	})
+	return files, err
+}
+
+// buildAddonZip writes a standalone NeedSim-addon-<version>.zip with NeedSim/ at
+// the root so friends can download just the WoW addon from GitHub Releases.
+func buildAddonZip(version, out, addonDir string) (string, int64, error) {
+	addonFiles, err := collectAddonFiles(addonDir)
+	if err != nil {
+		return "", 0, err
+	}
+	files := make(map[string][]byte, len(addonFiles))
+	for rel, content := range addonFiles {
+		files["NeedSim/"+rel] = content
+	}
+	name := fmt.Sprintf("NeedSim-addon-%s.zip", version)
+	size, _, err := writeZip(filepath.Join(out, name), files)
+	if err != nil {
+		return "", 0, err
+	}
+	return name, size, nil
+}
+
 // writeZip writes files in sorted order with fixed timestamps, so the same inputs
 // give the same archive; executables keep their execute bit.
-func writeZip(path string, files map[string][]byte) (int64, string, error) {
+func writeZip(outPath string, files map[string][]byte) (int64, string, error) {
 	names := make([]string, 0, len(files))
 	for name := range files {
 		names = append(names, name)
@@ -200,7 +257,7 @@ func writeZip(path string, files map[string][]byte) (int64, string, error) {
 	for _, name := range names {
 		header := &zip.FileHeader{Name: name, Method: zip.Deflate, Modified: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
 		mode := fs.FileMode(0o644)
-		if base := filepath.Base(name); base == "needsim" || base == "wowsimcli" {
+		if base := path.Base(name); base == "needsim" || base == "wowsimcli" || base == "needsim-bulk" {
 			mode = 0o755
 		}
 		header.SetMode(mode)
@@ -215,7 +272,7 @@ func writeZip(path string, files map[string][]byte) (int64, string, error) {
 	if err := archive.Close(); err != nil {
 		return 0, "", err
 	}
-	if err := os.WriteFile(path, buffer.Bytes(), 0o644); err != nil {
+	if err := os.WriteFile(outPath, buffer.Bytes(), 0o644); err != nil {
 		return 0, "", err
 	}
 	digest := sha256.Sum256(buffer.Bytes())

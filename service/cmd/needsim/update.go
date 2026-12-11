@@ -19,6 +19,11 @@ import (
 	"needsim/service/update"
 )
 
+// defaultUpdateRepo is set by release builds (for example "ullallulla/sim-addon")
+// so friends can run `needsim update` against a public GitHub repo with no setup.
+// Empty in development builds, which never contact GitHub unless a source is saved.
+var defaultUpdateRepo = ""
+
 // updateEnvironment is everything `needsim update` touches outside its arguments,
 // so tests can point it at temporary folders and a fake release server.
 type updateEnvironment struct {
@@ -54,7 +59,7 @@ func runUpdateIn(environment updateEnvironment, args []string, stdout, stderr io
 	check := flags.Bool("check", false, "only report whether a newer version exists")
 	rollback := flags.Bool("rollback", false, "return to the previous version")
 	repo := flags.String("repo", "", "release repository, OWNER/REPO (saved for next time)")
-	token := flags.String("token", "", "read-only GitHub token for that repository (saved in plain text for next time)")
+	token := flags.String("token", "", "optional read-only GitHub token for a private repository (saved in plain text for next time)")
 	api := flags.String("api", "", "GitHub API root (for testing)")
 	dataDir := flags.String("data-dir", store.DefaultDir(), "data directory, where the update settings are kept")
 	if err := flags.Parse(args); err != nil {
@@ -69,9 +74,12 @@ func runUpdateIn(environment updateEnvironment, args []string, stdout, stderr io
 	}
 	configPath := filepath.Join(*dataDir, "update.json")
 	if *repo != "" || *token != "" {
-		source := readSource(configPath)
+		source := effectiveSource(configPath)
 		if *repo != "" {
 			source.Repo = *repo
+			if *token == "" {
+				source.Token = ""
+			}
 		}
 		if *token != "" {
 			source.Token = *token
@@ -84,13 +92,18 @@ func runUpdateIn(environment updateEnvironment, args []string, stdout, stderr io
 			fmt.Fprintln(stderr, "Could not save the update settings:", err)
 			return 1
 		}
-		fmt.Fprintf(stdout, "Saved the update source %s (the token is stored in plain text in %s).\n", source.Repo, configPath)
+		if source.Token != "" {
+			fmt.Fprintf(stdout, "Saved the update source %s (the token is stored in plain text in %s).\n", source.Repo, configPath)
+		} else {
+			fmt.Fprintf(stdout, "Saved the update source %s.\n", source.Repo)
+		}
 		if !*check && !*rollback {
 			return 0
 		}
 	}
 
 	install := update.FindInstall(environment.executable)
+	previous := install.Current()
 	running := installedVersion(install)
 	if pid, busy := store.InUse(*dataDir); busy && !*check {
 		fmt.Fprintf(stderr, "The NeedSim service is running (process %d). Stop it first, then update.\n", pid)
@@ -103,16 +116,20 @@ func runUpdateIn(environment updateEnvironment, args []string, stdout, stderr io
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
-		if to == "" {
-			to = install.BaseVersion() + " (the version this folder was unpacked as)"
+		display := to
+		if display == "" {
+			display = install.BaseVersion() + " (the version this folder was unpacked as)"
 		}
-		fmt.Fprintf(stdout, "Rolled back to %s. Start NeedSim again to use it.\n", to)
+		fmt.Fprintf(stdout, "Rolled back to %s. Start NeedSim again to use it.\n", display)
+		if install.AddonChanged(previous, to) {
+			fmt.Fprintf(stdout, "The WoW addon differs in this version. Copy %s into your WoW Interface/AddOns/ folder.\n", install.AddonDir(to))
+		}
 		return 0
 	}
 
-	source := readSource(configPath)
-	if source.Repo == "" || source.Token == "" {
-		fmt.Fprintln(stderr, "No update source is set. Run: needsim update --repo OWNER/REPO --token TOKEN")
+	source := effectiveSource(configPath)
+	if source.Repo == "" {
+		fmt.Fprintln(stderr, "No update source is set. Run: needsim update --repo OWNER/REPO (add --token TOKEN for a private repository)")
 		return 1
 	}
 	if *api != "" {
@@ -182,8 +199,12 @@ func runUpdateIn(environment updateEnvironment, args []string, stdout, stderr io
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+	addonChanged := install.AddonChanged(previous, manifest.Version)
 	install.Prune(3)
 	fmt.Fprintf(stdout, "Updated %s → %s. Start NeedSim again to use it (needsim update --rollback goes back).\n", running, manifest.Version)
+	if addonChanged {
+		fmt.Fprintf(stdout, "The WoW addon changed in this version. Copy %s into your WoW Interface/AddOns/ folder.\n", install.AddonDir(manifest.Version))
+	}
 	return 0
 }
 
@@ -211,6 +232,14 @@ func readSource(path string) update.Source {
 	var source update.Source
 	if data, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(data, &source)
+	}
+	return source
+}
+
+func effectiveSource(path string) update.Source {
+	source := readSource(path)
+	if source.Repo == "" && defaultUpdateRepo != "" {
+		source.Repo = defaultUpdateRepo
 	}
 	return source
 }

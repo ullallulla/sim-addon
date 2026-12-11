@@ -50,14 +50,13 @@ needsim update              # download, verify and install it
 needsim update --rollback   # go back to the previous version
 ```
 
-The first time, tell it where releases live (your friend who sent this gives you both values):
+Stop NeedSim before running `needsim update`. Updates are downloaded from GitHub Releases and checked
+against a signature before anything is installed. If the WoW addon changed in a new version, `needsim update`
+will tell you which `addon/NeedSim` folder to copy into your WoW `Interface/AddOns/` folder (NeedSim never
+modifies your WoW folder directly).
 
-```
-needsim update --repo OWNER/REPO --token THE_TOKEN
-```
-
-The token is stored in plain text in your NeedSim data folder, so treat that folder like a
-password file. Updates are checked against a signature before anything is installed.
+You can also always download the latest build or standalone addon zip manually from
+https://github.com/ullallulla/sim-addon/releases/latest.
 
 ## Where things are
 
