@@ -44,14 +44,15 @@ type BulkFreeze struct {
 
 // BulkRequest is the input to EstimateBulk and RunBulk.
 type BulkRequest struct {
-	Export                *protocol.Request `json:"export"`
-	Settings              ExportSettings    `json:"settings"`
-	Items                 []BulkItemChoice  `json:"items"`
-	ExcludedEquippedSlots []string          `json:"excluded_equipped_slots,omitempty"`
-	Freeze                BulkFreeze        `json:"freeze,omitempty"`
-	TopResults            int               `json:"top_results,omitempty"`
-	RequireMeleeHitCap    bool              `json:"require_melee_hit_cap,omitempty"`
-	RequireSpellHitCap    bool              `json:"require_spell_hit_cap,omitempty"`
+	Export                   *protocol.Request `json:"export"`
+	Settings                 ExportSettings    `json:"settings"`
+	Items                    []BulkItemChoice  `json:"items"`
+	ExcludedEquippedSlots    []string          `json:"excluded_equipped_slots,omitempty"`
+	EquippedEnchantOverrides map[string]int    `json:"equipped_enchant_overrides,omitempty"`
+	Freeze                   BulkFreeze        `json:"freeze,omitempty"`
+	TopResults               int               `json:"top_results,omitempty"`
+	RequireMeleeHitCap       bool              `json:"require_melee_hit_cap,omitempty"`
+	RequireSpellHitCap       bool              `json:"require_spell_hit_cap,omitempty"`
 }
 
 // BulkHitStats records one loadout's effective melee and spell hit percentages
@@ -199,18 +200,19 @@ func ReadBulkRequest(reader io.Reader) (*BulkRequest, *protocol.Error) {
 }
 
 type preparedBulk struct {
-	request        *BulkRequest
-	spec           specDefinition
-	class          classes.Class
-	caps           *classes.Capabilities
-	catalog        *itemCatalog
-	baselineGear   []map[string]any
-	excludedSlots  []int
-	assumptions    []string
-	countNative    []byte
-	runNative      []byte
-	topResults     int
-	highIterations int
+	request          *BulkRequest
+	spec             specDefinition
+	class            classes.Class
+	caps             *classes.Capabilities
+	catalog          *itemCatalog
+	baselineGear     []map[string]any
+	excludedSlots    []int
+	equippedEnchants map[int]int
+	assumptions      []string
+	countNative      []byte
+	runNative        []byte
+	topResults       int
+	highIterations   int
 }
 
 func parseExcludedEquippedSlots(slots []string, freeze BulkFreeze) ([]int, map[int]bool, *protocol.Error) {
@@ -243,8 +245,72 @@ func parseExcludedEquippedSlots(slots []string, freeze BulkFreeze) ([]int, map[i
 	return ordered, excludedSet, nil
 }
 
-func cloneBaseInputClearingSlots(baseInput map[string]any, excludedSet map[int]bool) map[string]any {
-	if len(excludedSet) == 0 {
+func parseEquippedEnchantOverrides(
+	overrides map[string]int,
+	baselineGear []map[string]any,
+	excludedSet map[int]bool,
+	catalog *itemCatalog,
+	classID int,
+) (map[int]int, *protocol.Error) {
+	if len(overrides) == 0 {
+		return nil, nil
+	}
+	slotIndex := make(map[string]int, len(exportSlots))
+	for i, s := range exportSlots {
+		slotIndex[string(s)] = i
+	}
+	parsed := make(map[int]int, len(overrides))
+	for rawSlot, enchantID := range overrides {
+		idx, ok := slotIndex[rawSlot]
+		if !ok {
+			return nil, problem("invalid_bulk_request", fmt.Sprintf("Unknown equipped slot %q in equipped_enchant_overrides.", rawSlot))
+		}
+		if enchantID < 0 || int64(enchantID) > math.MaxInt32 {
+			return nil, problem("invalid_bulk_request", fmt.Sprintf("Enchant ID for equipped slot %s must be a non-negative 32-bit integer.", rawSlot))
+		}
+		if excludedSet[idx] {
+			continue
+		}
+		if idx >= len(baselineGear) {
+			return nil, problem("invalid_bulk_request", fmt.Sprintf("Equipped slot %s is empty and cannot have an enchant override.", rawSlot))
+		}
+		itemID := jsonInt(baselineGear[idx], "id")
+		if itemID <= 0 {
+			return nil, problem("invalid_bulk_request", fmt.Sprintf("Equipped slot %s is empty and cannot have an enchant override.", rawSlot))
+		}
+		currentEnchant := jsonInt(baselineGear[idx], "enchant")
+		if enchantID == currentEnchant {
+			continue
+		}
+		if enchantID != 0 {
+			row, exists := catalog.items[itemID]
+			if !exists {
+				return nil, problem("invalid_candidate", fmt.Sprintf("The simulator does not know equipped item %d in slot %s.", itemID, rawSlot))
+			}
+			allowed := false
+			for _, enchant := range catalog.enchants[enchantID] {
+				if enchant.Types[row.Type] && enchant.fits(row) {
+					if !enchant.supportedFor(classID) {
+						return nil, problem("invalid_candidate", fmt.Sprintf("Enchant %d on %s is not supported for this class.", enchantID, row.Name))
+					}
+					allowed = true
+					break
+				}
+			}
+			if !allowed {
+				return nil, problem("invalid_candidate", fmt.Sprintf("Enchant %d is unknown or does not fit %s.", enchantID, row.Name))
+			}
+		}
+		parsed[idx] = enchantID
+	}
+	if len(parsed) == 0 {
+		return nil, nil
+	}
+	return parsed, nil
+}
+
+func cloneBaseInputForCandidates(baseInput map[string]any, excludedSet map[int]bool, equippedEnchants map[int]int) map[string]any {
+	if len(excludedSet) == 0 && len(equippedEnchants) == 0 {
 		return baseInput
 	}
 	copyMap := func(src map[string]any) map[string]any {
@@ -262,6 +328,19 @@ func cloneBaseInputClearingSlots(baseInput map[string]any, excludedSet map[int]b
 	player := copyMap(players[0].(map[string]any))
 	equip := copyMap(player["equipment"].(map[string]any))
 	items := append([]any(nil), equip["items"].([]any)...)
+	for idx, enchantID := range equippedEnchants {
+		if idx >= 0 && idx < len(items) {
+			if slotMap, ok := items[idx].(map[string]any); ok {
+				copied := copyMap(slotMap)
+				if enchantID == 0 {
+					delete(copied, "enchant")
+				} else {
+					copied["enchant"] = enchantID
+				}
+				items[idx] = copied
+			}
+		}
+	}
 	for idx := range excludedSet {
 		if idx >= 0 && idx < len(items) {
 			items[idx] = map[string]any{}
@@ -384,8 +463,8 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 	if exclErr != nil {
 		return nil, exclErr
 	}
-	if len(req.Items) == 0 && len(excludedSlots) == 0 {
-		return nil, problem("invalid_bulk_request", "Select at least one additional item or uncheck an equipped item to compare against your equipped gear.")
+	if len(req.Items) == 0 && len(excludedSlots) == 0 && len(req.EquippedEnchantOverrides) == 0 {
+		return nil, problem("invalid_bulk_request", "Select at least one additional item, change an equipped item's enchant, or uncheck an equipped item to compare against your equipped gear.")
 	}
 	if len(req.Items) > maxBulkItems {
 		return nil, problem("invalid_bulk_request", fmt.Sprintf("At most %d additional items can be selected at once.", maxBulkItems))
@@ -458,8 +537,12 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 			activeExcluded++
 		}
 	}
-	if len(req.Items) == 0 && activeExcluded == 0 {
-		return nil, problem("invalid_bulk_request", "Select at least one additional item or uncheck an equipped item to compare against your equipped gear.")
+	equippedEnchants, enchErr := parseEquippedEnchantOverrides(req.EquippedEnchantOverrides, baselineGear, excludedSet, catalog, class.ID)
+	if enchErr != nil {
+		return nil, enchErr
+	}
+	if len(req.Items) == 0 && activeExcluded == 0 && len(equippedEnchants) == 0 {
+		return nil, problem("invalid_bulk_request", "Select at least one additional item, change an equipped item's enchant, or uncheck an equipped item to compare against your equipped gear.")
 	}
 
 	// Build set of character's professions (rank 300).
@@ -604,7 +687,7 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 
 	countBaseInput := baseInput
 	if !req.RequireMeleeHitCap && !req.RequireSpellHitCap {
-		countBaseInput = cloneBaseInputClearingSlots(baseInput, excludedSet)
+		countBaseInput = cloneBaseInputForCandidates(baseInput, excludedSet, equippedEnchants)
 	}
 	countRaw, marshalErr := json.Marshal(map[string]any{
 		"baseRequest":  countBaseInput,
@@ -658,18 +741,19 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 	}
 
 	return &preparedBulk{
-		request:        req,
-		spec:           spec,
-		class:          class,
-		caps:           caps,
-		catalog:        catalog,
-		baselineGear:   baselineGear,
-		excludedSlots:  excludedSlots,
-		assumptions:    assumptions,
-		countNative:    countNative,
-		runNative:      runNative,
-		topResults:     topResults,
-		highIterations: highIterations,
+		request:          req,
+		spec:             spec,
+		class:            class,
+		caps:             caps,
+		catalog:          catalog,
+		baselineGear:     baselineGear,
+		excludedSlots:    excludedSlots,
+		equippedEnchants: equippedEnchants,
+		assumptions:      assumptions,
+		countNative:      countNative,
+		runNative:        runNative,
+		topResults:       topResults,
+		highIterations:   highIterations,
 	}, nil
 }
 
@@ -709,6 +793,9 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 	if requireMelee || requireSpell {
 		if len(prepared.excludedSlots) > 0 {
 			cmdArgs = append(cmdArgs, "--exclude-equipped-slots", joinSlotIndices(prepared.excludedSlots))
+		}
+		if len(prepared.equippedEnchants) > 0 {
+			cmdArgs = append(cmdArgs, "--equipped-enchant-overrides", joinSlotEnchants(prepared.equippedEnchants))
 		}
 		if requireMelee {
 			cmdArgs = append(cmdArgs, "--require-melee-hit-cap")
@@ -854,6 +941,9 @@ func (r *Runner) RunBulk(ctx context.Context, req *BulkRequest, onProgress func(
 	cmdArgs := []string{"run", "--infile", inputPath, "--outfile", outputPath, "--abort-on-stdin-eof"}
 	if len(prepared.excludedSlots) > 0 {
 		cmdArgs = append(cmdArgs, "--exclude-equipped-slots", joinSlotIndices(prepared.excludedSlots))
+	}
+	if len(prepared.equippedEnchants) > 0 {
+		cmdArgs = append(cmdArgs, "--equipped-enchant-overrides", joinSlotEnchants(prepared.equippedEnchants))
 	}
 	if req.RequireMeleeHitCap {
 		cmdArgs = append(cmdArgs, "--require-melee-hit-cap")
@@ -1026,6 +1116,16 @@ func joinSlotIndices(slots []int) string {
 	parts := make([]string, len(slots))
 	for i, idx := range slots {
 		parts[i] = strconv.Itoa(idx)
+	}
+	return strings.Join(parts, ",")
+}
+
+func joinSlotEnchants(overrides map[int]int) string {
+	parts := make([]string, 0, len(overrides))
+	for idx := range exportSlots {
+		if ench, ok := overrides[idx]; ok {
+			parts = append(parts, strconv.Itoa(idx)+"="+strconv.Itoa(ench))
+		}
 	}
 	return strings.Join(parts, ",")
 }

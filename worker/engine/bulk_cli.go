@@ -272,6 +272,7 @@ func runCount(args []string) {
 	flags := flag.NewFlagSet("count", flag.ExitOnError)
 	infile := flags.String("infile", "", "path to BulkCombinationCountRequest JSON")
 	excludeEquippedSlots := flags.String("exclude-equipped-slots", "", "comma-separated equipment slot indices to exclude from generated candidates")
+	equippedEnchantOverridesFlag := flags.String("equipped-enchant-overrides", "", "comma-separated slot=enchantId overrides for equipped items in generated candidates")
 	requireMeleeHitCap := flags.Bool("require-melee-hit-cap", false, "keep only combinations that meet the melee hit cap")
 	requireSpellHitCap := flags.Bool("require-spell-hit-cap", false, "keep only combinations that meet the spell hit cap")
 	maxFilterCandidates := flags.Int("max-filter-candidates", defaultMaxFilterCandidates, "maximum unfiltered combinations to evaluate for hit cap filtering")
@@ -287,6 +288,11 @@ func runCount(args []string) {
 		fmt.Fprintf(os.Stderr, "invalid --exclude-equipped-slots: %v\n", err)
 		os.Exit(2)
 	}
+	equippedEnchants, err := parseSlotEnchants(*equippedEnchantOverridesFlag)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "invalid --equipped-enchant-overrides: %v\n", err)
+		os.Exit(2)
+	}
 	data, err := os.ReadFile(*infile)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "read input: %v\n", err)
@@ -298,8 +304,9 @@ func runCount(args []string) {
 		os.Exit(1)
 	}
 	countReq := req
-	if len(excludedSlots) > 0 {
+	if len(excludedSlots) > 0 || len(equippedEnchants) > 0 {
 		cloned := googleProto.Clone(req).(*proto.BulkCombinationCountRequest)
+		applyBaseRequestEnchantOverrides(cloned.GetBaseRequest(), equippedEnchants)
 		clearBaseRequestSlots(cloned.GetBaseRequest(), excludedSlots)
 		countReq = cloned
 	}
@@ -338,7 +345,7 @@ func runCount(args []string) {
 		BaseRequest:  req.GetBaseRequest(),
 		BulkSettings: req.GetBulkSettings(),
 	}
-	if err := populateCandidates(simReq, excludedSlots); err != nil {
+	if err := populateCandidates(simReq, excludedSlots, equippedEnchants); err != nil {
 		out, _ := json.Marshal(countResultOut{Error: &bulkErrorOut{Message: err.Error()}})
 		fmt.Println(string(out))
 		return
@@ -380,6 +387,7 @@ func runBulk(args []string) {
 	outfile := flags.String("outfile", "", "path to write BulkSimResult JSON")
 	abortOnStdinEOF := flags.Bool("abort-on-stdin-eof", false, "abort the bulk simulation when stdin closes")
 	excludeEquippedSlots := flags.String("exclude-equipped-slots", "", "comma-separated equipment slot indices to exclude from generated candidates")
+	equippedEnchantOverridesFlag := flags.String("equipped-enchant-overrides", "", "comma-separated slot=enchantId overrides for equipped items in generated candidates")
 	requireMeleeHitCap := flags.Bool("require-melee-hit-cap", false, "keep only combinations that meet the melee hit cap")
 	requireSpellHitCap := flags.Bool("require-spell-hit-cap", false, "keep only combinations that meet the spell hit cap")
 	maxFilterCandidates := flags.Int("max-filter-candidates", defaultMaxFilterCandidates, "maximum unfiltered combinations to evaluate for hit cap filtering")
@@ -395,6 +403,11 @@ func runBulk(args []string) {
 		fmt.Fprintf(os.Stderr, "invalid --exclude-equipped-slots: %v\n", err)
 		os.Exit(2)
 	}
+	equippedEnchants, err := parseSlotEnchants(*equippedEnchantOverridesFlag)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "invalid --equipped-enchant-overrides: %v\n", err)
+		os.Exit(2)
+	}
 	data, err := os.ReadFile(*infile)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "read input: %v\n", err)
@@ -405,7 +418,7 @@ func runBulk(args []string) {
 		fmt.Fprintf(os.Stderr, "decode request: %v\n", err)
 		os.Exit(1)
 	}
-	if err := populateCandidates(req, excludedSlots); err != nil {
+	if err := populateCandidates(req, excludedSlots, equippedEnchants); err != nil {
 		fmt.Fprintf(os.Stderr, "generate candidates: %v\n", err)
 		os.Exit(1)
 	}
@@ -517,14 +530,15 @@ func writeBulkResult(outfile *string, finalResult *bulkSimResultOut) {
 	}
 }
 
-func populateCandidates(req *proto.BulkSimRequest, excludedSlots map[int]bool) error {
+func populateCandidates(req *proto.BulkSimRequest, excludedSlots map[int]bool, equippedEnchants map[int]int32) error {
 	if len(req.GetCandidates()) == 0 {
 		candReq := &proto.BulkCandidatesRequest{
 			BaseRequest:  req.GetBaseRequest(),
 			BulkSettings: req.GetBulkSettings(),
 		}
-		if len(excludedSlots) > 0 {
+		if len(excludedSlots) > 0 || len(equippedEnchants) > 0 {
 			genReq := googleProto.Clone(req).(*proto.BulkSimRequest)
+			applyBaseRequestEnchantOverrides(genReq.GetBaseRequest(), equippedEnchants)
 			clearEquipmentSlots(genReq, excludedSlots)
 			candReq.BaseRequest = genReq.GetBaseRequest()
 		}
@@ -534,7 +548,7 @@ func populateCandidates(req *proto.BulkSimRequest, excludedSlots map[int]bool) e
 		}
 		req.Candidates = candRes.GetCandidates()
 	}
-	applyExplicitItemEnchants(req, excludedSlots)
+	applyExplicitItemEnchants(req, excludedSlots, equippedEnchants)
 	return nil
 }
 
@@ -1389,6 +1403,49 @@ func parseSlotIndices(raw string) (map[int]bool, error) {
 	return out, nil
 }
 
+func parseSlotEnchants(raw string) (map[int]int32, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	out := map[int]int32{}
+	for _, part := range strings.Split(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		slotStr, enchStr, ok := strings.Cut(part, "=")
+		if !ok {
+			return nil, fmt.Errorf("invalid slot enchant override %q", part)
+		}
+		idx, err := strconv.Atoi(strings.TrimSpace(slotStr))
+		if err != nil || idx < 0 || idx >= 17 {
+			return nil, fmt.Errorf("invalid slot index %q", slotStr)
+		}
+		ench, err := strconv.Atoi(strings.TrimSpace(enchStr))
+		if err != nil || ench < 0 || int64(ench) > math.MaxInt32 {
+			return nil, fmt.Errorf("invalid enchant id %q", enchStr)
+		}
+		out[idx] = int32(ench)
+	}
+	return out, nil
+}
+
+func applyBaseRequestEnchantOverrides(baseReq *proto.RaidSimRequest, overrides map[int]int32) {
+	if len(overrides) == 0 {
+		return
+	}
+	parties := baseReq.GetRaid().GetParties()
+	if len(parties) == 0 || len(parties[0].GetPlayers()) == 0 {
+		return
+	}
+	items := parties[0].GetPlayers()[0].GetEquipment().GetItems()
+	for idx, enchantID := range overrides {
+		if idx >= 0 && idx < len(items) && items[idx] != nil && items[idx].GetId() != 0 {
+			items[idx].Enchant = enchantID
+		}
+	}
+}
+
 func clearEquipmentSlots(req *proto.BulkSimRequest, excluded map[int]bool) {
 	clearBaseRequestSlots(req.GetBaseRequest(), excluded)
 }
@@ -1706,17 +1763,48 @@ type itemEnchantKey struct {
 	randomSuffix int32
 }
 
+func pairedSlotIndex(slotIdx int) int {
+	switch proto.ItemSlot(slotIdx) {
+	case proto.ItemSlot_ItemSlotFinger1:
+		return int(proto.ItemSlot_ItemSlotFinger2)
+	case proto.ItemSlot_ItemSlotFinger2:
+		return int(proto.ItemSlot_ItemSlotFinger1)
+	case proto.ItemSlot_ItemSlotMainHand:
+		return int(proto.ItemSlot_ItemSlotOffHand)
+	case proto.ItemSlot_ItemSlotOffHand:
+		return int(proto.ItemSlot_ItemSlotMainHand)
+	default:
+		return -1
+	}
+}
+
 // applyExplicitItemEnchants preserves each user-selected item's exact enchant
-// (including 0 for unenchanted items, or the real enchant on a bag item) instead
-// of upstream bulk generator's default carry-over from the equipped slot.
-func applyExplicitItemEnchants(req *proto.BulkSimRequest, excludedSlots map[int]bool) {
+// (including 0 for unenchanted items, or the real enchant on a bag item) and
+// each equipped item's effective enchant (including overrides when swapped
+// across paired slots) instead of upstream bulk generator's default carry-over
+// from the equipped slot.
+func applyExplicitItemEnchants(req *proto.BulkSimRequest, excludedSlots map[int]bool, equippedEnchants map[int]int32) {
 	settings := req.GetBulkSettings()
-	if settings == nil || len(settings.GetItems()) == 0 || len(settings.GetEnchants()) > 0 {
+	if settings == nil || (len(settings.GetItems()) == 0 && len(equippedEnchants) == 0) || len(settings.GetEnchants()) > 0 {
 		return
 	}
 	player := req.GetBaseRequest().GetRaid().GetParties()[0].GetPlayers()[0]
 	baseItems := player.GetEquipment().GetItems()
 	isEnchanter := player.GetProfession1() == proto.Profession_Enchanting || player.GetProfession2() == proto.Profession_Enchanting
+
+	effectiveBaseEnchant := func(slotIdx int) int32 {
+		if override, ok := equippedEnchants[slotIdx]; ok {
+			return override
+		}
+		if slotIdx >= 0 && slotIdx < len(baseItems) && baseItems[slotIdx] != nil {
+			return baseItems[slotIdx].GetEnchant()
+		}
+		return 0
+	}
+	matchesBaseSlot := func(slotIdx int, item *proto.ItemSpec) bool {
+		return slotIdx >= 0 && !excludedSlots[slotIdx] && slotIdx < len(baseItems) && baseItems[slotIdx] != nil &&
+			baseItems[slotIdx].GetId() == item.GetId() && baseItems[slotIdx].GetRandomSuffix() == item.GetRandomSuffix()
+	}
 
 	selectedEnchants := map[itemEnchantKey][]int32{}
 	for _, spec := range settings.GetItems() {
@@ -1749,23 +1837,43 @@ func applyExplicitItemEnchants(req *proto.BulkSimRequest, excludedSlots map[int]
 			}
 			key := itemEnchantKey{id: item.GetId(), randomSuffix: item.GetRandomSuffix()}
 			enchants, hasSelected := selectedEnchants[key]
-			isSameAsBase := !excludedSlots[slotIdx] && slotIdx < len(baseItems) && baseItems[slotIdx] != nil &&
-				baseItems[slotIdx].GetId() == item.GetId() && baseItems[slotIdx].GetRandomSuffix() == item.GetRandomSuffix()
+			isSameAsBase := matchesBaseSlot(slotIdx, item)
+			otherSlot := pairedSlotIndex(slotIdx)
+			isFromPairedBase := !isSameAsBase && matchesBaseSlot(otherSlot, item)
+
+			isRing := proto.ItemSlot(slotIdx) == proto.ItemSlot_ItemSlotFinger1 || proto.ItemSlot(slotIdx) == proto.ItemSlot_ItemSlotFinger2
 			if !hasSelected {
+				if isFromPairedBase {
+					ench := effectiveBaseEnchant(otherSlot)
+					if isRing && !isEnchanter {
+						ench = 0
+					}
+					for _, v := range variants {
+						v.Items[slotIdx].Enchant = ench
+					}
+				}
 				continue
 			}
 			var choices []int32
 			if isSameAsBase {
-				choices = append(choices, baseItems[slotIdx].GetEnchant())
+				baseEnch := effectiveBaseEnchant(slotIdx)
+				choices = append(choices, baseEnch)
 				for _, e := range enchants {
-					if e != baseItems[slotIdx].GetEnchant() {
+					if e != baseEnch {
+						choices = append(choices, e)
+					}
+				}
+			} else if isFromPairedBase {
+				pairedEnch := effectiveBaseEnchant(otherSlot)
+				choices = append(choices, pairedEnch)
+				for _, e := range enchants {
+					if e != pairedEnch {
 						choices = append(choices, e)
 					}
 				}
 			} else {
 				choices = enchants
 			}
-			isRing := proto.ItemSlot(slotIdx) == proto.ItemSlot_ItemSlotFinger1 || proto.ItemSlot(slotIdx) == proto.ItemSlot_ItemSlotFinger2
 			if isRing && !isEnchanter {
 				choices = []int32{0}
 			}

@@ -162,15 +162,20 @@ func TestAbilityBreakdownHasItsMarkupAndHidesWithoutData(t *testing.T) {
 }
 
 func TestGearOptimizerUsesBulkAndCatalogAPIs(t *testing.T) {
-	html, script := read(t, "index.html"), read(t, "dashboard.js")
+	html, script, css := read(t, "index.html"), read(t, "dashboard.js"), read(t, "dashboard.css")
 	for _, id := range []string{"mode-compare", "mode-bulk", "bulk-builder", "bulk-slots", "bulk-picker", "bulk-submit", "bulk-estimate-plan", "bulk-progress-box", "bulk-stage-steps", "bulk-result", "bulk-stage-summary", "bulk-table", "bulk-require-melee-hit-cap", "bulk-require-spell-hit-cap"} {
 		if !strings.Contains(html, `id="`+id+`"`) {
 			t.Errorf("index.html lacks #%s", id)
 		}
 	}
-	for _, endpoint := range []string{"/api/v1/catalog/items", "/api/v1/catalog/enchants", "/api/v1/export/inspect", "/api/v1/bulk/estimate", "/api/v1/bulk-jobs", "require_melee_hit_cap", "require_spell_hit_cap"} {
+	for _, endpoint := range []string{"/api/v1/catalog/items", "/api/v1/catalog/enchants", "/api/v1/export/inspect", "/api/v1/bulk/estimate", "/api/v1/bulk-jobs", "require_melee_hit_cap", "require_spell_hit_cap", "equipped_enchant_overrides", "equippedEnchantSlot", "bulk-equipped-controls"} {
 		if !strings.Contains(script, endpoint) {
 			t.Errorf("dashboard.js must call %s", endpoint)
+		}
+	}
+	for _, cls := range []string{".bulk-equipped-controls", ".bulk-enchant-changed-tag", ".bulk-reset-enchant-btn"} {
+		if !strings.Contains(css, cls) {
+			t.Errorf("dashboard.css missing %q", cls)
 		}
 	}
 }

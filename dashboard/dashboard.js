@@ -3376,6 +3376,7 @@ let bulkInspection = null;
 let bulkLoadedBagsRequestId = null;
 let bulkAddedItems = []; // { uid, groupKey, item, enchantId, randomSuffixId, enabled }
 let bulkExcludedEquipped = new Set(); // equipped slot keys unchecked from sim candidates
+let bulkEquippedEnchants = {}; // equipped slot key -> overridden enchantId (only when changed from export)
 let bulkFreeze = { finger_slot: "", trinket_slot: "", weapon_slot: "" };
 let bulkPickerGroup = null;
 let bulkSearchTimer = null;
@@ -3386,6 +3387,7 @@ let bulkLastEstimate = null;
 let bulkSubmitting = false;
 let bulkUidCounter = 1;
 const enchantCache = new Map(); // "CLASS:itemId" -> CatalogEnchantView[]
+const enchantRequests = new Map(); // "CLASS:itemId" -> Promise<CatalogEnchantView[]>
 
 function bulkSlotGroupForItem(item) {
   const s = item?.slot || "";
@@ -3427,6 +3429,20 @@ function activeExcludedEquippedSlots() {
   return [...bulkExcludedEquipped].filter((slot) => equippedSet.has(slot));
 }
 
+function activeEquippedEnchantOverrides() {
+  if (!bulkInspection) return {};
+  const overrides = {};
+  for (const eq of bulkInspection.equipment || []) {
+    if (eq?.status !== "equipped" || !eq.item_id) continue;
+    if (bulkExcludedEquipped.has(eq.slot)) continue;
+    if (!Object.prototype.hasOwnProperty.call(bulkEquippedEnchants, eq.slot)) continue;
+    const chosen = Number(bulkEquippedEnchants[eq.slot]) || 0;
+    const exported = Number(eq.enchant_id) || 0;
+    if (chosen !== exported) overrides[eq.slot] = chosen;
+  }
+  return overrides;
+}
+
 function saveBulkPool() {
   const key = bulkStorageKey(bulkInspection?.character_id);
   if (!key) return;
@@ -3440,6 +3456,7 @@ function saveBulkPool() {
         enabled: entry.enabled !== false,
       })),
       excludedEquipped: [...bulkExcludedEquipped],
+      equippedEnchants: { ...bulkEquippedEnchants },
       freeze: bulkFreeze,
       requireMeleeHitCap: Boolean(byId("bulk-require-melee-hit-cap")?.checked),
       requireSpellHitCap: Boolean(byId("bulk-require-spell-hit-cap")?.checked),
@@ -3469,6 +3486,15 @@ function loadBulkPool(characterId) {
     if (Array.isArray(saved?.excludedEquipped)) {
       bulkExcludedEquipped = new Set(saved.excludedEquipped.filter((s) => typeof s === "string" && s));
     }
+    if (saved?.equippedEnchants && typeof saved.equippedEnchants === "object") {
+      bulkEquippedEnchants = {};
+      for (const [slot, enchId] of Object.entries(saved.equippedEnchants)) {
+        const num = Number(enchId);
+        if (typeof slot === "string" && slot && Number.isInteger(num) && num >= 0) {
+          bulkEquippedEnchants[slot] = num;
+        }
+      }
+    }
     if (saved?.freeze && typeof saved.freeze === "object") {
       bulkFreeze = {
         finger_slot: saved.freeze.finger_slot || "",
@@ -3492,6 +3518,7 @@ function clearBulkInspection() {
   bulkInspection = null;
   bulkLoadedBagsRequestId = null;
   bulkExcludedEquipped = new Set();
+  bulkEquippedEnchants = {};
   bulkLastEstimate = null;
   bulkPickerGroup = null;
   byId("bulk-require-melee-hit-cap").checked = false;
@@ -3537,6 +3564,7 @@ function applyBagItemsFromInspection(inspected, requestId) {
   if (bulkLoadedBagsRequestId !== requestId) {
     bulkLoadedBagsRequestId = requestId;
     bulkExcludedEquipped.clear();
+    bulkEquippedEnchants = {};
     bulkAddedItems = equippable.map(({ entry, groupKey }) => ({
       uid: bulkUidCounter++,
       groupKey,
@@ -3615,6 +3643,7 @@ async function inspectExportForBulk(text, seq) {
       if (!sameChar) {
         bulkAddedItems = [];
         bulkExcludedEquipped = new Set();
+        bulkEquippedEnchants = {};
         bulkFreeze = { finger_slot: "", trinket_slot: "", weapon_slot: "" };
         byId("bulk-require-melee-hit-cap").checked = false;
         byId("bulk-require-spell-hit-cap").checked = false;
@@ -3678,14 +3707,16 @@ function renderBulkBuilder() {
   }
 
   const equippedBySlot = new Map((bulkInspection.equipment || []).map((e) => [e.slot, e]));
+  const equippedOverrides = activeEquippedEnchantOverrides();
   const container = byId("bulk-slots");
   container.replaceChildren();
 
   for (const group of BULK_SLOT_GROUPS) {
     const added = bulkAddedItems.filter((entry) => entry.groupKey === group.key);
     const hasExcludedInGroup = group.equippedSlots.some((s) => bulkExcludedEquipped.has(s) && equippedBySlot.get(s)?.status === "equipped" && equippedBySlot.get(s)?.item_id);
+    const hasEnchantOverrideInGroup = group.equippedSlots.some((s) => Object.prototype.hasOwnProperty.call(equippedOverrides, s));
     const card = document.createElement("div");
-    card.className = "bulk-slot-card" + (added.some((e) => e.enabled) || hasExcludedInGroup ? " has-adds" : "");
+    card.className = "bulk-slot-card" + (added.some((e) => e.enabled) || hasExcludedInGroup || hasEnchantOverrideInGroup ? " has-adds" : "");
 
     const head = document.createElement("div");
     head.className = "bulk-slot-head";
@@ -3727,12 +3758,17 @@ function renderBulkBuilder() {
     head.append(actions);
     card.append(head);
 
-    // Show currently equipped item(s) for this slot group, selectable via checkbox.
+    // Show currently equipped item(s) for this slot group, selectable via checkbox with enchant chooser.
     for (const slotKey of group.equippedSlots) {
       const eq = equippedBySlot.get(slotKey);
       const prefix = group.equippedSlots.length > 1 ? `${placementNames[slotKey] || slotKey}: ` : "Equipped: ";
       if (eq?.status === "equipped" && eq.item_id) {
         const included = !bulkExcludedEquipped.has(slotKey);
+        const exportedEnchantId = Number(eq.enchant_id) || 0;
+        const hasOverride = Object.prototype.hasOwnProperty.call(bulkEquippedEnchants, slotKey);
+        const effectiveEnchantId = hasOverride ? (Number(bulkEquippedEnchants[slotKey]) || 0) : exportedEnchantId;
+        const enchantChanged = included && effectiveEnchantId !== exportedEnchantId;
+
         const row = document.createElement("div");
         row.className = "bulk-slot-equipped" + (included ? "" : " is-excluded");
         const label = document.createElement("label");
@@ -3758,13 +3794,15 @@ function renderBulkBuilder() {
         const prefixSpan = document.createElement("span");
         prefixSpan.className = "bulk-equipped-prefix";
         prefixSpan.textContent = prefix;
-        label.append(box, prefixSpan, itemName(eq.name || `Item ${eq.item_id}`, eq.quality, eq.item_id, { enchantId: eq.enchant_id || 0, suffixId: eq.random_suffix_id || 0 }));
+        const itemNode = itemName(eq.name || `Item ${eq.item_id}`, eq.quality, eq.item_id, { enchantId: effectiveEnchantId, suffixId: eq.random_suffix_id || 0 });
+        const iconFrame = itemNode.querySelector?.(".item-icon-frame");
+        label.append(box, prefixSpan, itemNode);
         if (eq.random_suffix_name) label.append(` ${eq.random_suffix_name}`);
-        if (eq.enchant_name || eq.enchant_id) {
-          const ench = document.createElement("span");
-          ench.className = "enchant-tag";
-          ench.textContent = `[${eq.enchant_name || `Enchant #${eq.enchant_id}`}]`;
-          label.append(ench);
+        if (enchantChanged) {
+          const changedTag = document.createElement("span");
+          changedTag.className = "bulk-enchant-changed-tag";
+          changedTag.textContent = "Enchant changed";
+          label.append(changedTag);
         }
         if (!included) {
           const tag = document.createElement("span");
@@ -3773,6 +3811,68 @@ function renderBulkBuilder() {
           label.append(tag);
         }
         row.append(label);
+
+        if (group.key !== "trinket" && group.key !== "neck") {
+          const controls = document.createElement("div");
+          controls.className = "bulk-equipped-controls";
+          const enchantSelect = document.createElement("select");
+          enchantSelect.dataset.equippedEnchantSlot = slotKey;
+          enchantSelect.setAttribute("aria-label", `Enchant for equipped ${eq.name || `Item ${eq.item_id}`} (${placementNames[slotKey] || slotKey})`);
+          enchantSelect.disabled = !included;
+          const noneOpt = document.createElement("option");
+          noneOpt.value = "0";
+          noneOpt.textContent = "No enchant";
+          enchantSelect.append(noneOpt);
+          if (effectiveEnchantId) {
+            const curOpt = document.createElement("option");
+            curOpt.value = String(effectiveEnchantId);
+            curOpt.textContent = (effectiveEnchantId === exportedEnchantId && eq.enchant_name)
+              ? eq.enchant_name
+              : `Enchant #${effectiveEnchantId}`;
+            enchantSelect.append(curOpt);
+            enchantSelect.value = String(effectiveEnchantId);
+          }
+          loadEnchantsForSelect(bulkInspection.class, eq.item_id, enchantSelect, effectiveEnchantId, {
+            fallbackEnchantId: exportedEnchantId,
+            fallbackEnchantName: eq.enchant_name || "",
+            hideContainerWhenEmpty: controls,
+          });
+          enchantSelect.addEventListener("change", () => {
+            const chosen = Number.parseInt(enchantSelect.value, 10) || 0;
+            if (chosen === exportedEnchantId) {
+              delete bulkEquippedEnchants[slotKey];
+            } else {
+              bulkEquippedEnchants[slotKey] = chosen;
+            }
+            if (iconFrame) {
+              if (chosen) iconFrame.dataset.enchantId = String(chosen);
+              else delete iconFrame.dataset.enchantId;
+            }
+            const hadFocus = document.activeElement === enchantSelect;
+            saveBulkPool();
+            renderBulkBuilder();
+            if (hadFocus) {
+              byId("bulk-slots").querySelector(`select[data-equipped-enchant-slot="${slotKey}"]`)?.focus();
+            }
+            scheduleBulkEstimate();
+          });
+          controls.append(enchantSelect);
+          if (enchantChanged) {
+            const resetBtn = document.createElement("button");
+            resetBtn.type = "button";
+            resetBtn.className = "secondary bulk-reset-enchant-btn";
+            resetBtn.textContent = "Reset";
+            resetBtn.setAttribute("aria-label", `Reset enchant for equipped ${eq.name || `Item ${eq.item_id}`} (${placementNames[slotKey] || slotKey})`);
+            resetBtn.addEventListener("click", () => {
+              delete bulkEquippedEnchants[slotKey];
+              saveBulkPool();
+              renderBulkBuilder();
+              scheduleBulkEstimate();
+            });
+            controls.append(resetBtn);
+          }
+          row.append(controls);
+        }
         card.append(row);
       } else {
         const line = document.createElement("p");
@@ -3795,10 +3895,13 @@ function renderBulkBuilder() {
   }
   const clearBtn = byId("bulk-clear-items");
   const hasExcluded = activeExcludedEquippedSlots().length > 0;
-  clearBtn.disabled = bulkAddedItems.length === 0 && !hasExcluded;
-  if (hasExcluded && bulkAddedItems.length === 0) {
+  const hasEquippedEnchantChanges = Object.keys(equippedOverrides).length > 0;
+  clearBtn.disabled = bulkAddedItems.length === 0 && !hasExcluded && !hasEquippedEnchantChanges;
+  if (hasExcluded && !hasEquippedEnchantChanges && bulkAddedItems.length === 0) {
     clearBtn.textContent = "Re-select equipped items";
-  } else if (hasExcluded) {
+  } else if (!hasExcluded && hasEquippedEnchantChanges && bulkAddedItems.length === 0) {
+    clearBtn.textContent = "Reset equipped enchants";
+  } else if (hasExcluded || hasEquippedEnchantChanges) {
     clearBtn.textContent = "Reset selection";
   } else {
     clearBtn.textContent = "Clear added items";
@@ -3913,24 +4016,48 @@ function renderBulkAddedRow(entry) {
   return li;
 }
 
-async function loadEnchantsForSelect(className, itemId, selectEl, selectedId) {
+function fetchCatalogEnchants(className, itemId) {
   const key = `${className}:${itemId}`;
-  let enchants = enchantCache.get(key);
-  if (!enchants) {
-    try {
-      const data = await jsonRequest(`/api/v1/catalog/enchants?class=${encodeURIComponent(className)}&item_id=${encodeURIComponent(itemId)}`);
-      enchants = data.enchants || [];
-      enchantCache.set(key, enchants);
-    } catch {
-      return;
-    }
-  }
+  if (enchantCache.has(key)) return Promise.resolve(enchantCache.get(key));
+  if (enchantRequests.has(key)) return enchantRequests.get(key);
+  const req = jsonRequest(`/api/v1/catalog/enchants?class=${encodeURIComponent(className)}&item_id=${encodeURIComponent(itemId)}`)
+    .then((data) => {
+      const list = data.enchants || [];
+      enchantCache.set(key, list);
+      enchantRequests.delete(key);
+      return list;
+    })
+    .catch((err) => {
+      enchantRequests.delete(key);
+      throw err;
+    });
+  enchantRequests.set(key, req);
+  return req;
+}
+
+function populateEnchantSelect(selectEl, enchants, selectedId, options = {}) {
   const current = String(selectedId || 0);
+  const fallbackId = Number(options.fallbackEnchantId) || 0;
+  const fallbackName = options.fallbackEnchantName || "";
+  const hasFallbackOption = fallbackId > 0 && !enchants.some((e) => String(e.effect_id) === String(fallbackId));
+  if (options.hideContainerWhenEmpty && enchants.length === 0 && !hasFallbackOption) {
+    options.hideContainerWhenEmpty.hidden = true;
+    return;
+  }
+  if (options.hideContainerWhenEmpty) {
+    options.hideContainerWhenEmpty.hidden = false;
+  }
   selectEl.replaceChildren();
   const noneOpt = document.createElement("option");
   noneOpt.value = "0";
-  noneOpt.textContent = enchants.length ? "No enchant" : "No supported enchants";
+  noneOpt.textContent = (enchants.length || hasFallbackOption) ? "No enchant" : "No supported enchants";
   selectEl.append(noneOpt);
+  if (hasFallbackOption) {
+    const fbOpt = document.createElement("option");
+    fbOpt.value = String(fallbackId);
+    fbOpt.textContent = `${fallbackName || `Enchant #${fallbackId}`} (equipped)`;
+    selectEl.append(fbOpt);
+  }
   for (const e of enchants) {
     const opt = document.createElement("option");
     opt.value = String(e.effect_id);
@@ -3938,6 +4065,22 @@ async function loadEnchantsForSelect(className, itemId, selectEl, selectedId) {
     selectEl.append(opt);
   }
   selectEl.value = [...selectEl.options].some((o) => o.value === current) ? current : "0";
+}
+
+async function loadEnchantsForSelect(className, itemId, selectEl, selectedId, options = {}) {
+  const key = `${className}:${itemId}`;
+  if (enchantCache.has(key)) {
+    populateEnchantSelect(selectEl, enchantCache.get(key), selectedId, options);
+    return;
+  }
+  try {
+    const enchants = await fetchCatalogEnchants(className, itemId);
+    populateEnchantSelect(selectEl, enchants, selectedId, options);
+  } catch {
+    if (options.hideContainerWhenEmpty && !(Number(options.fallbackEnchantId) > 0)) {
+      options.hideContainerWhenEmpty.hidden = true;
+    }
+  }
 }
 
 function openBulkPicker(group) {
@@ -4036,7 +4179,9 @@ function buildBulkRequestPayload() {
       return obj;
     });
   const excludedEquipped = activeExcludedEquippedSlots();
-  if (enabledItems.length === 0 && excludedEquipped.length === 0) return null;
+  const equippedEnchants = activeEquippedEnchantOverrides();
+  const hasEquippedEnchantOverrides = Object.keys(equippedEnchants).length > 0;
+  if (enabledItems.length === 0 && excludedEquipped.length === 0 && !hasEquippedEnchantOverrides) return null;
   const freeze = {};
   if (bulkFreeze.finger_slot) freeze.finger_slot = bulkFreeze.finger_slot;
   if (bulkFreeze.trinket_slot) freeze.trinket_slot = bulkFreeze.trinket_slot;
@@ -4054,6 +4199,9 @@ function buildBulkRequestPayload() {
   };
   if (excludedEquipped.length > 0) {
     payload.excluded_equipped_slots = excludedEquipped;
+  }
+  if (hasEquippedEnchantOverrides) {
+    payload.equipped_enchant_overrides = equippedEnchants;
   }
   if (byId("bulk-require-melee-hit-cap").checked) {
     payload.require_melee_hit_cap = true;
@@ -4105,7 +4253,7 @@ function scheduleBulkEstimate() {
   planEl.textContent = "";
   warnEl.hidden = true;
   if (!payload) {
-    statusEl.textContent = "Add and check at least one item (or uncheck an equipped item) in any slot to count combinations.";
+    statusEl.textContent = "Add and check an item, change an equipped enchant, or uncheck an equipped item in any slot to count combinations.";
     updateBulkSubmitButton();
     return;
   }
@@ -4159,7 +4307,9 @@ function scheduleBulkEstimate() {
 function updateBulkSubmitButton() {
   const btn = byId("bulk-submit");
   if (!btn) return;
-  const hasSelection = bulkAddedItems.some((e) => e.enabled) || activeExcludedEquippedSlots().length > 0;
+  const hasSelection = bulkAddedItems.some((e) => e.enabled)
+    || activeExcludedEquippedSlots().length > 0
+    || Object.keys(activeEquippedEnchantOverrides()).length > 0;
   const canRun = workerReady && bulkAvailable && !bulkSubmitting && Boolean(validatedText) && Boolean(bulkInspection)
     && hasSelection && Boolean(bulkLastEstimate) && !bulkLastEstimate.over_limit && bulkLastEstimate.combinations > 0
     && !optionRangeProblem() && !customTalentProblem();
@@ -4477,6 +4627,15 @@ async function restoreBulkRequest(bulkReq) {
       ? bulkReq.excluded_equipped_slots.filter((s) => typeof s === "string" && s)
       : [],
   );
+  bulkEquippedEnchants = {};
+  if (bulkReq.equipped_enchant_overrides && typeof bulkReq.equipped_enchant_overrides === "object") {
+    for (const [slot, enchId] of Object.entries(bulkReq.equipped_enchant_overrides)) {
+      const num = Number(enchId);
+      if (typeof slot === "string" && slot && Number.isInteger(num) && num >= 0) {
+        bulkEquippedEnchants[slot] = num;
+      }
+    }
+  }
   if (bulkReq.top_results) byId("bulk-top-results").value = String(bulkReq.top_results);
   byId("bulk-require-melee-hit-cap").checked = Boolean(bulkReq.require_melee_hit_cap);
   byId("bulk-require-spell-hit-cap").checked = Boolean(bulkReq.require_spell_hit_cap);
@@ -4529,6 +4688,7 @@ function initializeBulkOptimizer() {
   byId("bulk-clear-items").addEventListener("click", () => {
     bulkAddedItems = [];
     bulkExcludedEquipped.clear();
+    bulkEquippedEnchants = {};
     byId("bulk-bag-status").hidden = true;
     byId("bulk-bag-skipped").hidden = true;
     saveBulkPool();

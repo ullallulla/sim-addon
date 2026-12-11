@@ -780,3 +780,282 @@ func TestBulkHitCapFilters(t *testing.T) {
 		t.Fatalf("expected 5%% melee cap and 4%% spell cap vs lvl 60 target, got %+v", mageMeleeEst.HitCap)
 	}
 }
+
+func TestBulkEquippedEnchantOverrides(t *testing.T) {
+	runner := realEngineRunner(t)
+	if !runner.Info().BulkAvailable {
+		t.Skip("bulk binary not built")
+	}
+	export, err := protocol.ReadRequest(bytes.NewReader(fixtures.ExampleExport))
+	if err != nil {
+		t.Fatalf("ReadRequest: %v", err)
+	}
+	equippedChest := export.Character.Equipment[protocol.Chest].Item
+	if equippedChest == nil || equippedChest.ID == 0 {
+		t.Fatal("expected equipped chest in example export")
+	}
+	chestEnchants, err := runner.ItemEnchants("WARRIOR", equippedChest.ID)
+	if err != nil || len(chestEnchants) < 2 {
+		t.Fatalf("ItemEnchants chest: %v (%d)", err, len(chestEnchants))
+	}
+	origChestEnchant := 0
+	if equippedChest.EnchantID != nil {
+		origChestEnchant = *equippedChest.EnchantID
+	}
+	var newChestEnchant int
+	for _, e := range chestEnchants {
+		if e.EffectID != origChestEnchant {
+			newChestEnchant = e.EffectID
+			break
+		}
+	}
+	if newChestEnchant == 0 {
+		t.Fatal("could not pick a different chest enchant")
+	}
+
+	// 1. Validation: unknown slot, negative enchant ID, mismatched enchant, no-op override.
+	if _, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                   export,
+		Settings:                 ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		EquippedEnchantOverrides: map[string]int{"not_a_slot": newChestEnchant},
+	}); err == nil || err.Code != "invalid_bulk_request" {
+		t.Fatalf("expected invalid_bulk_request for unknown slot, got %v", err)
+	}
+	if _, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                   export,
+		Settings:                 ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		EquippedEnchantOverrides: map[string]int{"chest": -1},
+	}); err == nil || err.Code != "invalid_bulk_request" {
+		t.Fatalf("expected invalid_bulk_request for negative enchant, got %v", err)
+	}
+	if _, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                   export,
+		Settings:                 ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		EquippedEnchantOverrides: map[string]int{"chest": 9999999},
+	}); err == nil || err.Code != "invalid_candidate" {
+		t.Fatalf("expected invalid_candidate for unknown enchant, got %v", err)
+	}
+	if _, err := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                   export,
+		Settings:                 ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		EquippedEnchantOverrides: map[string]int{"chest": origChestEnchant},
+	}); err == nil || err.Code != "invalid_bulk_request" {
+		t.Fatalf("expected invalid_bulk_request for no-op enchant override alone, got %v", err)
+	}
+
+	// 2. Changing ONLY an equipped item's enchant (0 added items, 0 excluded items):
+	// EstimateBulk returns 1 combination, RunBulk keeps original baseline enchant and tests the new enchant.
+	soloReq := &BulkRequest{
+		Export: export,
+		Settings: ExportSettings{
+			Rotation: "fury",
+			Preset:   "unbuffed-v1",
+			Options:  &RunOptions{Iterations: 50},
+		},
+		EquippedEnchantOverrides: map[string]int{"chest": newChestEnchant},
+		TopResults:               5,
+	}
+	soloEst, estErr := runner.EstimateBulk(context.Background(), soloReq)
+	if estErr != nil || soloEst.Combinations != 1 {
+		t.Fatalf("expected 1 combination for solo equipped enchant override, got %+v %v", soloEst, estErr)
+	}
+	soloRes, runErr := runner.RunBulk(context.Background(), soloReq, nil)
+	if runErr != nil {
+		t.Fatalf("RunBulk solo equipped enchant override failed: %v", runErr)
+	}
+	if soloRes.Combinations != 1 || len(soloRes.TopResults) != 1 {
+		t.Fatalf("expected 1 combination and 1 top result, got combos=%d top=%d", soloRes.Combinations, len(soloRes.TopResults))
+	}
+	if soloRes.BaselineGear[chestIndex].ItemID != equippedChest.ID || soloRes.BaselineGear[chestIndex].EnchantID != origChestEnchant {
+		t.Fatalf("expected baseline chest to keep exported enchant %d, got %+v", origChestEnchant, soloRes.BaselineGear[chestIndex])
+	}
+	top := soloRes.TopResults[0]
+	if top.IsBaseline {
+		t.Fatal("expected overridden equipped enchant loadout not to be marked as baseline")
+	}
+	if top.Gear[chestIndex].ItemID != equippedChest.ID || top.Gear[chestIndex].EnchantID != newChestEnchant {
+		t.Fatalf("expected top chest to wear overridden enchant %d, got %+v", newChestEnchant, top.Gear[chestIndex])
+	}
+	if len(top.Changes) != 1 || top.Changes[0].Slot != "chest" || top.Changes[0].Old.EnchantID != origChestEnchant || top.Changes[0].New.EnchantID != newChestEnchant {
+		t.Fatalf("expected single chest enchant change %d->%d, got %+v", origChestEnchant, newChestEnchant, top.Changes)
+	}
+
+	// 3. Removing an enchant from an enchanted equipped item (override to 0 = No enchant).
+	inspected, inspErr := runner.InspectExport(export)
+	if inspErr != nil {
+		t.Fatalf("InspectExport: %v", inspErr)
+	}
+	var enchantedSlot string
+	var enchantedSlotIdx int
+	var enchantedOrigID int
+	for i, eq := range inspected.Equipment {
+		if eq.Status == "equipped" && eq.ItemID > 0 && eq.EnchantID > 0 {
+			enchantedSlot = eq.Slot
+			enchantedSlotIdx = i
+			enchantedOrigID = eq.EnchantID
+			break
+		}
+	}
+	if enchantedSlot != "" {
+		removeRes, remErr := runner.RunBulk(context.Background(), &BulkRequest{
+			Export: export,
+			Settings: ExportSettings{
+				Rotation: "fury",
+				Preset:   "unbuffed-v1",
+				Options:  &RunOptions{Iterations: 50},
+			},
+			EquippedEnchantOverrides: map[string]int{enchantedSlot: 0},
+			TopResults:               5,
+		}, nil)
+		if remErr != nil {
+			t.Fatalf("RunBulk remove equipped enchant failed: %v", remErr)
+		}
+		if removeRes.BaselineGear[enchantedSlotIdx].EnchantID != enchantedOrigID {
+			t.Fatalf("expected baseline %s to retain enchant %d, got %+v", enchantedSlot, enchantedOrigID, removeRes.BaselineGear[enchantedSlotIdx])
+		}
+		if removeRes.TopResults[0].Gear[enchantedSlotIdx].EnchantID != 0 {
+			t.Fatalf("expected candidate %s to have enchant removed (0), got %+v", enchantedSlot, removeRes.TopResults[0].Gear[enchantedSlotIdx])
+		}
+	}
+
+	// 4. Combining equipped enchant override with an added candidate in the same slot:
+	// equipped chest gets newChestEnchant, added chest 12618 keeps its own explicit enchant (0), baseline keeps origChestEnchant.
+	comboRes, comboErr := runner.RunBulk(context.Background(), &BulkRequest{
+		Export: export,
+		Settings: ExportSettings{
+			Rotation: "fury",
+			Preset:   "unbuffed-v1",
+			Options:  &RunOptions{Iterations: 50},
+		},
+		Items:                    []BulkItemChoice{{ItemID: 12618, EnchantID: 0}},
+		EquippedEnchantOverrides: map[string]int{"chest": newChestEnchant},
+		TopResults:               5,
+	}, nil)
+	if comboErr != nil {
+		t.Fatalf("RunBulk combined override + added item failed: %v", comboErr)
+	}
+	if comboRes.Combinations != 2 || len(comboRes.TopResults) != 2 {
+		t.Fatalf("expected 2 combinations/results, got combos=%d top=%d", comboRes.Combinations, len(comboRes.TopResults))
+	}
+	var sawOverriddenEquipped, sawAddedUnenchanted bool
+	for _, lo := range comboRes.TopResults {
+		ch := lo.Gear[chestIndex]
+		if ch.ItemID == equippedChest.ID && ch.EnchantID == newChestEnchant {
+			sawOverriddenEquipped = true
+		}
+		if ch.ItemID == 12618 && ch.EnchantID == 0 {
+			sawAddedUnenchanted = true
+		}
+	}
+	if !sawOverriddenEquipped || !sawAddedUnenchanted {
+		t.Fatalf("expected both overridden equipped chest (%d ench %d) and unenchanted 12618 in results, got %+v", equippedChest.ID, newChestEnchant, comboRes.TopResults)
+	}
+
+	// 5. Hit-cap filtering respects equipped enchant overrides:
+	// On Mage, applying Presence of Sight (+1% spell hit) on equipped head raises BestSpellHitPct above baseline.
+	mageRaw, readErr := os.ReadFile("../fixtures/mage-export.v1.json")
+	if readErr != nil {
+		t.Fatalf("read mage fixture: %v", readErr)
+	}
+	mageExport, protoErr := protocol.ReadRequest(bytes.NewReader(mageRaw))
+	if protoErr != nil {
+		t.Fatalf("ReadRequest mage: %v", protoErr)
+	}
+	mageHead := mageExport.Character.Equipment[protocol.Head].Item
+	if mageHead == nil || mageHead.ID == 0 {
+		t.Fatal("expected equipped head in mage fixture")
+	}
+	mageHeadEnchants, enchErr := runner.ItemEnchants("MAGE", mageHead.ID)
+	if enchErr != nil {
+		t.Fatalf("ItemEnchants mage head: %v", enchErr)
+	}
+	var spellHitEnchantID int
+	for _, e := range mageHeadEnchants {
+		if strings.Contains(strings.ToLower(e.Name), "presence of sight") {
+			spellHitEnchantID = e.EffectID
+			break
+		}
+	}
+	if spellHitEnchantID == 0 {
+		t.Fatalf("expected Presence of Sight enchant in Mage head enchants, got %d enchants", len(mageHeadEnchants))
+	}
+	origMageHeadEnch := 0
+	if mageHead.EnchantID != nil {
+		origMageHeadEnch = *mageHead.EnchantID
+	}
+	// Toggle between Presence of Sight and 0 so we verify hit cap stats reflect the override regardless of baseline enchant.
+	overrideMageHeadEnch := spellHitEnchantID
+	expectHigher := true
+	if origMageHeadEnch == spellHitEnchantID {
+		overrideMageHeadEnch = 0
+		expectHigher = false
+	}
+	mageHitEst, hitErr := runner.EstimateBulk(context.Background(), &BulkRequest{
+		Export:                   mageExport,
+		Settings:                 ExportSettings{Rotation: "arcane", Preset: "unbuffed-v1"},
+		EquippedEnchantOverrides: map[string]int{"head": overrideMageHeadEnch},
+		RequireSpellHitCap:       true,
+	})
+	if hitErr != nil {
+		t.Fatalf("EstimateBulk mage head enchant hit check failed: %v", hitErr)
+	}
+	if mageHitEst.HitCap == nil {
+		t.Fatal("expected HitCap summary for mage head enchant override")
+	}
+	if expectHigher && mageHitEst.HitCap.BestSpellHitPct <= mageHitEst.HitCap.BaselineSpellHitPct+0.5 {
+		t.Fatalf("expected Presence of Sight (%d) on equipped head to raise BestSpellHitPct (%.2f%%) above baseline (%.2f%%)",
+			overrideMageHeadEnch, mageHitEst.HitCap.BestSpellHitPct, mageHitEst.HitCap.BaselineSpellHitPct)
+	}
+	if !expectHigher && mageHitEst.HitCap.BestSpellHitPct >= mageHitEst.HitCap.BaselineSpellHitPct-0.5 {
+		t.Fatalf("expected removing Presence of Sight on equipped head to lower BestSpellHitPct (%.2f%%) below baseline (%.2f%%)",
+			mageHitEst.HitCap.BestSpellHitPct, mageHitEst.HitCap.BaselineSpellHitPct)
+	}
+
+	// 6. Paired weapon swap preserves an overridden enchant on an equipped weapon when placed in the other hand.
+	mhItem := export.Character.Equipment[protocol.MainHand].Item
+	ohItem := export.Character.Equipment[protocol.OffHand].Item
+	if mhItem != nil && mhItem.ID > 0 && ohItem != nil && ohItem.ID > 0 && mhItem.ID != ohItem.ID {
+		mhEnchants, _ := runner.ItemEnchants("WARRIOR", mhItem.ID)
+		weapons, _ := runner.SearchItems(ItemSearchFilter{Class: "WARRIOR", Rotation: "fury", Slot: "weapon", Limit: 25, Faction: export.Character.Faction})
+		var extraOneHandID int
+		for _, w := range weapons {
+			if w.HandType == "OneHand" && w.ItemID != mhItem.ID && w.ItemID != ohItem.ID && !w.HasRandomSuffix {
+				extraOneHandID = w.ItemID
+				break
+			}
+		}
+		if len(mhEnchants) > 0 && extraOneHandID != 0 {
+			mhOverride := mhEnchants[0].EffectID
+			swapRes, swapErr := runner.RunBulk(context.Background(), &BulkRequest{
+				Export: export,
+				Settings: ExportSettings{
+					Rotation: "fury",
+					Preset:   "unbuffed-v1",
+					Options:  &RunOptions{Iterations: 25},
+				},
+				Items:                    []BulkItemChoice{{ItemID: extraOneHandID, EnchantID: 0}},
+				EquippedEnchantOverrides: map[string]int{"main_hand": mhOverride},
+				TopResults:               10,
+			}, nil)
+			if swapErr != nil {
+				t.Fatalf("RunBulk weapon swap with overridden MH enchant failed: %v", swapErr)
+			}
+			const mhIdx, ohIdx = 14, 15
+			var sawMHInOffHandWithOverride bool
+			for _, lo := range swapRes.TopResults {
+				if lo.Gear[ohIdx].ItemID == mhItem.ID {
+					if lo.Gear[ohIdx].EnchantID != mhOverride {
+						t.Fatalf("equipped MH %d moved to OH with enchant %d, expected override %d", mhItem.ID, lo.Gear[ohIdx].EnchantID, mhOverride)
+					}
+					sawMHInOffHandWithOverride = true
+				}
+				if lo.Gear[mhIdx].ItemID == mhItem.ID && lo.Gear[mhIdx].EnchantID != mhOverride {
+					t.Fatalf("equipped MH %d in MH had enchant %d, expected override %d", mhItem.ID, lo.Gear[mhIdx].EnchantID, mhOverride)
+				}
+			}
+			if !sawMHInOffHandWithOverride {
+				t.Fatalf("expected at least one swapped loadout placing equipped MH %d in OH", mhItem.ID)
+			}
+		}
+	}
+}

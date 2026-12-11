@@ -121,12 +121,13 @@ func TestBulkEndpointsProgressAndHistory(t *testing.T) {
 		t.Fatal(readErr)
 	}
 	reqPayload, _ := json.Marshal(worker.BulkRequest{
-		Export:                export,
-		Settings:              worker.ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
-		Items:                 []worker.BulkItemChoice{{ItemID: 12618}},
-		ExcludedEquippedSlots: []string{"chest"},
-		RequireMeleeHitCap:    true,
-		RequireSpellHitCap:    true,
+		Export:                   export,
+		Settings:                 worker.ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:                    []worker.BulkItemChoice{{ItemID: 12618}},
+		ExcludedEquippedSlots:    []string{"chest"},
+		EquippedEnchantOverrides: map[string]int{"head": 2583, "hands": 0},
+		RequireMeleeHitCap:       true,
+		RequireSpellHitCap:       true,
 	})
 	resp, err = http.Post(server.URL+"/api/v1/bulk/estimate", "application/json", bytes.NewReader(reqPayload))
 	if err != nil || resp.StatusCode != 200 {
@@ -205,6 +206,9 @@ func TestBulkEndpointsProgressAndHistory(t *testing.T) {
 	}
 	if len(reloaded.ExcludedEquippedSlots) != 1 || reloaded.ExcludedEquippedSlots[0] != "chest" {
 		t.Fatalf("expected excluded_equipped_slots to round-trip, got %+v", reloaded.ExcludedEquippedSlots)
+	}
+	if len(reloaded.EquippedEnchantOverrides) != 2 || reloaded.EquippedEnchantOverrides["head"] != 2583 || reloaded.EquippedEnchantOverrides["hands"] != 0 {
+		t.Fatalf("expected equipped_enchant_overrides to round-trip (including 0), got %+v", reloaded.EquippedEnchantOverrides)
 	}
 	if !reloaded.RequireMeleeHitCap || !reloaded.RequireSpellHitCap {
 		t.Fatalf("expected hit cap flags to round-trip, got melee=%v spell=%v", reloaded.RequireMeleeHitCap, reloaded.RequireSpellHitCap)
