@@ -19,6 +19,10 @@ import (
 
 const DefaultCacheDir = ".cache/engines"
 
+// defaultGoAMD64 targets x86-64-v3 (AVX2/FMA/BMI1/BMI2, supported by CPUs from ~2013+)
+// for faster native simulation loops without modifying upstream WoWSims.
+const defaultGoAMD64 = "v3"
+
 type BuildOptions struct {
 	CacheDir string
 	Target   string
@@ -36,6 +40,7 @@ type Manifest struct {
 	BulkSourceSHA256         string            `json:"bulk_source_sha256,omitempty"`
 	SourcePath               string            `json:"source_path"`
 	GoVersion                string            `json:"go_version"`
+	GoAMD64                  string            `json:"goamd64,omitempty"`
 	ProtocVersion            string            `json:"protoc_version"`
 	ProtobufGeneratorVersion string            `json:"protobuf_generator_version"`
 	BuildTags                []string          `json:"build_tags"`
@@ -115,10 +120,33 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 		if err != nil {
 			return nil, fmt.Errorf("cached engine failed verification: %w; use a fresh -cache-dir", err)
 		}
-		if manifest.BulkBinarySHA256 == "" || manifest.BulkSourceSHA256 != bulkCLISourceSHA256() {
+		goos, goarch, _ := targetParts(options.Target)
+		buildEnvironment := buildEnv(p.cache, goos, goarch)
+		updated := false
+		if manifest.GoAMD64 != defaultGoAMD64 {
+			fmt.Fprintln(log, "Rebuilding native engine with GOAMD64="+defaultGoAMD64+":", p.binary)
+			temporaryBinary := p.binary + ".building"
+			defer os.Remove(temporaryBinary)
+			if err := run(ctx, p.source, buildEnvironment, log, "go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-p=2", "-tags=with_db",
+				"-ldflags=-X main.Version="+lock.Revision+" -s -w", "-o", temporaryBinary, "./cmd/wowsimcli"); err != nil {
+				return nil, err
+			}
+			digest, err := fileSHA256(temporaryBinary)
+			if err != nil {
+				return nil, err
+			}
+			if err := os.Rename(temporaryBinary, p.binary); err != nil {
+				return nil, err
+			}
+			manifest.BinaryPath, manifest.BinarySHA256, manifest.GoAMD64 = p.binary, digest, defaultGoAMD64
+			if err := writeJSON(p.manifest, manifest); err != nil {
+				return nil, err
+			}
+			updated = true
+		}
+		if updated || manifest.BulkBinarySHA256 == "" || manifest.BulkSourceSHA256 != bulkCLISourceSHA256() {
 			fmt.Fprintln(log, "Building companion bulk simulator:", p.bulkBinary)
-			goos, goarch, _ := targetParts(options.Target)
-			bulkDigest, err := buildBulkCLI(ctx, p, lock, buildEnv(p.cache, goos, goarch), log)
+			bulkDigest, err := buildBulkCLI(ctx, p, lock, buildEnvironment, log)
 			if err != nil {
 				return nil, err
 			}
@@ -126,7 +154,9 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 			if err := writeJSON(p.manifest, manifest); err != nil {
 				return nil, err
 			}
-		} else {
+			updated = true
+		}
+		if !updated {
 			fmt.Fprintln(log, "Using the verified cached engine:", p.binary)
 		}
 		recordRegisteredEffects(ctx, options, log)
@@ -213,7 +243,7 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 		return nil, err
 	}
 	manifest := &Manifest{FormatVersion: 1, Repository: lock.Repository, Revision: lock.Revision, Target: options.Target,
-		BinaryPath: p.binary, BinarySHA256: digest, BulkBinaryPath: p.bulkBinary, BulkBinarySHA256: bulkDigest, BulkSourceSHA256: bulkCLISourceSHA256(), SourcePath: p.source, GoVersion: strings.TrimSpace(goVersion),
+		BinaryPath: p.binary, BinarySHA256: digest, BulkBinaryPath: p.bulkBinary, BulkBinarySHA256: bulkDigest, BulkSourceSHA256: bulkCLISourceSHA256(), SourcePath: p.source, GoVersion: strings.TrimSpace(goVersion), GoAMD64: defaultGoAMD64,
 		ProtocVersion: strings.TrimSpace(protocVersion), ProtobufGeneratorVersion: lock.ProtobufGeneratorVersion,
 		BuildTags: []string{"with_db"}, InputSHA256: lock.Files, BuiltAt: time.Now().UTC().Format(time.RFC3339)}
 	if err := writeJSON(p.manifest, manifest); err != nil {
@@ -324,7 +354,7 @@ func readManifest(p paths, lock Lock, target string) (*Manifest, error) {
 
 func buildEnv(cache, goos, goarch string) []string {
 	return setEnv(os.Environ(), map[string]string{
-		"GOOS": goos, "GOARCH": goarch, "GOAMD64": "v1", "CGO_ENABLED": "0",
+		"GOOS": goos, "GOARCH": goarch, "GOAMD64": defaultGoAMD64, "CGO_ENABLED": "0",
 		"GOTOOLCHAIN": "local", "GOWORK": "off", "GOFLAGS": "", "GOMAXPROCS": "2",
 		"GOMODCACHE": filepath.Join(cache, "go-mod"), "GOCACHE": filepath.Join(cache, "go-build"),
 		"GOPATH": filepath.Join(cache, "go-path"), "GOBIN": "",

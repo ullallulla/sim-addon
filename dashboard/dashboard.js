@@ -4280,10 +4280,11 @@ function scheduleBulkEstimate() {
       }
       bulkLastEstimate = data;
       const capLabel = formatHitCapRequirementLabel(data.hit_cap);
+      const prunedNote = data.dominated_pruned > 0 ? ` · skipped ${number(data.dominated_pruned)} strictly dominated` : "";
       if (capLabel && data.unfiltered_combinations > 0) {
-        statusEl.textContent = `${number(data.combinations)} of ${number(data.unfiltered_combinations)} combinations meet ${capLabel} (limit ${number(data.max_combinations)}).`;
+        statusEl.textContent = `${number(data.combinations)} of ${number(data.unfiltered_combinations)} combinations meet ${capLabel}${prunedNote} (limit ${number(data.max_combinations)}).`;
       } else {
-        statusEl.textContent = `${number(data.combinations)} valid ${data.combinations === 1 ? "combination" : "combinations"} (limit ${number(data.max_combinations)}).`;
+        statusEl.textContent = `${number(data.combinations)} valid ${data.combinations === 1 ? "combination" : "combinations"}${prunedNote} (limit ${number(data.max_combinations)}).`;
       }
       const planText = !data.over_limit ? formatBulkStagePlan(data.stages) : "";
       planEl.textContent = planText;

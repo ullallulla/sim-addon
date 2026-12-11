@@ -92,13 +92,20 @@ func init() {
 }
 
 const (
-	defaultHighIterations       = 5000
-	defaultTopResults           = 10
-	minLowStageIterations       = 250
-	cullingZBase                = 1.65
-	progressThrottle            = 100 * time.Millisecond
-	defaultMaxFilterCandidates  = 100000
-	hitCapTolerancePct          = 1e-4
+	defaultHighIterations         = 5000
+	defaultTopResults             = 10
+	minLowStageIterations         = 250
+	cullingZBase                  = 1.65
+	dominancePruneMinCombinations = 500
+	lowEarlyMinCandidates         = 150
+	lowWave1Iterations            = 50
+	lowWave1ZBase                 = 2.0
+	lowWave2Iterations            = 120
+	lowWave2ZBase                 = 1.85
+	minChunkIterations            = 200
+	progressThrottle              = 100 * time.Millisecond
+	defaultMaxFilterCandidates    = 100000
+	hitCapTolerancePct            = 1e-4
 )
 
 type stageSummaryLine struct {
@@ -172,6 +179,7 @@ type countResultOut struct {
 	Combinations           int               ` + "`json:\"combinations\"`" + `
 	UnfilteredCombinations int               ` + "`json:\"unfilteredCombinations,omitempty\"`" + `
 	RawCombinations        int               ` + "`json:\"rawCombinations\"`" + `
+	DominatedPruned        int               ` + "`json:\"dominatedPruned,omitempty\"`" + `
 	HitCap                 *hitCapSummaryOut ` + "`json:\"hitCap,omitempty\"`" + `
 	Error                  *bulkErrorOut     ` + "`json:\"error,omitempty\"`" + `
 }
@@ -216,7 +224,9 @@ type bulkSimResultOut struct {
 	TopResults             []*bulkGearResultOut   ` + "`json:\"topResults\"`" + `
 	StageMetrics           []*bulkStageMetricsOut ` + "`json:\"stageMetrics\"`" + `
 	Timings                *bulkTimingsOut        ` + "`json:\"timings,omitempty\"`" + `
+	Combinations           int                    ` + "`json:\"combinations,omitempty\"`" + `
 	UnfilteredCombinations int                    ` + "`json:\"unfilteredCombinations,omitempty\"`" + `
+	DominatedPruned        int                    ` + "`json:\"dominatedPruned,omitempty\"`" + `
 	HitCap                 *hitCapSummaryOut      ` + "`json:\"hitCap,omitempty\"`" + `
 	Error                  *bulkErrorOut          ` + "`json:\"error,omitempty\"`" + `
 }
@@ -303,16 +313,37 @@ func runCount(args []string) {
 		fmt.Fprintf(os.Stderr, "decode request: %v\n", err)
 		os.Exit(1)
 	}
-	countReq := req
-	if len(excludedSlots) > 0 || len(equippedEnchants) > 0 {
-		cloned := googleProto.Clone(req).(*proto.BulkCombinationCountRequest)
-		applyBaseRequestEnchantOverrides(cloned.GetBaseRequest(), equippedEnchants)
-		clearBaseRequestSlots(cloned.GetBaseRequest(), excludedSlots)
-		countReq = cloned
-	}
+	countReq := makeCountRequest(req.GetBaseRequest(), req.GetBulkSettings(), excludedSlots, equippedEnchants)
 	res := bulk.BulkCombinationCount(countReq)
+	if res.GetError() != nil && res.GetError().GetMessage() != "" {
+		out, _ := json.Marshal(countResultOut{Error: &bulkErrorOut{Message: res.GetError().GetMessage()}})
+		fmt.Println(string(out))
+		return
+	}
+	rawCount := int(res.GetRawCombinations())
+	beforePrune := int(res.GetCombinations())
+	effectiveSettings, effectiveExcluded, prunedItems := pruneDominatedSlotItems(req.GetBaseRequest(), req.GetBulkSettings(), excludedSlots, equippedEnchants, beforePrune)
+	dominatedPruned := 0
+	if prunedItems > 0 {
+		prunedCountReq := makeCountRequest(req.GetBaseRequest(), effectiveSettings, effectiveExcluded, equippedEnchants)
+		prunedRes := bulk.BulkCombinationCount(prunedCountReq)
+		if prunedRes.GetError() == nil || prunedRes.GetError().GetMessage() == "" {
+			if int(prunedRes.GetCombinations()) > 0 && int(prunedRes.GetCombinations()) < beforePrune {
+				dominatedPruned = beforePrune - int(prunedRes.GetCombinations())
+				res = prunedRes
+			} else {
+				effectiveSettings, effectiveExcluded = req.GetBulkSettings(), excludedSlots
+			}
+		} else {
+			effectiveSettings, effectiveExcluded = req.GetBulkSettings(), excludedSlots
+		}
+	}
 	if !*requireMeleeHitCap && !*requireSpellHitCap {
-		out, err := protojson.MarshalOptions{EmitUnpopulated: true}.Marshal(res)
+		out, err := json.Marshal(countResultOut{
+			Combinations:    int(res.GetCombinations()),
+			RawCombinations: rawCount,
+			DominatedPruned: dominatedPruned,
+		})
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "encode result: %v\n", err)
 			os.Exit(1)
@@ -320,13 +351,7 @@ func runCount(args []string) {
 		fmt.Println(string(out))
 		return
 	}
-	if res.GetError() != nil && res.GetError().GetMessage() != "" {
-		out, _ := json.Marshal(countResultOut{Error: &bulkErrorOut{Message: res.GetError().GetMessage()}})
-		fmt.Println(string(out))
-		return
-	}
 	unfiltered := int(res.GetCombinations())
-	rawCount := int(res.GetRawCombinations())
 	limit := *maxFilterCandidates
 	if limit <= 0 {
 		limit = defaultMaxFilterCandidates
@@ -336,6 +361,7 @@ func runCount(args []string) {
 			Combinations:           unfiltered,
 			UnfilteredCombinations: unfiltered,
 			RawCombinations:        rawCount,
+			DominatedPruned:        dominatedPruned,
 			Error:                  &bulkErrorOut{Message: fmt.Sprintf("Too many combinations (%d) to filter by hit cap (limit %d). Uncheck some items or freeze a slot first.", unfiltered, limit)},
 		})
 		fmt.Println(string(out))
@@ -343,9 +369,9 @@ func runCount(args []string) {
 	}
 	simReq := &proto.BulkSimRequest{
 		BaseRequest:  req.GetBaseRequest(),
-		BulkSettings: req.GetBulkSettings(),
+		BulkSettings: effectiveSettings,
 	}
-	if err := populateCandidates(simReq, excludedSlots, equippedEnchants); err != nil {
+	if err := populateCandidates(simReq, effectiveExcluded, equippedEnchants); err != nil {
 		out, _ := json.Marshal(countResultOut{Error: &bulkErrorOut{Message: err.Error()}})
 		fmt.Println(string(out))
 		return
@@ -356,6 +382,7 @@ func runCount(args []string) {
 			Combinations:           totalGenerated,
 			UnfilteredCombinations: totalGenerated,
 			RawCombinations:        rawCount,
+			DominatedPruned:        dominatedPruned,
 			Error:                  &bulkErrorOut{Message: fmt.Sprintf("Too many combinations (%d) to filter by hit cap (limit %d). Uncheck some items or freeze a slot first.", totalGenerated, limit)},
 		})
 		fmt.Println(string(out))
@@ -372,6 +399,7 @@ func runCount(args []string) {
 		Combinations:           len(filtered),
 		UnfilteredCombinations: totalGenerated,
 		RawCombinations:        rawCount,
+		DominatedPruned:        dominatedPruned,
 		HitCap:                 summary,
 	})
 	if err != nil {
@@ -391,6 +419,7 @@ func runBulk(args []string) {
 	requireMeleeHitCap := flags.Bool("require-melee-hit-cap", false, "keep only combinations that meet the melee hit cap")
 	requireSpellHitCap := flags.Bool("require-spell-hit-cap", false, "keep only combinations that meet the spell hit cap")
 	maxFilterCandidates := flags.Int("max-filter-candidates", defaultMaxFilterCandidates, "maximum unfiltered combinations to evaluate for hit cap filtering")
+	maxCombinations := flags.Int("max-combinations", 0, "maximum allowed gear combinations (0 = unlimited)")
 	if err := flags.Parse(args); err != nil {
 		os.Exit(2)
 	}
@@ -418,9 +447,80 @@ func runBulk(args []string) {
 		fmt.Fprintf(os.Stderr, "decode request: %v\n", err)
 		os.Exit(1)
 	}
-	if err := populateCandidates(req, excludedSlots, equippedEnchants); err != nil {
-		fmt.Fprintf(os.Stderr, "generate candidates: %v\n", err)
-		os.Exit(1)
+	effectiveExcluded := excludedSlots
+	dominatedPruned := 0
+	if len(req.GetCandidates()) == 0 {
+		countReq := makeCountRequest(req.GetBaseRequest(), req.GetBulkSettings(), excludedSlots, equippedEnchants)
+		countRes := bulk.BulkCombinationCount(countReq)
+		if countRes.GetError() != nil && countRes.GetError().GetMessage() != "" {
+			writeBulkResult(outfile, &bulkSimResultOut{
+				Error: &bulkErrorOut{Type: "invalid_bulk_request", Message: countRes.GetError().GetMessage()},
+			})
+			return
+		}
+		beforePrune := int(countRes.GetCombinations())
+		prunedSettings, prunedExcluded, prunedItems := pruneDominatedSlotItems(req.GetBaseRequest(), req.GetBulkSettings(), excludedSlots, equippedEnchants, beforePrune)
+		if prunedItems > 0 {
+			prunedCountReq := makeCountRequest(req.GetBaseRequest(), prunedSettings, prunedExcluded, equippedEnchants)
+			prunedRes := bulk.BulkCombinationCount(prunedCountReq)
+			if prunedRes.GetError() == nil || prunedRes.GetError().GetMessage() == "" {
+				if int(prunedRes.GetCombinations()) > 0 && int(prunedRes.GetCombinations()) < beforePrune {
+					dominatedPruned = beforePrune - int(prunedRes.GetCombinations())
+					req.BulkSettings = prunedSettings
+					effectiveExcluded = prunedExcluded
+					countRes = prunedRes
+					log.Printf("[Bulk Sim] Pruned %d strictly dominated item(s): %d -> %d combinations (skipped %d)",
+						prunedItems, beforePrune, int(prunedRes.GetCombinations()), dominatedPruned)
+				}
+			}
+		}
+		plannedCount := int(countRes.GetCombinations())
+		if !*requireMeleeHitCap && !*requireSpellHitCap {
+			if *maxCombinations > 0 && plannedCount > *maxCombinations {
+				writeBulkResult(outfile, &bulkSimResultOut{
+					Combinations:    plannedCount,
+					DominatedPruned: dominatedPruned,
+					Error: &bulkErrorOut{
+						Type:    "bulk_limit_exceeded",
+						Message: fmt.Sprintf("This selection produces %d gear combinations, which exceeds the limit of %d.", plannedCount, *maxCombinations),
+					},
+				})
+				return
+			}
+			if plannedCount <= 0 {
+				writeBulkResult(outfile, &bulkSimResultOut{
+					Combinations: 0,
+					Error: &bulkErrorOut{
+						Type:    "no_legal_placement",
+						Message: "No valid gear combinations can be built from these items.",
+					},
+				})
+				return
+			}
+		} else {
+			limit := *maxFilterCandidates
+			if limit <= 0 {
+				limit = defaultMaxFilterCandidates
+			}
+			if plannedCount > limit {
+				writeBulkResult(outfile, &bulkSimResultOut{
+					Combinations:           plannedCount,
+					UnfilteredCombinations: plannedCount,
+					DominatedPruned:        dominatedPruned,
+					Error: &bulkErrorOut{
+						Type:    "invalid_bulk_request",
+						Message: fmt.Sprintf("Too many combinations (%d) to filter by hit cap (limit %d). Uncheck some items or freeze a slot first.", plannedCount, limit),
+					},
+				})
+				return
+			}
+		}
+	}
+	if err := populateCandidates(req, effectiveExcluded, equippedEnchants); err != nil {
+		writeBulkResult(outfile, &bulkSimResultOut{
+			Error: &bulkErrorOut{Type: "invalid_bulk_request", Message: err.Error()},
+		})
+		return
 	}
 	var hitStatsByIdx map[int32]*hitStatsOut
 	var baselineHitStats *hitStatsOut
@@ -434,7 +534,13 @@ func runBulk(args []string) {
 		}
 		if unfilteredCombinations > limit {
 			writeBulkResult(outfile, &bulkSimResultOut{
-				Error: &bulkErrorOut{Message: fmt.Sprintf("Too many combinations (%d) to filter by hit cap (limit %d). Uncheck some items or freeze a slot first.", unfilteredCombinations, limit)},
+				Combinations:           unfilteredCombinations,
+				UnfilteredCombinations: unfilteredCombinations,
+				DominatedPruned:        dominatedPruned,
+				Error: &bulkErrorOut{
+					Type:    "invalid_bulk_request",
+					Message: fmt.Sprintf("Too many combinations (%d) to filter by hit cap (limit %d). Uncheck some items or freeze a slot first.", unfilteredCombinations, limit),
+				},
 			})
 			return
 		}
@@ -446,9 +552,11 @@ func runBulk(args []string) {
 		}
 		if len(filtered) == 0 {
 			writeBulkResult(outfile, &bulkSimResultOut{
+				Combinations:           0,
 				UnfilteredCombinations: unfilteredCombinations,
+				DominatedPruned:        dominatedPruned,
 				HitCap:                 summary,
-				Error:                  &bulkErrorOut{Message: noHitCapMatchMessage(*requireMeleeHitCap, *requireSpellHitCap, unfilteredCombinations, summary)},
+				Error:                  &bulkErrorOut{Type: "no_legal_placement", Message: noHitCapMatchMessage(*requireMeleeHitCap, *requireSpellHitCap, unfilteredCombinations, summary)},
 			})
 			return
 		}
@@ -463,6 +571,30 @@ func runBulk(args []string) {
 				SpellCapPct: summary.BaselineSpellCapPct,
 			}
 		}
+	}
+	finalCombinations := len(req.GetCandidates())
+	if *maxCombinations > 0 && finalCombinations > *maxCombinations {
+		writeBulkResult(outfile, &bulkSimResultOut{
+			Combinations:           finalCombinations,
+			UnfilteredCombinations: unfilteredCombinations,
+			DominatedPruned:        dominatedPruned,
+			HitCap:                 hitCapSummary,
+			Error: &bulkErrorOut{
+				Type:    "bulk_limit_exceeded",
+				Message: fmt.Sprintf("This selection produces %d gear combinations, which exceeds the limit of %d.", finalCombinations, *maxCombinations),
+			},
+		})
+		return
+	}
+	if finalCombinations <= 0 {
+		writeBulkResult(outfile, &bulkSimResultOut{
+			Combinations:           0,
+			UnfilteredCombinations: unfilteredCombinations,
+			DominatedPruned:        dominatedPruned,
+			HitCap:                 hitCapSummary,
+			Error:                  &bulkErrorOut{Type: "no_legal_placement", Message: "No valid gear combinations can be built from these items."},
+		})
+		return
 	}
 	reqID := req.GetRequestId()
 	if reqID == "" {
@@ -505,8 +637,12 @@ func runBulk(args []string) {
 		fmt.Fprintln(os.Stderr, "bulk simulator exited without a final result")
 		os.Exit(1)
 	}
+	finalResult.Combinations = finalCombinations
 	if unfilteredCombinations > 0 {
 		finalResult.UnfilteredCombinations = unfilteredCombinations
+	}
+	if dominatedPruned > 0 {
+		finalResult.DominatedPruned = dominatedPruned
 	}
 	if hitCapSummary != nil {
 		finalResult.HitCap = hitCapSummary
@@ -528,6 +664,364 @@ func writeBulkResult(outfile *string, finalResult *bulkSimResultOut) {
 		fmt.Fprintf(os.Stderr, "write output: %v\n", err)
 		os.Exit(1)
 	}
+}
+
+func makeCountRequest(baseReq *proto.RaidSimRequest, settings *proto.BulkSettings, excludedSlots map[int]bool, equippedEnchants map[int]int32) *proto.BulkCombinationCountRequest {
+	req := &proto.BulkCombinationCountRequest{
+		BaseRequest:  baseReq,
+		BulkSettings: settings,
+	}
+	if len(excludedSlots) > 0 || len(equippedEnchants) > 0 {
+		cloned := googleProto.Clone(baseReq).(*proto.RaidSimRequest)
+		applyBaseRequestEnchantOverrides(cloned, equippedEnchants)
+		clearBaseRequestSlots(cloned, excludedSlots)
+		req.BaseRequest = cloned
+	}
+	return req
+}
+
+func itemTypeToSingleSlot(t proto.ItemType) int {
+	switch t {
+	case proto.ItemType_ItemTypeHead:
+		return int(proto.ItemSlot_ItemSlotHead)
+	case proto.ItemType_ItemTypeNeck:
+		return int(proto.ItemSlot_ItemSlotNeck)
+	case proto.ItemType_ItemTypeShoulder:
+		return int(proto.ItemSlot_ItemSlotShoulder)
+	case proto.ItemType_ItemTypeBack:
+		return int(proto.ItemSlot_ItemSlotBack)
+	case proto.ItemType_ItemTypeChest:
+		return int(proto.ItemSlot_ItemSlotChest)
+	case proto.ItemType_ItemTypeWrist:
+		return int(proto.ItemSlot_ItemSlotWrist)
+	case proto.ItemType_ItemTypeHands:
+		return int(proto.ItemSlot_ItemSlotHands)
+	case proto.ItemType_ItemTypeWaist:
+		return int(proto.ItemSlot_ItemSlotWaist)
+	case proto.ItemType_ItemTypeLegs:
+		return int(proto.ItemSlot_ItemSlotLegs)
+	case proto.ItemType_ItemTypeFeet:
+		return int(proto.ItemSlot_ItemSlotFeet)
+	default:
+		return -1
+	}
+}
+
+func isDefensiveOnlyStat(s stats.Stat) bool {
+	switch s {
+	case stats.DefenseRating, stats.BlockRating, stats.BlockValue,
+		stats.DodgeRating, stats.ParryRating, stats.Armor, stats.BonusArmor,
+		stats.ArmorNoMods, stats.HP5,
+		stats.ArcaneResistance, stats.FireResistance, stats.FrostResistance,
+		stats.NatureResistance, stats.ShadowResistance,
+		stats.BlockPercent, stats.DodgePercent, stats.ParryPercent,
+		stats.ReducedCritTakenPercent:
+		return true
+	default:
+		return false
+	}
+}
+
+func isDefensiveOnlyPseudoStat(p proto.PseudoStat) bool {
+	switch p {
+	case proto.PseudoStat_PseudoStatBlockValueMultiplier,
+		proto.PseudoStat_PseudoStatDodgePercent,
+		proto.PseudoStat_PseudoStatParryPercent,
+		proto.PseudoStat_PseudoStatBlockPercent,
+		proto.PseudoStat_PseudoStatBlockValuePerStrength,
+		proto.PseudoStat_PseudoStatReducedCritTakenPercent:
+		return true
+	default:
+		return false
+	}
+}
+
+type dominanceProfile struct {
+	eligible         bool
+	fromEquipped     bool
+	bulkIdx          int
+	enchant          int32
+	hasEnchantEffect bool
+	stats            stats.Stats
+	pseudo           []float64
+	weaponSkills     map[proto.WeaponSkill]int32
+}
+
+func safeNewItem(spec core.ItemSpec) (item core.Item, ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	return core.NewItem(spec), true
+}
+
+func buildDominanceProfile(spec *proto.ItemSpec, fromEquipped bool, bulkIdx int) dominanceProfile {
+	prof := dominanceProfile{fromEquipped: fromEquipped, bulkIdx: bulkIdx}
+	if spec == nil || spec.GetId() <= 0 {
+		return prof
+	}
+	rawItem := core.GetItemByID(spec.GetId())
+	if rawItem == nil || len(rawItem.ScalingOptions) == 0 || rawItem.ScalingOptions[0] == nil {
+		return prof
+	}
+	if rawItem.SetName != "" || rawItem.SetID != 0 || rawItem.LimitCategory != 0 ||
+		len(rawItem.ItemEffects) > 0 || core.HasItemEffect(rawItem.ID) {
+		return prof
+	}
+	opt0 := rawItem.ScalingOptions[0]
+	if len(opt0.GetAreaStats()) > 0 || len(opt0.GetMobTypeStats()) > 0 {
+		return prof
+	}
+	item, ok := safeNewItem(core.ItemSpec{
+		ID:           spec.GetId(),
+		Enchant:      spec.GetEnchant(),
+		RandomSuffix: spec.GetRandomSuffix(),
+	})
+	if !ok {
+		return prof
+	}
+	hasEnchEff := false
+	if spec.GetEnchant() != 0 {
+		if core.HasEnchantEffect(spec.GetEnchant()) || len(item.Enchant.EnchantEffects) > 0 || item.Enchant.WeaponDamage != 0 {
+			hasEnchEff = true
+		}
+	}
+	totalStats := core.ItemEquipmentBaseStats(item).Add(core.ItemEquipmentEnchantStats(item))
+	maxPseudo := max(len(item.PseudoStats), len(item.RandomSuffix.PseudoStats), len(item.Enchant.PseudoStats))
+	var combinedPseudo []float64
+	if maxPseudo > 0 {
+		combinedPseudo = make([]float64, maxPseudo)
+		for i, v := range item.PseudoStats {
+			combinedPseudo[i] += v
+		}
+		for i, v := range item.RandomSuffix.PseudoStats {
+			combinedPseudo[i] += v
+		}
+		for i, v := range item.Enchant.PseudoStats {
+			combinedPseudo[i] += v
+		}
+	}
+	var skills map[proto.WeaponSkill]int32
+	if len(opt0.GetWeaponSkills()) > 0 {
+		skills = make(map[proto.WeaponSkill]int32, len(opt0.GetWeaponSkills()))
+		for _, ws := range opt0.GetWeaponSkills() {
+			if ws != nil && ws.Value != 0 {
+				skills[ws.Skill] += ws.Value
+			}
+		}
+	}
+	prof.eligible = true
+	prof.enchant = spec.GetEnchant()
+	prof.hasEnchantEffect = hasEnchEff
+	prof.stats = totalStats
+	prof.pseudo = combinedPseudo
+	prof.weaponSkills = skills
+	return prof
+}
+
+func strictlyDominates(a, b dominanceProfile) bool {
+	if !a.eligible || !b.eligible {
+		return false
+	}
+	if a.hasEnchantEffect || b.hasEnchantEffect {
+		if a.enchant != b.enchant {
+			return false
+		}
+	}
+	const eps = 1e-9
+	strictlyBetter := false
+	for s := stats.Stat(0); s < stats.SimStatsLen; s++ {
+		if isDefensiveOnlyStat(s) {
+			continue
+		}
+		va, vb := a.stats[s], b.stats[s]
+		if va+eps < vb {
+			return false
+		}
+		if va > vb+eps {
+			strictlyBetter = true
+		}
+	}
+	maxPseudo := max(len(a.pseudo), len(b.pseudo))
+	for i := 0; i < maxPseudo; i++ {
+		p := proto.PseudoStat(i)
+		if isDefensiveOnlyPseudoStat(p) {
+			continue
+		}
+		var va, vb float64
+		if i < len(a.pseudo) {
+			va = a.pseudo[i]
+		}
+		if i < len(b.pseudo) {
+			vb = b.pseudo[i]
+		}
+		if p == proto.PseudoStat_PseudoStatRangedCritSuppressionPercent {
+			if va > vb+eps {
+				return false
+			}
+			if va+eps < vb {
+				strictlyBetter = true
+			}
+			continue
+		}
+		if va+eps < vb {
+			return false
+		}
+		if va > vb+eps {
+			strictlyBetter = true
+		}
+	}
+	for ws, vb := range b.weaponSkills {
+		va := a.weaponSkills[ws]
+		if va < vb {
+			return false
+		}
+		if va > vb {
+			strictlyBetter = true
+		}
+	}
+	for ws, va := range a.weaponSkills {
+		if va > b.weaponSkills[ws] {
+			strictlyBetter = true
+		}
+	}
+	return strictlyBetter
+}
+
+// pruneDominatedSlotItems removes strictly dominated plain-stat items from single
+// non-paired armor/accessory slots on non-tank specs when the combination count exceeds
+// dominancePruneMinCombinations. Because an item is only dropped when another active option
+// in the same slot has >= every offensive/primary/resource/hit/skill stat and no special
+// effects/sets differ, this cannot change the #1 optimal loadout or hit-cap reachability.
+func pruneDominatedSlotItems(
+	baseReq *proto.RaidSimRequest,
+	settings *proto.BulkSettings,
+	excludedSlots map[int]bool,
+	equippedEnchants map[int]int32,
+	initialCount int,
+) (*proto.BulkSettings, map[int]bool, int) {
+	if initialCount <= dominancePruneMinCombinations || settings == nil || len(settings.GetItems()) == 0 || len(settings.GetEnchants()) > 0 {
+		return settings, excludedSlots, 0
+	}
+	if baseReq == nil || len(baseReq.GetRaid().GetTanks()) > 0 {
+		return settings, excludedSlots, 0
+	}
+	parties := baseReq.GetRaid().GetParties()
+	if len(parties) == 0 || len(parties[0].GetPlayers()) == 0 {
+		return settings, excludedSlots, 0
+	}
+	baseItems := parties[0].Players[0].GetEquipment().GetItems()
+
+	var bySlot [10][]dominanceProfile
+	for slotIdx := 0; slotIdx < len(bySlot); slotIdx++ {
+		if excludedSlots[slotIdx] || slotIdx >= len(baseItems) {
+			continue
+		}
+		baseItem := baseItems[slotIdx]
+		if baseItem == nil || baseItem.GetId() <= 0 {
+			continue
+		}
+		ench := baseItem.GetEnchant()
+		if override, ok := equippedEnchants[slotIdx]; ok {
+			ench = override
+		}
+		spec := &proto.ItemSpec{
+			Id:           baseItem.GetId(),
+			Enchant:      ench,
+			RandomSuffix: baseItem.GetRandomSuffix(),
+		}
+		bySlot[slotIdx] = append(bySlot[slotIdx], buildDominanceProfile(spec, true, -1))
+	}
+	for idx, spec := range settings.GetItems() {
+		if spec == nil || spec.GetId() <= 0 {
+			continue
+		}
+		rawItem := core.GetItemByID(spec.GetId())
+		if rawItem == nil {
+			continue
+		}
+		slotIdx := itemTypeToSingleSlot(rawItem.Type)
+		if slotIdx < 0 || slotIdx >= len(bySlot) {
+			continue
+		}
+		bySlot[slotIdx] = append(bySlot[slotIdx], buildDominanceProfile(spec, false, idx))
+	}
+
+	dropBulkIdx := map[int]bool{}
+	dropEquippedSlot := map[int]bool{}
+	prunedItems := 0
+	for slotIdx := 0; slotIdx < len(bySlot); slotIdx++ {
+		opts := bySlot[slotIdx]
+		if len(opts) < 2 {
+			continue
+		}
+		dominated := make([]bool, len(opts))
+		kept := 0
+		for i, b := range opts {
+			for j, a := range opts {
+				if i == j {
+					continue
+				}
+				if strictlyDominates(a, b) {
+					dominated[i] = true
+					break
+				}
+			}
+			if !dominated[i] {
+				kept++
+			}
+		}
+		if kept == 0 {
+			continue
+		}
+		// Never exclude the equipped slot unless at least one surviving non-equipped item remains for this slot.
+		keptNonEquipped := 0
+		for i, opt := range opts {
+			if !dominated[i] && !opt.fromEquipped {
+				keptNonEquipped++
+			}
+		}
+		for i, opt := range opts {
+			if !dominated[i] {
+				continue
+			}
+			if opt.fromEquipped {
+				if keptNonEquipped > 0 {
+					dropEquippedSlot[slotIdx] = true
+					prunedItems++
+				}
+			} else {
+				dropBulkIdx[opt.bulkIdx] = true
+				prunedItems++
+			}
+		}
+	}
+	if prunedItems == 0 {
+		return settings, excludedSlots, 0
+	}
+
+	newSettings := googleProto.Clone(settings).(*proto.BulkSettings)
+	filteredItems := make([]*proto.ItemSpec, 0, len(settings.GetItems())-len(dropBulkIdx))
+	for idx, spec := range newSettings.GetItems() {
+		if dropBulkIdx[idx] {
+			continue
+		}
+		filteredItems = append(filteredItems, spec)
+	}
+	newSettings.Items = filteredItems
+
+	newExcluded := excludedSlots
+	if len(dropEquippedSlot) > 0 {
+		newExcluded = make(map[int]bool, len(excludedSlots)+len(dropEquippedSlot))
+		for k, v := range excludedSlots {
+			newExcluded[k] = v
+		}
+		for k := range dropEquippedSlot {
+			newExcluded[k] = true
+		}
+	}
+	return newSettings, newExcluded, prunedItems
 }
 
 func populateCandidates(req *proto.BulkSimRequest, excludedSlots map[int]bool, equippedEnchants map[int]int32) error {
@@ -743,43 +1237,177 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 		}
 
 		workers := max(1, runtime.GOMAXPROCS(0))
-		totalSims := len(candidates) + 1
-		useConcurrentSim := totalSims < workers
-		concurrency := 1
-		if !useConcurrentSim {
-			concurrency = min(workers, totalSims)
-		}
-
-		log.Printf("[Bulk Sim] Stage %d/%d (%s): %d gear sets + baseline, target %d iterations (delta %d, carried %d), concurrency %d (per-sim concurrent=%t)",
-			stageIdx+1, len(stages), plan.Name, len(candidates), plan.Iterations, deltaIters, carriedIters, concurrency, useConcurrentSim)
-
+		stageInputCount := len(candidates)
+		totalSims := stageInputCount + 1
 		completedCopy := append([]stageSummaryLine(nil), completedStages...)
-		baseRes, candResults := runStageBatch(
-			req,
-			baselineGear,
-			candidates,
-			deltaIters,
-			carriedIters,
-			concurrency,
-			useConcurrentSim,
-			carry,
-			signals,
-			func(completedSims int, completedIters, totalIters int64, dps float64) {
-				emitProgress(progressLine{
-					Stage:               plan.Name,
-					StageIndex:          stageIdx + 1,
-					TotalStages:         len(stages),
-					PlannedStages:       plannedNames,
-					StageIterations:     int(plan.Iterations),
-					CompletedStages:     completedCopy,
-					CompletedSims:       completedSims,
-					TotalSims:           totalSims,
-					CompletedIterations: completedIters,
-					TotalIterations:     totalIters,
-					DPS:                 dps,
-				})
-			},
-		)
+
+		var baseRes *candidateResult
+		var candResults []*candidateResult
+		var stageCompletedIters int64
+		var stageTotalIters int64
+
+		useEarlyLowWave := plan.Stage == "low" &&
+			carriedIters == 0 &&
+			plan.Iterations >= 200 &&
+			stageInputCount >= lowEarlyMinCandidates
+
+		if useEarlyLowWave {
+			type lowLadderWave struct {
+				targetIters int32
+				zBase       float64
+			}
+			waves := []lowLadderWave{
+				{targetIters: lowWave1Iterations, zBase: lowWave1ZBase},
+				{targetIters: lowWave2Iterations, zBase: lowWave2ZBase},
+			}
+			log.Printf("[Bulk Sim] Stage %d/%d (%s): %d gear sets + baseline, target %d iterations (3-wave uncapped ladder %d -> %d -> %d iters), workers %d",
+				stageIdx+1, len(stages), plan.Name, stageInputCount, plan.Iterations, lowWave1Iterations, lowWave2Iterations, plan.Iterations, workers)
+
+			curCandidates := candidates
+			var waveCarry *stageCarryOver
+			var waveCarried int32
+			var doneItersBeforeWave int64
+			minKeep := max(plan.MaxSurvivors, topResults*4)
+
+			for waveIdx, wave := range waves {
+				if wave.targetIters <= waveCarried || wave.targetIters >= plan.Iterations {
+					continue
+				}
+				waveDelta := wave.targetIters - waveCarried
+				curSims := len(curCandidates) + 1
+				skippedSims := stageInputCount - len(curCandidates)
+				remAfterWave := plan.Iterations - wave.targetIters
+				waveTotalBudget := doneItersBeforeWave + int64(curSims)*int64(waveDelta+remAfterWave)
+
+				waveBase, waveResults := runStageBatch(
+					req,
+					baselineGear,
+					curCandidates,
+					waveDelta,
+					waveCarried,
+					workers,
+					waveCarry,
+					signals,
+					func(completedSims int, completedIters, _ int64, dps float64) {
+						emitProgress(progressLine{
+							Stage:               plan.Name,
+							StageIndex:          stageIdx + 1,
+							TotalStages:         len(stages),
+							PlannedStages:       plannedNames,
+							StageIterations:     int(plan.Iterations),
+							CompletedStages:     completedCopy,
+							CompletedSims:       skippedSims + completedSims,
+							TotalSims:           totalSims,
+							CompletedIterations: doneItersBeforeWave + completedIters,
+							TotalIterations:     waveTotalBudget,
+							DPS:                 dps,
+						})
+					},
+				)
+				if signals.Abort.IsTriggered() {
+					result.Error = errorOutcomeOut(abortedError())
+					return result
+				}
+				if waveBase == nil || waveBase.Error != nil {
+					if waveBase != nil && waveBase.Error != nil {
+						result.Error = errorOutcomeOut(waveBase.Error)
+					} else {
+						result.Error = &bulkErrorOut{Message: "Baseline simulation did not return a result"}
+					}
+					return result
+				}
+				for _, cr := range waveResults {
+					if cr != nil && cr.Error != nil {
+						result.Error = errorOutcomeOut(cr.Error)
+						return result
+					}
+				}
+
+				doneItersBeforeWave += int64(curSims) * int64(waveDelta)
+				sortCandidateResults(waveResults)
+				zMult := wave.zBase * math.Sqrt(math.Max(1, math.Log10(math.Max(float64(originalCount), 10))))
+				survivors := selectUncappedEarlySurvivors(waveResults, topResults, minKeep, originalCount, wave.targetIters, wave.zBase)
+				nextCarry := &stageCarryOver{
+					iterations:  wave.targetIters,
+					baseline:    waveBase,
+					byCandidate: make(map[int32]*candidateResult, len(survivors)),
+				}
+				nextWaveCandidates := make([]bulkCandidate, 0, len(survivors))
+				for _, s := range survivors {
+					nextWaveCandidates = append(nextWaveCandidates, s.Candidate)
+					nextCarry.byCandidate[s.Candidate.Index] = s
+				}
+				log.Printf("[Bulk Sim] Stage %s wave %d (@ %d iters, z=%.2f): %d -> %d contenders kept (%d clearly weaker sets skipped)",
+					plan.Name, waveIdx+1, wave.targetIters, zMult, len(curCandidates), len(nextWaveCandidates), len(curCandidates)-len(nextWaveCandidates))
+
+				curCandidates = nextWaveCandidates
+				waveCarry = nextCarry
+				waveCarried = wave.targetIters
+			}
+
+			remIters := plan.Iterations - waveCarried
+			finalWaveSims := len(curCandidates) + 1
+			stageTotalIters = doneItersBeforeWave + int64(finalWaveSims)*int64(remIters)
+			skippedSims := stageInputCount - len(curCandidates)
+
+			baseRes, candResults = runStageBatch(
+				req,
+				baselineGear,
+				curCandidates,
+				remIters,
+				waveCarried,
+				workers,
+				waveCarry,
+				signals,
+				func(completedSims int, completedIters, _ int64, dps float64) {
+					emitProgress(progressLine{
+						Stage:               plan.Name,
+						StageIndex:          stageIdx + 1,
+						TotalStages:         len(stages),
+						PlannedStages:       plannedNames,
+						StageIterations:     int(plan.Iterations),
+						CompletedStages:     completedCopy,
+						CompletedSims:       skippedSims + completedSims,
+						TotalSims:           totalSims,
+						CompletedIterations: doneItersBeforeWave + completedIters,
+						TotalIterations:     stageTotalIters,
+						DPS:                 dps,
+					})
+				},
+			)
+			stageCompletedIters = stageTotalIters
+		} else {
+			log.Printf("[Bulk Sim] Stage %d/%d (%s): %d gear sets + baseline, target %d iterations (delta %d, carried %d), workers %d",
+				stageIdx+1, len(stages), plan.Name, stageInputCount, plan.Iterations, deltaIters, carriedIters, workers)
+
+			stageTotalIters = int64(totalSims) * int64(deltaIters)
+			stageCompletedIters = stageTotalIters
+			baseRes, candResults = runStageBatch(
+				req,
+				baselineGear,
+				candidates,
+				deltaIters,
+				carriedIters,
+				workers,
+				carry,
+				signals,
+				func(completedSims int, completedIters, totalIters int64, dps float64) {
+					emitProgress(progressLine{
+						Stage:               plan.Name,
+						StageIndex:          stageIdx + 1,
+						TotalStages:         len(stages),
+						PlannedStages:       plannedNames,
+						StageIterations:     int(plan.Iterations),
+						CompletedStages:     completedCopy,
+						CompletedSims:       completedSims,
+						TotalSims:           totalSims,
+						CompletedIterations: completedIters,
+						TotalIterations:     totalIters,
+						DPS:                 dps,
+					})
+				},
+			)
+		}
 
 		if signals.Abort.IsTriggered() {
 			result.Error = errorOutcomeOut(abortedError())
@@ -805,7 +1433,7 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 		latestResults = candResults
 
 		durationSec := time.Since(stageStart).Seconds()
-		observedErr := observedStageErrorPct(baseRes, candResults, plan.Iterations, len(candidates))
+		observedErr := observedStageErrorPct(baseRes, candResults, plan.Iterations, stageInputCount)
 
 		nextCandidates := make([]bulkCandidate, 0, len(candResults))
 		if stageIdx < len(stages)-1 {
@@ -828,10 +1456,10 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 
 		stageMetrics := &bulkStageMetricsOut{
 			Stage:               plan.Stage,
-			InputGearSets:       int32(len(candidates)),
+			InputGearSets:       int32(stageInputCount),
 			Survivors:           int32(len(nextCandidates)),
 			Iterations:          plan.Iterations,
-			Concurrency:         int32(concurrency),
+			Concurrency:         int32(workers),
 			DurationSeconds:     durationSec,
 			TargetErrorPct:      0,
 			ObservedErrorPct:    observedErr,
@@ -843,7 +1471,7 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 
 		completedStages = append(completedStages, stageSummaryLine{
 			Stage:            plan.Name,
-			InputGearSets:    len(candidates),
+			InputGearSets:    stageInputCount,
 			Survivors:        len(nextCandidates),
 			Iterations:       int(plan.Iterations),
 			DurationSeconds:  durationSec,
@@ -851,11 +1479,10 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 		})
 
 		log.Printf("[Bulk Sim] Stage %s finished in %.2fs: %d -> %d survivors @ %d iterations (best=%.2f, baseline=%.2f, err=%.2f%%)",
-			plan.Name, durationSec, len(candidates), len(nextCandidates), plan.Iterations,
+			plan.Name, durationSec, stageInputCount, len(nextCandidates), plan.Iterations,
 			stageMetrics.BestCandidateAvgDps, stageMetrics.BaselineAvgDps, observedErr)
 
 		// Emit final tick for this stage including its completed summary.
-		totalIters := int64(totalSims) * int64(deltaIters)
 		emitProgress(progressLine{
 			Stage:               plan.Name,
 			StageIndex:          stageIdx + 1,
@@ -865,8 +1492,8 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 			CompletedStages:     append([]stageSummaryLine(nil), completedStages...),
 			CompletedSims:       totalSims,
 			TotalSims:           totalSims,
-			CompletedIterations: totalIters,
-			TotalIterations:     totalIters,
+			CompletedIterations: stageCompletedIters,
+			TotalIterations:     stageTotalIters,
 			DPS:                 stageMetrics.BestCandidateAvgDps,
 		})
 
@@ -906,51 +1533,127 @@ func runPrecisionBulk(req *proto.BulkSimRequest, signals simsignals.Signals, enc
 	return result
 }
 
+func gearEqual(a, b *proto.EquipmentSpec) bool {
+	if a == b {
+		return true
+	}
+	if a == nil || b == nil {
+		return false
+	}
+	ai, bi := a.GetItems(), b.GetItems()
+	if len(ai) != len(bi) {
+		return false
+	}
+	for i := range ai {
+		if ai[i].GetId() != bi[i].GetId() ||
+			ai[i].GetEnchant() != bi[i].GetEnchant() ||
+			ai[i].GetRandomSuffix() != bi[i].GetRandomSuffix() {
+			return false
+		}
+	}
+	return true
+}
+
 func runStageBatch(
 	req *proto.BulkSimRequest,
 	baselineGear *proto.EquipmentSpec,
 	candidates []bulkCandidate,
 	deltaIters int32,
 	seedOffset int32,
-	concurrency int,
-	useConcurrentSim bool,
+	workers int,
 	carry *stageCarryOver,
 	signals simsignals.Signals,
 	onProgress func(completedSims int, completedIters, totalIters int64, dps float64),
 ) (*candidateResult, []*candidateResult) {
+	workers = max(1, workers)
+
+	// Deduplicate any candidate identical to baselineGear so baseline is never simmed twice.
+	type simItem struct {
+		isBaseline bool
+		candPos    int // -1 for baseline, 0..len(candidates)-1 for candidates
+		candidate  bulkCandidate
+	}
+	simItems := make([]simItem, 0, len(candidates)+1)
+	simItems = append(simItems, simItem{
+		isBaseline: true,
+		candPos:    -1,
+		candidate:  bulkCandidate{Index: -1, Gear: baselineGear},
+	})
+	var baselineDupPositions []int
+	for i, c := range candidates {
+		if gearEqual(c.Gear, baselineGear) {
+			baselineDupPositions = append(baselineDupPositions, i)
+			continue
+		}
+		simItems = append(simItems, simItem{
+			isBaseline: false,
+			candPos:    i,
+			candidate:  c,
+		})
+	}
+
 	totalSims := len(candidates) + 1
 	totalIters := int64(totalSims) * int64(deltaIters)
+	uniqueSims := len(simItems)
 
-	type batchTask struct {
-		slot       int // 0 = baseline, 1..N = candidate index+1
+	// Split each candidate's deltaIters into contiguous chunks when uniqueSims is small
+	// relative to worker count, keeping every CPU thread saturated through the tail wave
+	// while merging chunks in ascending order for bit-for-bit identical results.
+	chunksPerSim := 1
+	if uniqueSims < workers*8 && deltaIters >= minChunkIterations*2 {
+		desired := (workers*4 + uniqueSims - 1) / uniqueSims
+		maxByIters := int(deltaIters) / minChunkIterations
+		chunksPerSim = min(desired, maxByIters, workers)
+		if chunksPerSim < 1 {
+			chunksPerSim = 1
+		}
+	}
+
+	totalChunks := uniqueSims * chunksPerSim
+	numWorkers := min(workers, totalChunks)
+
+	type chunkTask struct {
+		simIdx     int
+		chunkIdx   int
+		segIters   int32
+		segOffset  int32
 		isBaseline bool
 		candidate  bulkCandidate
 	}
 
-	tasks := make(chan batchTask, min(totalSims, max(concurrency*2, 64)))
+	tasks := make(chan chunkTask, min(totalChunks, max(numWorkers*2, 64)))
+	slotChunks := make([][]*candidateResult, uniqueSims)
+	for i := range slotChunks {
+		slotChunks[i] = make([]*candidateResult, chunksPerSim)
+	}
+	slotDone := make([]atomic.Int32, uniqueSims)
+
 	var baselineResult *candidateResult
 	resultsByPos := make([]*candidateResult, len(candidates))
 
 	var progMu sync.Mutex
-	completedBySlot := make([]int32, totalSims)
+	completedByChunk := make([]int32, totalChunks)
 	completedSims := 0
 	var completedIters int64
 	var lastEmit time.Time
-	reportProgress := func(slot int, iters int32, dps float64, finished bool, force bool) {
+	reportProgress := func(chunkKey int, iters int32, dps float64, finishedSims int, extraIters int64, force bool) {
 		if onProgress == nil {
 			return
 		}
 		progMu.Lock()
-		if iters > completedBySlot[slot] {
-			completedIters += int64(iters - completedBySlot[slot])
-			completedBySlot[slot] = iters
+		if chunkKey >= 0 && iters > completedByChunk[chunkKey] {
+			completedIters += int64(iters - completedByChunk[chunkKey])
+			completedByChunk[chunkKey] = iters
 		}
-		if finished {
-			completedSims++
+		if extraIters > 0 {
+			completedIters += extraIters
+		}
+		if finishedSims > 0 {
+			completedSims += finishedSims
 		}
 		now := time.Now()
 		shouldEmit := force || lastEmit.IsZero() || now.Sub(lastEmit) >= progressThrottle
-		if !shouldEmit && finished && totalSims <= 64 {
+		if !shouldEmit && finishedSims > 0 && totalSims <= 64 {
 			shouldEmit = true
 		}
 		cs, ci := completedSims, completedIters
@@ -967,45 +1670,72 @@ func runStageBatch(
 		onProgress(0, 0, totalIters, 0)
 	}
 
+	baseSeed := req.GetBaseRequest().GetSimOptions().GetRandomSeed()
+	var baseMhImbue, baseOhImbue int32
+	if parties := req.GetBaseRequest().GetRaid().GetParties(); len(parties) > 0 && len(parties[0].GetPlayers()) > 0 {
+		if cons := parties[0].Players[0].GetConsumables(); cons != nil {
+			baseMhImbue = cons.MhImbueId
+			baseOhImbue = cons.OhImbueId
+		}
+	}
+
 	var wg sync.WaitGroup
-	for range max(1, concurrency) {
+	for range numWorkers {
 		wg.Go(func() {
+			// Clone BaseRequest once per worker instead of once per candidate/chunk.
+			workerReq := googleProto.Clone(req.BaseRequest).(*proto.RaidSimRequest)
 			for task := range tasks {
 				if signals.Abort.IsTriggered() {
 					return
 				}
+				chunkKey := task.simIdx*chunksPerSim + task.chunkIdx
 				var cb func(*proto.ProgressMetrics)
-				if useConcurrentSim || deltaIters >= 500 {
-					slot := task.slot
+				if task.segIters >= 500 {
 					cb = func(pm *proto.ProgressMetrics) {
 						if pm == nil || pm.TotalIterations == 0 {
 							return
 						}
-						reportProgress(slot, min(pm.CompletedIterations, deltaIters), pm.Dps, false, false)
+						reportProgress(chunkKey, min(pm.CompletedIterations, task.segIters), pm.Dps, 0, 0, false)
 					}
 				}
-				seg := runSingleCandidateSegment(req, task.candidate, deltaIters, seedOffset, signals, useConcurrentSim, cb)
-				var carried *candidateResult
-				if carry != nil {
-					if task.isBaseline {
-						carried = carry.baseline
-					} else {
-						carried = carry.byCandidate[task.candidate.Index]
-					}
-				}
-				merged := mergeCandidateResults(carried, seg)
-				dps := 0.0
-				if merged != nil && merged.DpsMetrics != nil {
-					dps = merged.DpsMetrics.Avg
-				}
-				reportProgress(task.slot, deltaIters, dps, true, false)
-				if task.isBaseline {
-					baselineResult = merged
-				} else {
-					resultsByPos[task.slot-1] = merged
-				}
-				if merged != nil && merged.Error != nil {
+				seg := runSegmentWithTemplate(workerReq, baseSeed, baseMhImbue, baseOhImbue, task.candidate, task.segIters, task.segOffset, signals, cb)
+				slotChunks[task.simIdx][task.chunkIdx] = seg
+				if seg != nil && seg.Error != nil {
 					signals.Abort.Trigger()
+				}
+				if slotDone[task.simIdx].Add(1) == int32(chunksPerSim) {
+					var carried *candidateResult
+					if carry != nil {
+						if task.isBaseline {
+							carried = carry.baseline
+						} else {
+							carried = carry.byCandidate[task.candidate.Index]
+						}
+					}
+					merged := carried
+					for cIdx := 0; cIdx < chunksPerSim; cIdx++ {
+						merged = mergeCandidateResults(merged, slotChunks[task.simIdx][cIdx])
+					}
+					dps := 0.0
+					if merged != nil && merged.DpsMetrics != nil {
+						dps = merged.DpsMetrics.Avg
+					}
+					finishedCount := 1
+					extraIters := int64(0)
+					if task.isBaseline {
+						baselineResult = merged
+						finishedCount += len(baselineDupPositions)
+						extraIters = int64(len(baselineDupPositions)) * int64(deltaIters)
+					} else {
+						resultsByPos[simItems[task.simIdx].candPos] = merged
+					}
+					reportProgress(chunkKey, task.segIters, dps, finishedCount, extraIters, false)
+				} else {
+					dps := 0.0
+					if seg != nil && seg.DpsMetrics != nil {
+						dps = seg.DpsMetrics.Avg
+					}
+					reportProgress(chunkKey, task.segIters, dps, 0, 0, false)
 				}
 			}
 		})
@@ -1013,18 +1743,45 @@ func runStageBatch(
 
 	go func() {
 		defer close(tasks)
-		if !signals.Abort.IsTriggered() {
-			tasks <- batchTask{slot: 0, isBaseline: true, candidate: bulkCandidate{Index: -1, Gear: baselineGear}}
-		}
-		for i, c := range candidates {
-			if signals.Abort.IsTriggered() {
-				return
+		basePerChunk := deltaIters / int32(chunksPerSim)
+		remainder := deltaIters % int32(chunksPerSim)
+		for simIdx, item := range simItems {
+			curOffset := seedOffset
+			for cIdx := 0; cIdx < chunksPerSim; cIdx++ {
+				if signals.Abort.IsTriggered() {
+					return
+				}
+				segIters := basePerChunk
+				if int32(cIdx) < remainder {
+					segIters++
+				}
+				tasks <- chunkTask{
+					simIdx:     simIdx,
+					chunkIdx:   cIdx,
+					segIters:   segIters,
+					segOffset:  curOffset,
+					isBaseline: item.isBaseline,
+					candidate:  item.candidate,
+				}
+				curOffset += segIters
 			}
-			tasks <- batchTask{slot: i + 1, candidate: c}
 		}
 	}()
 
 	wg.Wait()
+
+	if baselineResult != nil {
+		for _, pos := range baselineDupPositions {
+			dup := &candidateResult{
+				Candidate: candidates[pos],
+				Error:     baselineResult.Error,
+			}
+			if baselineResult.DpsMetrics != nil {
+				dup.DpsMetrics = googleProto.Clone(baselineResult.DpsMetrics).(*proto.DistributionMetrics)
+			}
+			resultsByPos[pos] = dup
+		}
+	}
 
 	filtered := make([]*candidateResult, 0, len(candidates))
 	for _, r := range resultsByPos {
@@ -1033,6 +1790,80 @@ func runStageBatch(
 		}
 	}
 	return baselineResult, filtered
+}
+
+func runSegmentWithTemplate(
+	simRequest *proto.RaidSimRequest,
+	baseSeed int64,
+	baseMhImbue int32,
+	baseOhImbue int32,
+	candidate bulkCandidate,
+	iterations int32,
+	seedOffset int32,
+	signals simsignals.Signals,
+	progressCallback func(*proto.ProgressMetrics),
+) *candidateResult {
+	if signals.Abort.IsTriggered() {
+		return &candidateResult{Candidate: candidate, Error: abortedError()}
+	}
+
+	simRequest.SimOptions.Iterations = iterations
+	simRequest.SimOptions.RandomSeed = baseSeed + int64(seedOffset)
+	simRequest.SimOptions.DebugFirstIteration = false
+	simRequest.SimOptions.Debug = false
+	simRequest.SimOptions.SaveAllValues = true
+
+	parties := simRequest.GetRaid().GetParties()
+	if len(parties) == 0 || len(parties[0].GetPlayers()) == 0 {
+		return &candidateResult{Candidate: candidate, Error: &proto.ErrorOutcome{Message: "Bulk sim player is missing"}}
+	}
+	player := parties[0].Players[0]
+	player.Equipment = candidate.Gear
+	if cons := player.GetConsumables(); cons != nil {
+		cons.MhImbueId = baseMhImbue
+		cons.OhImbueId = baseOhImbue
+		adjustCandidateImbues(player)
+	}
+
+	var simProgress chan *proto.ProgressMetrics
+	var progressWg sync.WaitGroup
+	if progressCallback != nil && !simRequest.SimOptions.IsTest {
+		simProgress = make(chan *proto.ProgressMetrics, 16)
+		progressWg.Go(func() {
+			for pm := range simProgress {
+				progressCallback(pm)
+			}
+		})
+	}
+	simResult := core.RunSim(simRequest, simProgress, signals)
+	if simProgress != nil {
+		progressWg.Wait()
+	}
+	if simResult == nil {
+		return &candidateResult{Candidate: candidate, Error: &proto.ErrorOutcome{Message: "Bulk sim did not return a result"}}
+	}
+	if simResult.Error != nil {
+		if simResult.Error.Type == proto.ErrorOutcomeType_ErrorOutcomeAborted && simResult.Error.Message == "" {
+			return &candidateResult{Candidate: candidate, Error: abortedError()}
+		}
+		return &candidateResult{Candidate: candidate, Error: simResult.Error}
+	}
+
+	dps := simResult.GetRaidMetrics().GetDps()
+	var cleaned *proto.DistributionMetrics
+	if dps != nil {
+		cleaned = &proto.DistributionMetrics{
+			Avg:            dps.Avg,
+			Stdev:          dps.Stdev,
+			Min:            dps.Min,
+			MinSeed:        dps.MinSeed,
+			Max:            dps.Max,
+			MaxSeed:        dps.MaxSeed,
+			AllValues:      dps.AllValues,
+			AggregatorData: dps.AggregatorData,
+		}
+	}
+	return &candidateResult{Candidate: candidate, DpsMetrics: cleaned}
 }
 
 func runSingleCandidateSegment(
@@ -1047,10 +1878,20 @@ func runSingleCandidateSegment(
 	if signals.Abort.IsTriggered() {
 		return &candidateResult{Candidate: candidate, Error: abortedError()}
 	}
-
 	simRequest := googleProto.Clone(request.BaseRequest).(*proto.RaidSimRequest)
+	baseSeed := simRequest.GetSimOptions().GetRandomSeed()
+	var baseMhImbue, baseOhImbue int32
+	if parties := simRequest.GetRaid().GetParties(); len(parties) > 0 && len(parties[0].GetPlayers()) > 0 {
+		if cons := parties[0].Players[0].GetConsumables(); cons != nil {
+			baseMhImbue = cons.MhImbueId
+			baseOhImbue = cons.OhImbueId
+		}
+	}
+	if !useConcurrentSim {
+		return runSegmentWithTemplate(simRequest, baseSeed, baseMhImbue, baseOhImbue, candidate, iterations, seedOffset, signals, progressCallback)
+	}
 	simRequest.SimOptions.Iterations = iterations
-	simRequest.SimOptions.RandomSeed += int64(seedOffset)
+	simRequest.SimOptions.RandomSeed = baseSeed + int64(seedOffset)
 	simRequest.SimOptions.DebugFirstIteration = false
 	simRequest.SimOptions.Debug = false
 	simRequest.SimOptions.SaveAllValues = true
@@ -1064,35 +1905,18 @@ func runSingleCandidateSegment(
 	adjustCandidateImbues(player)
 
 	var simResult *proto.RaidSimResult
-	if useConcurrentSim {
-		subID := fmt.Sprintf("needsim-bulk-sub-%d", subSimSeq.Add(1))
-		concurrentProgress := make(chan *proto.ProgressMetrics, 16)
-		registerSubSim(subID)
-		core.RunRaidSimConcurrentAsync(simRequest, concurrentProgress, subID)
-		for pm := range concurrentProgress {
-			if pm.FinalRaidResult != nil {
-				simResult = pm.FinalRaidResult
-			} else if progressCallback != nil && !simRequest.SimOptions.IsTest {
-				progressCallback(pm)
-			}
-		}
-		unregisterSubSim(subID)
-	} else {
-		var simProgress chan *proto.ProgressMetrics
-		var progressWg sync.WaitGroup
-		if progressCallback != nil && !simRequest.SimOptions.IsTest {
-			simProgress = make(chan *proto.ProgressMetrics, 16)
-			progressWg.Go(func() {
-				for pm := range simProgress {
-					progressCallback(pm)
-				}
-			})
-		}
-		simResult = core.RunSim(simRequest, simProgress, signals)
-		if simProgress != nil {
-			progressWg.Wait()
+	subID := fmt.Sprintf("needsim-bulk-sub-%d", subSimSeq.Add(1))
+	concurrentProgress := make(chan *proto.ProgressMetrics, 16)
+	registerSubSim(subID)
+	core.RunRaidSimConcurrentAsync(simRequest, concurrentProgress, subID)
+	for pm := range concurrentProgress {
+		if pm.FinalRaidResult != nil {
+			simResult = pm.FinalRaidResult
+		} else if progressCallback != nil && !simRequest.SimOptions.IsTest {
+			progressCallback(pm)
 		}
 	}
+	unregisterSubSim(subID)
 	if simResult == nil {
 		return &candidateResult{Candidate: candidate, Error: &proto.ErrorOutcome{Message: "Bulk sim did not return a result"}}
 	}
@@ -1102,10 +1926,19 @@ func runSingleCandidateSegment(
 		}
 		return &candidateResult{Candidate: candidate, Error: simResult.Error}
 	}
-
-	cleaned := googleProto.Clone(simResult.GetRaidMetrics().GetDps()).(*proto.DistributionMetrics)
-	if cleaned != nil {
-		cleaned.Hist = nil
+	dps := simResult.GetRaidMetrics().GetDps()
+	var cleaned *proto.DistributionMetrics
+	if dps != nil {
+		cleaned = &proto.DistributionMetrics{
+			Avg:            dps.Avg,
+			Stdev:          dps.Stdev,
+			Min:            dps.Min,
+			MinSeed:        dps.MinSeed,
+			Max:            dps.Max,
+			MaxSeed:        dps.MaxSeed,
+			AllValues:      dps.AllValues,
+			AggregatorData: dps.AggregatorData,
+		}
 	}
 	return &candidateResult{Candidate: candidate, DpsMetrics: cleaned}
 }
@@ -1184,9 +2017,9 @@ func mergeDistributionMetrics(a, b *proto.DistributionMetrics) *proto.Distributi
 		stdev = 0
 	}
 	minVal, minSeed := a.Min, a.MinSeed
-	if b.Min == 0 || b.Min < minVal {
+	if b.Min < minVal {
 		minVal, minSeed = b.Min, b.MinSeed
-	} else if b.Min == minVal {
+	} else if b.Min == minVal && b.MinSeed < minSeed {
 		minSeed = b.MinSeed
 	}
 	maxVal, maxSeed := a.Max, a.MaxSeed
@@ -1233,6 +2066,37 @@ func sortCandidateResults(results []*candidateResult) {
 		}
 		return cmp.Compare(a.Candidate.Index, b.Candidate.Index)
 	})
+}
+
+// selectUncappedEarlySurvivors culls only clearly non-competitive loadouts after the
+// fast early wave in the low stage, with NO hard upper cap so tightly clustered gear sets
+// all advance to the full low iteration count without truncation risk.
+func selectUncappedEarlySurvivors(sorted []*candidateResult, topResults, minKeep, originalCount int, iterations int32, zBase float64) []*candidateResult {
+	if len(sorted) <= minKeep {
+		return sorted
+	}
+	keepMin := min(max(minKeep, topResults), len(sorted))
+	cutoffIdx := min(max(topResults, 1), len(sorted)) - 1
+	cutoff := sorted[cutoffIdx].DpsMetrics
+
+	intervalMult := zBase * math.Sqrt(math.Max(1, math.Log10(math.Max(float64(originalCount), 10))))
+	cutoffSE := 0.0
+	if cutoff != nil && iterations > 0 {
+		cutoffSE = cutoff.Stdev / math.Sqrt(float64(iterations))
+	}
+
+	survivors := make([]*candidateResult, 0, len(sorted))
+	survivors = append(survivors, sorted[:keepMin]...)
+	for _, r := range sorted[keepMin:] {
+		if r == nil || r.DpsMetrics == nil {
+			continue
+		}
+		if isCandidateCulled(r.DpsMetrics, cutoff, cutoffSE, iterations, intervalMult) {
+			continue
+		}
+		survivors = append(survivors, r)
+	}
+	return survivors
 }
 
 func selectSurvivors(sorted []*candidateResult, topResults, minSurvivors, maxSurvivors, originalCount int, iterations int32) []*candidateResult {
@@ -1304,7 +2168,7 @@ func pairedDpsError(a, b *proto.DistributionMetrics) (float64, bool) {
 	}
 	n := float64(len(va))
 	mean := sum / n
-	variance := math.Max(0, sumSq/n-mean*mean)
+	variance := math.Max(0, (sumSq-n*mean*mean)/(n-1))
 	return math.Sqrt(variance / n), true
 }
 

@@ -314,6 +314,28 @@ func environmentWithThreads(threads int) []string {
 	return append(env, "GOMAXPROCS="+strconv.Itoa(threads))
 }
 
+// bulkEnvironmentWithThreads configures GOMAXPROCS and raises GOGC (when not already set by
+// the user) to reduce garbage-collection pauses during multi-million-fight Gear Optimizer runs.
+func bulkEnvironmentWithThreads(threads int) []string {
+	env := make([]string, 0, len(os.Environ())+2)
+	hasGOGC := false
+	for _, entry := range os.Environ() {
+		key, _, _ := strings.Cut(entry, "=")
+		if strings.EqualFold(key, "GOMAXPROCS") {
+			continue
+		}
+		if strings.EqualFold(key, "GOGC") {
+			hasGOGC = true
+		}
+		env = append(env, entry)
+	}
+	env = append(env, "GOMAXPROCS="+strconv.Itoa(threads))
+	if !hasGOGC {
+		env = append(env, "GOGC=400")
+	}
+	return env
+}
+
 func contextError(err error) *protocol.Error {
 	if err == context.DeadlineExceeded {
 		return problem("simulation_timeout", "Simulation exceeded its time budget.")

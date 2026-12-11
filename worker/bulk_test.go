@@ -1059,3 +1059,170 @@ func TestBulkEquippedEnchantOverrides(t *testing.T) {
 		}
 	}
 }
+
+func TestBulkEnvironmentSetsGOGC(t *testing.T) {
+	t.Setenv("GOGC", "")
+	// Unset GOGC in process env for this test.
+	os.Unsetenv("GOGC")
+	env := bulkEnvironmentWithThreads(8)
+	var gotProcs, gotGOGC string
+	for _, entry := range env {
+		if k, v, ok := strings.Cut(entry, "="); ok {
+			if strings.EqualFold(k, "GOMAXPROCS") {
+				gotProcs = v
+			}
+			if strings.EqualFold(k, "GOGC") {
+				gotGOGC = v
+			}
+		}
+	}
+	if gotProcs != "8" || gotGOGC != "400" {
+		t.Fatalf("expected GOMAXPROCS=8 and GOGC=400, got GOMAXPROCS=%q GOGC=%q", gotProcs, gotGOGC)
+	}
+
+	t.Setenv("GOGC", "200")
+	env2 := bulkEnvironmentWithThreads(4)
+	gotGOGC = ""
+	for _, entry := range env2 {
+		if k, v, ok := strings.Cut(entry, "="); ok && strings.EqualFold(k, "GOGC") {
+			gotGOGC = v
+		}
+	}
+	if gotGOGC != "200" {
+		t.Fatalf("expected explicit user GOGC=200 to be preserved, got %q", gotGOGC)
+	}
+}
+
+func TestBulkLimitEnforcedDirectlyInRunBulk(t *testing.T) {
+	runner := realEngineRunner(t)
+	if !runner.Info().BulkAvailable {
+		t.Skip("bulk binary not built")
+	}
+	export, err := protocol.ReadRequest(bytes.NewReader(fixtures.ExampleExport))
+	if err != nil {
+		t.Fatalf("ReadRequest: %v", err)
+	}
+	capped, capErr := New(context.Background(), Config{
+		CacheDir:            filepath.Join("..", ".cache", "engines"),
+		ArtifactsDir:        t.TempDir(),
+		BulkMaxCombinations: 1,
+	})
+	if capErr != nil {
+		t.Fatal(capErr)
+	}
+	_, runErr := capped.RunBulk(context.Background(), &BulkRequest{
+		Export:   export,
+		Settings: ExportSettings{Rotation: "fury", Preset: "unbuffed-v1"},
+		Items:    []BulkItemChoice{{ItemID: 12618}},
+	}, nil)
+	if runErr == nil || runErr.Code != "bulk_limit_exceeded" {
+		t.Fatalf("expected bulk_limit_exceeded from RunBulk directly, got %v", runErr)
+	}
+}
+
+func TestBulkLargePoolEarlyScreenAndDominancePruning(t *testing.T) {
+	runner := realEngineRunner(t)
+	if !runner.Info().BulkAvailable {
+		t.Skip("bulk binary not built")
+	}
+	export, err := protocol.ReadRequest(bytes.NewReader(fixtures.ExampleExport))
+	if err != nil {
+		t.Fatalf("ReadRequest: %v", err)
+	}
+
+	// Build a >500-combination pool across 9 non-paired armor/accessory slots,
+	// including a plain chest added both unenchanted and with a pure-stat enchant
+	// so strict dominance pruning is guaranteed to trigger while keeping >= 150
+	// combinations to exercise the uncapped 60 -> 250 early screening wave in low.
+	slots := []string{"head", "neck", "shoulder", "back", "wrist", "hands", "waist", "legs", "feet"}
+	equippedBySlot := map[string]int{}
+	for _, slot := range exportSlots {
+		if eq := export.Character.Equipment[slot]; eq.Status == "equipped" && eq.Item != nil {
+			equippedBySlot[string(slot)] = eq.Item.ID
+		}
+	}
+	var items []BulkItemChoice
+	for _, slot := range slots {
+		found, searchErr := runner.SearchItems(ItemSearchFilter{
+			Class:    "WARRIOR",
+			Rotation: "fury",
+			Slot:     slot,
+			Limit:    10,
+			Faction:  export.Character.Faction,
+		})
+		if searchErr != nil {
+			t.Fatalf("SearchItems(%s): %v", slot, searchErr)
+		}
+		for _, cand := range found {
+			if cand.ItemID != equippedBySlot[slot] && !cand.HasRandomSuffix {
+				items = append(items, BulkItemChoice{ItemID: cand.ItemID})
+				break
+			}
+		}
+	}
+	// Add plain-stat chest 12618 both bare and with a pure-stat chest enchant.
+	chestEnchants, enchErr := runner.ItemEnchants("WARRIOR", 12618)
+	if enchErr != nil || len(chestEnchants) == 0 {
+		t.Fatalf("ItemEnchants(12618): %v", enchErr)
+	}
+	statEnchantID := 0
+	for _, e := range chestEnchants {
+		if strings.Contains(strings.ToLower(e.Name), "stats") || strings.Contains(strings.ToLower(e.Name), "health") {
+			statEnchantID = e.EffectID
+			break
+		}
+	}
+	if statEnchantID == 0 {
+		statEnchantID = chestEnchants[0].EffectID
+	}
+	items = append(items,
+		BulkItemChoice{ItemID: 12618, EnchantID: 0},
+		BulkItemChoice{ItemID: 12618, EnchantID: statEnchantID},
+	)
+
+	req := &BulkRequest{
+		Export: export,
+		Settings: ExportSettings{
+			Rotation: "fury",
+			Preset:   "unbuffed-v1",
+			Options:  &RunOptions{Iterations: 600},
+		},
+		Items:      items,
+		TopResults: 5,
+	}
+
+	est, estErr := runner.EstimateBulk(context.Background(), req)
+	if estErr != nil {
+		t.Fatalf("EstimateBulk failed: %v", estErr)
+	}
+	if est.DominatedPruned <= 0 {
+		t.Fatalf("expected strict dominance pruning on >500 combinations, got estimate %+v", est)
+	}
+	if est.Combinations < 150 {
+		t.Fatalf("expected >=150 surviving combinations to exercise early screen wave, got %d", est.Combinations)
+	}
+
+	res, runErr := runner.RunBulk(context.Background(), req, nil)
+	if runErr != nil {
+		t.Fatalf("RunBulk failed: %v", runErr)
+	}
+	if res.Combinations != est.Combinations {
+		t.Fatalf("RunBulk combinations (%d) != EstimateBulk (%d)", res.Combinations, est.Combinations)
+	}
+	if len(res.Stages) != 3 || res.Stages[0].Stage != "low" || res.Stages[0].Iterations != 250 || res.Stages[2].Iterations != 600 {
+		t.Fatalf("unexpected stages: %+v", res.Stages)
+	}
+	sawPruneNote := false
+	for _, a := range res.Assumptions {
+		if strings.Contains(a, "strictly stat-dominated") {
+			sawPruneNote = true
+		}
+	}
+	if !sawPruneNote {
+		t.Fatalf("expected assumption note explaining skipped dominated combinations, got %v", res.Assumptions)
+	}
+	t.Logf("Large pool test: %d raw -> %d after dominance prune (skipped %d), low=%.2fs medium=%.2fs high=%.2fs, best=%.2f DPS",
+		est.RawCombinations, res.Combinations, est.DominatedPruned,
+		res.Stages[0].DurationSeconds, res.Stages[1].DurationSeconds, res.Stages[2].DurationSeconds,
+		res.TopResults[0].DPS)
+}

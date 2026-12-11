@@ -101,6 +101,7 @@ type BulkEstimate struct {
 	Combinations           int                `json:"combinations"`
 	UnfilteredCombinations int                `json:"unfiltered_combinations,omitempty"`
 	RawCombinations        int                `json:"raw_combinations"`
+	DominatedPruned        int                `json:"dominated_pruned,omitempty"`
 	MaxCombinations        int                `json:"max_combinations"`
 	WarnCombinations       int                `json:"warn_combinations"`
 	OverLimit              bool               `json:"over_limit"`
@@ -307,53 +308,6 @@ func parseEquippedEnchantOverrides(
 		return nil, nil
 	}
 	return parsed, nil
-}
-
-func cloneBaseInputForCandidates(baseInput map[string]any, excludedSet map[int]bool, equippedEnchants map[int]int) map[string]any {
-	if len(excludedSet) == 0 && len(equippedEnchants) == 0 {
-		return baseInput
-	}
-	copyMap := func(src map[string]any) map[string]any {
-		dst := make(map[string]any, len(src))
-		for k, v := range src {
-			dst[k] = v
-		}
-		return dst
-	}
-	out := copyMap(baseInput)
-	raid := copyMap(out["raid"].(map[string]any))
-	parties := append([]any(nil), raid["parties"].([]any)...)
-	party := copyMap(parties[0].(map[string]any))
-	players := append([]any(nil), party["players"].([]any)...)
-	player := copyMap(players[0].(map[string]any))
-	equip := copyMap(player["equipment"].(map[string]any))
-	items := append([]any(nil), equip["items"].([]any)...)
-	for idx, enchantID := range equippedEnchants {
-		if idx >= 0 && idx < len(items) {
-			if slotMap, ok := items[idx].(map[string]any); ok {
-				copied := copyMap(slotMap)
-				if enchantID == 0 {
-					delete(copied, "enchant")
-				} else {
-					copied["enchant"] = enchantID
-				}
-				items[idx] = copied
-			}
-		}
-	}
-	for idx := range excludedSet {
-		if idx >= 0 && idx < len(items) {
-			items[idx] = map[string]any{}
-		}
-	}
-	equip["items"] = items
-	player["equipment"] = equip
-	players[0] = player
-	party["players"] = players
-	parties[0] = party
-	raid["parties"] = parties
-	out["raid"] = raid
-	return out
 }
 
 type bulkWeaponEntry struct {
@@ -685,12 +639,8 @@ func (r *Runner) prepareBulk(req *BulkRequest) (*preparedBulk, *protocol.Error) 
 		bulkSettings["freezeWeaponSlot"] = freezeWeapon
 	}
 
-	countBaseInput := baseInput
-	if !req.RequireMeleeHitCap && !req.RequireSpellHitCap {
-		countBaseInput = cloneBaseInputForCandidates(baseInput, excludedSet, equippedEnchants)
-	}
 	countRaw, marshalErr := json.Marshal(map[string]any{
-		"baseRequest":  countBaseInput,
+		"baseRequest":  baseInput,
 		"bulkSettings": bulkSettings,
 	})
 	if marshalErr != nil {
@@ -790,23 +740,21 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 		return nil, problem("worker_io_error", err.Error())
 	}
 	cmdArgs := []string{"count", "--infile", tmpPath}
-	if requireMelee || requireSpell {
-		if len(prepared.excludedSlots) > 0 {
-			cmdArgs = append(cmdArgs, "--exclude-equipped-slots", joinSlotIndices(prepared.excludedSlots))
-		}
-		if len(prepared.equippedEnchants) > 0 {
-			cmdArgs = append(cmdArgs, "--equipped-enchant-overrides", joinSlotEnchants(prepared.equippedEnchants))
-		}
-		if requireMelee {
-			cmdArgs = append(cmdArgs, "--require-melee-hit-cap")
-		}
-		if requireSpell {
-			cmdArgs = append(cmdArgs, "--require-spell-hit-cap")
-		}
+	if len(prepared.excludedSlots) > 0 {
+		cmdArgs = append(cmdArgs, "--exclude-equipped-slots", joinSlotIndices(prepared.excludedSlots))
+	}
+	if len(prepared.equippedEnchants) > 0 {
+		cmdArgs = append(cmdArgs, "--equipped-enchant-overrides", joinSlotEnchants(prepared.equippedEnchants))
+	}
+	if requireMelee {
+		cmdArgs = append(cmdArgs, "--require-melee-hit-cap")
+	}
+	if requireSpell {
+		cmdArgs = append(cmdArgs, "--require-spell-hit-cap")
 	}
 	cmd := exec.CommandContext(countCtx, r.manifest.BulkBinaryPath, cmdArgs...)
 	if requireMelee || requireSpell {
-		cmd.Env = environmentWithThreads(r.bulkThreads)
+		cmd.Env = bulkEnvironmentWithThreads(r.bulkThreads)
 	} else {
 		cmd.Env = environmentWithThreads(r.threads)
 	}
@@ -823,10 +771,11 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 		return nil, problem("engine_process_failed", "Could not count gear combinations: "+shortMessage(msg))
 	}
 	var raw struct {
-		Combinations           int                    `json:"combinations"`
-		UnfilteredCombinations int                    `json:"unfilteredCombinations"`
-		RawCombinations        int                    `json:"rawCombinations"`
-		HitCap                 *nativeHitCapSummary   `json:"hitCap"`
+		Combinations           int                  `json:"combinations"`
+		UnfilteredCombinations int                  `json:"unfilteredCombinations"`
+		RawCombinations        int                  `json:"rawCombinations"`
+		DominatedPruned        int                  `json:"dominatedPruned"`
+		HitCap                 *nativeHitCapSummary `json:"hitCap"`
 		Error                  *struct {
 			Message string `json:"message"`
 		} `json:"error"`
@@ -835,13 +784,7 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 		return nil, problem("engine_result_invalid", "Bulk counter returned invalid JSON: "+shortMessage(err.Error()))
 	}
 	if raw.Error != nil && raw.Error.Message != "" {
-		msg := raw.Error.Message
-		switch {
-		case strings.Contains(msg, "grouped bulk slot 10"):
-			msg = "Select at least 2 rings (equipped or added) so both ring slots can be filled, or uncheck both equipped rings to leave rings empty."
-		case strings.Contains(msg, "grouped bulk slot 11"):
-			msg = "Select at least 2 trinkets (equipped or added) so both trinket slots can be filled, or uncheck both equipped trinkets to leave trinkets empty."
-		}
+		msg := friendlyBulkCountError(raw.Error.Message)
 		return nil, problem("invalid_bulk_request", msg)
 	}
 	hitSummary := raw.HitCap.toPublic(requireMelee, requireSpell)
@@ -849,6 +792,7 @@ func (r *Runner) countPreparedBulk(ctx context.Context, prepared *preparedBulk) 
 		Combinations:           raw.Combinations,
 		UnfilteredCombinations: raw.UnfilteredCombinations,
 		RawCombinations:        raw.RawCombinations,
+		DominatedPruned:        raw.DominatedPruned,
 		MaxCombinations:        r.bulkMaxCombinations,
 		WarnCombinations:       BulkWarnCombinations,
 		OverLimit:              raw.Combinations > r.bulkMaxCombinations,
@@ -894,19 +838,6 @@ func (r *Runner) RunBulk(ctx context.Context, req *BulkRequest, onProgress func(
 	if err != nil {
 		return nil, err
 	}
-	est, err := r.countPreparedBulk(ctx, prepared)
-	if err != nil {
-		return nil, err
-	}
-	if est.OverLimit {
-		return nil, problem("bulk_limit_exceeded", fmt.Sprintf("This selection produces %d gear combinations, which exceeds the limit of %d.", est.Combinations, est.MaxCombinations))
-	}
-	if est.Combinations <= 0 {
-		if req.RequireMeleeHitCap || req.RequireSpellHitCap {
-			return nil, problem("no_legal_placement", bulkNoHitCapWarning(req.RequireMeleeHitCap, req.RequireSpellHitCap, est.UnfilteredCombinations, est.HitCap))
-		}
-		return nil, problem("no_legal_placement", "No valid gear combinations can be built from these items.")
-	}
 	if err := r.acquire(ctx); err != nil {
 		return nil, err
 	}
@@ -938,7 +869,7 @@ func (r *Runner) RunBulk(ctx context.Context, req *BulkRequest, onProgress func(
 	}
 	boundedLog := &limitedLog{writer: logFile, remaining: maxLogBytes}
 
-	cmdArgs := []string{"run", "--infile", inputPath, "--outfile", outputPath, "--abort-on-stdin-eof"}
+	cmdArgs := []string{"run", "--infile", inputPath, "--outfile", outputPath, "--abort-on-stdin-eof", "--max-combinations", strconv.Itoa(r.bulkMaxCombinations)}
 	if len(prepared.excludedSlots) > 0 {
 		cmdArgs = append(cmdArgs, "--exclude-equipped-slots", joinSlotIndices(prepared.excludedSlots))
 	}
@@ -953,7 +884,7 @@ func (r *Runner) RunBulk(ctx context.Context, req *BulkRequest, onProgress func(
 	}
 	cmd := exec.CommandContext(runCtx, r.manifest.BulkBinaryPath, cmdArgs...)
 	cmd.Dir = directory
-	cmd.Env = environmentWithThreads(r.bulkThreads)
+	cmd.Env = bulkEnvironmentWithThreads(r.bulkThreads)
 	cmd.WaitDelay = 5 * time.Second
 	cmd.Stderr = boundedLog
 
@@ -1046,7 +977,7 @@ func (r *Runner) RunBulk(ctx context.Context, req *BulkRequest, onProgress func(
 		return nil, problem("engine_result_invalid", fmt.Sprintf("Bulk result is unreadable or exceeds %d MiB.", maxBulkResultBytes>>20))
 	}
 
-	result, parseErr := r.parseBulkResult(data, prepared, est.Combinations, filepath.Base(directory), artifacts, time.Since(started).Milliseconds())
+	result, parseErr := r.parseBulkResult(data, prepared, filepath.Base(directory), artifacts, time.Since(started).Milliseconds())
 	if parseErr != nil {
 		return nil, parseErr
 	}
@@ -1196,7 +1127,9 @@ type nativeBulkGearResult struct {
 type nativeBulkSimResult struct {
 	Baseline               *nativeBulkGearResult  `json:"baseline"`
 	TopResults             []nativeBulkGearResult `json:"topResults"`
+	Combinations           int                    `json:"combinations"`
 	UnfilteredCombinations int                    `json:"unfilteredCombinations"`
+	DominatedPruned        int                    `json:"dominatedPruned"`
 	HitCap                 *nativeHitCapSummary   `json:"hitCap"`
 	Stages                 []struct {
 		Stage            string  `json:"stage"`
@@ -1213,19 +1146,47 @@ type nativeBulkSimResult struct {
 	} `json:"error"`
 }
 
-func (r *Runner) parseBulkResult(data []byte, prepared *preparedBulk, combinations int, bulkID string, artifacts ComparisonArtifacts, elapsedMS int64) (*BulkResult, *protocol.Error) {
+func friendlyBulkCountError(msg string) string {
+	switch {
+	case strings.Contains(msg, "grouped bulk slot 10"):
+		return "Select at least 2 rings (equipped or added) so both ring slots can be filled, or uncheck both equipped rings to leave rings empty."
+	case strings.Contains(msg, "grouped bulk slot 11"):
+		return "Select at least 2 trinkets (equipped or added) so both trinket slots can be filled, or uncheck both equipped trinkets to leave trinkets empty."
+	default:
+		return msg
+	}
+}
+
+func (r *Runner) parseBulkResult(data []byte, prepared *preparedBulk, bulkID string, artifacts ComparisonArtifacts, elapsedMS int64) (*BulkResult, *protocol.Error) {
 	var raw nativeBulkSimResult
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, problem("engine_result_invalid", "Invalid bulk result JSON: "+shortMessage(err.Error()))
 	}
+	requireMelee := prepared.request.RequireMeleeHitCap
+	requireSpell := prepared.request.RequireSpellHitCap
 	if raw.Error != nil && raw.Error.Message != "" {
-		if raw.Error.Type == "ErrorOutcomeAborted" {
+		switch raw.Error.Type {
+		case "ErrorOutcomeAborted":
 			return nil, problem("simulation_canceled", "Bulk simulation was canceled.")
+		case "bulk_limit_exceeded":
+			return nil, problem("bulk_limit_exceeded", raw.Error.Message)
+		case "no_legal_placement":
+			if requireMelee || requireSpell {
+				return nil, problem("no_legal_placement", bulkNoHitCapWarning(requireMelee, requireSpell, raw.UnfilteredCombinations, raw.HitCap.toPublic(requireMelee, requireSpell)))
+			}
+			return nil, problem("no_legal_placement", raw.Error.Message)
+		case "invalid_bulk_request":
+			return nil, problem("invalid_bulk_request", friendlyBulkCountError(raw.Error.Message))
+		default:
+			return nil, problem("engine_process_failed", raw.Error.Message)
 		}
-		return nil, problem("engine_process_failed", raw.Error.Message)
 	}
 	if raw.Baseline == nil || !finite(raw.Baseline.DPSMetrics.Avg) || !finite(raw.Baseline.DPSMetrics.Stdev) {
 		return nil, problem("engine_result_invalid", "Bulk result is missing baseline DPS metrics.")
+	}
+	combinations := raw.Combinations
+	if combinations <= 0 && len(raw.Stages) > 0 {
+		combinations = raw.Stages[0].InputGearSets
 	}
 
 	catalog := prepared.catalog
@@ -1320,10 +1281,11 @@ func (r *Runner) parseBulkResult(data []byte, prepared *preparedBulk, combinatio
 		})
 	}
 
-	requireMelee := prepared.request.RequireMeleeHitCap
-	requireSpell := prepared.request.RequireSpellHitCap
 	hitCapSummary := raw.HitCap.toPublic(requireMelee, requireSpell)
 	assumptions := append([]string(nil), prepared.assumptions...)
+	if raw.DominatedPruned > 0 {
+		assumptions = append(assumptions, fmt.Sprintf("Skipped %d combinations using strictly stat-dominated items (no change to the #1 optimal loadout).", raw.DominatedPruned))
+	}
 	if note := bulkHitCapAssumption(requireMelee, requireSpell, combinations, raw.UnfilteredCombinations, hitCapSummary); note != "" {
 		assumptions = append(assumptions, note)
 	}
