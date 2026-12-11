@@ -240,3 +240,37 @@ func TestHistoryLoadAwaitsOptionsInspectionAndPreservesRotation(t *testing.T) {
 		}
 	}
 }
+
+func TestDashboardV2LayoutAndInteractiveFeaturesAreWired(t *testing.T) {
+	html, script, css := read(t, "index.html"), read(t, "dashboard.js"), read(t, "dashboard.css")
+	for _, id := range []string{
+		"mode-history", "history-count", "active-queue", "active-queue-cards",
+		"settings-drawer", "open-settings-drawer", "quick-raid", "quick-dungeon", "quick-unbuffed",
+		"duration-chips", "iterations-chips", "setup-fight-summary",
+		"history-search", "history-filters", "history-preview",
+		"bulk-slot-toolbar", "bulk-filter-choices", "bulk-filter-all", "bulk-collapse-toggle",
+		"bulk-ranked-section", "bulk-ranked-cards", "bulk-ranked-axis", "bulk-swaps-table",
+		"placement-hero", "single-interval-track",
+	} {
+		if !strings.Contains(html, `id="`+id+`"`) {
+			t.Errorf("index.html lacks v2 element #%s", id)
+		}
+	}
+	for _, fn := range []string{
+		"createIntervalTrack(", "verdictPill(", "renderActiveQueue()", "renderHistoryList()",
+		"selectHistoryPreview(", "initializeSettingsDrawer()", "renderBulkRankedCards(",
+		"describeLoadoutDiffVsBest(", "renderBulkSwapsSection(",
+	} {
+		if !strings.Contains(script, fn) {
+			t.Errorf("dashboard.js missing v2 function %s", fn)
+		}
+	}
+	for _, cls := range []string{
+		".topbar", ".active-queue", ".interval-track", ".verdict-pill",
+		".drawer-panel", ".history-split", ".bulk-loadout-card", ".bulk-whisker-track",
+	} {
+		if !strings.Contains(css, cls) {
+			t.Errorf("dashboard.css missing v2 style %q", cls)
+		}
+	}
+}

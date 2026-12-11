@@ -9,106 +9,511 @@
   <script src="/dashboard.js" defer></script>
 </head>
 <body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <a class="brand" href="/">NeedSim <span class="brand-tag">FOREVER</span></a>
+      </div>
+      <nav class="mode-tabs" aria-label="Dashboard views">
+        <button id="mode-compare" type="button" class="mode-tab active" aria-pressed="true">Loot Roll Compare</button>
+        <button id="mode-bulk" type="button" class="mode-tab" aria-pressed="false">Gear Optimizer <span class="tab-tag">Multi-slot</span></button>
+        <button id="mode-history" type="button" class="mode-tab" aria-pressed="false">History <span id="history-count" class="tab-count" hidden>0</span></button>
+      </nav>
+      <div class="topbar-service">
+        <div id="worker-pill" class="status-pill" data-status="connecting">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="worker" role="status">Connecting to the local simulator…</span>
+        </div>
+        <a class="topbar-link" href="/guide">Quick start</a>
+      </div>
+    </div>
+    <div id="update-bar" class="update-bar" hidden>
+      <p id="update-status" role="status" hidden></p>
+      <button id="update-check" type="button" class="secondary" hidden>Check for updates</button>
+    </div>
+  </header>
+
   <main>
-    <header class="masthead">
-      <div class="identity">
-        <a class="brand" href="/">NeedSim <span>FOREVER</span></a>
-        <h1>Is this drop an upgrade?</h1>
-        <p class="lede">Compare your equipped gear with the dropped item in every slot it fits, using WoWSims Forever. Level 60, damage and tank specs.</p>
+    <section id="active-queue" class="panel active-queue" aria-labelledby="active-queue-title" hidden>
+      <div class="active-queue-head">
+        <h2 id="active-queue-title" class="label">Active queue</h2>
+        <span id="active-queue-summary" class="muted"></span>
       </div>
-      <div class="service">
-        <p class="local">Local simulator</p>
-        <p id="worker" role="status">Connecting to the local simulator…</p>
-        <p id="update-status" role="status" hidden></p>
-        <button id="update-check" type="button" class="secondary" hidden>Check for updates</button>
-      </div>
-    </header>
-    <nav class="mode-tabs" aria-label="Simulator mode">
-      <button id="mode-compare" type="button" class="mode-tab active" aria-pressed="true">Loot Roll Compare</button>
-      <button id="mode-bulk" type="button" class="mode-tab" aria-pressed="false">Gear Optimizer <span class="tab-tag">Multi-slot</span></button>
-    </nav>
-    <div class="workspace">
-    <section class="panel import" aria-labelledby="export-title">
-      <h2 id="export-title">Import from WoW</h2>
-      <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here. <a href="/guide">New to NeedSim? Read the quick start.</a></p>
-      <label for="export-text" class="field-label">Paste your NeedSim export here</label>
-      <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="load-note import-status import-error"></textarea>
-      <div id="load-confirm" class="load-confirm" role="group" aria-labelledby="load-confirm-text" hidden>
-        <p id="load-confirm-text">The box holds an export that has not been imported yet. Replace it?</p>
-        <div class="actions">
-          <button id="load-replace" type="button" class="secondary">Replace</button>
-          <button id="load-keep" type="button" class="secondary">Keep mine</button>
-        </div>
-      </div>
-      <p id="load-note" class="load-note" role="status" hidden></p>
-      <div class="settings">
-        <label for="rotation" class="field-label">Rotation (how the simulator plays your character)</label>
-        <select id="rotation" disabled><option value="">Loading rotations…</option></select>
-        <p id="rotation-note" class="muted" role="status" hidden></p>
-        <div id="rotation-options" class="rotation-options">
-          <div class="option" data-for="class:HUNTER" hidden>
-            <label for="opt-ammo" class="field-label">Hunter ammunition <span class="hint">The simulator gives guns arrow damage, so with a gun pick the arrow that matches your shot.</span></label>
-            <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
+      <div id="active-queue-cards" class="active-queue-cards"></div>
+    </section>
+
+    <div id="main-workspace" class="workspace">
+      <div class="sidebar-col">
+        <section class="panel import" aria-labelledby="export-title">
+          <div class="panel-head-row">
+            <h2 id="export-title">Import from WoW</h2>
+            <a class="panel-help-link" href="/guide">Quick start</a>
           </div>
-          <div class="option" data-for="rotation:feral_cat rotation:feral_bear" hidden>
-            <label class="field-label"><input id="opt-bleed" type="checkbox"> Assume the target is bleeding <span class="hint">Your rotation and Rend and Tear then count a bleed someone else put on the target.</span></label>
+          <p class="muted import-lede">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here.</p>
+          <label for="export-text" class="field-label visually-hidden">Paste your NeedSim export here</label>
+          <textarea id="export-text" rows="5" placeholder="Paste your NeedSim export here…" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="load-note import-status import-error"></textarea>
+          <div id="load-confirm" class="load-confirm" role="group" aria-labelledby="load-confirm-text" hidden>
+            <p id="load-confirm-text">The box holds an export that has not been imported yet. Replace it?</p>
+            <div class="actions">
+              <button id="load-replace" type="button" class="secondary">Replace</button>
+              <button id="load-keep" type="button" class="secondary">Keep mine</button>
+            </div>
           </div>
-          <div class="option" data-for="rotation:enhancement" hidden>
-            <label for="opt-imbue" class="field-label">Enhancement Shaman main-hand imbue</label>
-            <select id="opt-imbue"><option value="">Windfury Weapon (assumed)</option></select>
+          <p id="load-note" class="load-note" role="status" hidden></p>
+          <div class="actions import-utility-actions">
+            <button id="paste-clipboard" type="button" class="secondary">Paste from clipboard</button>
+            <button id="export-clear" type="button" class="secondary">Clear</button>
           </div>
-          <div class="option" data-for="rotation:feral_cat" hidden>
-            <label class="field-label"><input id="opt-clearcasting" type="checkbox"> Feral Cat: Clearcasting is up at the pull</label>
-            <label class="field-label"><input id="opt-noshred" type="checkbox"> Feral Cat: cannot Shred the target</label>
+          <button id="import-submit" type="button" class="primary-full" disabled>
+            <span>Import &amp; simulate</span>
+            <kbd class="kbd-hint">Ctrl+Enter</kbd>
+          </button>
+          <p id="import-note" class="muted" role="note"></p>
+          <p id="import-status" role="status" aria-live="polite" hidden></p>
+          <p id="import-link" hidden><span id="import-link-text"></span> <a href="#comparison-title">View the comparison</a></p>
+          <div id="import-error" role="alert" hidden>
+            <p id="import-error-summary" class="error"></p>
+            <ul id="import-issues" class="issues"></ul>
           </div>
-        </div>
-        <section class="talent-choice" aria-labelledby="talents-title">
-          <p id="talents-title" class="field-label">Talents</p>
-          <p id="talents-summary" class="muted" role="status">Paste an export to view or change your character's talents.</p>
-          <div class="actions">
-            <button id="talents-edit" type="button" class="secondary" disabled>Edit talents</button>
-            <button id="talents-reset" type="button" class="secondary" hidden>Reset to exported</button>
-          </div>
-          <p id="talents-error" class="error" role="alert" hidden></p>
+          <dl id="import-context" class="import-context" hidden>
+            <dt>Candidate</dt><dd id="ctx-candidate"></dd>
+            <dt>Character</dt><dd id="ctx-character"></dd>
+            <dt>Captured</dt><dd id="ctx-captured"></dd>
+            <dt>Request</dt><dd id="ctx-request"></dd>
+            <dt>Session</dt><dd id="ctx-session"></dd>
+          </dl>
         </section>
-        <section class="consumable-choice" aria-labelledby="consumables-title">
-          <p id="consumables-title" class="field-label">Consumables</p>
-          <!-- The preset the buttons choose; kept in the page for the preset logic, never shown. -->
-          <select id="preset" aria-hidden="true" tabindex="-1" hidden disabled></select>
-          <div class="actions">
-            <button id="cons-reference" type="button" class="secondary">Reference consumables</button>
-            <button id="cons-none" type="button" class="secondary">No consumables</button>
+
+        <section id="setup-card" class="panel setup-card" aria-labelledby="setup-title">
+          <div class="setup-head">
+            <div>
+              <h2 id="setup-title">Character &amp; setup</h2>
+              <p id="setup-character-meta" class="muted">Paste an export to match your class, rotation and talents.</p>
+            </div>
           </div>
-          <p id="cons-summary" class="muted" role="status">Loading the rotation's consumables…</p>
-          <details id="cons-list" class="cons-list">
-            <summary>Choose consumables one by one</summary>
-            <label class="field-label"><input id="cons-all" type="checkbox"> Show all consumables <span class="hint">Otherwise each slot lists what upstream's reference setups use there.</span></label>
-            <div id="cons-slots"></div>
+
+          <div class="settings">
+            <div class="setup-row">
+              <label for="rotation" class="field-label">Rotation <span class="hint">How the simulator plays your character</span></label>
+              <select id="rotation" disabled><option value="">Loading rotations…</option></select>
+              <p id="rotation-note" class="muted" role="status" hidden></p>
+              <div id="rotation-options" class="rotation-options">
+                <div class="option" data-for="class:HUNTER" hidden>
+                  <label for="opt-ammo" class="field-label">Hunter ammunition <span class="hint">The simulator gives guns arrow damage, so with a gun pick the arrow that matches your shot.</span></label>
+                  <select id="opt-ammo"><option value="">From the game (shot counts as Thorium Headed Arrow)</option></select>
+                </div>
+                <div class="option" data-for="rotation:feral_cat rotation:feral_bear" hidden>
+                  <label class="field-label"><input id="opt-bleed" type="checkbox"> Assume the target is bleeding <span class="hint">Your rotation and Rend and Tear then count a bleed someone else put on the target.</span></label>
+                </div>
+                <div class="option" data-for="rotation:enhancement" hidden>
+                  <label for="opt-imbue" class="field-label">Enhancement Shaman main-hand imbue</label>
+                  <select id="opt-imbue"><option value="">Windfury Weapon (assumed)</option></select>
+                </div>
+                <div class="option" data-for="rotation:feral_cat" hidden>
+                  <label class="field-label"><input id="opt-clearcasting" type="checkbox"> Feral Cat: Clearcasting is up at the pull</label>
+                  <label class="field-label"><input id="opt-noshred" type="checkbox"> Feral Cat: cannot Shred the target</label>
+                </div>
+              </div>
+            </div>
+
+            <section class="setup-row talent-choice" aria-labelledby="talents-title">
+              <div class="setup-row-head">
+                <p id="talents-title" class="field-label">Talents</p>
+                <div class="inline-actions">
+                  <button id="talents-edit" type="button" class="secondary compact-btn" disabled>Edit</button>
+                  <button id="talents-reset" type="button" class="secondary compact-btn" hidden>Reset</button>
+                </div>
+              </div>
+              <p id="talents-summary" class="muted" role="status">Paste an export to view or change your character's talents.</p>
+              <p id="talents-error" class="error" role="alert" hidden></p>
+            </section>
+
+            <section class="setup-row consumable-choice" aria-labelledby="consumables-title">
+              <div class="setup-row-head">
+                <p id="consumables-title" class="field-label">Consumables</p>
+                <div class="chip-group" role="group" aria-label="Consumable presets">
+                  <button id="cons-reference" type="button" class="chip-btn">Reference</button>
+                  <button id="cons-none" type="button" class="chip-btn">None</button>
+                </div>
+              </div>
+              <!-- The preset the buttons choose; kept in the page for the preset logic, never shown. -->
+              <select id="preset" aria-hidden="true" tabindex="-1" hidden disabled></select>
+              <p id="cons-summary" class="muted" role="status">Loading the rotation's consumables…</p>
+              <details id="cons-list" class="cons-list">
+                <summary>Choose consumables one by one</summary>
+                <label class="field-label"><input id="cons-all" type="checkbox"> Show all consumables <span class="hint">Otherwise each slot lists what upstream's reference setups use there.</span></label>
+                <div id="cons-slots"></div>
+              </details>
+            </section>
+
+            <div class="setup-row fight-summary-row">
+              <div class="setup-row-head">
+                <p class="field-label">Fight, buffs &amp; debuffs</p>
+                <button id="open-settings-drawer" type="button" class="secondary compact-btn">Edit →</button>
+              </div>
+              <p id="setup-fight-summary" class="muted" role="status">60 s fight · No buffs · Default simulated fights</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="bulk-builder" class="panel bulk-builder" aria-labelledby="bulk-builder-title" hidden>
+          <div class="bulk-header">
+            <div class="bulk-header-row">
+              <h2 id="bulk-builder-title">Gear &amp; bag items</h2>
+              <span id="bulk-char-badge" class="muted"></span>
+            </div>
+            <p class="muted">Select multiple items in any slot—or paste a <code>/needsim bags</code> export—to test every valid combination and find the highest DPS.</p>
+          </div>
+          <div id="bulk-empty-export" class="bulk-empty">
+            <p class="muted">Paste a NeedSim export (<code>/needsim bags</code> in WoW to include your bags, or any loot-roll export) or load the example character.</p>
+            <button id="bulk-try-example" type="button" class="secondary">Load example character</button>
+          </div>
+          <p id="bulk-tank-note" class="bulk-banner" role="note" hidden>Tank rotation selected: Gear Optimizer ranks loadouts by <strong>DPS only</strong>. Threat (TPS) and damage taken (DTPS) are not optimized.</p>
+          <p id="bulk-bag-status" class="bulk-bag-status" role="status" hidden></p>
+          <details id="bulk-bag-skipped" class="bulk-bag-skipped" hidden>
+            <summary id="bulk-bag-skipped-summary">Skipped bag items</summary>
+            <ul id="bulk-bag-skipped-list" class="muted"></ul>
+          </details>
+          <div id="bulk-candidate-bar" class="bulk-candidate-bar" hidden>
+            <span id="bulk-candidate-label"></span>
+            <button id="bulk-add-candidate" type="button" class="secondary">Add dropped item</button>
+          </div>
+          <div id="bulk-picker" class="bulk-picker" hidden>
+            <div class="bulk-picker-head">
+              <strong id="bulk-picker-title">Add item</strong>
+              <button id="bulk-picker-close" type="button" class="secondary">Close</button>
+            </div>
+            <label for="bulk-search-input" class="visually-hidden">Search items by name or item ID</label>
+            <input id="bulk-search-input" type="search" placeholder="Search by item name, set name, or item ID…" autocomplete="off" spellcheck="false">
+            <p id="bulk-search-status" class="muted" role="status"></p>
+            <ul id="bulk-search-results" class="bulk-search-results"></ul>
+          </div>
+          <div id="bulk-slot-toolbar" class="bulk-slot-toolbar" hidden>
+            <div class="chip-group" role="group" aria-label="Filter equipment slots">
+              <button id="bulk-filter-choices" type="button" class="chip-btn" aria-pressed="false">Slots with choices</button>
+              <button id="bulk-filter-all" type="button" class="chip-btn active" aria-pressed="true">All slots</button>
+            </div>
+            <button id="bulk-collapse-toggle" type="button" class="link-btn">Collapse all</button>
+          </div>
+          <div id="bulk-slots" class="bulk-slots" hidden></div>
+          <div id="bulk-controls" class="bulk-controls" hidden>
+            <div class="bulk-controls-row">
+              <fieldset class="bulk-hit-caps">
+                <legend>Hit cap requirements</legend>
+                <label class="field-label"><input id="bulk-require-melee-hit-cap" type="checkbox"> Require melee hit cap <span class="hint">Only keep loadouts at melee yellow hit cap (8% vs level 63, or lower with weapon skill).</span></label>
+                <label class="field-label"><input id="bulk-require-spell-hit-cap" type="checkbox"> Require spell hit cap <span class="hint">Only keep loadouts at spell hit cap (17% vs level 63, including hit talents).</span></label>
+              </fieldset>
+              <div class="bulk-meta-row">
+                <label for="bulk-top-results" class="field-label">Show top loadouts
+                  <select id="bulk-top-results">
+                    <option value="5">Top 5</option>
+                    <option value="10" selected>Top 10</option>
+                    <option value="15">Top 15</option>
+                    <option value="25">Top 25</option>
+                  </select>
+                </label>
+                <div class="bulk-estimate">
+                  <p id="bulk-estimate-status" class="muted" role="status">Add at least one item in any slot to count combinations.</p>
+                  <p id="bulk-estimate-plan" class="muted bulk-plan-line" role="status" hidden></p>
+                  <p id="bulk-estimate-warning" class="bulk-warning" role="status" hidden></p>
+                </div>
+              </div>
+            </div>
+            <div class="actions">
+              <button id="bulk-submit" type="button" disabled>Find highest DPS</button>
+              <button id="bulk-clear-items" type="button" class="secondary" disabled>Clear added items</button>
+            </div>
+            <div id="bulk-error-box" role="alert" hidden>
+              <p id="bulk-error" class="error"></p>
+              <ul id="bulk-issues" class="issues"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section id="comparison-panel" class="panel result-panel" aria-labelledby="comparison-title">
+        <div class="section-heading">
+          <h2 id="comparison-title" tabindex="-1">Latest comparison</h2>
+          <span id="state" class="badge" data-state="idle">Ready</span>
+        </div>
+        <ol class="steps" aria-label="Comparison progress">
+          <li data-step="queued">Queued</li>
+          <li data-step="running">Running</li>
+          <li data-step="complete">Complete</li>
+        </ol>
+        <p id="progress" role="status" aria-live="polite">No comparison yet.</p>
+        <div id="bulk-progress-box" class="bulk-progress" hidden>
+          <ol id="bulk-stage-steps" class="bulk-stage-steps" aria-label="Precision stages" hidden></ol>
+          <div class="bulk-progress-meta">
+            <span id="bulk-progress-stage"></span>
+            <span id="bulk-progress-counts" class="muted"></span>
+          </div>
+          <progress id="bulk-progress-bar" max="100" value="0"></progress>
+        </div>
+        <p id="elapsed" class="elapsed-line muted" hidden></p>
+        <div id="comparison-empty" class="empty-state" hidden>
+          <h3>Is this drop an upgrade?</h3>
+          <p>After you import an export, the result appears here: your DPS with your current gear and with the item, in each slot it fits, its 95% interval, and whether that is an upgrade.</p>
+          <p class="muted">No export from the game yet? Run the example: a real export of a level-60 Fury Warrior, with a chest piece as the drop. It is marked as the example everywhere it appears.</p>
+          <div class="actions">
+            <button id="try-example" type="button" class="secondary">Try an example</button>
+            <a href="/guide">Read the quick start</a>
+          </div>
+        </div>
+        <p id="queue-position" class="muted" role="status" hidden></p>
+        <div class="actions job-actions">
+          <button id="job-cancel" type="button" class="secondary" hidden>Cancel comparison</button>
+          <button id="job-follow" type="button" class="secondary" hidden>Show the comparison in progress</button>
+          <button id="job-latest" type="button" class="secondary" hidden>Back to the latest comparison</button>
+        </div>
+        <div id="queue-finished" hidden>
+          <p class="muted">Finished while you were looking at another comparison:</p>
+          <ul id="queue-finished-list" class="finished"></ul>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+
+        <div id="results" hidden>
+          <div id="single-result">
+            <div class="metrics">
+              <article><p class="label">Current gear DPS</p><strong id="baseline-dps"></strong><p id="baseline-item"></p></article>
+              <article><p class="label">With the item DPS</p><strong id="candidate-dps"></strong><p id="candidate-item"></p></article>
+              <article><p class="label">DPS difference</p><strong id="difference"></strong><p id="outcome"></p></article>
+            </div>
+            <div id="single-interval-track" class="interval-card" hidden></div>
+            <figure aria-label="Baseline and candidate DPS comparison">
+              <figcaption>Average DPS <span class="muted">· equal scale from zero</span></figcaption>
+              <label for="baseline-bar">Current gear <span id="baseline-chart-value"></span></label>
+              <meter id="baseline-bar" min="0" max="1" value="0">Baseline DPS</meter>
+              <label for="candidate-bar">With the item <span id="candidate-chart-value"></span></label>
+              <meter id="candidate-bar" min="0" max="1" value="0">Candidate DPS</meter>
+            </figure>
+            <p id="uncertainty"></p>
+          </div>
+
+          <div id="placement-result" hidden>
+            <div id="placement-hero" class="result-hero" hidden></div>
+            <!-- Damage results: the three figures for each slot the item fits, plus 95% interval track. -->
+            <div id="placement-metrics"></div>
+            <figure id="placement-chart" aria-label="Current gear and with-the-item DPS">
+              <figcaption>Average DPS <span class="muted">· equal scale from zero</span></figcaption>
+              <div id="placement-bars"></div>
+            </figure>
+            <p id="placement-summary" hidden></p>
+            <section id="placement-table-section" class="subcard" hidden>
+              <div class="subcard-head">
+                <h3 id="placement-table-title">Every placement</h3>
+                <span class="muted">Each legal slot for this item. Rows are not ranked.</span>
+              </div>
+              <table id="placement-table" class="stacks" hidden>
+                <caption class="visually-hidden">One row per placement: each slot the item can go in. Rows are not ranked; close results stay inconclusive.</caption>
+                <thead id="placement-head"><tr><th scope="col">Placement</th><th scope="col">Replaces</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Outcome</th></tr></thead>
+                <tbody id="placement-rows"></tbody>
+              </table>
+            </section>
+            <p id="tank-reading" class="muted" hidden>Threat (TPS): higher is better. Damage taken (DTPS): lower is better. Each is judged on its own, with its own uncertainty. Overall: <em>better</em> when at least one clearly improves and none worsens; <em>worse</em> when at least one clearly worsens and none improves; <em>trade-off</em> when some improve and others worsen; <em>practically the same</em> when all three are within the band shown with the result; <em>inconclusive</em> otherwise, when none differs beyond the noise.</p>
+            <section id="ability-breakdown" class="subcard" hidden>
+              <div class="subcard-head">
+                <h3>Where the difference comes from</h3>
+                <div class="breakdown-picker">
+                  <label for="breakdown-variant" class="field-label">Placement</label>
+                  <select id="breakdown-variant"></select>
+                </div>
+              </div>
+              <table id="breakdown-table" class="stacks">
+                <caption class="muted">Damage to the target per second, by source, largest change first. Casts are per fight. Each column adds up to that run's DPS. A single ability's change can be sampling noise: the verdict is the Difference column above.</caption>
+                <thead><tr><th scope="col">Source</th><th scope="col">Current gear</th><th scope="col">With the item</th><th scope="col">Change</th><th scope="col">Casts</th></tr></thead>
+                <tbody id="breakdown-rows"></tbody>
+              </table>
+            </section>
+          </div>
+
+          <div id="bulk-result" hidden>
+            <p id="bulk-result-tank-note" class="bulk-banner" hidden>Tank rotation: ranked by <strong>DPS only</strong>. Threat (TPS) and damage taken (DTPS) were not optimized.</p>
+            <div class="metrics">
+              <article><p class="label">Current gear DPS</p><strong id="bulk-baseline-dps"></strong><p id="bulk-baseline-meta"></p></article>
+              <article><p class="label">Highest DPS found</p><strong id="bulk-best-dps"></strong><p id="bulk-best-meta"></p></article>
+              <article><p class="label">Best DPS change</p><strong id="bulk-best-diff"></strong><p id="bulk-best-outcome"></p></article>
+            </div>
+            <p id="bulk-best-uncertainty" class="muted"></p>
+            <ol id="bulk-stage-summary" class="bulk-stage-summary" aria-label="Completed precision stages" hidden></ol>
+
+            <section id="bulk-ranked-section" class="subcard bulk-ranked-section" aria-labelledby="bulk-ranked-title" hidden>
+              <div class="subcard-head">
+                <h3 id="bulk-ranked-title">Top loadouts</h3>
+                <span class="muted">Click any loadout to inspect its swap list. Overlapping 95% intervals are statistically tied.</span>
+              </div>
+              <div id="bulk-ranked-cards" class="bulk-ranked-cards"></div>
+              <div id="bulk-ranked-axis" class="bulk-ranked-axis" aria-hidden="true"></div>
+            </section>
+
+            <section class="subcard bulk-winner-section" aria-labelledby="bulk-swaps-title">
+              <div class="subcard-head">
+                <h3 id="bulk-swaps-title">Recommended gear swaps (#1 loadout)</h3>
+                <span id="bulk-swaps-count" class="pill-meta" hidden></span>
+              </div>
+              <ul id="bulk-winner-swaps" class="bulk-swaps-list"></ul>
+              <table id="bulk-swaps-table" class="stacks bulk-swaps-table" hidden>
+                <thead><tr><th scope="col">Slot</th><th scope="col">Equipped now</th><th scope="col">Swap to</th><th scope="col">Enchant</th></tr></thead>
+                <tbody id="bulk-swaps-rows"></tbody>
+              </table>
+            </section>
+
+            <details id="bulk-table-details" class="subcard bulk-table-details">
+              <summary>All ranked loadouts &amp; full 17-slot gear breakdown</summary>
+              <table id="bulk-table" class="stacks">
+                <caption id="bulk-table-caption" class="muted">Top ranked loadouts from all valid combinations, sorted by average DPS.</caption>
+                <thead><tr><th scope="col">Rank</th><th scope="col">Changes vs current gear</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Status</th></tr></thead>
+                <tbody id="bulk-rows"></tbody>
+              </table>
+            </details>
+          </div>
+
+          <div class="result-notes-grid">
+            <section class="note-card" aria-labelledby="assumed-title">
+              <h3 id="assumed-title">What was assumed</h3>
+              <p id="result-context" class="muted"></p>
+              <ul id="placement-notes" class="muted"></ul>
+              <ul id="bulk-notes" class="muted"></ul>
+            </section>
+            <section class="note-card" aria-labelledby="certainty-title">
+              <h3 id="certainty-title">How sure it is</h3>
+              <p id="result-certainty" class="muted"></p>
+              <p id="completed" class="muted"></p>
+              <details class="repro">
+                <summary>Engine and reproduction details</summary>
+                <dl><dt>Engine revision</dt><dd id="revision"></dd><dt>Request</dt><dd id="request-id"></dd><dt>Comparison</dt><dd id="comparison-id"></dd><dt>Saved input</dt><dd id="request-path"></dd><dt>Saved results</dt><dd id="summary-path"></dd>
+                <dt data-import-only hidden>Session</dt><dd id="import-session" data-import-only hidden></dd>
+                <dt data-import-only hidden>Character</dt><dd id="import-character" data-import-only hidden></dd>
+                <dt data-import-only hidden>Captured</dt><dd id="import-captured" data-import-only hidden></dd>
+                <dt data-import-only hidden>Settings</dt><dd id="import-preset" data-import-only hidden></dd>
+                <dt data-import-only hidden>Export fingerprint</dt><dd id="import-fingerprint" data-import-only hidden></dd>
+                <dt data-import-only hidden>Engine checksum</dt><dd id="import-engine-sha" data-import-only hidden></dd></dl>
+              </details>
+            </section>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="history-panel" class="panel history-panel" aria-labelledby="history-title" hidden>
+      <details id="history" open>
+        <summary id="history-title">History of earlier comparisons</summary>
+        <div class="history-toolbar">
+          <label for="history-search" class="visually-hidden">Search history by item, rotation, or setup</label>
+          <input id="history-search" type="search" placeholder="Search item, spec, or setup…" autocomplete="off" spellcheck="false">
+          <div id="history-filters" class="chip-group" role="group" aria-label="Filter history by verdict">
+            <button type="button" class="chip-btn active" data-history-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="chip-btn" data-history-filter="upgrade" aria-pressed="false">Upgrades</button>
+            <button type="button" class="chip-btn" data-history-filter="downgrade" aria-pressed="false">Downgrades</button>
+            <button type="button" class="chip-btn" data-history-filter="inconclusive" aria-pressed="false">Inconclusive</button>
+            <button type="button" class="chip-btn" data-history-filter="unverified" aria-pressed="false">Unverified</button>
+          </div>
+        </div>
+        <p id="history-hint" class="muted" hidden>Click any row to preview it, Open to view the full comparison, or Load to run it again with other settings.</p>
+        <p id="history-empty" class="muted">Nothing here yet. Every comparison you run is listed here and kept after the service restarts: open it again, or load it to run with other settings.</p>
+        <div class="history-split">
+          <div class="history-master">
+            <table id="history-table" class="stacks" hidden>
+              <thead><tr><th scope="col">When</th><th scope="col">Item</th><th scope="col">Setup</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody id="history-rows"></tbody>
+            </table>
+          </div>
+          <aside id="history-preview" class="history-preview" aria-label="Selected comparison preview" hidden></aside>
+        </div>
+      </details>
+    </section>
+
+    <section id="fixture-panel" class="panel fixture" aria-labelledby="fixture-title" hidden>
+      <div>
+        <h2 id="fixture-title">Fury chest reference <span class="muted">(development import)</span></h2>
+        <p><span class="item-display"><span class="item-icon-frame" data-quality="rare" data-item-id="11604" tabindex="0"><img class="item-icon" src="/api/v1/items/11604/icon" alt="" width="20" height="20" loading="lazy" decoding="async"></span><span class="item" data-quality="rare">Dark Iron Plate<span class="visually-hidden"> (rare)</span></span></span> → <span class="item-display"><span class="item-icon-frame" data-quality="rare" data-item-id="12618" tabindex="0"><img class="item-icon" src="/api/v1/items/12618/icon" alt="" width="20" height="20" loading="lazy" decoding="async"></span><span class="item" data-quality="rare">Enchanted Thorium Breastplate<span class="visually-hidden"> (rare)</span></span></span></p>
+        <p class="muted">Saved upstream-based input · 1,000 iterations per variant · candidate unenchanted. Runs a saved development comparison, not your character; shown on development builds or with <code>?dev</code> in the address.</p>
+      </div>
+      <button id="import" type="button" class="secondary" disabled>Import fixture &amp; run</button>
+    </section>
+
+    <footer>Powered by WoWSims Forever. <a href="/guide">Quick start</a></footer>
+    <noscript>Enable JavaScript to import an export and receive live comparison updates.</noscript>
+  </main>
+
+  <div id="settings-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="settings-drawer-title" hidden>
+    <div id="settings-drawer-backdrop" class="drawer-backdrop"></div>
+    <div class="drawer-panel">
+      <header class="drawer-head">
+        <div>
+          <h2 id="settings-drawer-title">Fight, buffs &amp; debuffs</h2>
+          <p class="muted">Saved for your next comparison and shown with every result.</p>
+        </div>
+        <button id="settings-drawer-close" type="button" class="secondary compact-btn" aria-label="Close fight and buffs settings">Close</button>
+      </header>
+      <div class="drawer-body">
+        <section class="drawer-section" aria-labelledby="quick-setup-title">
+          <h3 id="quick-setup-title" class="label">Quick setup</h3>
+          <div class="quick-setup-grid">
+            <button id="quick-raid" type="button" class="quick-card">
+              <strong>Raid night</strong>
+              <span>Full raid buffs &amp; debuffs · 3 min</span>
+            </button>
+            <button id="quick-dungeon" type="button" class="quick-card">
+              <strong>Dungeon</strong>
+              <span>Party buffs · 1 min</span>
+            </button>
+            <button id="quick-unbuffed" type="button" class="quick-card">
+              <strong>Unbuffed</strong>
+              <span>No buffs or debuffs · 1 min</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="fight-options" class="drawer-section fight-options" aria-labelledby="fight-section-title">
+          <h3 id="fight-section-title" class="label">Fight</h3>
+          <div class="drawer-control-row">
+            <label for="opt-duration" class="field-label">Fight length (seconds, 1–600)</label>
+            <div class="control-inline">
+              <div id="duration-chips" class="chip-group" role="group" aria-label="Fight length presets">
+                <button type="button" class="chip-btn" data-duration="60">1 min</button>
+                <button type="button" class="chip-btn" data-duration="120">2 min</button>
+                <button type="button" class="chip-btn" data-duration="180">3 min</button>
+                <button type="button" class="chip-btn" data-duration="300">5 min</button>
+              </div>
+              <input id="opt-duration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="60">
+            </div>
+          </div>
+
+          <div class="drawer-control-row">
+            <label for="opt-iterations" class="field-label">Simulated fights (Iterations) <span class="hint">More simulated fights narrow the 95% interval but take longer.</span></label>
+            <div class="control-inline">
+              <div id="iterations-chips" class="chip-group" role="group" aria-label="Simulated fights presets">
+                <button type="button" class="chip-btn" data-iterations="2500">Fast · 2,500</button>
+                <button type="button" class="chip-btn" data-iterations="10000">Standard · 10,000</button>
+                <button type="button" class="chip-btn" data-iterations="25000">High · 25,000</button>
+              </div>
+              <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric">
+            </div>
+          </div>
+
+          <label class="field-label check-row"><input id="opt-front" type="checkbox"> <span>Standing in front of the boss <span class="hint">Enable for tanks or cleave; bosses can parry and block from the front. Upstream's tests leave it off.</span></span></label>
+        </section>
+
+        <section class="drawer-section buff-choice" aria-labelledby="buffs-title">
+          <div class="setup-row-head">
+            <h3 id="buffs-title" class="label">Buffs and debuffs</h3>
+            <div class="inline-actions">
+              <button id="opt-package" type="button" class="secondary compact-btn" disabled>Full raid buffs</button>
+              <button id="opt-buffs-none" type="button" class="secondary compact-btn">No buffs</button>
+            </div>
+          </div>
+          <p id="buff-summary" class="muted" role="status">None: no buffs or debuffs.</p>
+          <details id="buff-list" class="buff-list" open>
+            <summary>Choose buffs and debuffs one by one</summary>
+            <div id="opt-groups"></div>
           </details>
         </section>
-        <label for="opt-iterations" class="field-label">Iterations <span class="hint">How many fights are simulated: more is slower but steadier. Left empty, the default shown.</span></label>
-        <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric">
-        <details id="fight-options" class="fight-options">
-          <summary>Fight and buffs (optional)</summary>
-          <p class="muted">Left empty: a 60-second fight against one raid target, with no buffs or debuffs. What you choose is part of the comparison and shown with its result.</p>
-          <label for="opt-duration" class="field-label">Fight length in seconds (1–600)</label>
-          <input id="opt-duration" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="60">
-          <section class="buff-choice" aria-labelledby="buffs-title">
-            <p id="buffs-title" class="field-label">Buffs and debuffs</p>
-            <div class="actions">
-              <button id="opt-package" type="button" class="secondary" disabled>Full raid buffs</button>
-              <button id="opt-buffs-none" type="button" class="secondary">No buffs</button>
-            </div>
-            <p id="buff-summary" class="muted" role="status">None: no buffs or debuffs.</p>
-            <details id="buff-list" class="buff-list">
-              <summary>Choose buffs one by one</summary>
-              <div id="opt-groups"></div>
-            </details>
-          </section>
+
+        <section class="drawer-section">
           <details id="encounter-editor" class="encounter-editor">
-            <summary>Encounter: targets, execute windows, fight shape (optional)</summary>
+            <summary>Encounter: targets, execute windows, fight shape <span class="badge-amber">Unverified if changed</span></summary>
             <p class="muted">The default is one level 63 raid target, the setup every verified result uses. Changes here run as given but are not checked against upstream's recorded results, and each result says so.</p>
-            <label class="field-label"><input id="opt-front" type="checkbox"> Standing in front of the boss <span class="hint">Tanks usually do. From the front the boss can parry and block; upstream's tests leave it off.</span></label>
             <label for="enc-preset" class="field-label">Load an engine encounter</label>
             <select id="enc-preset"></select>
             <div class="enc-numbers">
@@ -123,232 +528,18 @@
               <button id="enc-reset" type="button" class="secondary">Back to the default encounter</button>
             </div>
           </details>
-          <div class="actions">
-            <button id="opt-clear" type="button" class="secondary">Clear all fight and buff choices</button>
-          </div>
-        </details>
+        </section>
       </div>
-      <div class="actions">
-        <button id="import-submit" type="button" disabled>Import &amp; simulate</button>
-        <button id="paste-clipboard" type="button" class="secondary">Paste from clipboard</button>
-        <button id="export-clear" type="button" class="secondary">Clear</button>
-      </div>
-      <section id="bulk-builder" class="bulk-builder" aria-labelledby="bulk-builder-title" hidden>
-        <div class="bulk-header">
-          <h3 id="bulk-builder-title">Gear Optimizer</h3>
-          <p class="muted">Select multiple items in any slot—or paste a <code>/needsim bags</code> export from WoW—to test every valid combination and find the highest DPS. Change enchants on equipped or added items, or uncheck any item to exclude it from the simulation.</p>
-        </div>
-        <div id="bulk-empty-export" class="bulk-empty">
-          <p class="muted">Paste a NeedSim export (<code>/needsim bags</code> in WoW to include your bags, or any loot-roll export) or load the example character.</p>
-          <button id="bulk-try-example" type="button" class="secondary">Load example character</button>
-        </div>
-        <p id="bulk-tank-note" class="bulk-banner" role="note" hidden>Tank rotation selected: Gear Optimizer ranks loadouts by <strong>DPS only</strong>. Threat (TPS) and damage taken (DTPS) are not optimized.</p>
-        <p id="bulk-bag-status" class="bulk-bag-status" role="status" hidden></p>
-        <details id="bulk-bag-skipped" class="bulk-bag-skipped" hidden>
-          <summary id="bulk-bag-skipped-summary">Skipped bag items</summary>
-          <ul id="bulk-bag-skipped-list" class="muted"></ul>
-        </details>
-        <div id="bulk-candidate-bar" class="bulk-candidate-bar" hidden>
-          <span id="bulk-candidate-label"></span>
-          <button id="bulk-add-candidate" type="button" class="secondary">Add dropped item</button>
-        </div>
-        <div id="bulk-picker" class="bulk-picker" hidden>
-          <div class="bulk-picker-head">
-            <strong id="bulk-picker-title">Add item</strong>
-            <button id="bulk-picker-close" type="button" class="secondary">Close</button>
-          </div>
-          <label for="bulk-search-input" class="visually-hidden">Search items by name or item ID</label>
-          <input id="bulk-search-input" type="search" placeholder="Search by item name, set name, or item ID…" autocomplete="off" spellcheck="false">
-          <p id="bulk-search-status" class="muted" role="status"></p>
-          <ul id="bulk-search-results" class="bulk-search-results"></ul>
-        </div>
-        <div id="bulk-slots" class="bulk-slots" hidden></div>
-        <div id="bulk-controls" class="bulk-controls" hidden>
-          <div class="bulk-controls-row">
-            <fieldset class="bulk-hit-caps">
-              <legend>Hit cap requirements</legend>
-              <label class="field-label"><input id="bulk-require-melee-hit-cap" type="checkbox"> Require melee hit cap <span class="hint">Only keep loadouts at melee yellow hit cap (8% vs level 63, or lower with weapon skill).</span></label>
-              <label class="field-label"><input id="bulk-require-spell-hit-cap" type="checkbox"> Require spell hit cap <span class="hint">Only keep loadouts at spell hit cap (17% vs level 63, including hit talents).</span></label>
-            </fieldset>
-            <label for="bulk-top-results" class="field-label">Show top loadouts
-              <select id="bulk-top-results">
-                <option value="5">Top 5</option>
-                <option value="10" selected>Top 10</option>
-                <option value="15">Top 15</option>
-                <option value="25">Top 25</option>
-              </select>
-            </label>
-            <div class="bulk-estimate">
-              <p id="bulk-estimate-status" class="muted" role="status">Add at least one item in any slot to count combinations.</p>
-              <p id="bulk-estimate-plan" class="muted bulk-plan-line" role="status" hidden></p>
-              <p id="bulk-estimate-warning" class="bulk-warning" role="status" hidden></p>
-            </div>
-          </div>
-          <div class="actions">
-            <button id="bulk-submit" type="button" disabled>Find highest DPS</button>
-            <button id="bulk-clear-items" type="button" class="secondary" disabled>Clear added items</button>
-          </div>
-          <div id="bulk-error-box" role="alert" hidden>
-            <p id="bulk-error" class="error"></p>
-            <ul id="bulk-issues" class="issues"></ul>
-          </div>
-        </div>
-      </section>
-      <p id="import-note" class="muted" role="note"></p>
-      <p id="import-status" role="status" aria-live="polite" hidden></p>
-      <p id="import-link" hidden><span id="import-link-text"></span> <a href="#comparison-title">View the comparison</a></p>
-      <div id="import-error" role="alert" hidden>
-        <p id="import-error-summary" class="error"></p>
-        <ul id="import-issues" class="issues"></ul>
-      </div>
-      <dl id="import-context" hidden>
-        <dt>Candidate</dt><dd id="ctx-candidate"></dd>
-        <dt>Character</dt><dd id="ctx-character"></dd>
-        <dt>Captured</dt><dd id="ctx-captured"></dd>
-        <dt>Request</dt><dd id="ctx-request"></dd>
-        <dt>Session</dt><dd id="ctx-session"></dd>
-      </dl>
-    </section>
-    <section class="panel" aria-labelledby="comparison-title">
-      <div class="section-heading">
-        <h2 id="comparison-title" tabindex="-1">Latest comparison</h2>
-        <span id="state" class="badge" data-state="idle">Ready</span>
-      </div>
-      <ol class="steps" aria-label="Comparison progress">
-        <li data-step="queued">Queued</li>
-        <li data-step="running">Running</li>
-        <li data-step="complete">Complete</li>
-      </ol>
-      <p id="progress" role="status" aria-live="polite">No comparison yet.</p>
-      <div id="bulk-progress-box" class="bulk-progress" hidden>
-        <ol id="bulk-stage-steps" class="bulk-stage-steps" aria-label="Precision stages" hidden></ol>
-        <div class="bulk-progress-meta">
-          <span id="bulk-progress-stage"></span>
-          <span id="bulk-progress-counts" class="muted"></span>
-        </div>
-        <progress id="bulk-progress-bar" max="100" value="0"></progress>
-      </div>
-      <p id="elapsed" class="muted" hidden></p>
-      <div id="comparison-empty" class="empty-state" hidden>
-        <p>After you import an export, the result appears here: your DPS with your current gear and with the item, in each slot it fits, and whether that is an upgrade.</p>
-        <p class="muted">No export from the game yet? Run the example: a real export of a level-60 Fury Warrior, with a chest piece as the drop. It is marked as the example everywhere it appears.</p>
+      <footer class="drawer-foot">
+        <button id="opt-clear" type="button" class="link-btn">Reset to defaults</button>
         <div class="actions">
-          <button id="try-example" type="button" class="secondary">Try an example</button>
-          <a href="/guide">Read the quick start</a>
+          <button id="settings-drawer-done" type="button" class="secondary">Apply &amp; close</button>
+          <button id="settings-drawer-rerun" type="button" hidden>Apply &amp; re-simulate</button>
         </div>
-      </div>
-      <p id="queue-position" class="muted" role="status" hidden></p>
-      <div class="actions job-actions">
-        <button id="job-cancel" type="button" class="secondary" hidden>Cancel comparison</button>
-        <button id="job-follow" type="button" class="secondary" hidden>Show the comparison in progress</button>
-        <button id="job-latest" type="button" class="secondary" hidden>Back to the latest comparison</button>
-      </div>
-      <div id="queue-finished" hidden>
-        <p class="muted">Finished while you were looking at another comparison:</p>
-        <ul id="queue-finished-list" class="finished"></ul>
-      </div>
-      <p id="error" class="error" role="alert" hidden></p>
-      <div id="results" hidden>
-        <div id="single-result">
-          <div class="metrics">
-            <article><p class="label">Current gear DPS</p><strong id="baseline-dps"></strong><p id="baseline-item"></p></article>
-            <article><p class="label">With the item DPS</p><strong id="candidate-dps"></strong><p id="candidate-item"></p></article>
-            <article><p class="label">DPS difference</p><strong id="difference"></strong><p id="outcome"></p></article>
-          </div>
-          <figure aria-label="Baseline and candidate DPS comparison">
-            <figcaption>Average DPS <span class="muted">· equal scale from zero</span></figcaption>
-            <label for="baseline-bar">Current gear <span id="baseline-chart-value"></span></label>
-            <meter id="baseline-bar" min="0" max="1" value="0">Baseline DPS</meter>
-            <label for="candidate-bar">With the item <span id="candidate-chart-value"></span></label>
-            <meter id="candidate-bar" min="0" max="1" value="0">Candidate DPS</meter>
-          </figure>
-          <p id="uncertainty"></p>
-        </div>
-        <div id="placement-result" hidden>
-          <!-- Damage results: the three figures for each slot the item fits, then their DPS on one scale. -->
-          <div id="placement-metrics"></div>
-          <figure id="placement-chart" aria-label="Current gear and with-the-item DPS">
-            <figcaption>Average DPS <span class="muted">· equal scale from zero</span></figcaption>
-            <div id="placement-bars"></div>
-          </figure>
-          <!-- Tank results keep the table: each row also carries threat and damage taken. -->
-          <p id="placement-summary" hidden></p>
-          <table id="placement-table" class="stacks" hidden>
-            <caption class="muted">One row per placement: each slot the item can go in. Rows are not ranked; close results stay inconclusive.</caption>
-            <thead id="placement-head"><tr><th scope="col">Placement</th><th scope="col">Replaces</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Outcome</th></tr></thead>
-            <tbody id="placement-rows"></tbody>
-          </table>
-          <p id="tank-reading" class="muted" hidden>Threat (TPS): higher is better. Damage taken (DTPS): lower is better. Each is judged on its own, with its own uncertainty. Overall: <em>better</em> when at least one clearly improves and none worsens; <em>worse</em> when at least one clearly worsens and none improves; <em>trade-off</em> when some improve and others worsen; <em>practically the same</em> when all three are within the band shown with the result; <em>inconclusive</em> otherwise, when none differs beyond the noise.</p>
-          <ul id="placement-notes" class="muted"></ul>
-          <section id="ability-breakdown" hidden>
-            <h3>Where the difference comes from</h3>
-            <label for="breakdown-variant" class="field-label">Placement</label>
-            <select id="breakdown-variant"></select>
-            <table id="breakdown-table" class="stacks">
-              <caption class="muted">Damage to the target per second, by source, largest change first. Casts are per fight. Each column adds up to that run's DPS. A single ability's change can be sampling noise: the verdict is the Difference column above.</caption>
-              <thead><tr><th scope="col">Source</th><th scope="col">Current gear</th><th scope="col">With the item</th><th scope="col">Change</th><th scope="col">Casts</th></tr></thead>
-              <tbody id="breakdown-rows"></tbody>
-            </table>
-          </section>
-        </div>
-        <div id="bulk-result" hidden>
-          <p id="bulk-result-tank-note" class="bulk-banner" hidden>Tank rotation: ranked by <strong>DPS only</strong>. Threat (TPS) and damage taken (DTPS) were not optimized.</p>
-          <div class="metrics">
-            <article><p class="label">Current gear DPS</p><strong id="bulk-baseline-dps"></strong><p id="bulk-baseline-meta"></p></article>
-            <article><p class="label">Highest DPS found</p><strong id="bulk-best-dps"></strong><p id="bulk-best-meta"></p></article>
-            <article><p class="label">Best DPS change</p><strong id="bulk-best-diff"></strong><p id="bulk-best-outcome"></p></article>
-          </div>
-          <p id="bulk-best-uncertainty" class="muted"></p>
-          <ol id="bulk-stage-summary" class="bulk-stage-summary" aria-label="Completed precision stages" hidden></ol>
-          <section class="bulk-winner-section" aria-labelledby="bulk-swaps-title">
-            <h3 id="bulk-swaps-title">Recommended gear swaps (#1 loadout)</h3>
-            <ul id="bulk-winner-swaps" class="bulk-swaps-list"></ul>
-          </section>
-          <table id="bulk-table" class="stacks">
-            <caption id="bulk-table-caption" class="muted">Top ranked loadouts from all valid combinations, sorted by average DPS.</caption>
-            <thead><tr><th scope="col">Rank</th><th scope="col">Changes vs current gear</th><th scope="col">DPS</th><th scope="col">Difference</th><th scope="col">Status</th></tr></thead>
-            <tbody id="bulk-rows"></tbody>
-          </table>
-          <ul id="bulk-notes" class="muted"></ul>
-        </div>
-        <p id="result-context" class="muted"></p>
-        <p id="result-certainty" class="muted"></p>
-        <p id="completed" class="muted"></p>
-        <details class="repro">
-          <summary>Engine and reproduction details</summary>
-          <dl><dt>Engine revision</dt><dd id="revision"></dd><dt>Request</dt><dd id="request-id"></dd><dt>Comparison</dt><dd id="comparison-id"></dd><dt>Saved input</dt><dd id="request-path"></dd><dt>Saved results</dt><dd id="summary-path"></dd>
-          <dt data-import-only hidden>Session</dt><dd id="import-session" data-import-only hidden></dd>
-          <dt data-import-only hidden>Character</dt><dd id="import-character" data-import-only hidden></dd>
-          <dt data-import-only hidden>Captured</dt><dd id="import-captured" data-import-only hidden></dd>
-          <dt data-import-only hidden>Settings</dt><dd id="import-preset" data-import-only hidden></dd>
-          <dt data-import-only hidden>Export fingerprint</dt><dd id="import-fingerprint" data-import-only hidden></dd>
-          <dt data-import-only hidden>Engine checksum</dt><dd id="import-engine-sha" data-import-only hidden></dd></dl>
-        </details>
-      </div>
-    </section>
+      </footer>
     </div>
-    <section class="panel" aria-labelledby="history-title">
-      <details id="history">
-        <summary id="history-title">History of earlier comparisons</summary>
-        <p id="history-hint" class="muted" hidden>Open shows that comparison in the panel above, in place of the latest one; the highlighted row is the one shown there. Load puts its export and settings back in Import from WoW, to run it again with other settings.</p>
-        <p id="history-empty" class="muted">Nothing here yet. Every comparison you run is listed here and kept after the service restarts: open it again, or load it to run with other settings.</p>
-        <table id="history-table" class="stacks" hidden>
-          <thead><tr><th scope="col">When</th><th scope="col">Item</th><th scope="col">Setup</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
-          <tbody id="history-rows"></tbody>
-        </table>
-      </details>
-    </section>
-    <section id="fixture-panel" class="panel fixture" aria-labelledby="fixture-title" hidden>
-      <div>
-        <h2 id="fixture-title">Fury chest reference <span class="muted">(development import)</span></h2>
-        <p><span class="item-display"><span class="item-icon-frame" data-quality="rare" data-item-id="11604" tabindex="0"><img class="item-icon" src="/api/v1/items/11604/icon" alt="" width="20" height="20" loading="lazy" decoding="async"></span><span class="item" data-quality="rare">Dark Iron Plate<span class="visually-hidden"> (rare)</span></span></span> → <span class="item-display"><span class="item-icon-frame" data-quality="rare" data-item-id="12618" tabindex="0"><img class="item-icon" src="/api/v1/items/12618/icon" alt="" width="20" height="20" loading="lazy" decoding="async"></span><span class="item" data-quality="rare">Enchanted Thorium Breastplate<span class="visually-hidden"> (rare)</span></span></span></p>
-        <p class="muted">Saved upstream-based input · 1,000 iterations per variant · candidate unenchanted. Runs a saved development comparison, not your character; shown on development builds or with <code>?dev</code> in the address.</p>
-      </div>
-      <button id="import" type="button" class="secondary" disabled>Import fixture &amp; run</button>
-    </section>
-    <footer>Powered by WoWSims Forever. <a href="/guide">Quick start</a></footer>
-    <noscript>Enable JavaScript to import an export and receive live comparison updates.</noscript>
-  </main>
+  </div>
+
   <div id="talent-modal" class="talent-modal" role="dialog" aria-modal="true" aria-labelledby="talent-modal-title" hidden>
     <div id="talent-modal-backdrop" class="talent-modal-backdrop"></div>
     <div class="talent-modal-dialog">

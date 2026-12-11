@@ -24,6 +24,7 @@ function updateButton() {
   byId("import").disabled = !workerReady || busy || importing || submitting;
   updateImportButton();
   updateBulkSubmitButton();
+  if (typeof syncSettingsDrawerControls === "function") syncSettingsDrawerControls();
 }
 
 // An error says what happened and what to do in words; a code, when there is one, follows as a quieter line for bug
@@ -133,6 +134,8 @@ function renderJob(job) {
   byId("single-result").hidden = Boolean(job.placements || job.bulk);
   byId("placement-result").hidden = !job.placements;
   byId("bulk-result").hidden = !job.bulk;
+  byId("placement-notes").replaceChildren();
+  byId("bulk-notes").replaceChildren();
   if (job.bulk) {
     renderBulkResult(job);
     return;
@@ -152,7 +155,15 @@ function renderJob(job) {
   percent.textContent = result.difference.percentage === null ? "N/A" : `${signed(result.difference.percentage)}%`;
   byId("difference").replaceChildren(signed(result.difference.absolute), " ", percent);
   byId("difference").className = changeClass(result.difference.absolute);
-  byId("outcome").textContent = outcomeName(result.difference);
+  byId("outcome").replaceChildren(verdictPill(result.difference.outcome, outcomeName(result.difference)));
+  const singleIntervalEl = byId("single-interval-track");
+  const singleTrack = createIntervalTrack(result.difference, { showHeader: true });
+  if (singleTrack) {
+    singleIntervalEl.replaceChildren(singleTrack);
+    singleIntervalEl.hidden = false;
+  } else {
+    singleIntervalEl.hidden = true;
+  }
   const maxDPS = Math.max(result.baseline.dps, result.candidate.dps, 1) * 1.1;
   for (const variant of ["baseline", "candidate"]) {
     byId(`${variant}-bar`).max = maxDPS;
@@ -203,6 +214,101 @@ const outcomeNames = {
   inconclusive: "Inconclusive — interval includes zero; more iterations would narrow it",
   unverified: "Not verified — an item's effect is not simulated",
 };
+
+const shortOutcomeNames = {
+  upgrade: "Upgrade", downgrade: "Downgrade", same: "Practically the same",
+  inconclusive: "Inconclusive", unverified: "Unverified",
+  better: "Better", worse: "Worse", "trade-off": "Trade-off",
+};
+
+function verdictPill(outcome, title = "") {
+  const pill = document.createElement("span");
+  pill.className = "verdict-pill";
+  pill.dataset.verdict = outcome || "";
+  pill.textContent = shortOutcomeNames[outcome] || outcome || "Unknown";
+  if (title && title !== pill.textContent) pill.title = title;
+  return pill;
+}
+
+function createIntervalTrack(difference, { compact = false, showHeader = true } = {}) {
+  const ci = difference?.uncertainty?.confidence_interval;
+  if (!ci || typeof ci.lower !== "number" || typeof ci.upper !== "number") return null;
+  const low = ci.lower;
+  const high = ci.upper;
+  const mid = typeof difference.absolute === "number" ? difference.absolute : (low + high) / 2;
+  const minVal = Math.min(0, low);
+  const maxVal = Math.max(0, high);
+  const rawSpan = maxVal - minVal || 1;
+  const pad = rawSpan * 0.16;
+  const scaleMin = minVal - pad;
+  const scaleMax = maxVal + pad;
+  const toPct = (v) => Math.max(2, Math.min(98, ((v - scaleMin) / (scaleMax - scaleMin)) * 100));
+
+  const tone = difference.outcome === "unverified" ? "warn"
+    : low > 0 ? "gain" : high < 0 ? "loss" : "neutral";
+
+  if (compact) {
+    const wrap = document.createElement("span");
+    wrap.className = "interval-mini";
+    const rail = document.createElement("span");
+    rail.className = "interval-rail";
+    const zero = document.createElement("span");
+    zero.className = "interval-zero";
+    zero.style.setProperty("--zero", `${toPct(0).toFixed(2)}%`);
+    const range = document.createElement("span");
+    range.className = "interval-range";
+    range.dataset.tone = tone;
+    range.style.setProperty("--low", `${toPct(low).toFixed(2)}%`);
+    range.style.setProperty("--high", `${toPct(high).toFixed(2)}%`);
+    rail.append(zero, range);
+    wrap.append(rail);
+    return wrap;
+  }
+
+  const frag = document.createDocumentFragment();
+  if (showHeader) {
+    const head = document.createElement("div");
+    head.className = "interval-card-head";
+    const left = document.createElement("span");
+    left.textContent = "95% confidence interval relative to current gear (0)";
+    const right = document.createElement("span");
+    right.textContent = `${signed(low)} to ${signed(high)} DPS`;
+    head.append(left, right);
+    frag.append(head);
+  }
+  const track = document.createElement("div");
+  track.className = "interval-track";
+  const rail = document.createElement("div");
+  rail.className = "interval-rail";
+  const zero = document.createElement("span");
+  zero.className = "interval-zero";
+  zero.style.setProperty("--zero", `${toPct(0).toFixed(2)}%`);
+  const zeroLbl = document.createElement("span");
+  zeroLbl.className = "interval-zero-label";
+  zeroLbl.style.setProperty("--zero", `${toPct(0).toFixed(2)}%`);
+  zeroLbl.textContent = "0";
+  const range = document.createElement("span");
+  range.className = "interval-range";
+  range.dataset.tone = tone;
+  range.style.setProperty("--low", `${toPct(low).toFixed(2)}%`);
+  range.style.setProperty("--high", `${toPct(high).toFixed(2)}%`);
+  const dot = document.createElement("span");
+  dot.className = "interval-dot";
+  dot.style.setProperty("--mid", `${toPct(mid).toFixed(2)}%`);
+  rail.append(zero, zeroLbl, range, dot);
+  track.append(rail);
+  const bounds = document.createElement("div");
+  bounds.className = "interval-bounds";
+  const bLow = document.createElement("span");
+  bLow.textContent = `Lower: ${signed(low)} DPS`;
+  const bMid = document.createElement("span");
+  bMid.textContent = `Mean: ${signed(mid)} DPS`;
+  const bHigh = document.createElement("span");
+  bHigh.textContent = `Upper: ${signed(high)} DPS`;
+  bounds.append(bLow, bMid, bHigh);
+  frag.append(track, bounds);
+  return frag;
+}
 
 function effectNoteParts(note) {
   const role = note.role === "candidate" ? "the candidate" : "the replaced item";
@@ -715,12 +821,27 @@ function renderBreakdown(result) {
     const body = byId("breakdown-rows");
     body.replaceChildren();
     const sorted = [...rows.values()].sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before) || b.before - a.before);
+    const maxAbsDelta = Math.max(...sorted.map((entry) => Math.abs(entry.after - entry.before)), 0.01);
     for (const entry of sorted) {
       const row = document.createElement("tr");
+      const delta = entry.after - entry.before;
       cell(row, entry.label);
       cell(row, number(entry.before));
       cell(row, number(entry.after));
-      cell(row, signed(entry.after - entry.before));
+      const deltaWrap = document.createElement("span");
+      deltaWrap.className = "delta-cell";
+      const val = document.createElement("span");
+      val.className = `delta-val ${changeClass(delta)}`.trim();
+      val.textContent = signed(delta);
+      const track = document.createElement("span");
+      track.className = "delta-bar-track";
+      track.setAttribute("aria-hidden", "true");
+      const fill = document.createElement("span");
+      fill.className = `delta-bar-fill ${changeClass(delta)}`.trim();
+      fill.style.setProperty("--bar-pct", `${Math.min(100, (Math.abs(delta) / maxAbsDelta) * 100).toFixed(1)}%`);
+      track.append(fill);
+      deltaWrap.append(val, track);
+      cell(row, deltaWrap);
       cell(row, entry.castsBefore === 0 && entry.castsAfter === 0 ? "n/a" : `${number(entry.castsBefore)} → ${number(entry.castsAfter)}`);
       body.append(row);
     }
@@ -778,9 +899,50 @@ function metric(label, value, detail) {
   return article;
 }
 
-// Damage results in the result's original form: for each slot the item fits, current gear DPS, with-the-item DPS
-// and the difference with its verdict; then every run's DPS as bars on one scale from zero. A slot's heading shows
-// only when there are several (rings, trinkets, one-handers).
+// Damage results: hero card for the candidate item, the three figures + visual 95% interval track for each slot,
+// and an equal-scale DPS comparison chart.
+function renderPlacementHero(result, tank) {
+  const hero = byId("placement-hero");
+  const cand = result.candidate;
+  if (!cand) {
+    hero.hidden = true;
+    return;
+  }
+  hero.hidden = false;
+  const itemWrap = document.createElement("div");
+  itemWrap.className = "result-hero-item";
+  if (cand.item_id) {
+    const icon = createItemIconFrame(cand.item_id, cand.quality, { enchantId: cand.enchant });
+    icon.classList.add("lg");
+    itemWrap.append(icon);
+  }
+  const titleWrap = document.createElement("div");
+  titleWrap.className = "result-hero-title";
+  const nameEl = document.createElement("span");
+  nameEl.className = "result-hero-name item";
+  if (cand.quality) nameEl.dataset.quality = cand.quality;
+  nameEl.textContent = cand.name;
+  const sub = document.createElement("span");
+  sub.className = "result-hero-sub";
+  const slotList = result.variants.map((v) => placementNames[v.placement] || v.placement).join(" · ");
+  const qualityWord = cand.quality ? `${cand.quality[0].toUpperCase()}${cand.quality.slice(1)} · ` : "";
+  sub.textContent = `${qualityWord}${slotList}`;
+  titleWrap.append(nameEl, sub);
+  itemWrap.append(titleWrap);
+
+  const meta = document.createElement("div");
+  meta.className = "muted";
+  const bestVariant = !tank && result.variants.length
+    ? result.variants.reduce((best, v) => (v.difference.absolute > best.difference.absolute ? v : best), result.variants[0])
+    : null;
+  if (bestVariant) {
+    meta.append(verdictPill(bestVariant.difference.outcome, outcomeName(bestVariant.difference)));
+  } else if (tank && result.variants.length === 1 && result.variants[0].tank) {
+    meta.append(verdictPill(result.variants[0].tank.overall, overallNames[result.variants[0].tank.overall] || ""));
+  }
+  hero.replaceChildren(itemWrap, meta);
+}
+
 function renderPlacementMetrics(result) {
   const several = result.variants.length > 1;
   const blocks = result.variants.map((variant) => {
@@ -797,16 +959,24 @@ function renderPlacementMetrics(result) {
     percent.className = "metric-secondary";
     percent.textContent = difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`;
     const interval = difference.uncertainty.confidence_interval;
+    const halfWidth = (interval.upper - interval.lower) / 2;
     const grid = document.createElement("div");
     grid.className = "metrics";
     grid.append(
       metric("Current gear DPS", number(result.baseline.dps), variant.replaces.length ? itemNames(variant.replaces) : "Nothing (empty slot)"),
       metric("With the item DPS", number(variant.result.dps), itemName(result.candidate.name, result.candidate.quality, result.candidate.item_id, { enchantId: result.candidate.enchant })),
       metric("DPS difference", [signed(difference.absolute), " ", percent],
-        `${outcomeName(difference)} · 95% interval ${signed(interval.lower)} to ${signed(interval.upper)}`),
+        [verdictPill(difference.outcome, outcomeName(difference)), ` ±${number(halfWidth)} (95% interval)`]),
     );
     grid.querySelector("article:last-child strong").className = changeClass(difference.absolute);
     block.append(grid);
+    const trackNode = createIntervalTrack(difference, { showHeader: true });
+    if (trackNode) {
+      const card = document.createElement("div");
+      card.className = "interval-card";
+      card.append(trackNode);
+      block.append(card);
+    }
     return block;
   });
   byId("placement-metrics").replaceChildren(...blocks);
@@ -833,9 +1003,13 @@ function renderPlacementMetrics(result) {
 function renderPlacements(job) {
   const result = job.placements;
   const tank = result.variants.some((variant) => variant.tank);
+  const multiSlotDps = !tank && result.variants.length > 1;
+  renderPlacementHero(result, tank);
   setHead(tank ? TANK_HEAD : PLAIN_HEAD);
   byId("tank-reading").hidden = !tank;
-  for (const id of ["placement-summary", "placement-table"]) byId(id).hidden = !tank;
+  byId("placement-summary").hidden = !tank;
+  byId("placement-table-section").hidden = !(tank || multiSlotDps);
+  byId("placement-table").hidden = !(tank || multiSlotDps);
   for (const id of ["placement-metrics", "placement-chart"]) byId(id).hidden = tank;
   if (!tank) renderPlacementMetrics(result);
   byId("placement-summary").replaceChildren(itemName(result.candidate.name, result.candidate.quality, result.candidate.item_id, { enchantId: result.candidate.enchant }), ` · baseline ${number(result.baseline.dps)} DPS`);
@@ -844,13 +1018,14 @@ function renderPlacements(job) {
   const notes = new Map((result.assumptions || []).map((text) => [text, null]));
   for (const variant of result.variants) {
     const row = document.createElement("tr");
+    row.dataset.placement = variant.placement;
     cell(row, placementNames[variant.placement] || variant.placement);
     cell(row, variant.replaces.length ? itemNames(variant.replaces) : "Nothing (empty slot)");
     cell(row, number(variant.result.dps));
     if (variant.tank) {
       cell(row, tankMetric(variant.result.tank.tps, variant.tank.tps));
       cell(row, tankMetric(variant.result.tank.dtps, variant.tank.dtps));
-      cell(row, overallNames[variant.tank.overall] || variant.tank.overall);
+      cell(row, verdictPill(variant.tank.overall, overallNames[variant.tank.overall] || variant.tank.overall));
       rows.append(row);
       variant.effect_notes.forEach((note) => {
         const key = effectNoteText(note);
@@ -859,13 +1034,35 @@ function renderPlacements(job) {
       continue;
     }
     const difference = variant.difference;
-    cell(row, `${signed(difference.absolute)} (${difference.percentage === null ? "N/A" : `${signed(difference.percentage)}%`}) · 95% interval ${signed(difference.uncertainty.confidence_interval.lower)} to ${signed(difference.uncertainty.confidence_interval.upper)}`);
-    cell(row, outcomeName(difference));
+    const ci = difference.uncertainty.confidence_interval;
+    const halfWidth = (ci.upper - ci.lower) / 2;
+    const diffWrap = document.createElement("span");
+    diffWrap.className = "delta-cell";
+    const diffNum = document.createElement("span");
+    diffNum.className = `delta-val ${changeClass(difference.absolute)}`.trim();
+    diffNum.textContent = `${signed(difference.absolute)} ±${number(halfWidth)}`;
+    diffWrap.append(diffNum);
+    const mini = createIntervalTrack(difference, { compact: true });
+    if (mini) diffWrap.append(mini);
+    cell(row, diffWrap);
+    cell(row, verdictPill(difference.outcome, outcomeName(difference)));
+    row.classList.add("is-interactive");
+    row.addEventListener("click", () => {
+      const sel = byId("breakdown-variant");
+      if ([...sel.options].some((o) => o.value === variant.placement)) {
+        sel.value = variant.placement;
+        sel.onchange?.();
+      }
+      for (const r of rows.children) r.classList.toggle("is-selected", r === row);
+    });
     rows.append(row);
     variant.effect_notes.forEach((note) => {
       const key = effectNoteText(note);
       if (!notes.has(key)) notes.set(key, note);
     });
+  }
+  if (multiSlotDps && rows.firstElementChild) {
+    rows.firstElementChild.classList.add("is-selected");
   }
   labelCells(byId("placement-table"));
   renderBreakdown(result);
@@ -920,6 +1117,120 @@ const failureNames = {
 let unfinishedJobs = [];
 const finishedMeanwhile = new Map(); // id -> history entry
 let historyTimer;
+let queueClockTimer;
+let historySearchQuery = "";
+let historyFilterVerdict = "all";
+let historyPreviewId = null;
+const historyDetailCache = new Map(); // job id -> full job snapshot
+
+function formatElapsedShort(since) {
+  if (!since) return "0 s";
+  const seconds = Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 1000));
+  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}
+
+async function cancelJobById(id, button) {
+  if (button) button.disabled = true;
+  try {
+    const response = await fetch(`/api/v1/comparison-jobs/${encodeURIComponent(id)}/cancel`, { method: "POST", cache: "no-store" });
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      showError(data?.error?.message || "The comparison could not be canceled.");
+    }
+    loadHistory();
+  } catch {
+    showError("The service could not be reached, so the comparison was not canceled.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function renderActiveQueue() {
+  const panel = byId("active-queue");
+  const container = byId("active-queue-cards");
+  clearInterval(queueClockTimer);
+  if (!unfinishedJobs.length) {
+    panel.hidden = true;
+    container.replaceChildren();
+    return;
+  }
+  panel.hidden = false;
+  // Order: running first, then queued oldest-first (execution order).
+  const ordered = [...unfinishedJobs].sort((a, b) => {
+    if (a.state === "running" && b.state !== "running") return -1;
+    if (b.state === "running" && a.state !== "running") return 1;
+    return new Date(a.queued_at).getTime() - new Date(b.queued_at).getTime();
+  });
+  const runningCount = ordered.filter((e) => e.state === "running").length;
+  const queuedCount = ordered.length - runningCount;
+  const parts = [];
+  if (runningCount) parts.push(`${runningCount} running`);
+  if (queuedCount) parts.push(`${queuedCount} queued`);
+  byId("active-queue-summary").textContent = parts.join(" · ");
+
+  container.replaceChildren();
+  const clockSpans = [];
+  let queuePos = 0;
+  for (const entry of ordered) {
+    const card = document.createElement("div");
+    card.className = "queue-card";
+    card.dataset.state = entry.state;
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    const openThis = () => openHistoryJob(entry.id);
+    card.addEventListener("click", openThis);
+    card.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openThis();
+      }
+    });
+
+    const main = document.createElement("div");
+    main.className = "queue-card-main";
+    const statusLine = document.createElement("div");
+    statusLine.className = "queue-card-status";
+    if (entry.state === "running") {
+      const spin = document.createElement("span");
+      spin.className = "spinner-ring";
+      spin.setAttribute("aria-hidden", "true");
+      const timeSpan = document.createElement("span");
+      const since = entry.started_at || entry.queued_at;
+      timeSpan.textContent = `Running · ${formatElapsedShort(since)}`;
+      clockSpans.push({ el: timeSpan, prefix: "Running · ", since });
+      statusLine.append(spin, timeSpan);
+    } else {
+      queuePos += 1;
+      const ord = queuePos === 1 ? "1st" : queuePos === 2 ? "2nd" : queuePos === 3 ? "3rd" : `${queuePos}th`;
+      statusLine.textContent = `Queued · ${ord} in line`;
+    }
+    const itemLine = document.createElement("div");
+    itemLine.className = "queue-card-item";
+    itemLine.append(entryItem(entry, entry.request_id));
+    const metaLine = document.createElement("div");
+    metaLine.className = "queue-card-meta";
+    metaLine.textContent = entry.rotation ? `${rotationLabel(entry.rotation)} · ${setupWords(entry)}` : "Fixture";
+    main.append(statusLine, itemLine, metaLine);
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "secondary queue-card-cancel";
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.setAttribute("aria-label", `Cancel ${entry.candidate || "comparison"}`);
+    cancelBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      cancelJobById(entry.id, cancelBtn);
+    });
+
+    card.append(main, cancelBtn);
+    container.append(card);
+  }
+  if (clockSpans.length) {
+    queueClockTimer = setInterval(() => {
+      for (const item of clockSpans) item.el.textContent = `${item.prefix}${formatElapsedShort(item.since)}`;
+    }, 1000);
+  }
+}
 
 function verdictText(entry) {
   if (entry.kind === "bulk" && entry.state === "complete" && typeof entry.bulk_best_delta === "number") {
@@ -942,6 +1253,7 @@ function trackQueue(entries) {
   // While anything waits or runs, keep the queue current; a finished queue stops polling.
   clearTimeout(historyTimer);
   if (unfinishedJobs.length) historyTimer = setTimeout(loadHistory, 3000);
+  renderActiveQueue();
   updateQueueViews();
 }
 
@@ -1120,6 +1432,7 @@ async function applyHistoryLoad(id) {
   scrollToIfHidden(byId("export-title"));
   box.focus({ preventScroll: true });
   const isBulkHistory = data.kind === "bulk" && Boolean(data.bulk_request);
+  if (!isBulkHistory && activeMode === "history") setMode("compare", { skipAutoInspect: true });
   await validateExport({ preserveRotation: kept, skipBulkInspect: isBulkHistory }); // setting the value fires no input event
   if (isBulkHistory) {
     const seq = validateSeq;
@@ -1153,24 +1466,236 @@ function applyLoadedSettings(loaded) {
   return Boolean(rotation);
 }
 
-async function loadHistory() {
-  let data;
-  try {
-    const response = await fetch("/api/v1/comparison-jobs?limit=20", { cache: "no-store" });
-    if (!response.ok) return;
-    data = await response.json();
-  } catch { return; }
-  historyEntries = data.jobs;
-  trackQueue(data.jobs);
+function historyPrimaryOutcome(entry) {
+  if (entry.kind === "bulk" && entry.state === "complete") return entry.bulk_best_outcome || "complete";
+  if (entry.verdicts?.length) {
+    const best = entry.verdicts.reduce((a, b) => ((b.absolute ?? -Infinity) > (a.absolute ?? -Infinity) ? b : a), entry.verdicts[0]);
+    return best?.outcome || "";
+  }
+  return entry.state || "";
+}
+
+function historyEntryMatchesFilter(entry) {
+  if (historyFilterVerdict !== "all") {
+    const outcomes = entry.verdicts?.length
+      ? entry.verdicts.map((v) => v.outcome)
+      : [historyPrimaryOutcome(entry)];
+    if (historyFilterVerdict === "upgrade" && !outcomes.some((o) => o === "upgrade" || o === "better")) return false;
+    if (historyFilterVerdict === "downgrade" && !outcomes.some((o) => o === "downgrade" || o === "worse")) return false;
+    if (historyFilterVerdict === "inconclusive" && !outcomes.some((o) => o === "inconclusive" || o === "same" || o === "trade-off")) return false;
+    if (historyFilterVerdict === "unverified" && !outcomes.some((o) => o === "unverified")) return false;
+  }
+  if (historySearchQuery) {
+    const q = historySearchQuery.toLowerCase();
+    const hay = [
+      entry.candidate || "",
+      entry.request_id || "",
+      entry.rotation ? rotationLabel(entry.rotation) : "Fixture",
+      setupWords(entry),
+      verdictText(entry),
+    ].join(" ").toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function renderHistoryResultCell(entry) {
+  if (entry.kind === "bulk" && entry.state === "complete" && typeof entry.bulk_best_delta === "number") {
+    const wrap = document.createElement("span");
+    wrap.className = "delta-cell";
+    const num = document.createElement("span");
+    num.className = `delta-val ${changeClass(entry.bulk_best_delta)}`.trim();
+    num.textContent = `${signed(entry.bulk_best_delta)} DPS`;
+    wrap.append(num);
+    if (entry.bulk_best_outcome) wrap.append(verdictPill(entry.bulk_best_outcome));
+    return wrap;
+  }
+  if (entry.verdicts?.length) {
+    const best = entry.verdicts.reduce((a, b) => ((b.absolute ?? -Infinity) > (a.absolute ?? -Infinity) ? b : a), entry.verdicts[0]);
+    const wrap = document.createElement("span");
+    wrap.className = "delta-cell";
+    const num = document.createElement("span");
+    num.className = `delta-val ${changeClass(best.absolute)}`.trim();
+    num.textContent = entry.verdicts.length > 1
+      ? `${placementNames[best.placement] || best.placement}: ${signed(best.absolute)}`
+      : `${signed(best.absolute)} DPS`;
+    wrap.append(num, verdictPill(best.outcome));
+    return wrap;
+  }
+  return verdictText(entry);
+}
+
+async function selectHistoryPreview(id) {
+  historyPreviewId = id;
+  for (const row of byId("history-rows").children) {
+    row.classList.toggle("previewed", row.dataset.job === id);
+  }
+  const pane = byId("history-preview");
+  const entry = historyEntries.find((e) => e.id === id);
+  if (!entry) {
+    pane.hidden = true;
+    return;
+  }
+  pane.hidden = false;
+  renderHistoryPreviewPane(entry, historyDetailCache.get(id) || null);
+  if (!historyDetailCache.has(id)) {
+    try {
+      const response = await fetch(`/api/v1/comparison-jobs/${encodeURIComponent(id)}`, { cache: "no-store" });
+      if (response.ok) {
+        const data = await response.json();
+        if (data?.job) {
+          historyDetailCache.set(id, data.job);
+          if (historyPreviewId === id) renderHistoryPreviewPane(entry, data.job);
+        }
+      }
+    } catch { /* keep summary preview */ }
+  }
+}
+
+function renderHistoryPreviewPane(entry, detailJob) {
+  const pane = byId("history-preview");
+  pane.replaceChildren();
+
+  const head = document.createElement("div");
+  head.className = "history-preview-head";
+  if (entry.kind !== "bulk" && entry.candidate_item_id) {
+    const icon = createItemIconFrame(entry.candidate_item_id, entry.candidate_quality);
+    icon.classList.add("lg");
+    head.append(icon);
+  }
+  const titleBox = document.createElement("div");
+  titleBox.className = "history-preview-title";
+  const strong = document.createElement("strong");
+  if (entry.kind === "bulk") {
+    strong.textContent = "Gear Optimizer";
+  } else {
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "item";
+    if (entry.candidate_quality) nameSpan.dataset.quality = entry.candidate_quality;
+    nameSpan.textContent = entry.candidate || (entry.candidate_item_id ? `Item ${entry.candidate_item_id}` : entry.request_id);
+    strong.append(nameSpan);
+  }
+  const when = document.createElement("span");
+  when.className = "muted";
+  when.textContent = new Date(entry.queued_at).toLocaleString();
+  titleBox.append(strong, when);
+  head.append(titleBox);
+  pane.append(head);
+
+  const meta = document.createElement("div");
+  meta.className = "history-preview-meta";
+  if (entry.rotation) {
+    const rotTag = document.createElement("span");
+    rotTag.className = "history-preview-tag";
+    rotTag.textContent = rotationLabel(entry.rotation);
+    meta.append(rotTag);
+  }
+  const setupTag = document.createElement("span");
+  setupTag.className = "history-preview-tag";
+  setupTag.textContent = entry.rotation ? setupWords(entry) : "Development fixture";
+  meta.append(setupTag);
+  pane.append(meta);
+
+  const hero = document.createElement("div");
+  hero.className = "history-preview-hero";
+  const bestVariant = detailJob?.placements?.variants?.length
+    ? detailJob.placements.variants.reduce((a, b) => (b.difference.absolute > a.difference.absolute ? b : a), detailJob.placements.variants[0])
+    : null;
+  const bestBulk = detailJob?.bulk?.top_results?.[0] || null;
+  const diff = bestVariant?.difference || bestBulk?.difference || detailJob?.result?.difference || null;
+
+  if (diff) {
+    const dpsLine = document.createElement("div");
+    dpsLine.className = `history-preview-dps ${changeClass(diff.absolute)}`.trim();
+    const pct = document.createElement("span");
+    pct.className = "metric-secondary";
+    pct.textContent = diff.percentage === null ? "" : ` ${signed(diff.percentage)}%`;
+    dpsLine.append(`${signed(diff.absolute)} DPS`, pct);
+    const subRow = document.createElement("div");
+    subRow.className = "inline-actions";
+    const ci = diff.uncertainty?.confidence_interval;
+    if (ci) {
+      const half = (ci.upper - ci.lower) / 2;
+      const hw = document.createElement("span");
+      hw.className = "muted";
+      hw.textContent = `±${number(half)} (95% interval)`;
+      subRow.append(hw);
+    }
+    subRow.append(verdictPill(diff.outcome, outcomeName(diff)));
+    hero.append(dpsLine, subRow);
+    const track = createIntervalTrack(diff, { showHeader: false });
+    if (track) {
+      const trackCard = document.createElement("div");
+      trackCard.className = "interval-card";
+      trackCard.append(track);
+      hero.append(trackCard);
+    }
+  } else {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = verdictText(entry);
+    hero.append(p);
+  }
+  pane.append(hero);
+
+  if (detailJob?.placements?.variants?.length > 1) {
+    const others = detailJob.placements.variants.filter((v) => v !== bestVariant);
+    if (others.length) {
+      const box = document.createElement("div");
+      box.className = "history-preview-other";
+      box.textContent = others.map((v) => {
+        const slot = placementNames[v.placement] || v.placement;
+        const ci = v.difference?.uncertainty?.confidence_interval;
+        const half = ci ? ` ±${number((ci.upper - ci.lower) / 2)}` : "";
+        return `Other placement: ${slot} · ${signed(v.difference.absolute)}${half} · ${shortOutcomeNames[v.difference.outcome] || v.difference.outcome}`;
+      }).join("\n");
+      pane.append(box);
+    }
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "history-preview-actions";
+  const openBtn = document.createElement("button");
+  openBtn.type = "button";
+  openBtn.textContent = "Open full result";
+  openBtn.addEventListener("click", () => openHistoryJob(entry.id));
+  actions.append(openBtn);
+  if (entry.loadable) {
+    const loadBtn = document.createElement("button");
+    loadBtn.type = "button";
+    loadBtn.className = "secondary";
+    loadBtn.textContent = "Load & rerun with new settings";
+    loadBtn.addEventListener("click", () => loadHistoryJob(entry.id));
+    actions.append(loadBtn);
+  }
+  pane.append(actions);
+}
+
+function renderHistoryList() {
   const rows = byId("history-rows");
   rows.replaceChildren();
-  byId("history-empty").hidden = data.jobs.length > 0;
-  byId("history-table").hidden = data.jobs.length === 0;
-  byId("history-hint").hidden = data.jobs.length === 0;
-  for (const entry of data.jobs) {
+  const countBadge = byId("history-count");
+  countBadge.textContent = String(historyEntries.length);
+  countBadge.hidden = historyEntries.length === 0;
+
+  const filtered = historyEntries.filter(historyEntryMatchesFilter);
+  byId("history-empty").hidden = filtered.length > 0;
+  if (historyEntries.length > 0 && filtered.length === 0) {
+    byId("history-empty").textContent = "No comparisons match your search or filter.";
+  } else {
+    byId("history-empty").textContent = "Nothing here yet. Every comparison you run is listed here and kept after the service restarts: open it again, or load it to run with other settings.";
+  }
+  byId("history-table").hidden = filtered.length === 0;
+  byId("history-hint").hidden = filtered.length === 0;
+
+  for (const entry of filtered) {
     const row = document.createElement("tr");
     row.dataset.job = entry.id;
-    const verdicts = verdictText(entry);
+    row.classList.toggle("previewed", entry.id === historyPreviewId);
+    row.addEventListener("click", (event) => {
+      if (event.target.closest("button")) return;
+      selectHistoryPreview(entry.id);
+    });
     cell(row, new Date(entry.queued_at).toLocaleString());
     cell(row, entry.example ? [entryItem(entry, entry.request_id), exampleNote()].flat() : entryItem(entry, entry.request_id));
     if (entry.rotation) {
@@ -1181,7 +1706,7 @@ async function loadHistory() {
     } else {
       cell(row, "Fixture");
     }
-    cell(row, verdicts);
+    cell(row, renderHistoryResultCell(entry));
     const actions = document.createElement("td");
     const group = document.createElement("div");
     group.className = "row-actions";
@@ -1208,6 +1733,25 @@ async function loadHistory() {
   }
   labelCells(byId("history-table"));
   markShownJob();
+
+  if (filtered.length > 0) {
+    const keep = filtered.some((e) => e.id === historyPreviewId) ? historyPreviewId : filtered[0].id;
+    if (activeMode === "history") selectHistoryPreview(keep);
+  } else {
+    byId("history-preview").hidden = true;
+  }
+}
+
+async function loadHistory() {
+  let data;
+  try {
+    const response = await fetch("/api/v1/comparison-jobs?limit=20", { cache: "no-store" });
+    if (!response.ok) return;
+    data = await response.json();
+  } catch { return; }
+  historyEntries = data.jobs;
+  trackQueue(data.jobs);
+  renderHistoryList();
 }
 
 async function openHistoryJob(id) {
@@ -1218,7 +1762,12 @@ async function openHistoryJob(id) {
       showError(data?.error?.message || "That comparison is no longer kept.");
       return;
     }
+    historyDetailCache.set(id, data.job);
     finishedMeanwhile.delete(id);
+    if (activeMode === "history") {
+      const targetMode = (data.job.kind === "bulk" || data.job.bulk) ? "bulk" : "compare";
+      setMode(targetMode, { skipAutoInspect: true });
+    }
     if (data.job.state === "queued" || data.job.state === "running") {
       followJob(data.job);
     } else {
@@ -1305,10 +1854,14 @@ async function refreshWorker() {
     byId("worker").textContent = workerReady
       ? `Simulator ready · WoWSims Forever ${health.worker.engine_revision.slice(0, 12)}`
       : `Simulator unavailable. ${health.worker_error?.message || "Run needsim engine build, then restart the service."}`;
+    byId("worker-pill").dataset.status = workerReady ? "ready" : "unavailable";
+    byId("worker-pill").title = byId("worker").textContent;
   } catch (error) {
     workerReady = false;
     workerChecked = true;
     byId("worker").textContent = `Cannot connect to the local service. ${error.message} Retrying every few seconds.`;
+    byId("worker-pill").dataset.status = "unavailable";
+    byId("worker-pill").title = byId("worker").textContent;
   }
   updateButton();
   if (workerReady && !wasReady && pageStarted) {
@@ -1342,7 +1895,7 @@ function showStatus(status) {
   showFixturePanel(status.version);
   const text = describeUpdate(status);
   const line = byId("update-status");
-  line.hidden = byId("update-check").hidden = !text;
+  line.hidden = byId("update-check").hidden = byId("update-bar").hidden = !text;
   line.textContent = text;
 }
 
@@ -1481,6 +2034,7 @@ function writeOptions(options) {
 function saveOptions() {
   try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(readOptions(true))); } catch { /* storage may be unavailable */ }
   updateBuffSummary();
+  syncSettingsDrawerControls();
   refreshBulkForSettingsChange();
 }
 
@@ -1734,6 +2288,12 @@ function updateConsumablesSummary() {
   } else line.textContent = "None: no consumables.";
   byId("cons-none").disabled = !currentRotation();
   byId("cons-reference").disabled = !referencePreset();
+  const refActive = Boolean(!customConsumables && preset?.consumables);
+  const noneActive = Boolean((customConsumables && pairs.length === 0) || (!customConsumables && !preset?.consumables));
+  byId("cons-reference").classList.toggle("active", refActive);
+  byId("cons-reference").setAttribute("aria-pressed", String(refActive));
+  byId("cons-none").classList.toggle("active", noneActive);
+  byId("cons-none").setAttribute("aria-pressed", String(noneActive));
 }
 
 // ---- Encounter editor: the engine's own targets, edited as given ----------------
@@ -1990,7 +2550,166 @@ async function loadOptionChoices() {
   if (preset) button.title = preset.description;
   try { writeOptions(JSON.parse(localStorage.getItem(OPTIONS_KEY) || "null")); } catch { /* ignore */ }
   updateBuffSummary();
+  syncSettingsDrawerControls();
   renderConsumables();
+}
+
+function dungeonBuffs() {
+  const groups = optionChoices?.groups;
+  if (!groups) return null;
+  const full = fullBuffs();
+  const out = {};
+  if (full?.party_buffs?.length) out.party_buffs = [...full.party_buffs];
+  const coreRaid = ["markOfTheWild", "powerWordFortitude", "arcaneIntellect"].filter((n) => (groups.raid_buffs || []).includes(n));
+  if (coreRaid.length) out.raid_buffs = coreRaid;
+  const coreDebuffs = ["sunderArmor", "faerieFire"].filter((n) => (groups.debuffs || []).includes(n));
+  if (coreDebuffs.length) out.debuffs = coreDebuffs;
+  return Object.keys(out).length ? out : null;
+}
+
+function sameBuffSelection(a, b) {
+  for (const [group] of OPTION_GROUPS) {
+    const sa = new Set(a?.[group] || []);
+    const sb = new Set(b?.[group] || []);
+    if (sa.size !== sb.size) return false;
+    for (const v of sa) if (!sb.has(v)) return false;
+  }
+  return true;
+}
+
+function syncSettingsDrawerControls() {
+  const durationVal = Number.parseInt(byId("opt-duration").value, 10);
+  const effectiveDuration = Number.isInteger(durationVal) && durationVal > 0 ? durationVal : 60;
+  const iterVal = Number.parseInt(byId("opt-iterations").value, 10);
+
+  document.querySelectorAll("#duration-chips [data-duration]").forEach((btn) => {
+    const active = Number.parseInt(btn.dataset.duration, 10) === effectiveDuration;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  document.querySelectorAll("#iterations-chips [data-iterations]").forEach((btn) => {
+    const active = Number.isInteger(iterVal) && Number.parseInt(btn.dataset.iterations, 10) === iterVal;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+
+  const currentOpts = readOptions(true) || {};
+  const buffCount = OPTION_GROUPS.reduce((sum, [g]) => sum + (currentOpts[g]?.length || 0), 0);
+  const full = fullBuffs();
+  const dung = dungeonBuffs();
+  const isRaid = Boolean(full && sameBuffSelection(currentOpts, full) && effectiveDuration === 180);
+  const isDungeon = Boolean(dung && sameBuffSelection(currentOpts, dung) && effectiveDuration === 60);
+  const isUnbuffed = buffCount === 0 && effectiveDuration === 60;
+
+  byId("quick-raid").classList.toggle("active", isRaid);
+  byId("quick-raid").disabled = !full;
+  byId("quick-dungeon").classList.toggle("active", isDungeon);
+  byId("quick-dungeon").disabled = !dung;
+  byId("quick-unbuffed").classList.toggle("active", isUnbuffed);
+
+  const durLabel = effectiveDuration % 60 === 0 ? `${effectiveDuration / 60} min` : `${effectiveDuration} s`;
+  const buffLabel = full && sameBuffSelection(currentOpts, full)
+    ? "Full raid buffs"
+    : buffCount > 0 ? `${buffCount} ${buffCount === 1 ? "buff/debuff" : "buffs & debuffs"}`
+      : "No buffs";
+  const iterLabel = Number.isInteger(iterVal) && iterVal > 0
+    ? `${number(iterVal)} fights`
+    : optionChoices?.default_iterations ? `${number(optionChoices.default_iterations)} fights (default)` : "Default fights";
+  const parts = [durLabel, buffLabel, iterLabel];
+  if (currentOpts.in_front_of_target) parts.push("in front");
+  if (currentOpts.encounter) parts.push("custom encounter");
+  byId("setup-fight-summary").textContent = parts.join(" · ");
+
+  const canRerun = activeMode === "bulk"
+    ? !byId("bulk-submit").disabled
+    : Boolean(validatedText && workerReady && !submitting && !busy && !optionRangeProblem());
+  byId("settings-drawer-rerun").hidden = !canRerun;
+}
+
+let settingsDrawerOpener = null;
+function openSettingsDrawer() {
+  settingsDrawerOpener = document.activeElement;
+  syncSettingsDrawerControls();
+  byId("settings-drawer").hidden = false;
+  byId("settings-drawer-close").focus();
+}
+
+function closeSettingsDrawer() {
+  if (byId("settings-drawer").hidden) return;
+  byId("settings-drawer").hidden = true;
+  settingsDrawerOpener?.focus?.();
+  settingsDrawerOpener = null;
+}
+
+function initializeSettingsDrawer() {
+  byId("open-settings-drawer").addEventListener("click", openSettingsDrawer);
+  byId("settings-drawer-close").addEventListener("click", closeSettingsDrawer);
+  byId("settings-drawer-backdrop").addEventListener("click", closeSettingsDrawer);
+  byId("settings-drawer-done").addEventListener("click", closeSettingsDrawer);
+  byId("settings-drawer-rerun").addEventListener("click", () => {
+    closeSettingsDrawer();
+    if (activeMode === "bulk") submitBulkJob();
+    else submitImport();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !byId("settings-drawer").hidden) {
+      event.preventDefault();
+      closeSettingsDrawer();
+    }
+  });
+
+  byId("quick-raid").addEventListener("click", () => {
+    const full = fullBuffs();
+    if (!full) return;
+    byId("opt-duration").value = "180";
+    setBuffs(full);
+    updateImportButton();
+  });
+  byId("quick-dungeon").addEventListener("click", () => {
+    const dung = dungeonBuffs();
+    if (!dung) return;
+    byId("opt-duration").value = "60";
+    setBuffs(dung);
+    updateImportButton();
+  });
+  byId("quick-unbuffed").addEventListener("click", () => {
+    byId("opt-duration").value = "";
+    setBuffs(null);
+    updateImportButton();
+  });
+
+  document.querySelectorAll("#duration-chips [data-duration]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      byId("opt-duration").value = btn.dataset.duration;
+      saveOptions();
+      updateImportButton();
+    });
+  });
+  document.querySelectorAll("#iterations-chips [data-iterations]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      byId("opt-iterations").value = btn.dataset.iterations;
+      saveOptions();
+      updateImportButton();
+      updateBulkSubmitButton();
+      if (bulkInspection && !optionRangeProblem()) scheduleBulkEstimate();
+    });
+  });
+
+  byId("history-search").addEventListener("input", (event) => {
+    historySearchQuery = event.target.value.trim();
+    renderHistoryList();
+  });
+  document.querySelectorAll("#history-filters [data-history-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      historyFilterVerdict = btn.dataset.historyFilter || "all";
+      document.querySelectorAll("#history-filters [data-history-filter]").forEach((chip) => {
+        const active = chip === btn;
+        chip.classList.toggle("active", active);
+        chip.setAttribute("aria-pressed", String(active));
+      });
+      renderHistoryList();
+    });
+  });
 }
 
 function initializeOptions() {
@@ -2015,6 +2734,7 @@ function initializeOptions() {
   byId("cons-reference").addEventListener("click", () => setConsumablePreset(true));
   byId("cons-none").addEventListener("click", () => setConsumablePreset(false));
   byId("cons-all").addEventListener("change", renderConsumables);
+  initializeSettingsDrawer();
   optionsLoaded = loadOptionChoices();
 }
 
@@ -2111,6 +2831,8 @@ function resetImportView() {
   byId("import-error").hidden = true;
   byId("import-issues").replaceChildren();
   byId("import-context").hidden = true;
+  byId("setup-character-meta").textContent = "Paste an export to match your class, rotation and talents.";
+  byId("bulk-char-badge").textContent = "";
 }
 
 function showImportStatus(message, ok) {
@@ -2174,6 +2896,12 @@ function showExportContext(text, requestId) {
   byId("ctx-request").textContent = requestId;
   byId("ctx-session").textContent = parsed?.session_id ?? "Not shown";
   byId("import-context").hidden = false;
+  if (character) {
+    const race = character.race ? ` · ${titleWord(character.race)}` : "";
+    const label = `${titleWord(character.class)} · Level ${character.level}${race}`;
+    byId("setup-character-meta").textContent = label;
+    byId("bulk-char-badge").textContent = label;
+  }
 }
 
 function showValidExport(text, result) {
@@ -3418,21 +4146,39 @@ function bulkSlotGroupForItem(item) {
   return BULK_SLOT_GROUPS.some((g) => g.key === s) ? s : "";
 }
 
+let bulkSlotFilter = "all"; // "all" | "choices"
+const bulkCollapsedGroups = new Set(); // group.key -> collapsed
+let bulkSelectedRank = 1;
+
 function setMode(mode, { skipAutoInspect = false } = {}) {
-  activeMode = mode === "bulk" ? "bulk" : "compare";
+  activeMode = mode === "bulk" ? "bulk" : mode === "history" ? "history" : "compare";
+  const isCompare = activeMode === "compare";
   const isBulk = activeMode === "bulk";
-  byId("mode-compare").classList.toggle("active", !isBulk);
-  byId("mode-compare").setAttribute("aria-pressed", String(!isBulk));
+  const isHistory = activeMode === "history";
+  byId("mode-compare").classList.toggle("active", isCompare);
+  byId("mode-compare").setAttribute("aria-pressed", String(isCompare));
   byId("mode-bulk").classList.toggle("active", isBulk);
   byId("mode-bulk").setAttribute("aria-pressed", String(isBulk));
+  byId("mode-history").classList.toggle("active", isHistory);
+  byId("mode-history").setAttribute("aria-pressed", String(isHistory));
+
+  byId("main-workspace").hidden = isHistory;
+  byId("history-panel").hidden = !isHistory;
   byId("import-submit").hidden = isBulk;
   byId("import-note").hidden = isBulk;
   byId("bulk-builder").hidden = !isBulk;
-  try { sessionStorage.setItem("needsim.mode", activeMode); } catch { /* ignore */ }
+
+  if (!isHistory) {
+    try { sessionStorage.setItem("needsim.mode", activeMode); } catch { /* ignore */ }
+  }
   if (isBulk) {
     refreshBulkTankNote();
     updateBulkSubmitButton();
     if (!skipAutoInspect && validatedText && !bulkInspection) inspectExportForBulk(validatedText, validateSeq);
+  }
+  if (isHistory) {
+    renderHistoryList();
+    window.scrollTo?.({ top: 0, behavior: "instant" });
   }
 }
 
@@ -3709,6 +4455,7 @@ function renderBulkBuilder() {
   refreshBulkTankNote();
   const hasExport = Boolean(bulkInspection);
   byId("bulk-empty-export").hidden = hasExport;
+  byId("bulk-slot-toolbar").hidden = !hasExport;
   byId("bulk-slots").hidden = !hasExport;
   byId("bulk-controls").hidden = !hasExport;
   if (!hasExport) {
@@ -3733,19 +4480,63 @@ function renderBulkBuilder() {
   const container = byId("bulk-slots");
   container.replaceChildren();
 
+  let groupsWithChoices = 0;
   for (const group of BULK_SLOT_GROUPS) {
+    const added = bulkAddedItems.filter((entry) => entry.groupKey === group.key);
+    const hasExcluded = group.equippedSlots.some((s) => bulkExcludedEquipped.has(s) && equippedBySlot.get(s)?.status === "equipped" && equippedBySlot.get(s)?.item_id);
+    const hasOverride = group.equippedSlots.some((s) => Object.prototype.hasOwnProperty.call(equippedOverrides, s));
+    if (added.length > 0 || hasExcluded || hasOverride) groupsWithChoices++;
+  }
+  const choicesBtn = byId("bulk-filter-choices");
+  const allBtn = byId("bulk-filter-all");
+  choicesBtn.textContent = groupsWithChoices ? `Slots with choices (${groupsWithChoices})` : "Slots with choices";
+  choicesBtn.disabled = groupsWithChoices === 0;
+  if (groupsWithChoices === 0 && bulkSlotFilter === "choices") bulkSlotFilter = "all";
+  choicesBtn.classList.toggle("active", bulkSlotFilter === "choices");
+  choicesBtn.setAttribute("aria-pressed", String(bulkSlotFilter === "choices"));
+  allBtn.classList.toggle("active", bulkSlotFilter === "all");
+  allBtn.setAttribute("aria-pressed", String(bulkSlotFilter === "all"));
+
+  const visibleGroups = BULK_SLOT_GROUPS.filter((group) => {
+    if (bulkSlotFilter !== "choices") return true;
+    const added = bulkAddedItems.filter((entry) => entry.groupKey === group.key);
+    const hasExcluded = group.equippedSlots.some((s) => bulkExcludedEquipped.has(s) && equippedBySlot.get(s)?.status === "equipped" && equippedBySlot.get(s)?.item_id);
+    const hasOverride = group.equippedSlots.some((s) => Object.prototype.hasOwnProperty.call(equippedOverrides, s));
+    return added.length > 0 || hasExcluded || hasOverride;
+  });
+  const allCollapsed = visibleGroups.length > 0 && visibleGroups.every((g) => bulkCollapsedGroups.has(g.key));
+  byId("bulk-collapse-toggle").textContent = allCollapsed ? "Expand all" : "Collapse all";
+
+  for (const group of visibleGroups) {
     const added = bulkAddedItems.filter((entry) => entry.groupKey === group.key);
     const hasExcludedInGroup = group.equippedSlots.some((s) => bulkExcludedEquipped.has(s) && equippedBySlot.get(s)?.status === "equipped" && equippedBySlot.get(s)?.item_id);
     const hasEnchantOverrideInGroup = group.equippedSlots.some((s) => Object.prototype.hasOwnProperty.call(equippedOverrides, s));
+    const equippedCount = group.equippedSlots.filter((s) => equippedBySlot.get(s)?.status === "equipped" && equippedBySlot.get(s)?.item_id && !bulkExcludedEquipped.has(s)).length;
+    const enabledAdds = added.filter((e) => e.enabled).length;
+    const totalChecked = equippedCount + enabledAdds;
+    const collapsed = bulkCollapsedGroups.has(group.key);
+
     const card = document.createElement("div");
-    card.className = "bulk-slot-card" + (added.some((e) => e.enabled) || hasExcludedInGroup || hasEnchantOverrideInGroup ? " has-adds" : "");
+    card.className = "bulk-slot-card"
+      + (enabledAdds > 0 || hasExcludedInGroup || hasEnchantOverrideInGroup ? " has-adds" : "")
+      + (collapsed ? " is-collapsed" : "");
 
     const head = document.createElement("div");
     head.className = "bulk-slot-head";
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "bulk-slot-toggle";
+    toggleBtn.setAttribute("aria-expanded", String(!collapsed));
     const title = document.createElement("span");
     title.className = "bulk-slot-title";
-    title.textContent = group.label;
-    head.append(title);
+    title.textContent = `${collapsed ? "▸" : "▾"} ${group.label} (${equippedCount + added.length})`;
+    toggleBtn.append(title);
+    toggleBtn.addEventListener("click", () => {
+      if (bulkCollapsedGroups.has(group.key)) bulkCollapsedGroups.delete(group.key);
+      else bulkCollapsedGroups.add(group.key);
+      renderBulkBuilder();
+    });
+    head.append(toggleBtn);
 
     const actions = document.createElement("div");
     actions.className = "bulk-slot-actions";
@@ -3779,6 +4570,16 @@ function renderBulkBuilder() {
     actions.append(addBtn);
     head.append(actions);
     card.append(head);
+
+    if (collapsed) {
+      const summary = document.createElement("div");
+      summary.className = "bulk-slot-collapsed-meta";
+      summary.textContent = `${totalChecked} ${totalChecked === 1 ? "item" : "items"} checked${enabledAdds ? ` (${enabledAdds} added)` : ""}`;
+      card.append(summary);
+    }
+
+    const body = document.createElement("div");
+    body.className = "bulk-slot-body";
 
     // Show currently equipped item(s) for this slot group, selectable via checkbox with enchant chooser.
     for (const slotKey of group.equippedSlots) {
@@ -3895,12 +4696,12 @@ function renderBulkBuilder() {
           }
           row.append(controls);
         }
-        card.append(row);
+        body.append(row);
       } else {
         const line = document.createElement("p");
         line.className = "bulk-slot-equipped muted";
         line.textContent = `${prefix}(empty)`;
-        card.append(line);
+        body.append(line);
       }
     }
 
@@ -3911,8 +4712,9 @@ function renderBulkBuilder() {
       for (const entry of added) {
         ul.append(renderBulkAddedRow(entry));
       }
-      card.append(ul);
+      body.append(ul);
     }
+    card.append(body);
     container.append(card);
   }
   const clearBtn = byId("bulk-clear-items");
@@ -4459,9 +5261,244 @@ function renderSlotItemText(slotItem) {
   return nodes;
 }
 
+function renderBulkSwapsSection(loadout) {
+  const titleEl = byId("bulk-swaps-title");
+  const countPill = byId("bulk-swaps-count");
+  const swapsList = byId("bulk-winner-swaps");
+  const swapsTable = byId("bulk-swaps-table");
+  const swapsRows = byId("bulk-swaps-rows");
+
+  titleEl.textContent = loadout
+    ? `Recommended gear swaps (#${loadout.rank} loadout)`
+    : "Recommended gear swaps (#1 loadout)";
+  swapsList.replaceChildren();
+  swapsRows.replaceChildren();
+
+  if (!loadout || loadout.is_baseline || !loadout.changes?.length) {
+    countPill.hidden = true;
+    swapsTable.hidden = true;
+    swapsList.hidden = false;
+    const li = document.createElement("li");
+    li.textContent = loadout?.rank > 1
+      ? `Loadout #${loadout.rank} matches your currently equipped gear (no changes).`
+      : "Your currently equipped gear is already the highest-DPS combination tested.";
+    swapsList.append(li);
+    return;
+  }
+
+  const count = loadout.changes.length;
+  countPill.textContent = `${count} ${count === 1 ? "item" : "items"} changed`;
+  countPill.hidden = false;
+  swapsList.hidden = true;
+  swapsTable.hidden = false;
+
+  for (const ch of loadout.changes) {
+    const row = document.createElement("tr");
+    cell(row, placementNames[ch.slot] || ch.slot);
+    cell(row, ch.old?.item_id
+      ? itemName(ch.old.name || `Item ${ch.old.item_id}`, ch.old.quality, ch.old.item_id, { enchantId: ch.old.enchant_id || 0, suffixId: ch.old.random_suffix_id || 0 })
+      : "(empty)");
+    cell(row, ch.new?.item_id
+      ? itemName(ch.new.name || `Item ${ch.new.item_id}`, ch.new.quality, ch.new.item_id, { enchantId: ch.new.enchant_id || 0, suffixId: ch.new.random_suffix_id || 0 })
+      : "(empty)");
+    const enchName = ch.new?.enchant_name || (ch.new?.enchant_id ? `Enchant #${ch.new.enchant_id}` : "—");
+    cell(row, enchName);
+    swapsRows.append(row);
+  }
+  labelCells(swapsTable);
+}
+
+function describeLoadoutDiffVsBest(loadout, best) {
+  if (!best || loadout === best) return null;
+  const bestBySlot = new Map((best.changes || []).map((c) => [c.slot, c]));
+  const curBySlot = new Map((loadout.changes || []).map((c) => [c.slot, c]));
+  const allSlots = new Set([...bestBySlot.keys(), ...curBySlot.keys()]);
+  const diffs = [];
+  for (const slot of allSlots) {
+    const b = bestBySlot.get(slot);
+    const c = curBySlot.get(slot);
+    const slotName = placementNames[slot] || slot;
+    if (b && !c) {
+      const kept = b.old?.name ? `${b.old.name} (${slotName})` : `equipped ${slotName}`;
+      diffs.push(`keeps ${kept}`);
+    } else if (!b && c) {
+      diffs.push(`${slotName} → ${c.new?.name || `Item ${c.new?.item_id}`}`);
+    } else if (b && c && (b.new?.item_id !== c.new?.item_id || (b.new?.enchant_id || 0) !== (c.new?.enchant_id || 0))) {
+      const ench = c.new?.enchant_name && b.new?.item_id === c.new?.item_id ? ` [${c.new.enchant_name}]` : "";
+      diffs.push(`${slotName} → ${c.new?.name || `Item ${c.new?.item_id}`}${ench}`);
+    }
+  }
+  return diffs.length ? `vs #1: ${diffs.join(" · ")}` : null;
+}
+
+function renderBulkRankedCards(result) {
+  const section = byId("bulk-ranked-section");
+  const container = byId("bulk-ranked-cards");
+  const axisEl = byId("bulk-ranked-axis");
+  const loadouts = (result.top_results || []).slice(0, 6);
+  if (!loadouts.length) {
+    section.hidden = true;
+    return;
+  }
+  section.hidden = false;
+  container.replaceChildren();
+  axisEl.replaceChildren();
+
+  const best = loadouts[0];
+  if (!loadouts.some((l) => l.rank === bulkSelectedRank)) bulkSelectedRank = best.rank;
+  const useDiffSummary = (best.changes?.length || 0) >= 4;
+
+  // Compute shared horizontal scale across displayed loadouts' 95% intervals.
+  const bounds = loadouts.flatMap((l) => {
+    const ci = l.difference?.uncertainty?.confidence_interval;
+    if (ci && typeof ci.lower === "number" && typeof ci.upper === "number") return [ci.lower, ci.upper];
+    return [l.difference?.absolute || 0];
+  });
+  const rawMin = Math.min(...bounds);
+  const rawMax = Math.max(...bounds);
+  const span = rawMax - rawMin || 1;
+  const pad = span * 0.12;
+  const scaleMin = rawMin - pad;
+  const scaleMax = rawMax + pad;
+  const toPct = (v) => Math.max(2, Math.min(98, ((v - scaleMin) / (scaleMax - scaleMin)) * 100));
+
+  for (const loadout of loadouts) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "bulk-loadout-card" + (loadout.rank === bulkSelectedRank ? " is-selected" : "");
+    card.dataset.rank = String(loadout.rank);
+    card.setAttribute("aria-pressed", String(loadout.rank === bulkSelectedRank));
+    card.addEventListener("click", () => {
+      bulkSelectedRank = loadout.rank;
+      for (const el of container.children) {
+        const sel = Number(el.dataset.rank) === bulkSelectedRank;
+        el.classList.toggle("is-selected", sel);
+        el.setAttribute("aria-pressed", String(sel));
+      }
+      renderBulkSwapsSection(loadout);
+    });
+
+    const info = document.createElement("div");
+    info.className = "bulk-loadout-info";
+
+    const top = document.createElement("div");
+    top.className = "bulk-loadout-top";
+    const rankBadge = document.createElement("span");
+    rankBadge.className = "bulk-rank-badge";
+    rankBadge.textContent = `#${loadout.rank}`;
+    const diff = loadout.difference;
+    const deltaEl = document.createElement("span");
+    deltaEl.className = `bulk-loadout-delta ${changeClass(diff.absolute)}`.trim();
+    deltaEl.textContent = `${signed(diff.absolute)} DPS`;
+    const ci = diff.uncertainty?.confidence_interval;
+    const half = ci ? `±${number((ci.upper - ci.lower) / 2)} · ` : "";
+    const subEl = document.createElement("span");
+    subEl.className = "bulk-loadout-sub";
+    subEl.textContent = `${half}${number(loadout.dps)} total`;
+    top.append(rankBadge, deltaEl, subEl);
+
+    const swapCount = loadout.is_baseline ? 0 : (loadout.changes?.length || 0);
+    const swapPill = document.createElement("span");
+    swapPill.className = "bulk-swap-count-pill";
+    swapPill.textContent = swapCount === 0 ? "Current gear" : `${swapCount} ${swapCount === 1 ? "swap" : "swaps"}`;
+    top.append(swapPill);
+
+    if (loadout.tied_with_best) {
+      const tiePill = document.createElement("span");
+      tiePill.className = "bulk-tied-pill";
+      tiePill.textContent = "Tied with #1";
+      top.append(tiePill);
+    }
+    info.append(top);
+
+    const diffLine = (loadout !== best && (useDiffSummary || swapCount >= 4))
+      ? describeLoadoutDiffVsBest(loadout, best)
+      : null;
+
+    if (diffLine) {
+      const diffEl = document.createElement("div");
+      diffEl.className = "bulk-diff-line";
+      diffEl.textContent = diffLine;
+      info.append(diffEl);
+    } else if (swapCount === 0) {
+      const baseEl = document.createElement("div");
+      baseEl.className = "bulk-diff-line";
+      baseEl.textContent = "Currently equipped gear (no changes)";
+      info.append(baseEl);
+    } else {
+      const pills = document.createElement("div");
+      pills.className = "bulk-swap-pills";
+      for (const ch of loadout.changes) {
+        const chip = document.createElement("span");
+        chip.className = "bulk-swap-chip";
+        const s = document.createElement("span");
+        s.className = "bulk-swap-chip-slot";
+        s.textContent = `${placementNames[ch.slot] || ch.slot}:`;
+        const n = document.createElement("span");
+        n.className = "item";
+        if (ch.new?.quality) n.dataset.quality = ch.new.quality;
+        n.textContent = ch.new?.name || `Item ${ch.new?.item_id || "?"}`;
+        chip.append(s, n);
+        pills.append(chip);
+      }
+      info.append(pills);
+    }
+
+    // Right whisker column on shared horizontal axis
+    const whiskerCol = document.createElement("div");
+    whiskerCol.className = "bulk-whisker-col";
+    const track = document.createElement("div");
+    track.className = "bulk-whisker-track";
+    const rail = document.createElement("div");
+    rail.className = "bulk-whisker-rail";
+    const low = ci ? ci.lower : diff.absolute;
+    const high = ci ? ci.upper : diff.absolute;
+    const tone = high < 0 ? "loss" : low <= 0 && high >= 0 ? "neutral" : "gain";
+    const bar = document.createElement("span");
+    bar.className = "bulk-whisker-bar";
+    bar.dataset.tone = tone;
+    bar.style.setProperty("--low", `${toPct(low).toFixed(2)}%`);
+    bar.style.setProperty("--high", `${toPct(high).toFixed(2)}%`);
+    const capL = document.createElement("span");
+    capL.className = "bulk-whisker-cap-l";
+    capL.style.setProperty("--low", `${toPct(low).toFixed(2)}%`);
+    const capR = document.createElement("span");
+    capR.className = "bulk-whisker-cap-r";
+    capR.style.setProperty("--high", `${toPct(high).toFixed(2)}%`);
+    const dot = document.createElement("span");
+    dot.className = "bulk-whisker-dot";
+    dot.style.setProperty("--mid", `${toPct(diff.absolute).toFixed(2)}%`);
+    rail.append(bar, capL, capR, dot);
+    track.append(rail);
+    whiskerCol.append(track);
+
+    card.append(info, whiskerCol);
+    container.append(card);
+  }
+
+  // Shared horizontal axis tick row aligned under the whisker column
+  const spacer = document.createElement("div");
+  const ticks = document.createElement("div");
+  ticks.className = "bulk-axis-ticks";
+  const precision = (scaleMax - scaleMin) < 12 ? 10 : 1;
+  for (let i = 0; i < 4; i++) {
+    const raw = scaleMin + ((scaleMax - scaleMin) * i) / 3;
+    const rounded = Math.round(raw * precision) / precision;
+    const clean = Math.abs(rounded) < 1e-9 ? 0 : rounded;
+    const spanEl = document.createElement("span");
+    spanEl.textContent = `${signed(clean)}${i === 3 ? " DPS" : ""}`;
+    ticks.append(spanEl);
+  }
+  axisEl.append(spacer, ticks);
+
+  const selected = loadouts.find((l) => l.rank === bulkSelectedRank) || best;
+  renderBulkSwapsSection(selected);
+}
+
 function renderBulkResult(job) {
   const result = job.bulk;
   const best = result.top_results?.[0];
+  bulkSelectedRank = best?.rank || 1;
   byId("bulk-result-tank-note").hidden = !result.tank;
   byId("bulk-baseline-dps").textContent = number(result.baseline_dps);
   byId("bulk-baseline-meta").textContent = result.unfiltered_combinations > 0
@@ -4479,31 +5516,15 @@ function renderBulkResult(job) {
     pct.textContent = best.difference.percentage === null ? "N/A" : `${signed(best.difference.percentage)}%`;
     byId("bulk-best-diff").replaceChildren(signed(best.difference.absolute), " ", pct);
     byId("bulk-best-diff").className = changeClass(best.difference.absolute);
-    byId("bulk-best-outcome").textContent = outcomeName(best.difference);
+    byId("bulk-best-outcome").replaceChildren(verdictPill(best.difference.outcome, outcomeName(best.difference)));
     const interval = best.difference.uncertainty?.confidence_interval;
     byId("bulk-best-uncertainty").textContent = interval
       ? `${intervalName(best.difference)} for #1 vs current gear: ${signed(interval.lower)} to ${signed(interval.upper)} DPS.`
       : "";
   }
 
-  // Winning swaps summary
-  const swapsList = byId("bulk-winner-swaps");
-  swapsList.replaceChildren();
-  if (!best || best.is_baseline || !best.changes?.length) {
-    const li = document.createElement("li");
-    li.textContent = "Your currently equipped gear is already the highest-DPS combination tested.";
-    swapsList.append(li);
-  } else {
-    for (const ch of best.changes) {
-      const li = document.createElement("li");
-      const slotTag = document.createElement("span");
-      slotTag.className = "bulk-swap-slot";
-      slotTag.textContent = placementNames[ch.slot] || ch.slot;
-      li.append(slotTag);
-      li.append(...[renderSlotItemText(ch.old)].flat(), " → ", ...[renderSlotItemText(ch.new)].flat());
-      swapsList.append(li);
-    }
-  }
+  renderBulkRankedCards(result);
+  if (!result.top_results?.length) renderBulkSwapsSection(null);
 
   // Ranked Top Loadouts table
   const rows = byId("bulk-rows");
@@ -4770,6 +5791,15 @@ async function restoreBulkRequest(bulkReq) {
 function initializeBulkOptimizer() {
   byId("mode-compare").addEventListener("click", () => setMode("compare"));
   byId("mode-bulk").addEventListener("click", () => setMode("bulk"));
+  byId("mode-history").addEventListener("click", () => setMode("history"));
+  byId("bulk-filter-choices").addEventListener("click", () => { bulkSlotFilter = "choices"; renderBulkBuilder(); });
+  byId("bulk-filter-all").addEventListener("click", () => { bulkSlotFilter = "all"; renderBulkBuilder(); });
+  byId("bulk-collapse-toggle").addEventListener("click", () => {
+    const allCollapsed = BULK_SLOT_GROUPS.every((g) => bulkCollapsedGroups.has(g.key));
+    if (allCollapsed) bulkCollapsedGroups.clear();
+    else for (const g of BULK_SLOT_GROUPS) bulkCollapsedGroups.add(g.key);
+    renderBulkBuilder();
+  });
   byId("bulk-try-example").addEventListener("click", () => replaceBoxThen(applyExample));
   byId("bulk-picker-close").addEventListener("click", closeBulkPicker);
   byId("bulk-search-input").addEventListener("input", (event) => {
@@ -4806,7 +5836,7 @@ function initializeBulkOptimizer() {
   const urlMode = new URLSearchParams(window.location?.search || "").get("mode");
   let savedMode = "compare";
   try { savedMode = sessionStorage.getItem("needsim.mode") || "compare"; } catch { /* ignore */ }
-  setMode(urlMode === "bulk" || savedMode === "bulk" ? "bulk" : "compare");
+  setMode(urlMode === "bulk" || urlMode === "history" ? urlMode : (savedMode === "bulk" ? "bulk" : "compare"));
 }
 
 window.addEventListener("pagehide", () => stream?.close());
