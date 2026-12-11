@@ -37,6 +37,7 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
+	"runtime/pprof"
 	"slices"
 	"strconv"
 	"strings"
@@ -262,7 +263,7 @@ func errorOutcomeOut(err *proto.ErrorOutcome) *bulkErrorOut {
 func main() {
 	log.SetOutput(os.Stderr)
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: needsim-bulk <version|count|run> [flags]")
+		fmt.Fprintln(os.Stderr, "usage: needsim-bulk <version|count|run|pgo-profile> [flags]")
 		os.Exit(2)
 	}
 	switch os.Args[1] {
@@ -272,9 +273,94 @@ func main() {
 		runCount(os.Args[2:])
 	case "run":
 		runBulk(os.Args[2:])
+	case "pgo-profile":
+		runPGOProfile(os.Args[2:])
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command: %s\n", os.Args[1])
 		os.Exit(2)
+	}
+}
+
+func runPGOProfile(args []string) {
+	flags := flag.NewFlagSet("pgo-profile", flag.ExitOnError)
+	outfile := flags.String("out", "", "path to write CPU pprof file for Go PGO")
+	iterations := flags.Int("iterations", 600, "iterations per input fixture")
+	if err := flags.Parse(args); err != nil {
+		os.Exit(2)
+	}
+	infiles := flags.Args()
+	if *outfile == "" || len(infiles) == 0 || *iterations < 1 {
+		fmt.Fprintln(os.Stderr, "usage: needsim-bulk pgo-profile --out <cpu.pprof> [--iterations 600] <request1.json> [request2.json ...]")
+		os.Exit(2)
+	}
+	requests := make([]*proto.RaidSimRequest, 0, len(infiles))
+	for _, path := range infiles {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "read %s: %v\n", path, err)
+			os.Exit(1)
+		}
+		req := &proto.RaidSimRequest{}
+		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(data, req); err != nil {
+			fmt.Fprintf(os.Stderr, "decode %s: %v\n", path, err)
+			os.Exit(1)
+		}
+		if req.SimOptions == nil {
+			req.SimOptions = &proto.SimOptions{}
+		}
+		req.SimOptions.Iterations = int32(*iterations)
+		req.SimOptions.IsTest = false
+		req.SimOptions.Debug = false
+		req.SimOptions.DebugFirstIteration = false
+		req.SimOptions.SaveAllValues = true
+		if req.SimOptions.RandomSeed == 0 {
+			req.SimOptions.RandomSeed = 101
+		}
+		requests = append(requests, req)
+	}
+
+	f, err := os.Create(*outfile)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "create profile %s: %v\n", *outfile, err)
+		os.Exit(1)
+	}
+	if err := pprof.StartCPUProfile(f); err != nil {
+		f.Close()
+		fmt.Fprintf(os.Stderr, "start cpu profile: %v\n", err)
+		os.Exit(1)
+	}
+
+	workers := min(len(requests), max(1, runtime.GOMAXPROCS(0)))
+	jobs := make(chan *proto.RaidSimRequest, len(requests))
+	for _, r := range requests {
+		jobs <- r
+	}
+	close(jobs)
+
+	var failed atomic.Bool
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Go(func() {
+			for r := range jobs {
+				res := core.RunSim(r, nil, simsignals.CreateSignals())
+				if res == nil || res.Error != nil {
+					if res != nil && res.Error != nil {
+						fmt.Fprintf(os.Stderr, "pgo-profile sim error: %s\n", res.Error.GetMessage())
+					}
+					failed.Store(true)
+				}
+			}
+		})
+	}
+	wg.Wait()
+
+	pprof.StopCPUProfile()
+	if err := f.Close(); err != nil {
+		fmt.Fprintf(os.Stderr, "close profile: %v\n", err)
+		os.Exit(1)
+	}
+	if failed.Load() {
+		os.Exit(1)
 	}
 }
 
@@ -2770,7 +2856,7 @@ func applyExplicitItemEnchants(req *proto.BulkSimRequest, excludedSlots map[int]
 
 // buildBulkCLI compiles the companion needsim-bulk binary against the pinned
 // upstream source tree and removes the temporary command directory afterwards.
-func buildBulkCLI(ctx context.Context, p paths, lock Lock, buildEnvironment []string, log io.Writer) (string, error) {
+func buildBulkCLI(ctx context.Context, p paths, lock Lock, buildEnvironment []string, pgoPath string, log io.Writer) (string, error) {
 	dir := filepath.Join(p.source, filepath.FromSlash(bulkCLIDir))
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return "", err
@@ -2781,8 +2867,12 @@ func buildBulkCLI(ctx context.Context, p paths, lock Lock, buildEnvironment []st
 	}
 	temporaryBinary := p.bulkBinary + ".building"
 	defer os.Remove(temporaryBinary)
-	if err := run(ctx, p.source, buildEnvironment, log, "go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-p=2", "-tags=with_db",
-		"-ldflags=-X main.Version="+lock.Revision+" -s -w", "-o", temporaryBinary, "./"+bulkCLIDir); err != nil {
+	args := []string{"build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-p=2", "-tags=with_db"}
+	if pgoPath != "" {
+		args = append(args, "-pgo="+pgoPath)
+	}
+	args = append(args, "-ldflags=-X main.Version="+lock.Revision+" -s -w", "-o", temporaryBinary, "./"+bulkCLIDir)
+	if err := run(ctx, p.source, buildEnvironment, log, "go", args...); err != nil {
 		return "", fmt.Errorf("build needsim-bulk: %w", err)
 	}
 	digest, err := fileSHA256(temporaryBinary)

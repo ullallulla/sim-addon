@@ -286,3 +286,27 @@ func TestSmokeInputUsesUpstreamGearAndRotation(t *testing.T) {
 		t.Fatalf("reference request lost upstream inputs: %s", data)
 	}
 }
+
+func TestPGOWorkloadInputsMatchPinnedRevision(t *testing.T) {
+	lock, err := Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs, err := pgoWorkloadInputs(t.TempDir(), lock)
+	if err != nil {
+		t.Fatalf("pgoWorkloadInputs failed: %v", err)
+	}
+	if len(inputs) < 9 {
+		t.Fatalf("expected 9 representative class fixtures matching pinned revision %s, got %d", lock.Revision, len(inputs))
+	}
+	if !canRunHostPGO(runtime.GOOS + "/" + runtime.GOARCH) {
+		t.Fatal("expected host target to support PGO")
+	}
+	other := "linux/amd64"
+	if runtime.GOOS == "linux" {
+		other = "windows/amd64"
+	}
+	if canRunHostPGO(other) {
+		t.Fatalf("expected foreign target %s to skip host PGO", other)
+	}
+}

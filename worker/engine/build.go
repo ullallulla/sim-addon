@@ -41,6 +41,7 @@ type Manifest struct {
 	SourcePath               string            `json:"source_path"`
 	GoVersion                string            `json:"go_version"`
 	GoAMD64                  string            `json:"goamd64,omitempty"`
+	PGOEnabled               bool              `json:"pgo_enabled,omitempty"`
 	ProtocVersion            string            `json:"protoc_version"`
 	ProtobufGeneratorVersion string            `json:"protobuf_generator_version"`
 	BuildTags                []string          `json:"build_tags"`
@@ -122,41 +123,57 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 		}
 		goos, goarch, _ := targetParts(options.Target)
 		buildEnvironment := buildEnv(p.cache, goos, goarch)
-		updated := false
-		if manifest.GoAMD64 != defaultGoAMD64 {
-			fmt.Fprintln(log, "Rebuilding native engine with GOAMD64="+defaultGoAMD64+":", p.binary)
-			temporaryBinary := p.binary + ".building"
-			defer os.Remove(temporaryBinary)
-			if err := run(ctx, p.source, buildEnvironment, log, "go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-p=2", "-tags=with_db",
-				"-ldflags=-X main.Version="+lock.Revision+" -s -w", "-o", temporaryBinary, "./cmd/wowsimcli"); err != nil {
-				return nil, err
+		wantPGO := canRunHostPGO(options.Target)
+		needMain := manifest.GoAMD64 != defaultGoAMD64 || (wantPGO && !manifest.PGOEnabled)
+		needBulk := needMain || manifest.BulkBinarySHA256 == "" || manifest.BulkSourceSHA256 != bulkCLISourceSHA256()
+		if needMain || needBulk {
+			pgoPath := ""
+			pgoApplied := false
+			if wantPGO {
+				// Ensure a runnable bulk binary exists before collecting the CPU profile.
+				if manifest.BulkBinarySHA256 == "" || manifest.BulkSourceSHA256 != bulkCLISourceSHA256() {
+					fmt.Fprintln(log, "Building unprofiled companion bulk simulator for PGO profiling:", p.bulkBinary)
+					unprofDigest, err := buildBulkCLI(ctx, p, lock, buildEnvironment, "", log)
+					if err != nil {
+						return nil, err
+					}
+					manifest.BulkBinaryPath, manifest.BulkBinarySHA256, manifest.BulkSourceSHA256 = p.bulkBinary, unprofDigest, bulkCLISourceSHA256()
+					if err := writeJSON(p.manifest, manifest); err != nil {
+						return nil, err
+					}
+				}
+				prof, cleanup, pgoErr := collectPGOProfile(ctx, p, lock, p.bulkBinary, log)
+				if pgoErr != nil {
+					fmt.Fprintln(log, "Warning: skipping Go PGO optimization:", pgoErr)
+				} else {
+					defer cleanup()
+					pgoPath = prof
+					pgoApplied = true
+				}
 			}
-			digest, err := fileSHA256(temporaryBinary)
-			if err != nil {
-				return nil, err
+			if needMain {
+				fmt.Fprintln(log, "Rebuilding native engine with GOAMD64="+defaultGoAMD64+":", p.binary)
+				digest, err := buildMainCLI(ctx, p, lock, buildEnvironment, pgoPath, log)
+				if err != nil {
+					return nil, err
+				}
+				manifest.BinaryPath, manifest.BinarySHA256, manifest.GoAMD64, manifest.PGOEnabled = p.binary, digest, defaultGoAMD64, pgoApplied
+				if err := writeJSON(p.manifest, manifest); err != nil {
+					return nil, err
+				}
 			}
-			if err := os.Rename(temporaryBinary, p.binary); err != nil {
-				return nil, err
+			if needBulk {
+				fmt.Fprintln(log, "Building companion bulk simulator:", p.bulkBinary)
+				bulkDigest, err := buildBulkCLI(ctx, p, lock, buildEnvironment, pgoPath, log)
+				if err != nil {
+					return nil, err
+				}
+				manifest.BulkBinaryPath, manifest.BulkBinarySHA256, manifest.BulkSourceSHA256, manifest.PGOEnabled = p.bulkBinary, bulkDigest, bulkCLISourceSHA256(), pgoApplied
+				if err := writeJSON(p.manifest, manifest); err != nil {
+					return nil, err
+				}
 			}
-			manifest.BinaryPath, manifest.BinarySHA256, manifest.GoAMD64 = p.binary, digest, defaultGoAMD64
-			if err := writeJSON(p.manifest, manifest); err != nil {
-				return nil, err
-			}
-			updated = true
-		}
-		if updated || manifest.BulkBinarySHA256 == "" || manifest.BulkSourceSHA256 != bulkCLISourceSHA256() {
-			fmt.Fprintln(log, "Building companion bulk simulator:", p.bulkBinary)
-			bulkDigest, err := buildBulkCLI(ctx, p, lock, buildEnvironment, log)
-			if err != nil {
-				return nil, err
-			}
-			manifest.BulkBinaryPath, manifest.BulkBinarySHA256, manifest.BulkSourceSHA256 = p.bulkBinary, bulkDigest, bulkCLISourceSHA256()
-			if err := writeJSON(p.manifest, manifest); err != nil {
-				return nil, err
-			}
-			updated = true
-		}
-		if !updated {
+		} else {
 			fmt.Fprintln(log, "Using the verified cached engine:", p.binary)
 		}
 		recordRegisteredEffects(ctx, options, log)
@@ -218,16 +235,6 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 	}
 	goos, goarch, _ := targetParts(options.Target)
 	buildEnvironment := buildEnv(p.cache, goos, goarch)
-	temporaryBinary := p.binary + ".building"
-	defer os.Remove(temporaryBinary)
-	if err := run(ctx, p.source, buildEnvironment, log, "go", "build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-p=2", "-tags=with_db",
-		"-ldflags=-X main.Version="+lock.Revision+" -s -w", "-o", temporaryBinary, "./cmd/wowsimcli"); err != nil {
-		return nil, err
-	}
-	digest, err := fileSHA256(temporaryBinary)
-	if err != nil {
-		return nil, err
-	}
 	license, err := os.ReadFile(filepath.Join(p.source, "LICENSE"))
 	if err != nil {
 		return nil, err
@@ -235,15 +242,33 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 	if err := os.WriteFile(filepath.Join(p.output, "LICENSE.wowsims"), license, 0644); err != nil {
 		return nil, err
 	}
-	if err := os.Rename(temporaryBinary, p.binary); err != nil {
+	bulkDigest, err := buildBulkCLI(ctx, p, lock, buildEnvironment, "", log)
+	if err != nil {
 		return nil, err
 	}
-	bulkDigest, err := buildBulkCLI(ctx, p, lock, buildEnvironment, log)
+	pgoPath := ""
+	pgoApplied := false
+	if canRunHostPGO(options.Target) {
+		prof, cleanup, pgoErr := collectPGOProfile(ctx, p, lock, p.bulkBinary, log)
+		if pgoErr != nil {
+			fmt.Fprintln(log, "Warning: skipping Go PGO optimization:", pgoErr)
+		} else {
+			defer cleanup()
+			pgoPath = prof
+			pgoApplied = true
+			fmt.Fprintln(log, "Rebuilding companion bulk simulator with Go PGO:", p.bulkBinary)
+			bulkDigest, err = buildBulkCLI(ctx, p, lock, buildEnvironment, pgoPath, log)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	digest, err := buildMainCLI(ctx, p, lock, buildEnvironment, pgoPath, log)
 	if err != nil {
 		return nil, err
 	}
 	manifest := &Manifest{FormatVersion: 1, Repository: lock.Repository, Revision: lock.Revision, Target: options.Target,
-		BinaryPath: p.binary, BinarySHA256: digest, BulkBinaryPath: p.bulkBinary, BulkBinarySHA256: bulkDigest, BulkSourceSHA256: bulkCLISourceSHA256(), SourcePath: p.source, GoVersion: strings.TrimSpace(goVersion), GoAMD64: defaultGoAMD64,
+		BinaryPath: p.binary, BinarySHA256: digest, BulkBinaryPath: p.bulkBinary, BulkBinarySHA256: bulkDigest, BulkSourceSHA256: bulkCLISourceSHA256(), SourcePath: p.source, GoVersion: strings.TrimSpace(goVersion), GoAMD64: defaultGoAMD64, PGOEnabled: pgoApplied,
 		ProtocVersion: strings.TrimSpace(protocVersion), ProtobufGeneratorVersion: lock.ProtobufGeneratorVersion,
 		BuildTags: []string{"with_db"}, InputSHA256: lock.Files, BuiltAt: time.Now().UTC().Format(time.RFC3339)}
 	if err := writeJSON(p.manifest, manifest); err != nil {
@@ -251,6 +276,27 @@ func Build(ctx context.Context, options BuildOptions, log io.Writer) (*Manifest,
 	}
 	recordRegisteredEffects(ctx, options, log)
 	return manifest, nil
+}
+
+func buildMainCLI(ctx context.Context, p paths, lock Lock, buildEnvironment []string, pgoPath string, log io.Writer) (string, error) {
+	temporaryBinary := p.binary + ".building"
+	defer os.Remove(temporaryBinary)
+	args := []string{"build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-p=2", "-tags=with_db"}
+	if pgoPath != "" {
+		args = append(args, "-pgo="+pgoPath)
+	}
+	args = append(args, "-ldflags=-X main.Version="+lock.Revision+" -s -w", "-o", temporaryBinary, "./cmd/wowsimcli")
+	if err := run(ctx, p.source, buildEnvironment, log, "go", args...); err != nil {
+		return "", err
+	}
+	digest, err := fileSHA256(temporaryBinary)
+	if err != nil {
+		return "", err
+	}
+	if err := os.Rename(temporaryBinary, p.binary); err != nil {
+		return "", err
+	}
+	return digest, nil
 }
 
 func prepareSource(ctx context.Context, source string, lock Lock, env []string, log io.Writer) error {
