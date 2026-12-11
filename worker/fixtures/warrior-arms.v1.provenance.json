@@ -1,7 +1,7 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "16d361e4f33500ee7261c9c763971d8b997c93d87a544f142089c490ed015853",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "f01a1ce03e384f8c4e2a3da218776f5bfcdde4566e88d1acc82bafb980303a52",
   "note": "The upstream test applies DefaultConsumables, including ohImbueId 12404, to Arms although its off hand is empty; kept verbatim so the fixture matches an upstream run.",
   "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (547.69054 at engine 98707e9); before, the reference ran with no reaction delay.",
   "recipe": "The Fury reference fixture with gear p1_arms, the arms APL and DefaultArmsTalents substituted, as the upstream dpsWarriorSuite does for its Arms combination; every other setting (options, consumables, target, encounter, iterations, seed) is unchanged.",

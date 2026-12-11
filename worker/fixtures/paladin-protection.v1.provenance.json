@@ -1,6 +1,6 @@
 {
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "11231d9dc130ef949ee3a87249872aea94fed99feeadc5cb6f8c13b7ab2ea93d",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "91c4244c160ce4e0f874e9873f4bd1b9f3db87781617adbaf06489f6a7e6aa26",
   "name_note": "For the Protection Paladin the player's name changes the result (250.11345 DPS with a name against 247.38079 without, no consumables or buffs, 20 iterations, engine f6ef2e6): the engine's random streams depend on it for this spec. Upstream's test player has no name; our worker requires one, so a named job is statistically equivalent but not bit-identical to the recorded lines, and the test that checks them runs the engine without the name.",
   "recipe": "The Fury reference fixture with the Paladin class, Undead race (the suite's primary), gear default, DefaultProtectionTalents, the default APL, empty PaladinOptions, upstream's DefaultConsumables (a Demonic Rune), Engineering and Enchanting, a 5 yard start, raid.tanks naming the player, and a 150 to 350 ms reaction time, 100 to 250 ms channel clip delay and 35% execute threshold (as upstream's settings generator sets them). The player is not in front of the target. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight against the standard level-63 target, no external buffs/debuffs",
@@ -12,5 +12,5 @@
   },
   "talents_source": "sim/paladin/protection/protection_test.go (DefaultProtectionTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, 5 yards, with the player's name removed (upstream's player is unnamed; see the name note): Undead 231.84858 DPS / 750.60155 TPS / 444.70167 DTPS with no consumables or buffs and 408.09161 / 1281.19581 / 268.46306 with upstream's full buffs (its tank set is the same) plus consumables, identical to the dps, tps and dtps of the matching ShortSingleTarget lines in sim/paladin/protection/TestProtection.results (engine 16b2294). The suite also records Human; those lines are not rerun here."
+  "upstream_check": "At 20 iterations, 60 s, 5 yards, with the player's name removed (upstream's player is unnamed; see the name note): Undead 229.56438 DPS / 746.48999 TPS / 444.15594 DTPS with no consumables or buffs and 405.11081 / 1275.83037 / 267.83815 with upstream's full buffs (its tank set is the same) plus consumables, identical to the dps, tps and dtps of the matching ShortSingleTarget lines in sim/paladin/protection/TestProtection.results (engine f0b470f). The suite also records Human; those lines are not rerun here."
 }

@@ -1,7 +1,7 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "6365e7324a19e80415b96cd401a6e934a858ef9bc0c9ab2835d3fc15b998ad92",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "3359c9a6f721919733f5610eeb7f054ccec9a29f1bf8c28697b635e970b60593",
   "note": "Poisons (mhWeaponImbueId 8928, ohWeaponImbueId 8985, the fields upstream's DefaultConsumables uses) are part of the consumables, so Rogue has no unbuffed preset: it would silently drop them.",
   "recipe": "The Fury reference fixture with the Rogue class, Orc race (the other race the suite records beside its primary, Human; chosen while the gear was p1_muti, which held a Horde-only item, where muti holds none), gear muti (the suite's gear since engine f6ef2e6, replacing p1_muti), DefaultTalents, the default APL, empty RogueOptions, a 150 to 350 ms reaction time (as the upstream settings generator sets it) and the upstream DefaultConsumables substituted; target and encounter unchanged. Shipped at 100 iterations; verified at upstream's 20.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",

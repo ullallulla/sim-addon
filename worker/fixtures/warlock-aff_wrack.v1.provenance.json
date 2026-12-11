@@ -1,14 +1,14 @@
 {
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "ffcdf2864027b33ddf7355c8dff49dc524e2fb5598e156f96f8f64f0be0a4193",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "cc0839da9d389d4705b2c9d25230830ee8276da78e6835de1c0d6e79c060dc86",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. The demon, sacrifice, armor, curse and shards are the build's, not read from the game, and every result says so.",
   "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Orc), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file aff_wrack, the gear set of the same name (aff_wrack.gear.json; the suites shared preraid before engine f6ef2e6), a 20 yard start (the suite's), a 150 to 350 ms reaction time, a 100 to 250 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
     "sim/warlock/warlock_test.go": "0a4d92ab49ffc2a7de27046777fa8e78ecdcf240e775dfc09e87dc747493139e",
-    "ui/specs/warlock/dps/builds/aff_wrack.build.json": "f9da62a175ecf16c5134f41395ed32549d593f371f9c184ff9a2bd3fc5a3168d",
-    "ui/specs/warlock/dps/gear_sets/aff_wrack.gear.json": "ac2ffe32049b6a4f0eb62794c3c26fe1b38d0d6625c50b22c34ecb999b8e723b"
+    "ui/specs/warlock/dps/builds/aff_wrack.build.json": "576428b00a143d545226f9cff6fe0fcec99f9b5aba6d52c3cbb5138694db75e8",
+    "ui/specs/warlock/dps/gear_sets/aff_wrack.gear.json": "8d056db4fdbb29b7fa1fb253bb3967e19cf937878df164c41eef6ad145049978"
   },
   "talents_source": "ui/specs/warlock/dps/builds/aff_wrack.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",

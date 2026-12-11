@@ -1,13 +1,13 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "1cca5cb14e6aa19722e5a8189658edef8223bbaf7edcca2036e00a37141a2c02",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "5ae6a82e8ab7639ed0560ab34c4c57e216094d1b741d281842d32e9a456e89c9",
   "recipe": "The Fury reference fixture with the Druid class, Night Elf race (one of the races upstream's suite records; its primary, Windshaper Skyborne, is unknown to the converter), gear, talents, consumables, distance (20 yards), reaction time (150 to 350 ms), channel clip delay (100 to 250 ms) and rotation from ui/specs/druid/balance/defaults.siml (replacing p1.gear.json and default.apl.json at engine 98707e9), empty DruidOptions, Enchanting and Leatherworking substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
     "sim/druid/balance/balance_test.go": "41aac75975751689dd9ffdc291fe9ba42f86f18f06b946903e1434c0a296fbc5",
-    "ui/specs/druid/balance/defaults.siml": "c3871603cb9ae6d390457d5696a31d5734d992e031a9f6a7afa04e8e79394777"
+    "ui/specs/druid/balance/defaults.siml": "f5e837014ac3325d1dac0bcff9e2fb7871f0da8dd5270d90a427783c9ee12670"
   },
   "talents_source": "ui/specs/druid/balance/defaults.siml (read by sim/druid/balance/balance_test.go as DefaultTalents)",
   "target_source": "sim/core/test_utils.go",

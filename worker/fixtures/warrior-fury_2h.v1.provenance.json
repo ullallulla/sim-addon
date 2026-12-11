@@ -1,6 +1,6 @@
 {
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "7a014a8b1321a12a497d8a91a95100b9ab45c41b15598044d995a091397e1020",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "bb6d993edf022bfce09d23baafd6fa4fc669ca1c1fe61b438afac8b8a0ba775e",
   "note": "The upstream test applies DefaultConsumables, including ohImbueId 12404, to Fury 2H although its off hand is empty; kept verbatim so the fixture matches an upstream run.",
   "recipe": "The Fury reference fixture with gear p1_arms, the fury_2h APL and DefaultFury2HTalents substituted, as the upstream dpsWarriorSuite does for its Fury 2H combination; every other setting (options, consumables, target, encounter, iterations, seed) is unchanged.",
   "source_files": {

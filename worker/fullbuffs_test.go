@@ -100,16 +100,16 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		"hunter default APL":                  {fixtures.Hunter("default"), "", 848.97714},
 		"warrior arms":                        {fixtures.WarriorArms(), "", 573.71849},
 		"warrior fury_2h":                     {fixtures.WarriorFury2H(), "", 607.92436},
-		"mage arcane":                         {fixtures.Mage("arcane"), "", 964.27891},
-		"mage ffb":                            {fixtures.Mage("ffb"), "", 967.94107},
-		"mage deepFire":                       {fixtures.Mage("deepFire"), "", 1028.16059},
+		"mage arcane":                         {fixtures.Mage("arcane"), "", 962.97699},
+		"mage ffb":                            {fixtures.Mage("ffb"), "", 966.59104},
+		"mage deepFire":                       {fixtures.Mage("deepFire"), "", 1027.99463},
 		"mage frost":                          {fixtures.Mage("frost"), "", 906.65168},
 		"balance druid (Night Elf, default)":  {fixtures.DruidBalance(), "ui/specs/druid/balance/defaults.siml", 904.45126},
 		"warlock aff_wrack":                   {fixtures.Warlock("aff_wrack"), "", 1043.05706},
 		"warlock demo_fire_brand":             {fixtures.Warlock("demo_fire_brand"), "", 1018.76542},
-		"warlock demo_shadow_brand":           {fixtures.Warlock("demo_shadow_brand"), "", 1016.65916},
-		"warlock destro":                      {fixtures.Warlock("destro"), "", 1043.36246},
-		"warlock sm_ruin":                     {fixtures.Warlock("sm_ruin"), "", 929.68479},
+		"warlock demo_shadow_brand":           {fixtures.Warlock("demo_shadow_brand"), "", 1012.85062},
+		"warlock destro":                      {fixtures.Warlock("destro"), "", 1034.25722},
+		"warlock sm_ruin":                     {fixtures.Warlock("sm_ruin"), "", 944.19082},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(tt.fixture), &job); err != nil {

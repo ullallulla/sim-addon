@@ -1,6 +1,6 @@
 {
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "e5cdbcf137bc86e8046d1c9f65798402c1b4db8c412ab5cec00d93e9b38cf34c",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "a22a42c75cf184e8765a0d49e1229f201b903cfc825483e475b5b1fe0c0acc52",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. Inner Fire and the Shadowform start are the suite's options, not read from the game, and every result says so.",
   "recipe": "The Fury reference fixture with the Priest class, Human race (the suite's primary since engine 98707e9), the gear, talents, consumables, Shadow options (Inner Fire, starting in Shadowform), distance (20 yards), reaction time (150 to 350 ms), channel clip delay (100 to 250 ms) and rotation taken unchanged from ui/specs/priest/dps/defaults.siml (replacing builds/testing.build.json at engine 98707e9; Smite testing build removed upstream), Enchanting and Tailoring, and the 35% execute threshold (as upstream's generator sets them). Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
@@ -11,5 +11,5 @@
   },
   "talents_source": "ui/specs/priest/dps/defaults.siml (read by sim/priest/priest_test.go)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, 20 yards, with no consumables or buffs the native job gave 646.06777 DPS as a Human, 645.67585 as a Troll, 630.63062 as an Undead, 644.70188 as a Dwarf, 652.55428 as a Night Elf and 648.95205 as a Gnome, and with defaults.siml's buffs/debuffs plus its consumables 909.96365, 914.63718, 912.20644, 911.65522, 920.50980 and 913.84190: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines of sim/priest/TestShadowPriest.results (engine 16b2294)."
+  "upstream_check": "At 20 iterations, 60 s, 20 yards, with no consumables or buffs the native job gave 646.06777 DPS as a Human, 645.67585 as a Troll, 629.25462 as an Undead, 644.70188 as a Dwarf, 652.55428 as a Night Elf and 648.95205 as a Gnome, and with defaults.siml's buffs/debuffs plus its consumables 909.96365, 914.63718, 909.74615, 911.65522, 920.50980 and 913.84190: all identical to the NoBuffs and FullBuffs ShortSingleTarget lines of sim/priest/TestShadowPriest.results (engine f0b470f)."
 }

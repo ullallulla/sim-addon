@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
   "input": {
     "encounter": {
       "apiVersion": 4,
@@ -80,7 +80,7 @@
                     "id": 226801
                   },
                   {
-                    "enchant": 856,
+                    "enchant": 925,
                     "id": 275736
                   },
                   {
@@ -89,23 +89,22 @@
                   },
                   {
                     "enchant": 1889,
-                    "id": 272415
+                    "id": 18413
                   },
                   {
                     "enchant": 8490,
                     "id": 226804
                   },
                   {
-                    "enchant": 1886,
+                    "enchant": 8214,
                     "id": 226796
                   },
                   {
                     "enchant": 8490,
-                    "id": 13258,
-                    "randomSuffix": 13015
+                    "id": 226802
                   },
                   {
-                    "id": 287040
+                    "id": 226797
                   },
                   {
                     "enchant": 8490,
@@ -116,16 +115,16 @@
                     "id": 226803
                   },
                   {
-                    "id": 15855
+                    "id": 260216
                   },
                   {
-                    "id": 260216
+                    "id": 15855
                   },
                   {
                     "id": 10418
                   },
                   {
-                    "id": 14557
+                    "id": 272437
                   },
                   {
                     "enchant": 8721,
@@ -627,6 +626,20 @@
                     "doAtValue": {
                       "const": {
                         "val": "-33s"
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 9881
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-0.15s"
                       }
                     }
                   },
@@ -1383,7 +1396,7 @@
                   }
                 ]
               },
-              "talentsString": "050022-5023030212310112501-055"
+              "talentsString": "-50230332123110125511-055"
             }
           ]
         }

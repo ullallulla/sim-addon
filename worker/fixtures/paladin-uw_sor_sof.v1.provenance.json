@@ -1,6 +1,6 @@
 {
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "6a9760d2fe91cdcb12ca67a4b08bc57f7f799a5b288fcfd6da928c2eb30482fc",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "46640815d069634f2a9b1c86cc814b71c40bc8344178b619da276d3595b00726",
   "note": "Two-handed weapon build.",
   "recipe": "The Fury reference fixture with the Paladin class, Undead race (the suite's primary), the uw_sor_sof APL (Unsealed Wrath twisting Seal of Righteousness / Seal of Fury) with the default gear set, UnsealedWrathTalents, empty PaladinOptions, upstream's DefaultConsumables, Engineering and Blacksmithing, a 25 yard start, a 150 to 350 ms reaction time, a 100 to 250 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them). Shipped at 100 iterations.",
   "source_files": {
@@ -10,5 +10,5 @@
     "ui/specs/paladin/retribution/gear_sets/default.gear.siml": "c0c38512e0e37648cc3681a1cadfb20af74aa9df77a6b9ac5bbf73ca47139d21"
   },
   "talents_source": "sim/paladin/retribution/retribution_test.go (UnsealedWrathTalents)",
-  "upstream_check": "At 20 iterations, 60 s, 25 yards, with the player's name removed (as upstream's suite runs it): 387.08388 DPS as an Undead with no consumables or buffs and 824.97549 with upstream's full buffs plus the suite's consumables, and 384.00626 / 819.69828 as a Human, identical to the NoBuffs and FullBuffs ShortSingleTarget lines for uw_sor_sof in sim/paladin/retribution/TestRetribution.results (engine 16b2294)."
+  "upstream_check": "At 20 iterations, 60 s, 25 yards, with the player's name removed (as upstream's suite runs it): 385.61913 DPS as an Undead with no consumables or buffs and 822.09633 with upstream's full buffs plus the suite's consumables, and 384.00626 / 819.69828 as a Human, identical to the NoBuffs and FullBuffs ShortSingleTarget lines for uw_sor_sof in sim/paladin/retribution/TestRetribution.results (engine f0b470f)."
 }

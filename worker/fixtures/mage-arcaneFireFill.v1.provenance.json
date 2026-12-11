@@ -1,7 +1,7 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "70e0730b141cce133cce51eff8752d2f99d9d193406ea19b6aa4b7c80d543015",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "163b321814783340782e5fd1e15c48215d667aa0e968d16a71b526280e48d262",
   "note": "channelClipDelayMs/channelClipDelayMaxMs (100 to 250 ms) matter for channelled builds: without them Arcane and Fire miss upstream's recorded lines.",
   "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear preraid (the suites' gear since engine f6ef2e6, replacing p1Arcane), the arcaneFireFill APL and its talents, Mage Armor, upstream's DefaultConsumables (Baked Salmon since engine 98707e9, replacing Nightfin Soup), Engineering and Tailoring, a 150 to 350 ms reaction time and 100 to 250 ms channel clip delay (as upstream's settings generator sets them) and a 0 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
@@ -9,7 +9,7 @@
     "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
     "sim/mage/mage_test.go": "ed8d3bfb9c2c1abbf0de187ce650944214b13f5228bb230e466f76a7bba13bb8",
     "ui/specs/mage/dps/apls/arcaneFireFill.apl.json": "b77ff87b425e38ea9fabcd73525e21a5aad368d2321e5553b5e9525686f79570",
-    "ui/specs/mage/dps/gear_sets/preraid.gear.json": "b374ce817e94e9b567c9731e753884b78b1257c156c2946edcba1e9fdc0379a1",
+    "ui/specs/mage/dps/gear_sets/preraid.gear.json": "df0c1afb91ebb36e1f6ce261c12898f6a3235e559fd4c31c8391672630d46754",
     "ui/specs/mage/dps/presets.ts": "8305f8cfcad38355a577572290fd3570d488c0ae9b4314db4beaaa5eff00769e"
   },
   "talents_source": "sim/mage/mage_test.go (none: ui/specs/mage/dps/presets.ts ArcaneFireTalents)",

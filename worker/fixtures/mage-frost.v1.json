@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
   "input": {
     "encounter": {
       "apiVersion": 4,
@@ -127,7 +127,7 @@
                     "id": 22383
                   },
                   {
-                    "enchant": 7659,
+                    "enchant": 7661,
                     "id": 19315
                   },
                   {
@@ -418,26 +418,36 @@
                         "lhs": {
                           "math": {
                             "lhs": {
-                              "spellCastTime": {
-                                "spellId": {
-                                  "spellId": 10181
+                              "math": {
+                                "lhs": {
+                                  "spellCastTime": {
+                                    "spellId": {
+                                      "spellId": 10181
+                                    }
+                                  }
+                                },
+                                "op": "OpAdd",
+                                "rhs": {
+                                  "spellTravelTime": {
+                                    "spellId": {
+                                      "spellId": 10181
+                                    }
+                                  }
                                 }
                               }
                             },
-                            "op": "OpAdd",
+                            "op": "OpMul",
                             "rhs": {
-                              "spellTravelTime": {
-                                "spellId": {
-                                  "spellId": 10181
-                                }
+                              "const": {
+                                "val": "-1"
                               }
                             }
                           }
                         },
-                        "op": "OpMul",
+                        "op": "OpAdd",
                         "rhs": {
                           "const": {
-                            "val": "-1"
+                            "val": "0.05s"
                           }
                         }
                       }

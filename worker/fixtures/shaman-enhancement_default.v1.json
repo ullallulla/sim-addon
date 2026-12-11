@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
   "input": {
     "encounter": {
       "apiVersion": 4,
@@ -87,7 +87,7 @@
                 ],
                 "flaskId": 13512,
                 "foodId": 250067,
-                "mhImbueId": 3829,
+                "mhImbueId": 3824,
                 "potions": [
                   1072,
                   2455,
@@ -137,7 +137,7 @@
                   282013
                 ],
                 "resourcePotId": 13444,
-                "swapMhImbueId": 3824
+                "swapMhImbueId": 3829
               },
               "distanceFromTarget": 0,
               "enhancementShaman": {
@@ -200,8 +200,8 @@
                     "id": 13965
                   },
                   {
-                    "enchant": 1900,
-                    "id": 9449
+                    "enchant": 7662,
+                    "id": 19323
                   },
                   {},
                   {
@@ -463,6 +463,23 @@
                   }
                 ],
                 "prepullActions": [
+                  {
+                    "action": {
+                      "condition": {
+                        "variableRef": {
+                          "name": "Using MCP"
+                        }
+                      },
+                      "itemSwap": {
+                        "swapSet": "Swap1"
+                      }
+                    },
+                    "doAtValue": {
+                      "const": {
+                        "val": "-30s"
+                      }
+                    }
+                  },
                   {
                     "action": {
                       "castSpell": {
@@ -731,10 +748,8 @@
                         "and": {
                           "vals": [
                             {
-                              "spellIsKnown": {
-                                "spellId": {
-                                  "itemId": 9449
-                                }
+                              "variableRef": {
+                                "name": "Using MCP"
                               }
                             },
                             {
@@ -763,7 +778,7 @@
                         }
                       },
                       "itemSwap": {
-                        "swapSet": "Swap1"
+                        "swapSet": "Main"
                       }
                     }
                   },

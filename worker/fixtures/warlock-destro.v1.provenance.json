@@ -1,16 +1,16 @@
 {
-  "engine_revision": "16b229439120e3e891e30a68e36168c9fc9c2c55",
-  "fixture_sha256": "ec56c7970268e519b2b593ce972eaa9e154d5d86157234e873918425ac31a43e",
+  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "fixture_sha256": "a722b05d5731ea3b33f0789e9452bc52f08efcd7b41b04aec7bc81d6f9bc654a",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. The demon, sacrifice, armor, curse and shards are the build's, not read from the game, and every result says so.",
   "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Orc since engine f6ef2e6, Human before), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file destro, the gear set of the same name (destro.gear.json; the suites shared preraid before engine f6ef2e6), a 20 yard start (the suite's), a 150 to 350 ms reaction time, a 100 to 250 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
     "sim/warlock/warlock_test.go": "0a4d92ab49ffc2a7de27046777fa8e78ecdcf240e775dfc09e87dc747493139e",
-    "ui/specs/warlock/dps/builds/destro.build.json": "1cae046afd26937998121fe2772f9e2b6710ea47e6478d052d63abbcc69b27b7",
-    "ui/specs/warlock/dps/gear_sets/destro.gear.json": "a82de4288914a6e973ef9accff7dd7f084228a5ec0aeca7fee23f3b46e101224"
+    "ui/specs/warlock/dps/builds/destro.build.json": "69bb455fb94896972c0b64f3808bc27537fcd94f226b28e797a89f28e9fbc9c0",
+    "ui/specs/warlock/dps/gear_sets/destro.gear.json": "dcb2c8423b7297b86b487dcb5b91b7acdd26d912502ebcaaec849849597428c3"
   },
   "talents_source": "ui/specs/warlock/dps/builds/destro.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Orc, the destro gear set, 20 yards: 607.03471 with no consumables or buffs and 1043.36246 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestDestruction.results (engine 16b2294)."
+  "upstream_check": "At 20 iterations, 60 s, Orc, the destro gear set, 20 yards: 605.26297 with no consumables or buffs and 1034.25722 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestDestruction.results (engine f0b470f)."
 }
