@@ -69,6 +69,13 @@ func TestSpellIconAndTooltipEndpoints(t *testing.T) {
 	if tip.Name != "Bloodthirst" || tip.Source != "fallback" || len(tip.Rows) < 2 {
 		t.Fatalf("unexpected fallback spell tooltip: %+v", tip)
 	}
+	for _, id := range []string{"25890", "25895"} {
+		response := httptest.NewRecorder()
+		offline.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "http://127.0.0.1:7331/api/v1/spells/"+id+"/tooltip", nil))
+		if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "no effect in Forever") {
+			t.Errorf("missing legacy blessing notice for %s: %s", id, response.Body)
+		}
+	}
 
 	// Test remote Wowhead spell tooltip & icon fetch + caching
 	var gotQuery url.Values

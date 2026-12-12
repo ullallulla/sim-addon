@@ -262,7 +262,17 @@ func (a *itemAssets) handleSpellTooltip(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, tip)
 }
 
+// Forever keeps these switches for old saved setups but no longer has spell
+// records for them. Do not present an older game's effects as simulated.
+var retiredBlessings = map[int]struct{ name, icon string }{
+	25890: {"Greater Blessing of Light", "spell_holy_greaterblessingoflight"},
+	25895: {"Greater Blessing of Salvation", "spell_holy_greaterblessingofsalvation"},
+}
+
 func (a *itemAssets) resolveSpellIconName(ctx context.Context, spellID int) string {
+	if old, ok := retiredBlessings[spellID]; ok {
+		return old.icon
+	}
 	if meta, ok := worker.TalentSpellInfo(spellID); ok && validIconName.MatchString(meta.Icon) {
 		return meta.Icon
 	}
@@ -286,6 +296,16 @@ func (a *itemAssets) resolveSpellIconName(ctx context.Context, spellID int) stri
 }
 
 func (a *itemAssets) loadSpellTooltip(ctx context.Context, spellID, rank, defID int) *SpellTooltip {
+	if old, ok := retiredBlessings[spellID]; ok {
+		return &SpellTooltip{
+			SpellID: spellID, Name: old.name, Icon: old.icon, Source: "legacy",
+			IconURL: fmt.Sprintf("/api/v1/spells/%d/icon", spellID),
+			Rows: []worker.TooltipRow{
+				{Left: []worker.TooltipSpan{{Text: old.name, Class: "q1 bold"}}},
+				{Left: []worker.TooltipSpan{{Text: "This blessing has no effect in Forever. It is kept for compatibility with saved settings.", Class: "q"}}},
+			},
+		}
+	}
 	if !a.disableRemote {
 		if tip := a.fetchOrLoadWowheadSpellTooltip(ctx, spellID, rank, defID); tip != nil {
 			return tip

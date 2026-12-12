@@ -87,7 +87,7 @@
         <section id="setup-card" class="panel setup-card" aria-labelledby="setup-title">
           <div class="setup-head">
             <div>
-              <h2 id="setup-title">Character &amp; setup</h2>
+              <h2 id="setup-title">Simulation settings</h2>
               <p id="setup-character-meta" class="muted">Paste an export to match your class, rotation and talents.</p>
             </div>
           </div>
@@ -128,42 +128,44 @@
               <p id="talents-error" class="error" role="alert" hidden></p>
             </section>
 
+            <section class="setup-row fight-summary-row" aria-labelledby="fight-summary-title">
+              <div class="setup-row-head">
+                <p id="fight-summary-title" class="field-label">Fights, buffs &amp; debuffs</p>
+                <div class="chip-group" role="group" aria-labelledby="fight-summary-title">
+                  <button id="quick-raid" type="button" class="chip-btn" title="3 minutes with full raid buffs and debuffs" disabled>Raid</button>
+                  <button id="quick-unbuffed" type="button" class="chip-btn" title="1 minute without buffs or debuffs">Unbuffed</button>
+                  <button id="open-settings-drawer" type="button" class="secondary compact-btn" aria-haspopup="dialog" aria-controls="settings-drawer">Edit</button>
+                </div>
+              </div>
+              <p id="setup-fight-summary" class="muted" role="status">60 s fight · No buffs · Default simulated fights</p>
+            </section>
+
             <section class="setup-row consumable-choice" aria-labelledby="consumables-title">
               <div class="setup-row-head">
                 <p id="consumables-title" class="field-label">Consumables</p>
                 <div class="chip-group" role="group" aria-label="Consumable presets">
                   <button id="cons-reference" type="button" class="chip-btn">Reference</button>
                   <button id="cons-none" type="button" class="chip-btn">None</button>
+                  <button id="open-consumables-drawer" type="button" class="secondary compact-btn" aria-haspopup="dialog" aria-controls="consumables-drawer">Edit</button>
                 </div>
               </div>
               <!-- The preset the buttons choose; kept in the page for the preset logic, never shown. -->
               <select id="preset" aria-hidden="true" tabindex="-1" hidden disabled></select>
               <p id="cons-summary" class="muted" role="status">Loading the rotation's consumables…</p>
-              <details id="cons-list" class="cons-list">
-                <summary>Choose consumables one by one</summary>
-                <label class="field-label"><input id="cons-all" type="checkbox"> Show all consumables <span class="hint">Otherwise each slot lists what upstream's reference setups use there.</span></label>
-                <div id="cons-slots"></div>
-              </details>
             </section>
-
-            <div class="setup-row fight-summary-row">
-              <div class="setup-row-head">
-                <p class="field-label">Fight, buffs &amp; debuffs</p>
-                <button id="open-settings-drawer" type="button" class="secondary compact-btn">Edit →</button>
-              </div>
-              <p id="setup-fight-summary" class="muted" role="status">60 s fight · No buffs · Default simulated fights</p>
-            </div>
           </div>
         </section>
 
-        <section id="bulk-builder" class="panel bulk-builder" aria-labelledby="bulk-builder-title" hidden>
-          <div class="bulk-header">
-            <div class="bulk-header-row">
-              <h2 id="bulk-builder-title">Gear &amp; bag items</h2>
-              <span id="bulk-char-badge" class="muted"></span>
-            </div>
-            <p class="muted">Select multiple items in any slot—or paste a <code>/needsim bags</code> export—to test every valid combination and find the highest DPS.</p>
-          </div>
+        <details id="bulk-builder" class="panel bulk-builder" open hidden>
+          <summary class="bulk-header-row">
+            <h2 id="bulk-builder-title">Gear &amp; bag items</h2>
+            <span id="bulk-char-badge" class="muted"></span>
+            <span class="bulk-builder-toggle">
+              <span class="minimize-label">Minimize</span>
+              <span class="expand-label">Expand</span>
+            </span>
+          </summary>
+          <p class="bulk-intro muted">Select multiple items in any slot—or paste a <code>/needsim bags</code> export—to test every valid combination and find the highest DPS.</p>
           <div id="bulk-empty-export" class="bulk-empty">
             <p class="muted">Paste a NeedSim export (<code>/needsim bags</code> in WoW to include your bags, or any loot-roll export) or load the example character.</p>
             <button id="bulk-try-example" type="button" class="secondary">Load example character</button>
@@ -193,16 +195,16 @@
               <button id="bulk-filter-choices" type="button" class="chip-btn" aria-pressed="false">Slots with choices</button>
               <button id="bulk-filter-all" type="button" class="chip-btn active" aria-pressed="true">All slots</button>
             </div>
-            <button id="bulk-collapse-toggle" type="button" class="link-btn">Collapse all</button>
+            <button id="bulk-collapse-toggle" type="button" class="link-btn">Collapse all slots</button>
           </div>
           <div id="bulk-slots" class="bulk-slots" hidden></div>
           <div id="bulk-controls" class="bulk-controls" hidden>
-            <div class="bulk-controls-row">
-              <fieldset class="bulk-hit-caps">
-                <legend>Hit cap requirements</legend>
-                <label class="field-label"><input id="bulk-require-melee-hit-cap" type="checkbox"> Require melee hit cap <span class="hint">Only keep loadouts at melee yellow hit cap (8% vs level 63, or lower with weapon skill).</span></label>
-                <label class="field-label"><input id="bulk-require-spell-hit-cap" type="checkbox"> Require spell hit cap <span class="hint">Only keep loadouts at spell hit cap (17% vs level 63, including hit talents).</span></label>
-              </fieldset>
+            <fieldset class="bulk-hit-caps">
+              <legend>Hit cap requirements</legend>
+              <label class="field-label"><input id="bulk-require-melee-hit-cap" type="checkbox"> Require melee hit cap <span class="hint">Only keep loadouts at melee yellow hit cap (8% vs level 63, or lower with weapon skill).</span></label>
+              <label class="field-label"><input id="bulk-require-spell-hit-cap" type="checkbox"> Require spell hit cap <span class="hint">Only keep loadouts at spell hit cap (17% vs level 63, including hit talents).</span></label>
+            </fieldset>
+            <div class="bulk-run">
               <div class="bulk-meta-row">
                 <label for="bulk-top-results" class="field-label">Show top loadouts
                   <select id="bulk-top-results">
@@ -218,17 +220,17 @@
                   <p id="bulk-estimate-warning" class="bulk-warning" role="status" hidden></p>
                 </div>
               </div>
-            </div>
-            <div class="actions">
-              <button id="bulk-submit" type="button" disabled>Find highest DPS</button>
-              <button id="bulk-clear-items" type="button" class="secondary" disabled>Clear added items</button>
+              <div class="actions">
+                <button id="bulk-submit" type="button" disabled>Find highest DPS</button>
+                <button id="bulk-clear-items" type="button" class="secondary" disabled>Clear added items</button>
+              </div>
             </div>
             <div id="bulk-error-box" role="alert" hidden>
               <p id="bulk-error" class="error"></p>
               <ul id="bulk-issues" class="issues"></ul>
             </div>
           </div>
-        </section>
+        </details>
       </div>
 
       <section id="comparison-panel" class="panel result-panel" aria-labelledby="comparison-title">
@@ -441,30 +443,12 @@
     <div class="drawer-panel">
       <header class="drawer-head">
         <div>
-          <h2 id="settings-drawer-title">Fight, buffs &amp; debuffs</h2>
+          <h2 id="settings-drawer-title">Fights, buffs &amp; debuffs</h2>
           <p class="muted">Saved for your next comparison and shown with every result.</p>
         </div>
         <button id="settings-drawer-close" type="button" class="secondary compact-btn" aria-label="Close fight and buffs settings">Close</button>
       </header>
       <div class="drawer-body">
-        <section class="drawer-section" aria-labelledby="quick-setup-title">
-          <h3 id="quick-setup-title" class="label">Quick setup</h3>
-          <div class="quick-setup-grid">
-            <button id="quick-raid" type="button" class="quick-card">
-              <strong>Raid night</strong>
-              <span>Full raid buffs &amp; debuffs · 3 min</span>
-            </button>
-            <button id="quick-dungeon" type="button" class="quick-card">
-              <strong>Dungeon</strong>
-              <span>Party buffs · 1 min</span>
-            </button>
-            <button id="quick-unbuffed" type="button" class="quick-card">
-              <strong>Unbuffed</strong>
-              <span>No buffs or debuffs · 1 min</span>
-            </button>
-          </div>
-        </section>
-
         <section id="fight-options" class="drawer-section fight-options" aria-labelledby="fight-section-title">
           <h3 id="fight-section-title" class="label">Fight</h3>
           <div class="drawer-control-row">
@@ -484,9 +468,10 @@
             <label for="opt-iterations" class="field-label">Simulated fights (Iterations) <span class="hint">More simulated fights narrow the 95% interval but take longer.</span></label>
             <div class="control-inline">
               <div id="iterations-chips" class="chip-group" role="group" aria-label="Simulated fights presets">
-                <button type="button" class="chip-btn" data-iterations="2500">Fast · 2,500</button>
-                <button type="button" class="chip-btn" data-iterations="10000">Standard · 10,000</button>
-                <button type="button" class="chip-btn" data-iterations="25000">High · 25,000</button>
+                <button type="button" class="chip-btn" data-iterations="2500">2,500</button>
+                <button type="button" class="chip-btn" data-iterations="5000">5,000 · Default</button>
+                <button type="button" class="chip-btn" data-iterations="10000">10,000</button>
+                <button type="button" class="chip-btn" data-iterations="25000">25,000</button>
               </div>
               <input id="opt-iterations" type="number" min="3" max="100000" step="1" inputmode="numeric">
             </div>
@@ -536,6 +521,39 @@
           <button id="settings-drawer-done" type="button" class="secondary">Apply &amp; close</button>
           <button id="settings-drawer-rerun" type="button" hidden>Apply &amp; re-simulate</button>
         </div>
+      </footer>
+    </div>
+  </div>
+
+  <div id="consumables-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="consumables-drawer-title" hidden>
+    <div id="consumables-drawer-backdrop" class="drawer-backdrop"></div>
+    <div class="drawer-panel">
+      <header class="drawer-head">
+        <div>
+          <h2 id="consumables-drawer-title">Consumables</h2>
+          <p class="muted">Changes are saved for your next simulation.</p>
+        </div>
+        <button id="consumables-drawer-close" type="button" class="secondary compact-btn" aria-label="Close consumables">Close</button>
+      </header>
+      <div class="drawer-body">
+        <section class="drawer-section" aria-labelledby="cons-preset-title">
+          <div class="setup-row-head">
+            <h3 id="cons-preset-title" class="label">Preset</h3>
+            <div class="chip-group">
+              <button id="drawer-cons-reference" type="button" class="chip-btn">Reference</button>
+              <button id="drawer-cons-none" type="button" class="chip-btn">None</button>
+            </div>
+          </div>
+          <p id="drawer-cons-summary" class="muted" role="status"></p>
+          <label class="field-label check-row"><input id="cons-all" type="checkbox">Show all consumables for this class</label>
+          <input type="search" id="cons-search" aria-label="Search consumables or slots" placeholder="Search consumables or slots…" autocomplete="off">
+        </section>
+        <div id="cons-slots"></div>
+        <p id="cons-empty" class="muted" hidden>No matches. Try another name or show all consumables.</p>
+      </div>
+      <footer class="drawer-foot">
+        <button id="consumables-drawer-done" type="button" class="secondary">Apply &amp; close</button>
+        <button id="consumables-drawer-rerun" type="button" hidden>Apply &amp; re-simulate</button>
       </footer>
     </div>
   </div>

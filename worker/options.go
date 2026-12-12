@@ -260,8 +260,9 @@ type OptionChoices struct {
 	// MaxOptionsBytes is how large the chosen options may be as JSON, so the page can say so before sending them.
 	MaxOptionsBytes int `json:"max_options_bytes"`
 	// DefaultIterations is what an import runs when no iteration count is chosen.
-	DefaultIterations int                 `json:"default_iterations"`
-	Groups            map[string][]string `json:"groups"`
+	DefaultIterations int                   `json:"default_iterations"`
+	Groups            map[string][]string   `json:"groups"`
+	BuffActions       map[string]BuffAction `json:"buff_actions"`
 	// Arrows are the engine's arrows, best first, for the Hunter ammunition choice.
 	Arrows   []string        `json:"arrows"`
 	Packages []OptionPackage `json:"packages"`
@@ -311,6 +312,7 @@ var upstreamFullTankBuffs = &RunOptions{
 // RunOptionChoices describes the available switches for the dashboard.
 func RunOptionChoices(engineRevision string) (*OptionChoices, *protocol.Error) {
 	choices := &OptionChoices{MaxDurationSeconds: MaxEncounterSeconds, MaxIterations: MaxIterations, MaxOptionsBytes: MaxOptionsBytes, DefaultIterations: DefaultComparisonIterations, Groups: map[string][]string{}, Arrows: append([]string(nil), arrowNames...)}
+	choices.BuffActions = buffActions()
 	for _, group := range buffGroups {
 		names, err := buffSwitches(engineRevision, group.Message)
 		if err != nil {

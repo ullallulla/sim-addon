@@ -1,6 +1,15 @@
 "use strict";
 
 const byId = (id) => document.getElementById(id);
+const previewLayout = new URLSearchParams(window.location?.search || "").has("preview");
+if (previewLayout) {
+  const styles = document.createElement("link");
+  styles.rel = "stylesheet";
+  styles.href = "/mockup/preview.css";
+  const script = document.createElement("script");
+  script.src = "/mockup/preview.js";
+  document.head.append(styles, script);
+}
 const number = (value) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
 const signed = (value) => `${value > 0 ? "+" : ""}${number(value)}`;
 let workerReady = false;
@@ -532,7 +541,7 @@ function renderTooltipSpan(span) {
   return el;
 }
 
-function renderItemTooltipContent(tip) {
+function renderItemTooltipContent(tip, frame) {
   const ui = ensureTooltipPortal();
   ui.iconImg.src = tip.icon_url || itemIconUrl(tip.item_id);
   ui.box.replaceChildren();
@@ -553,6 +562,13 @@ function renderItemTooltipContent(tip) {
     }
     ui.box.append(line);
   }
+  const swapSlot = frame.dataset.swapSlot;
+  if (swapSlot && !rows.some(row => row.left?.some(span => span.text?.trim() === swapSlot))) {
+    const slot = document.createElement("div");
+    slot.className = "tt-row tt-space tt-q";
+    slot.textContent = swapSlot;
+    ui.box.append(slot);
+  }
 }
 
 function positionItemTooltip(anchor) {
@@ -565,12 +581,22 @@ function positionItemTooltip(anchor) {
   const vw = window.innerWidth || 0;
   const vh = window.innerHeight || 0;
 
+  // Keep neighboring choices visible while inspecting a drawer or a loadout.
+  const alongside = anchor.closest(".drawer-panel, .bulk-swap-icons")?.getBoundingClientRect();
   let left = rect.right + gap;
+  if (alongside && alongside.left >= tipRect.width + gap + margin) {
+    left = alongside.left - tipRect.width - gap;
+  } else if (alongside && alongside.right + gap + tipRect.width <= vw - margin) {
+    left = alongside.right + gap;
+  }
   if (left + tipRect.width > vw - margin) {
     const flipped = rect.left - tipRect.width - gap;
     left = flipped >= margin ? flipped : Math.max(margin, vw - tipRect.width - margin);
   }
   let top = rect.top - 4;
+  if (left < rect.right && left + tipRect.width > rect.left) {
+    top = rect.top >= tipRect.height + gap + margin ? rect.top - tipRect.height - gap : rect.bottom + gap;
+  }
   if (top + tipRect.height > vh - margin) {
     top = Math.max(margin, vh - tipRect.height - margin);
   }
@@ -595,7 +621,7 @@ async function showItemTooltip(frame) {
   const cached = itemTooltipCache.get(key);
 
   if (cached && typeof cached.then !== "function") {
-    renderItemTooltipContent(cached);
+    renderItemTooltipContent(cached, frame);
     ui.portal.hidden = false;
     positionItemTooltip(frame);
     return;
@@ -618,7 +644,7 @@ async function showItemTooltip(frame) {
       hideItemTooltip();
       return;
     }
-    renderItemTooltipContent(tip);
+    renderItemTooltipContent(tip, frame);
     positionItemTooltip(frame);
   } catch {
     if (seq !== tooltipSeq || tooltipAnchor !== frame) return;
@@ -630,6 +656,23 @@ const spellTooltipCache = new Map(); // "spellId:rank:defId" -> Promise<SpellToo
 
 function spellIconUrl(spellId) {
   return `/api/v1/spells/${encodeURIComponent(spellId)}/icon`;
+}
+
+function actionIcon(action, name) {
+  if (action?.item_id) return createItemIconFrame(action.item_id, "");
+  if (!action?.spell_id) return null;
+  const frame = document.createElement("span");
+  frame.className = "item-icon-frame spell-icon-frame";
+  frame.dataset.spellId = String(action.spell_id);
+  frame.dataset.name = name;
+  frame.tabIndex = 0;
+  const img = document.createElement("img");
+  img.className = "item-icon";
+  img.alt = name;
+  img.loading = "lazy";
+  img.src = spellIconUrl(action.spell_id);
+  frame.append(img);
+  return frame;
 }
 
 function fetchSpellTooltip(spellId, rank, defId) {
@@ -663,6 +706,13 @@ function renderSpellTooltipContent(tip, frame) {
   ui.iconImg.src = tip.icon_url || spellIconUrl(tip.spell_id);
   ui.box.replaceChildren();
   const rows = Array.isArray(tip.rows) ? tip.rows : [];
+  if (tip.source === "fallback" && frame.dataset.name && tip.name?.startsWith("Spell #")) {
+    ui.box.append(renderTooltipSpan({ text: frame.dataset.name, class: "q1 bold" }));
+    const unavailable = document.createElement("div");
+    unavailable.textContent = "Spell details unavailable.";
+    ui.box.append(unavailable);
+    return;
+  }
   for (const row of rows) {
     const line = document.createElement("div");
     const hasRight = Array.isArray(row.right) && row.right.length > 0;
@@ -735,7 +785,7 @@ async function showSpellTooltip(frame) {
 }
 
 function tooltipTarget(node) {
-  return node?.closest?.(".item-icon-frame[data-item-id], .talent-node[data-spell-id]") || null;
+  return node?.closest?.(".item-icon-frame[data-item-id], .spell-icon-frame, .talent-node[data-spell-id]") || null;
 }
 
 function showTooltipFor(frame) {
@@ -757,11 +807,12 @@ function initializeItemTooltips() {
     hideItemTooltip();
   });
   document.addEventListener("focusin", (event) => {
-    const frame = tooltipTarget(event.target);
+    const frame = tooltipTarget(event.target) || (event.target.matches(":focus-visible")
+      && event.target.closest("label.buff")?.querySelector(".item-icon-frame"));
     if (frame) showTooltipFor(frame);
   });
   document.addEventListener("focusout", (event) => {
-    if (tooltipAnchor && event.target === tooltipAnchor) hideItemTooltip();
+    if (tooltipAnchor && (event.target === tooltipAnchor || event.target.closest("label.buff")?.contains(tooltipAnchor))) hideItemTooltip();
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -771,7 +822,8 @@ function initializeItemTooltips() {
   });
   window.addEventListener("scroll", () => {
     if (!tooltipAnchor) return;
-    if (tooltipAnchor.isConnected && (tooltipAnchor.matches(":hover") || document.activeElement === tooltipAnchor)) {
+    if (tooltipAnchor.isConnected && (tooltipAnchor.matches(":hover") || document.activeElement === tooltipAnchor ||
+        tooltipAnchor.closest("label.buff")?.contains(document.activeElement))) {
       positionItemTooltip(tooltipAnchor);
     } else {
       hideItemTooltip();
@@ -810,7 +862,7 @@ function renderBreakdown(result) {
     const take = (list, side) => {
       for (const ability of list) {
         const key = abilityKey(ability);
-        const row = rows.get(key) || { label: abilityLabel(ability), before: 0, after: 0, castsBefore: 0, castsAfter: 0 };
+        const row = rows.get(key) || { ability, before: 0, after: 0, castsBefore: 0, castsAfter: 0 };
         row[side] += ability.dps;
         row[side === "before" ? "castsBefore" : "castsAfter"] += ability.casts;
         rows.set(key, row);
@@ -825,7 +877,11 @@ function renderBreakdown(result) {
     for (const entry of sorted) {
       const row = document.createElement("tr");
       const delta = entry.after - entry.before;
-      cell(row, entry.label);
+      const { kind, id } = entry.ability;
+      const label = abilityLabel(entry.ability);
+      const icon = actionIcon({ spell_id: kind === "spell" && id, item_id: kind === "item" && id }, label);
+      const source = cell(row, icon ? [icon, label] : label);
+      if (icon) source.firstElementChild.className = "item-display";
       cell(row, number(entry.before));
       cell(row, number(entry.after));
       const deltaWrap = document.createElement("span");
@@ -1340,6 +1396,7 @@ let replaceableText = null; // box text Load may replace without asking: what wa
 let pendingLoad = null;
 
 function loadHistoryJob(id) {
+  if (previewLayout && activeMode === "history") setMode("compare", { skipAutoInspect: true });
   replaceBoxThen(() => applyHistoryLoad(id));
 }
 
@@ -1856,6 +1913,7 @@ async function refreshWorker() {
       : `Simulator unavailable. ${health.worker_error?.message || "Run needsim engine build, then restart the service."}`;
     byId("worker-pill").dataset.status = workerReady ? "ready" : "unavailable";
     byId("worker-pill").title = byId("worker").textContent;
+    if (previewLayout && workerReady) byId("worker").textContent = "Simulator ready";
   } catch (error) {
     workerReady = false;
     workerChecked = true;
@@ -1888,7 +1946,7 @@ function describeUpdate(status) {
 // never see it: it shows on a build from source (version "dev") or when the page is opened with ?dev.
 function showFixturePanel(version) {
   const requested = new URLSearchParams(window.location?.search || "").has("dev");
-  byId("fixture-panel").hidden = !(requested || version === "dev");
+  byId("fixture-panel").hidden = !(requested || (version === "dev" && !previewLayout));
 }
 
 function showStatus(status) {
@@ -1971,7 +2029,8 @@ let optionsLoaded = Promise.resolve();
 
 // A buff or arrow identifier as the game writes it: "markOfTheWild" is "Mark of the Wild". A few names the
 // identifier cannot spell (an apostrophe, a colon) are listed.
-const gameNameFixes = { huntersMark: "Hunter's Mark", admiralsHat: "Admiral's Hat", powerWordFortitude: "Power Word: Fortitude" };
+const gameNameFixes = { huntersMark: "Hunter's Mark", admiralsHat: "Admiral's Hat", powerWordFortitude: "Power Word: Fortitude",
+  headmastersCharge: "Headmaster's Charge", curseOfElements: "Curse of the Elements" };
 const minorWords = new Set(["of", "the", "and", "a", "an", "to", "in", "on"]);
 function gameName(identifier) {
   if (gameNameFixes[identifier]) return gameNameFixes[identifier];
@@ -2039,7 +2098,7 @@ function saveOptions() {
 }
 
 
-// The buff set a person's "Full raid buffs" means for the selected rotation: a tank's set leaves out Salvation.
+// The service supplies separate packages for damage and tank rotations.
 function fullBuffs() {
   const tank = Boolean(currentRotation()?.tank);
   return optionChoices?.packages?.[tank ? 1 : 0]?.options || null;
@@ -2112,7 +2171,7 @@ function summarizeOptions(options) {
 
 
 // ---- Consumables: the rotation's reference set, none, or the person's own choice ----------------
-// The two buttons choose a preset; the list beside them shows what the next run will use, and editing it makes the
+// The two buttons choose a preset. The drawer shows what the next run will use, and editing it makes the
 // person's own choice, sent as the consumables run option (it replaces the preset's set; an empty one means none).
 const CLASS_IDS = { WARRIOR: 1, PALADIN: 2, HUNTER: 3, ROGUE: 4, PRIEST: 5, SHAMAN: 7, MAGE: 8, WARLOCK: 9, DRUID: 11 };
 let customConsumables = null; // the person's own choice, or null when the preset decides
@@ -2144,83 +2203,85 @@ function usableConsumable(option) {
   return !option.classes?.length || option.classes.includes(classId);
 }
 
+// Use a single native control per choice. Hovering the icon shows details
+// without changing the selection, and keyboard focus uses the same tooltip.
+function actionChoice(input, name, action) {
+  const label = document.createElement("label");
+  label.className = "buff";
+  label.append(input);
+  const icon = actionIcon(action, name);
+  if (icon) {
+    icon.removeAttribute("tabindex");
+    icon.setAttribute("aria-hidden", "true");
+    label.append(icon);
+  }
+  const text = document.createElement("span");
+  text.textContent = name;
+  label.append(text);
+  return label;
+}
+
 function renderConsumables() {
   const container = byId("cons-slots");
   const slots = optionChoices?.consumable_slots || [];
   const chosen = effectiveConsumables();
+  const showAll = byId("cons-all").checked;
   container.replaceChildren();
   for (const slot of slots) {
-    // By default the items upstream's reference setups use in this slot, plus whatever is chosen; every one the
-    // simulator knows when asked. Strongest first: by level, highest first, then by name.
-    const showAll = byId("cons-all").checked;
-    const isChosen = (option) => (Array.isArray(chosen[slot.field]) ? chosen[slot.field] : [chosen[slot.field]]).includes(option.id);
-    const options = (optionChoices.consumables || []).filter((option) => option.slots.includes(slot.field) && usableConsumable(option)
-      && (showAll || option.common?.includes(slot.field) || isChosen(option)))
+    const selected = [chosen[slot.field]].flat().filter(Boolean);
+    const options = (optionChoices.consumables || []).filter(option =>
+      option.slots.includes(slot.field) && usableConsumable(option) &&
+      (showAll || option.common?.includes(slot.field) || selected.includes(option.id)))
       .sort((a, b) => (b.level || 0) - (a.level || 0) || a.name.localeCompare(b.name));
     if (!options.length) continue;
-    const name = (option) => option.profession ? `${option.name} (needs ${option.profession} ${option.profession_rank})` : option.name;
-    if (slot.multiple) {
-      const fieldset = document.createElement("fieldset");
-      const legend = document.createElement("legend");
-      legend.textContent = slot.label;
-      fieldset.append(legend);
-      for (const option of options) {
-        const label = document.createElement("label");
-        label.className = "buff";
-        const box = document.createElement("input");
-        box.type = "checkbox";
-        box.value = String(option.id);
-        box.dataset.field = slot.field;
-        box.checked = (chosen[slot.field] || []).includes(option.id);
-        box.addEventListener("change", consumablesEdited);
-        label.append(box, itemName(name(option), "", option.id));
-        fieldset.append(label);
-      }
-      container.append(fieldset);
-      continue;
+    const fieldset = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = slot.label;
+    fieldset.append(legend);
+    if (!slot.multiple) options.unshift({ id: 0, name: "None" });
+    for (const option of options) {
+      const box = document.createElement("input");
+      box.type = slot.multiple ? "checkbox" : "radio";
+      box.name = `cons-${slot.field}`;
+      box.value = String(option.id);
+      box.dataset.field = slot.field;
+      box.checked = option.id ? selected.includes(option.id) : !selected.length;
+      const name = option.profession ? `${option.name} (needs ${option.profession} ${option.profession_rank})` : option.name;
+      fieldset.append(actionChoice(box, name, { item_id: option.id }));
     }
-    const label = document.createElement("label");
-    label.className = "field-label";
-    label.htmlFor = `cons-${slot.field}`;
-    label.textContent = slot.label;
-    const select = document.createElement("select");
-    select.id = `cons-${slot.field}`;
-    select.dataset.field = slot.field;
-    const none = document.createElement("option");
-    none.value = "";
-    none.textContent = "None";
-    select.append(none, ...options.map((option) => menuOption(String(option.id), name(option))));
-    select.value = chosen[slot.field] ? String(chosen[slot.field]) : "";
-    const row = document.createElement("div");
-    row.className = "cons-select-row";
-    const iconSlot = document.createElement("span");
-    const syncIcon = () => {
-      const id = Number(select.value) || 0;
-      iconSlot.replaceChildren();
-      iconSlot.hidden = id <= 0;
-      if (id > 0) iconSlot.append(createItemIconFrame(id, ""));
-    };
-    syncIcon();
-    select.addEventListener("change", () => {
-      syncIcon();
-      consumablesEdited();
-    });
-    row.append(iconSlot, select);
-    container.append(label, row);
+    container.append(fieldset);
   }
+  filterConsumables();
   updateConsumablesSummary();
+}
+
+function filterConsumables() {
+  const query = byId("cons-search").value.trim().toLowerCase();
+  let any = false;
+  for (const group of byId("cons-slots").children) {
+    const matchSlot = group.querySelector("legend").textContent.toLowerCase().includes(query);
+    let visible = false;
+    for (const label of group.querySelectorAll("label")) {
+      label.hidden = !matchSlot && !label.textContent.toLowerCase().includes(query);
+      if (!label.hidden) visible = true;
+    }
+    group.hidden = !visible;
+    if (visible) any = true;
+  }
+  byId("cons-empty").hidden = any || !query;
 }
 
 function readConsumableList() {
   const choice = {};
-  for (const slot of optionChoices?.consumable_slots || []) {
-    if (slot.multiple) {
-      const ids = [...document.querySelectorAll(`#cons-slots input[data-field="${slot.field}"]:checked`)].map((box) => Number(box.value));
-      if (ids.length) choice[slot.field] = ids.sort((a, b) => a - b);
-    } else {
-      const id = Number(byId(`cons-${slot.field}`)?.value || 0);
-      if (id) choice[slot.field] = id;
-    }
+  for (const box of byId("cons-slots").querySelectorAll("input:checked")) {
+    const id = Number(box.value);
+    if (!id) continue;
+    const field = box.dataset.field;
+    if (box.type === "checkbox") (choice[field] ||= []).push(id);
+    else choice[field] = id;
+  }
+  for (const value of Object.values(choice)) {
+    if (Array.isArray(value)) value.sort((a, b) => a - b);
   }
   return choice;
 }
@@ -2230,8 +2291,8 @@ function readConsumableList() {
 function consumablesEdited() {
   const choice = readConsumableList();
   const reference = referencePreset();
-  if (reference && sameChoice(choice, reference.set)) return setConsumablePreset(true);
-  if (!choicePairs(choice).length && noConsumablesPreset()) return setConsumablePreset(false);
+  if (reference && sameChoice(choice, reference.set)) return setConsumablePreset(true, false);
+  if (!choicePairs(choice).length && noConsumablesPreset()) return setConsumablePreset(false, false);
   customConsumables = choice;
   saveOptions();
   updateConsumablesSummary();
@@ -2239,7 +2300,7 @@ function consumablesEdited() {
 
 // Chooses the reference set or none. A rotation with no preset without consumables (a Rogue, whose poisons are its
 // reference set) gets none as an empty choice of its own.
-function setConsumablePreset(reference) {
+function setConsumablePreset(reference, rebuild = true) {
   const preset = reference ? referencePreset() : noConsumablesPreset();
   customConsumables = null;
   if (preset) {
@@ -2250,7 +2311,8 @@ function setConsumablePreset(reference) {
     customConsumables = {};
   }
   saveOptions();
-  renderConsumables();
+  if (rebuild) renderConsumables();
+  else updateConsumablesSummary();
 }
 
 // After a rotation change, the person's own choice keeps the items the new class may use.
@@ -2286,14 +2348,15 @@ function updateConsumablesSummary() {
     if (listNodes.length) line.replaceChildren(`${base}: `, ...listNodes, ".");
     else line.textContent = `${base}.`;
   } else line.textContent = "None: no consumables.";
-  byId("cons-none").disabled = !currentRotation();
-  byId("cons-reference").disabled = !referencePreset();
+  byId("drawer-cons-summary").textContent = line.textContent;
   const refActive = Boolean(!customConsumables && preset?.consumables);
   const noneActive = Boolean((customConsumables && pairs.length === 0) || (!customConsumables && !preset?.consumables));
-  byId("cons-reference").classList.toggle("active", refActive);
-  byId("cons-reference").setAttribute("aria-pressed", String(refActive));
-  byId("cons-none").classList.toggle("active", noneActive);
-  byId("cons-none").setAttribute("aria-pressed", String(noneActive));
+  for (const prefix of ["cons-", "drawer-cons-"]) {
+    byId(prefix + "none").disabled = !currentRotation();
+    byId(prefix + "reference").disabled = !referencePreset();
+    setActiveChoice(byId(prefix + "reference"), refActive);
+    setActiveChoice(byId(prefix + "none"), noneActive);
+  }
 }
 
 // ---- Encounter editor: the engine's own targets, edited as given ----------------
@@ -2533,13 +2596,10 @@ async function loadOptionChoices() {
     legend.textContent = title;
     fieldset.append(legend);
     for (const name of names) {
-      const label = document.createElement("label");
-      label.className = "buff";
       const box = document.createElement("input");
       box.type = "checkbox"; box.value = name; box.dataset.group = group;
       box.addEventListener("change", saveOptions);
-      label.append(box, ` ${gameName(name)}`);
-      fieldset.append(label);
+      fieldset.append(actionChoice(box, gameName(name), optionChoices.buff_actions?.[name]));
     }
     container.append(fieldset);
   }
@@ -2554,19 +2614,6 @@ async function loadOptionChoices() {
   renderConsumables();
 }
 
-function dungeonBuffs() {
-  const groups = optionChoices?.groups;
-  if (!groups) return null;
-  const full = fullBuffs();
-  const out = {};
-  if (full?.party_buffs?.length) out.party_buffs = [...full.party_buffs];
-  const coreRaid = ["markOfTheWild", "powerWordFortitude", "arcaneIntellect"].filter((n) => (groups.raid_buffs || []).includes(n));
-  if (coreRaid.length) out.raid_buffs = coreRaid;
-  const coreDebuffs = ["sunderArmor", "faerieFire"].filter((n) => (groups.debuffs || []).includes(n));
-  if (coreDebuffs.length) out.debuffs = coreDebuffs;
-  return Object.keys(out).length ? out : null;
-}
-
 function sameBuffSelection(a, b) {
   for (const [group] of OPTION_GROUPS) {
     const sa = new Set(a?.[group] || []);
@@ -2577,10 +2624,16 @@ function sameBuffSelection(a, b) {
   return true;
 }
 
+function setActiveChoice(button, active) {
+  button.classList.toggle("active", active);
+  button.setAttribute("aria-pressed", String(active));
+}
+
 function syncSettingsDrawerControls() {
   const durationVal = Number.parseInt(byId("opt-duration").value, 10);
   const effectiveDuration = Number.isInteger(durationVal) && durationVal > 0 ? durationVal : 60;
-  const iterVal = Number.parseInt(byId("opt-iterations").value, 10);
+  const iterVal = byId("opt-iterations").valueAsNumber;
+  const effectiveIterations = Number.isNaN(iterVal) ? optionChoices?.default_iterations : iterVal;
 
   document.querySelectorAll("#duration-chips [data-duration]").forEach((btn) => {
     const active = Number.parseInt(btn.dataset.duration, 10) === effectiveDuration;
@@ -2588,27 +2641,22 @@ function syncSettingsDrawerControls() {
     btn.setAttribute("aria-pressed", String(active));
   });
   document.querySelectorAll("#iterations-chips [data-iterations]").forEach((btn) => {
-    const active = Number.isInteger(iterVal) && Number.parseInt(btn.dataset.iterations, 10) === iterVal;
-    btn.classList.toggle("active", active);
-    btn.setAttribute("aria-pressed", String(active));
+    setActiveChoice(btn, Number(btn.dataset.iterations) === effectiveIterations);
   });
 
   const currentOpts = readOptions(true) || {};
   const buffCount = OPTION_GROUPS.reduce((sum, [g]) => sum + (currentOpts[g]?.length || 0), 0);
   const full = fullBuffs();
-  const dung = dungeonBuffs();
-  const isRaid = Boolean(full && sameBuffSelection(currentOpts, full) && effectiveDuration === 180);
-  const isDungeon = Boolean(dung && sameBuffSelection(currentOpts, dung) && effectiveDuration === 60);
+  const hasRaidBuffs = Boolean(full && sameBuffSelection(currentOpts, full));
+  const isRaid = hasRaidBuffs && effectiveDuration === 180;
   const isUnbuffed = buffCount === 0 && effectiveDuration === 60;
 
-  byId("quick-raid").classList.toggle("active", isRaid);
+  setActiveChoice(byId("quick-raid"), isRaid);
   byId("quick-raid").disabled = !full;
-  byId("quick-dungeon").classList.toggle("active", isDungeon);
-  byId("quick-dungeon").disabled = !dung;
-  byId("quick-unbuffed").classList.toggle("active", isUnbuffed);
+  setActiveChoice(byId("quick-unbuffed"), isUnbuffed);
 
   const durLabel = effectiveDuration % 60 === 0 ? `${effectiveDuration / 60} min` : `${effectiveDuration} s`;
-  const buffLabel = full && sameBuffSelection(currentOpts, full)
+  const buffLabel = hasRaidBuffs
     ? "Full raid buffs"
     : buffCount > 0 ? `${buffCount} ${buffCount === 1 ? "buff/debuff" : "buffs & debuffs"}`
       : "No buffs";
@@ -2620,56 +2668,63 @@ function syncSettingsDrawerControls() {
   if (currentOpts.encounter) parts.push("custom encounter");
   byId("setup-fight-summary").textContent = parts.join(" · ");
 
-  const canRerun = activeMode === "bulk"
-    ? !byId("bulk-submit").disabled
-    : Boolean(validatedText && workerReady && !submitting && !busy && !optionRangeProblem());
+  syncDrawerRerun();
+}
+
+function syncDrawerRerun() {
+  const canRerun = activeMode === "bulk" ? !byId("bulk-submit").disabled : !busy && !importBlocker();
   byId("settings-drawer-rerun").hidden = !canRerun;
+  byId("consumables-drawer-rerun").hidden = !canRerun;
 }
 
-let settingsDrawerOpener = null;
-function openSettingsDrawer() {
-  settingsDrawerOpener = document.activeElement;
-  syncSettingsDrawerControls();
-  byId("settings-drawer").hidden = false;
-  byId("settings-drawer-close").focus();
-}
-
-function closeSettingsDrawer() {
-  if (byId("settings-drawer").hidden) return;
-  byId("settings-drawer").hidden = true;
-  settingsDrawerOpener?.focus?.();
-  settingsDrawerOpener = null;
-}
-
-function initializeSettingsDrawer() {
-  byId("open-settings-drawer").addEventListener("click", openSettingsDrawer);
-  byId("settings-drawer-close").addEventListener("click", closeSettingsDrawer);
-  byId("settings-drawer-backdrop").addEventListener("click", closeSettingsDrawer);
-  byId("settings-drawer-done").addEventListener("click", closeSettingsDrawer);
-  byId("settings-drawer-rerun").addEventListener("click", () => {
-    closeSettingsDrawer();
+function initializeDrawer(id) {
+  const panel = byId(id);
+  const opener = byId("open-" + id);
+  const close = () => {
+    hideItemTooltip();
+    panel.hidden = true;
+    document.querySelector("main").inert = false;
+    document.querySelector(".topbar").inert = false;
+    opener.focus({ preventScroll: true });
+  };
+  opener.addEventListener("click", () => {
+    hideItemTooltip();
+    syncSettingsDrawerControls();
+    if (id === "consumables-drawer") {
+      byId("cons-search").value = "";
+      filterConsumables();
+    }
+    document.querySelector("main").inert = true;
+    document.querySelector(".topbar").inert = true;
+    panel.hidden = false;
+    panel.querySelector(".drawer-body").scrollTop = 0;
+    byId(id + "-close").focus();
+  });
+  for (const action of ["close", "backdrop", "done"]) {
+    byId(id + "-" + action).addEventListener("click", close);
+  }
+  byId(id + "-rerun").addEventListener("click", () => {
+    close();
     if (activeMode === "bulk") submitBulkJob();
     else submitImport();
   });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !byId("settings-drawer").hidden) {
+  panel.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
       event.preventDefault();
-      closeSettingsDrawer();
+      close();
     }
   });
+}
+
+function initializeSettingsDrawer() {
+  initializeDrawer("settings-drawer");
+  initializeDrawer("consumables-drawer");
 
   byId("quick-raid").addEventListener("click", () => {
     const full = fullBuffs();
     if (!full) return;
     byId("opt-duration").value = "180";
     setBuffs(full);
-    updateImportButton();
-  });
-  byId("quick-dungeon").addEventListener("click", () => {
-    const dung = dungeonBuffs();
-    if (!dung) return;
-    byId("opt-duration").value = "60";
-    setBuffs(dung);
     updateImportButton();
   });
   byId("quick-unbuffed").addEventListener("click", () => {
@@ -2687,7 +2742,9 @@ function initializeSettingsDrawer() {
   });
   document.querySelectorAll("#iterations-chips [data-iterations]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      byId("opt-iterations").value = btn.dataset.iterations;
+      // Selecting the default clears only the iteration override.
+      byId("opt-iterations").value = Number(btn.dataset.iterations) === optionChoices?.default_iterations
+        ? "" : btn.dataset.iterations;
       saveOptions();
       updateImportButton();
       updateBulkSubmitButton();
@@ -2731,8 +2788,12 @@ function initializeOptions() {
   // Both buff buttons change only the buffs: the fight length, class options and encounter stay as chosen.
   byId("opt-package").addEventListener("click", () => { const full = fullBuffs(); if (full) setBuffs(full); });
   byId("opt-buffs-none").addEventListener("click", () => setBuffs(null));
-  byId("cons-reference").addEventListener("click", () => setConsumablePreset(true));
-  byId("cons-none").addEventListener("click", () => setConsumablePreset(false));
+  for (const prefix of ["cons-", "drawer-cons-"]) {
+    byId(prefix + "reference").addEventListener("click", () => setConsumablePreset(true));
+    byId(prefix + "none").addEventListener("click", () => setConsumablePreset(false));
+  }
+  byId("cons-slots").addEventListener("change", consumablesEdited);
+  byId("cons-search").addEventListener("input", filterConsumables);
   byId("cons-all").addEventListener("change", renderConsumables);
   initializeSettingsDrawer();
   optionsLoaded = loadOptionChoices();
@@ -3103,6 +3164,10 @@ function optionRangeProblem() {
 function updateImportButton() {
   const blocker = importBlocker();
   byId("import-submit").disabled = Boolean(blocker);
+  if (previewLayout) {
+    byId("import-note").textContent = blocker;
+    return;
+  }
   byId("import-note").textContent = `${blocker || "Ready: press Import & simulate or Ctrl+Enter."} ${clipboardReadable
     ? "Press Ctrl+V in the field, or use Paste from clipboard."
     : "The clipboard button is unavailable in this browser context: click the field and press Ctrl+V."}`;
@@ -3120,7 +3185,7 @@ function showImported(text, data) {
   const job = data.job;
   showImportStatus(data.duplicate
     ? `Already imported: showing the existing ${job.state === "failed" ? "failed " : ""}comparison instead of starting another.`
-    : "Import accepted. The comparison runs below and updates automatically.", true);
+    : previewLayout ? "Import accepted." : "Import accepted. The comparison runs below and updates automatically.", true);
   showExportContext(text, job.request_id);
   byId("import-link-text").textContent = data.duplicate ? `Request ${job.request_id} was imported before.` : `Imported as request ${job.request_id}.`;
   byId("import-link").hidden = false;
@@ -4376,6 +4441,7 @@ async function inspectExportForBulk(text, seq, { skipAutoPoolSync = false, force
     const parsed = parsedExport(text);
     const sameChar = bulkInspection?.character_id === inspected.character_id;
     bulkInspection = inspected;
+    byId("bulk-builder").open = true;
     if (inspected.candidate && parsed?.trigger?.type !== "bags" && !byId("import-context").hidden) {
       const candEl = byId("ctx-candidate");
       const existingFrame = candEl.querySelector(`.item-icon-frame[data-item-id="${inspected.candidate.item_id}"]`);
@@ -4435,6 +4501,7 @@ function refreshBulkForSettingsChange() {
 
 function showBulkError(message, details = []) {
   const box = byId("bulk-error-box");
+  if (message) byId("bulk-builder").open = true;
   byId("bulk-error").textContent = message || "";
   const list = byId("bulk-issues");
   list.replaceChildren();
@@ -4505,9 +4572,19 @@ function renderBulkBuilder() {
     return added.length > 0 || hasExcluded || hasOverride;
   });
   const allCollapsed = visibleGroups.length > 0 && visibleGroups.every((g) => bulkCollapsedGroups.has(g.key));
-  byId("bulk-collapse-toggle").textContent = allCollapsed ? "Expand all" : "Collapse all";
+  byId("bulk-collapse-toggle").textContent = allCollapsed ? "Expand all slots" : "Collapse all slots";
 
-  for (const group of visibleGroups) {
+  // Keep each slot in its own column when cards grow or collapse beside it.
+  const columns = [];
+  if (previewLayout) {
+    for (let i = 0; i < 2; i++) {
+      const column = document.createElement("div");
+      column.className = "bulk-slot-column";
+      columns.push(column);
+      container.append(column);
+    }
+  }
+  for (const [index, group] of visibleGroups.entries()) {
     const added = bulkAddedItems.filter((entry) => entry.groupKey === group.key);
     const hasExcludedInGroup = group.equippedSlots.some((s) => bulkExcludedEquipped.has(s) && equippedBySlot.get(s)?.status === "equipped" && equippedBySlot.get(s)?.item_id);
     const hasEnchantOverrideInGroup = group.equippedSlots.some((s) => Object.prototype.hasOwnProperty.call(equippedOverrides, s));
@@ -4715,7 +4792,12 @@ function renderBulkBuilder() {
       body.append(ul);
     }
     card.append(body);
-    container.append(card);
+    if (previewLayout) {
+      card.style.order = index; // Restore normal slot order in the single-column layout.
+      columns[index % 2].append(card);
+    } else {
+      container.append(card);
+    }
   }
   const clearBtn = byId("bulk-clear-items");
   const hasExcluded = activeExcludedEquippedSlots().length > 0;
@@ -5139,6 +5221,7 @@ function updateBulkSubmitButton() {
     && hasSelection && Boolean(bulkLastEstimate) && !bulkLastEstimate.over_limit && bulkLastEstimate.combinations > 0
     && !optionRangeProblem() && !customTalentProblem();
   btn.disabled = !canRun;
+  if (activeMode === "bulk") syncDrawerRerun();
   if (workerChecked && workerReady && !bulkAvailable) {
     showBulkError("The bulk simulator binary is not built yet. Run `needsim engine build` and restart the service.");
   }
@@ -5308,34 +5391,33 @@ function renderBulkSwapsSection(loadout) {
   labelCells(swapsTable);
 }
 
-function describeLoadoutDiffVsBest(loadout, best) {
-  if (!best || loadout === best) return null;
-  const bestBySlot = new Map((best.changes || []).map((c) => [c.slot, c]));
-  const curBySlot = new Map((loadout.changes || []).map((c) => [c.slot, c]));
-  const allSlots = new Set([...bestBySlot.keys(), ...curBySlot.keys()]);
-  const diffs = [];
-  for (const slot of allSlots) {
-    const b = bestBySlot.get(slot);
-    const c = curBySlot.get(slot);
-    const slotName = placementNames[slot] || slot;
-    if (b && !c) {
-      const kept = b.old?.name ? `${b.old.name} (${slotName})` : `equipped ${slotName}`;
-      diffs.push(`keeps ${kept}`);
-    } else if (!b && c) {
-      diffs.push(`${slotName} → ${c.new?.name || `Item ${c.new?.item_id}`}`);
-    } else if (b && c && (b.new?.item_id !== c.new?.item_id || (b.new?.enchant_id || 0) !== (c.new?.enchant_id || 0))) {
-      const ench = c.new?.enchant_name && b.new?.item_id === c.new?.item_id ? ` [${c.new.enchant_name}]` : "";
-      diffs.push(`${slotName} → ${c.new?.name || `Item ${c.new?.item_id}`}${ench}`);
-    }
+function renderLoadoutIcons(changes) {
+  const icons = document.createElement("div");
+  icons.className = "bulk-swap-icons";
+  for (const change of changes) {
+    // Equipping a two-hander can leave the off hand empty.
+    const removed = !change.new?.item_id;
+    const item = removed ? change.old : change.new;
+    if (!item?.item_id) continue;
+    const slot = placementNames[change.slot] || change.slot;
+    const frame = createItemIconFrame(item.item_id, item.quality, {
+      enchantId: item.enchant_id, suffixId: item.random_suffix_id,
+    });
+    frame.dataset.swapSlot = removed ? `Remove from ${slot}` : slot;
+    if (removed) frame.classList.add("is-removed");
+    // The card is a single button. Its accessible name includes every swap.
+    frame.removeAttribute("tabindex");
+    frame.querySelector("img").alt = `${frame.dataset.swapSlot}: ${item.name || `Item ${item.item_id}`}`;
+    icons.append(frame);
   }
-  return diffs.length ? `vs #1: ${diffs.join(" · ")}` : null;
+  return icons;
 }
 
 function renderBulkRankedCards(result) {
   const section = byId("bulk-ranked-section");
   const container = byId("bulk-ranked-cards");
   const axisEl = byId("bulk-ranked-axis");
-  const loadouts = (result.top_results || []).slice(0, 6);
+  const loadouts = result.top_results || [];
   if (!loadouts.length) {
     section.hidden = true;
     return;
@@ -5346,7 +5428,6 @@ function renderBulkRankedCards(result) {
 
   const best = loadouts[0];
   if (!loadouts.some((l) => l.rank === bulkSelectedRank)) bulkSelectedRank = best.rank;
-  const useDiffSummary = (best.changes?.length || 0) >= 4;
 
   // Compute shared horizontal scale across displayed loadouts' 95% intervals.
   const bounds = loadouts.flatMap((l) => {
@@ -5411,38 +5492,7 @@ function renderBulkRankedCards(result) {
     }
     info.append(top);
 
-    const diffLine = (loadout !== best && (useDiffSummary || swapCount >= 4))
-      ? describeLoadoutDiffVsBest(loadout, best)
-      : null;
-
-    if (diffLine) {
-      const diffEl = document.createElement("div");
-      diffEl.className = "bulk-diff-line";
-      diffEl.textContent = diffLine;
-      info.append(diffEl);
-    } else if (swapCount === 0) {
-      const baseEl = document.createElement("div");
-      baseEl.className = "bulk-diff-line";
-      baseEl.textContent = "Currently equipped gear (no changes)";
-      info.append(baseEl);
-    } else {
-      const pills = document.createElement("div");
-      pills.className = "bulk-swap-pills";
-      for (const ch of loadout.changes) {
-        const chip = document.createElement("span");
-        chip.className = "bulk-swap-chip";
-        const s = document.createElement("span");
-        s.className = "bulk-swap-chip-slot";
-        s.textContent = `${placementNames[ch.slot] || ch.slot}:`;
-        const n = document.createElement("span");
-        n.className = "item";
-        if (ch.new?.quality) n.dataset.quality = ch.new.quality;
-        n.textContent = ch.new?.name || `Item ${ch.new?.item_id || "?"}`;
-        chip.append(s, n);
-        pills.append(chip);
-      }
-      info.append(pills);
-    }
+    if (swapCount) info.append(renderLoadoutIcons(loadout.changes));
 
     // Right whisker column on shared horizontal axis
     const whiskerCol = document.createElement("div");

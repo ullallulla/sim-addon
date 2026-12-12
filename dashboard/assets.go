@@ -3,5 +3,5 @@ package dashboard
 
 import "embed"
 
-//go:embed index.html dashboard.css dashboard.js
+//go:embed index.html dashboard.css dashboard.js mockup/preview.css mockup/preview.js
 var Files embed.FS

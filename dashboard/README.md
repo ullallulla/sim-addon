@@ -1,5 +1,15 @@
 # Minimal local dashboard
 
+Open the service URL with `/?preview` for the alternative layout. The preview
+uses the same simulator, queue, browser settings, and saved history as `/` on
+that service. To try it with an isolated history on Windows, run the following
+from the repository root with the engine built and open
+[the preview](http://127.0.0.1:17333/?preview).
+
+```powershell
+go run ./service/cmd/needsim serve -listen 127.0.0.1:17333 -data-dir "$PWD\.cache\live-preview-17333" -no-update-check
+```
+
 Build the pinned engine once, start the service, and open the printed loopback
 address (default `http://127.0.0.1:7331`):
 
@@ -200,22 +210,22 @@ The **rotation** (the upstream APL that runs) is selected from the pasted export
 its class and the talent tree most points went into (`POST /api/v1/rotations`), and a note under the
 menu says what was chosen and what else fits. A rotation picked by hand is remembered for that class and
 preferred whenever it fits a later export; one that already fits is never changed. Options that apply to one class (a
-Hunter's ammunition, the Enhancement imbue, the Feral switches) sit right under the rotation and show only for it, and
-**iterations** are always visible beside it.
+Hunter's ammunition, the Enhancement imbue, the Feral switches) sit right under the rotation and show only for it.
 
-**Consumables** has two buttons, like the buffs: *Reference consumables* (upstream's set for the rotation, marked where an
-explosive needs Engineering 300; a Rogue's includes poisons) and *No consumables*, with a line saying what the next run uses.
-*Choose consumables one by one* lists them slot by slot (flask, elixirs, food, each weapon's stone or oil and poison, the three
-potions, conjured, explosive and extras), ticked with what will be used. By default each slot lists the items upstream's own
-reference setups use there, plus anything chosen; *Show every consumable the simulator knows* lists all of them (from the pinned
-engine database, `GET /api/v1/run-options`), strongest first, only those the rotation's class may use, and with any profession they
-need. Editing the list sends the person's own set as the `consumables` run option, which replaces the preset's; the service checks
+Under **Fights, buffs & debuffs**, pick **Raid** for three minutes with full raid buffs and debuffs
+or **Unbuffed** for one minute without buffs or debuffs. Choose **Edit** to match your dungeon group's
+buffs, change the fight length or iterations, or adjust the encounter.
+Hover over an icon or tab to a choice to see the spell or item tooltip.
+
+**Consumables** offers the rotation's **Reference** set or **None**. Select **Edit** to open the drawer
+and search by item or slot. Radio buttons select one item per slot and checkboxes allow multiple items.
+By default the drawer shows reference items and your current selections. **Show all consumables for this class**
+expands the list to the simulator's full catalog for that class, including profession requirements.
+Editing the list sends your choices as the `consumables` run option. The service checks
 each item against the database and the character (slot, class, profession) and refuses with the item named. A result with chosen
 consumables says they are not checked against upstream's recorded results. The rotation and presets come from the service
 (`GET /api/v1/rotations`), so they always match what an import accepts; the preset is remembered as a kind, reference or unbuffed,
-across rotations. The optional **Fight and buffs** section holds the fight length, the buffs (*Full raid buffs* or *No buffs*, the list
-one by one behind them) and the encounter, whose first option is standing in front of the boss (*Back to the default
-encounter* turns it off too). Left empty, a run uses
+across rotations. Left empty, a run uses
 the preset's 60-second fight with no buffs. The choices are remembered in the browser, kept with the job, and shown with its result. Importing the same request again with
 other settings or options runs it as a new comparison (see Load above). A damage result shows, for each slot the item fits
 (named when there are several), the current gear DPS with the item it replaces, the DPS with the item, and the difference with

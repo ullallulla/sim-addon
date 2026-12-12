@@ -55,6 +55,14 @@ func TestPageHasNoInlineStylesOrHandlers(t *testing.T) {
 	}
 }
 
+func TestIterationPresetMatchesDefault(t *testing.T) {
+	html := read(t, "index.html")
+	want := `data-iterations="` + strconv.Itoa(worker.DefaultComparisonIterations) + `">5,000 · Default`
+	if worker.DefaultComparisonIterations != 5000 || !strings.Contains(html, want) {
+		t.Fatal("the default iterations button and simulator must agree on 5,000")
+	}
+}
+
 func TestPasteLimitMatchesTheExportContract(t *testing.T) {
 	match := regexp.MustCompile(`MAX_EXPORT_BYTES = (\d+) \* (\d+);`).FindStringSubmatch(read(t, "dashboard.js"))
 	if match == nil {
@@ -245,7 +253,8 @@ func TestDashboardV2LayoutAndInteractiveFeaturesAreWired(t *testing.T) {
 	html, script, css := read(t, "index.html"), read(t, "dashboard.js"), read(t, "dashboard.css")
 	for _, id := range []string{
 		"mode-history", "history-count", "active-queue", "active-queue-cards",
-		"settings-drawer", "open-settings-drawer", "quick-raid", "quick-dungeon", "quick-unbuffed",
+		"settings-drawer", "open-settings-drawer", "quick-raid", "quick-unbuffed",
+		"consumables-drawer", "open-consumables-drawer", "consumables-drawer-rerun", "cons-search",
 		"duration-chips", "iterations-chips", "setup-fight-summary",
 		"history-search", "history-filters", "history-preview",
 		"bulk-slot-toolbar", "bulk-filter-choices", "bulk-filter-all", "bulk-collapse-toggle",
@@ -259,7 +268,8 @@ func TestDashboardV2LayoutAndInteractiveFeaturesAreWired(t *testing.T) {
 	for _, fn := range []string{
 		"createIntervalTrack(", "verdictPill(", "renderActiveQueue()", "renderHistoryList()",
 		"selectHistoryPreview(", "initializeSettingsDrawer()", "renderBulkRankedCards(",
-		"describeLoadoutDiffVsBest(", "renderBulkSwapsSection(",
+		"renderLoadoutIcons(loadout.changes)", "renderBulkSwapsSection(",
+		"actionChoice(", "actionIcon(", "filterConsumables(", `initializeDrawer("consumables-drawer")`,
 	} {
 		if !strings.Contains(script, fn) {
 			t.Errorf("dashboard.js missing v2 function %s", fn)
@@ -267,7 +277,7 @@ func TestDashboardV2LayoutAndInteractiveFeaturesAreWired(t *testing.T) {
 	}
 	for _, cls := range []string{
 		".topbar", ".active-queue", ".interval-track", ".verdict-pill",
-		".drawer-panel", ".history-split", ".bulk-loadout-card", ".bulk-whisker-track",
+		".drawer-panel", ".history-split", ".bulk-loadout-card", ".bulk-swap-icons", ".bulk-whisker-track",
 	} {
 		if !strings.Contains(css, cls) {
 			t.Errorf("dashboard.css missing v2 style %q", cls)

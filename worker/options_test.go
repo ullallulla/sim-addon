@@ -46,6 +46,12 @@ func TestRunOptionChoicesAreTheEnginesBoolSwitches(t *testing.T) {
 		if len(choices.Groups[group]) == 0 {
 			t.Fatalf("%s has no switches", group)
 		}
+		for _, name := range choices.Groups[group] {
+			action := choices.BuffActions[name]
+			if (action.SpellID > 0) == (action.ItemID > 0) {
+				t.Errorf("%s.%s needs exactly one spell or item for its tooltip", group, name)
+			}
+		}
 	}
 	for _, valued := range []string{"manaSpringTotem", "stoneskinTotem", "thornsSpellPower", "retributionAuraSpellPower", "battleShout"} {
 		for group, names := range choices.Groups {

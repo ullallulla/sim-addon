@@ -343,6 +343,8 @@ func TestDashboardHTTPBoundaries(t *testing.T) {
 		{name: "head", method: "HEAD", path: "/", status: 200},
 		{name: "script", method: "GET", path: "/dashboard.js", status: 200},
 		{name: "styles", method: "GET", path: "/dashboard.css", status: 200},
+		{name: "preview script", method: "GET", path: "/mockup/preview.js", status: 200},
+		{name: "preview styles", method: "GET", path: "/mockup/preview.css", status: 200},
 		{name: "fixture", method: "GET", path: "/api/v1/fixtures/warrior-chest", status: 200},
 		{name: "no latest job", method: "GET", path: "/api/v1/comparison-jobs/latest", status: 200},
 		{name: "missing job", method: "GET", path: "/api/v1/comparison-jobs/missing/events", status: 404},
