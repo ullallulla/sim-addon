@@ -1,7 +1,7 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
-  "fixture_sha256": "4e32b4232bbfc683e0711e772a3c3ddf1abf1fa391a83b4caa0c72f95203af52",
+  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "fixture_sha256": "7bc1d32db2cdbfb7b4b2c1f44bb2d4f3773337c4c5d6eda918077dcb570903b1",
   "recipe": "The Hunter reference fixture built directly from upstream's 'SV Melee' build (ui/specs/hunter/dps/builds/sv_melee.siml): prebis_melee gear, melee APL, its talents (53200005001-005005-5002302300500221), a Raptor pet out the whole fight (no pet attack-speed training in sv_melee.siml), a 5 yard start, its reaction time range of 150 to 350 ms (reactionTimeMs and reactionTimeMaxMs) and its dual-wield consumables (Elemental Sharpening Stone on the main hand and Dense Sharpening Stone on the off hand), with Orc, Engineering and Blacksmithing. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
@@ -10,7 +10,7 @@
     "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
     "ui/specs/hunter/dps/apls/melee.apl.siml": "1170563feb97c4b7e85b4276a9ded57bbc6e5f0148359e5c25792a155fbd0912",
     "ui/specs/hunter/dps/apls/track.apl.siml": "134fbd94a68a2f39959d50b50af08dd3387b9f288a2af3d6b2175c4d24c5d09d",
-    "ui/specs/hunter/dps/builds/sv_melee.siml": "43340dab35abde1d033b810ba7d38177c537282529113a23f49055af579d8797",
+    "ui/specs/hunter/dps/builds/sv_melee.siml": "709a38dd0532cab208a0365e7dc788889d9496f2d46b39b5838be7b559645e65",
     "ui/specs/hunter/dps/gear_sets/prebis_melee.gear.siml": "e9406009f0a723a5a300e8c02fb502ad570c2c3b4f0cc2c674eb02c6e3fe1d12"
   },
   "talents_source": "ui/specs/hunter/dps/builds/sv_melee.siml",

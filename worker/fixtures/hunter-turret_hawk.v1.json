@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
   "input": {
     "encounter": {
       "apiVersion": 4,
@@ -340,6 +340,39 @@
                         "val": "-19s"
                       }
                     }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 1310786
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Sniper Shot"
+                        }
+                      }
+                    },
+                    "doAtValue": {
+                      "math": {
+                        "lhs": {
+                          "spellCastTime": {
+                            "spellId": {
+                              "rank": 3,
+                              "spellId": 1310786
+                            }
+                          }
+                        },
+                        "op": "OpMul",
+                        "rhs": {
+                          "const": {
+                            "val": "-1"
+                          }
+                        }
+                      }
+                    }
                   }
                 ],
                 "priorityList": [
@@ -401,13 +434,13 @@
                           "op": "OpGe",
                           "rhs": {
                             "const": {
-                              "val": "5"
+                              "val": "4"
                             }
                           }
                         }
                       }
                     },
-                    "notes": "Five or more targets: Volley."
+                    "notes": "Four or more targets: Volley."
                   },
                   {
                     "action": {
@@ -417,58 +450,49 @@
                         }
                       },
                       "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "numberTargets": {}
-                          },
-                          "op": "OpGe",
-                          "rhs": {
-                            "const": {
-                              "val": "2"
+                        "or": {
+                          "vals": [
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "numberTargets": {}
+                                },
+                                "op": "OpGe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "2"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "and": {
+                                "vals": [
+                                  {
+                                    "variableRef": {
+                                      "name": "Use Multi-Shot"
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "variableRef": {
+                                          "name": "Use Aimed Shot"
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
                             }
-                          }
+                          ]
                         }
                       }
                     },
-                    "notes": "Two or more targets: Multi-Shot first."
+                    "notes": "Two or more targets, or Multi-Shot with Aimed Shot off: Multi-Shot first."
                   },
                   {
                     "action": {
-                      "castSpell": {
-                        "spellId": {
-                          "rank": 8,
-                          "spellId": 13555
-                        }
-                      },
-                      "condition": {
-                        "not": {
-                          "val": {
-                            "dotIsActive": {
-                              "spellId": {
-                                "rank": 8,
-                                "spellId": 13555
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "currentManaPercent": {}
-                          },
-                          "op": "OpGt",
-                          "rhs": {
-                            "const": {
-                              "val": "50%"
-                            }
-                          }
-                        }
-                      },
                       "multidot": {
                         "maxDots": 3,
                         "maxOverlap": {
@@ -482,7 +506,44 @@
                         }
                       }
                     },
-                    "notes": "Serpent Sting on up to three targets while I have mana to spare."
+                    "notes": "Serpent Sting on up to three targets."
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 4,
+                          "spellId": 13551
+                        }
+                      },
+                      "condition": {
+                        "not": {
+                          "val": {
+                            "or": {
+                              "vals": [
+                                {
+                                  "dotIsActive": {
+                                    "spellId": {
+                                      "rank": 8,
+                                      "spellId": 13555
+                                    }
+                                  }
+                                },
+                                {
+                                  "dotIsActive": {
+                                    "spellId": {
+                                      "rank": 4,
+                                      "spellId": 13551
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notes": "Too little mana for Serpent Sting: Rank 4 costs a third as much."
                   },
                   {
                     "action": {
@@ -516,7 +577,8 @@
                       "resetSequence": {
                         "sequenceName": "HHA"
                       }
-                    }
+                    },
+                    "notes": "With hawks out: Summon Hawk twice, then Arcane Shot."
                   },
                   {
                     "action": {
@@ -636,8 +698,39 @@
                         }
                       },
                       "condition": {
-                        "variableRef": {
-                          "name": "Use Aimed Shot"
+                        "and": {
+                          "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Use Aimed Shot"
+                              }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "cmp": {
+                                    "lhs": {
+                                      "currentManaPercent": {}
+                                    },
+                                    "op": "OpLt",
+                                    "rhs": {
+                                      "math": {
+                                        "lhs": {
+                                          "remainingTimePercent": {}
+                                        },
+                                        "op": "OpSub",
+                                        "rhs": {
+                                          "const": {
+                                            "val": "20%"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
                         }
                       }
                     }
@@ -646,15 +739,33 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 2643
+                          "rank": 1,
+                          "spellId": 19434
                         }
                       },
                       "condition": {
                         "variableRef": {
-                          "name": "Use Multi-Shot"
+                          "name": "Use Aimed Shot"
                         }
                       }
-                    }
+                    },
+                    "notes": "Mana behind the boss: Aimed Shot Rank 1 costs a quarter as much."
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "rank": 3,
+                          "spellId": 1310786
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Sniper Shot"
+                        }
+                      }
+                    },
+                    "notes": "The least damage per second of casting, so it waits until none of the shots above is ready."
                   },
                   {
                     "action": {
@@ -702,6 +813,14 @@
                   },
                   {
                     "name": "Use Arcane Shot",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Sniper Shot",
                     "value": {
                       "const": {
                         "val": "true"

@@ -83,12 +83,12 @@ func TestShadowPriestReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		buffs bool
 		dps   float64
 	}{
-		{"RaceHuman", false, 646.06777}, {"RaceHuman", true, 909.96365},
-		{"RaceTroll", false, 645.67585}, {"RaceTroll", true, 914.63718},
-		{"RaceUndead", false, 629.25462}, {"RaceUndead", true, 909.74615},
-		{"RaceDwarf", false, 644.70188}, {"RaceDwarf", true, 911.65522},
-		{"RaceNightElf", false, 652.55428}, {"RaceNightElf", true, 920.50980},
-		{"RaceGnome", false, 648.95205}, {"RaceGnome", true, 913.84190},
+		{"RaceHuman", false, 646.09813}, {"RaceHuman", true, 910.06286},
+		{"RaceTroll", false, 645.72589}, {"RaceTroll", true, 914.69724},
+		{"RaceUndead", false, 629.36030}, {"RaceUndead", true, 909.87542},
+		{"RaceDwarf", false, 644.77302}, {"RaceDwarf", true, 911.76831},
+		{"RaceNightElf", false, 652.60811}, {"RaceNightElf", true, 920.58827},
+		{"RaceGnome", false, 648.99677}, {"RaceGnome", true, 913.93428},
 	} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.PriestShadow()), &job)

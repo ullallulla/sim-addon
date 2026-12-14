@@ -96,20 +96,20 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		buffsSIML string
 		dps       float64
 	}{
-		"rogue (Orc, muti, default talents)":  {fixtures.Rogue(), "", 1065.64554},
-		"hunter default APL":                  {fixtures.Hunter("default"), "", 848.97714},
-		"warrior arms":                        {fixtures.WarriorArms(), "", 573.71849},
-		"warrior fury_2h":                     {fixtures.WarriorFury2H(), "", 607.92436},
-		"mage arcane":                         {fixtures.Mage("arcane"), "", 962.97699},
-		"mage ffb":                            {fixtures.Mage("ffb"), "", 966.59104},
-		"mage deepFire":                       {fixtures.Mage("deepFire"), "", 1027.99463},
-		"mage frost":                          {fixtures.Mage("frost"), "", 906.65168},
-		"balance druid (Night Elf, default)":  {fixtures.DruidBalance(), "ui/specs/druid/balance/defaults.siml", 904.45126},
-		"warlock aff_wrack":                   {fixtures.Warlock("aff_wrack"), "", 1043.05706},
-		"warlock demo_fire_brand":             {fixtures.Warlock("demo_fire_brand"), "", 1018.76542},
-		"warlock demo_shadow_brand":           {fixtures.Warlock("demo_shadow_brand"), "", 1012.85062},
-		"warlock destro":                      {fixtures.Warlock("destro"), "", 1034.25722},
-		"warlock sm_ruin":                     {fixtures.Warlock("sm_ruin"), "", 944.19082},
+		"rogue (Orc, muti, default talents)":  {fixtures.Rogue(), "", 1051.47097},
+		"hunter default APL":                  {fixtures.Hunter("default"), "", 854.21313},
+		"warrior arms":                        {fixtures.WarriorArms(), "", 573.71790},
+		"warrior fury_2h":                     {fixtures.WarriorFury2H(), "", 607.92501},
+		"mage arcane":                         {fixtures.Mage("arcane"), "", 947.45207},
+		"mage ffb":                            {fixtures.Mage("ffb"), "", 942.45393},
+		"mage deepFire":                       {fixtures.Mage("deepFire"), "", 1018.82512},
+		"mage frost":                          {fixtures.Mage("frost"), "", 889.68596},
+		"balance druid (Night Elf, default)":  {fixtures.DruidBalance(), "ui/specs/druid/balance/defaults.siml", 903.18617},
+		"warlock aff_wrack":                   {fixtures.Warlock("aff_wrack"), "", 1043.37424},
+		"warlock demo_fire_brand":             {fixtures.Warlock("demo_fire_brand"), "", 1018.69042},
+		"warlock demo_shadow_brand":           {fixtures.Warlock("demo_shadow_brand"), "", 1012.05284},
+		"warlock destro":                      {fixtures.Warlock("destro"), "", 1033.42220},
+		"warlock sm_ruin":                     {fixtures.Warlock("sm_ruin"), "", 943.34234},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(tt.fixture), &job); err != nil {

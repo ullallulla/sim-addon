@@ -1,13 +1,13 @@
 {
-  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
-  "fixture_sha256": "13cf83bb2cae3b09714e6641bcba425d664e284f632a3f52548b9b5b66d365e3",
+  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "fixture_sha256": "d6fe2f9058d2e5cb5a6d81a4665abe6aa548560cdd2f0e812716ae9724f7a7dd",
   "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear prebis_weave, DefaultMMTalents, the turret_multi APL ('Turret (Multi-Shot)'), upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables (Goblin Sapper Charge and Scroll of Strength IV as extras), Engineering and Blacksmithing, a 12 yard start and a 150 to 350 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "source_files": {
     "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
     "sim/hunter/hunter_test.go": "98060150ed4fb216f13b8eb812677af387867253975a216efcefc106774db708",
     "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
     "ui/specs/hunter/dps/apls/track.apl.siml": "134fbd94a68a2f39959d50b50af08dd3387b9f288a2af3d6b2175c4d24c5d09d",
-    "ui/specs/hunter/dps/apls/turret.apl.siml": "8bbfd1f7dd9d57b750f88d426e0de12de6ddd4b8d455d26897c142232eb4ca3a",
+    "ui/specs/hunter/dps/apls/turret.apl.siml": "6c5a5877913e063598299f5df7f166ad98593efa04c4926e9298c6bb47cf2adf",
     "ui/specs/hunter/dps/apls/turret_multi.apl.siml": "f9850ad9ec96dda0890ad117be86fa3be4b0ca2851a6e3d1b03453d8f60c5495",
     "ui/specs/hunter/dps/apls/walk_in.apl.siml": "6a7da5602a5146904880fabe86b7ef29c86ebb95e3ee0bf7e50c11412f70d87f",
     "ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml": "4a657a89888bedfa12c58f8427cc075a7b3f3fcf6c23a29d1d24e4ca27b2582e"

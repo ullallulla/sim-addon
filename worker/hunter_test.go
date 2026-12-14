@@ -114,7 +114,7 @@ func TestHunterReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	for apl, want := range map[string]float64{"default": 382.31036, "clean_weave": 384.77838} {
+	for apl, want := range map[string]float64{"default": 377.10044, "clean_weave": 384.18004} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.Hunter(apl)), &job)
 		var input map[string]any

@@ -4,10 +4,11 @@
   "targets": [
    {
     "canCrush": true,
-    "damageSpread": 0.5,
+    "creatureMeleeDamageMod": 1.05,
+    "damageSpread": 0.116,
     "id": 31146,
     "level": 63,
-    "minBaseDamage": 6260,
+    "minBaseDamage": 5085.15,
     "name": "Raid Target",
     "parryHaste": true,
     "stats": [
@@ -25,7 +26,7 @@
      0,
      0,
      0,
-     320,
+     337.47,
      0,
      0,
      0,
@@ -52,7 +53,7 @@
      0,
      0
     ],
-    "swingSpeed": 2
+    "swingSpeed": 3
    }
   ]
  },
@@ -419,6 +420,65 @@
       "tooltip": "Spell school of the magic spell cast by the boss"
      }
     ]
+   }
+  ]
+ },
+ {
+  "path": "Onyxia's Lair/Onyxia",
+  "targets": [
+   {
+    "canCrush": true,
+    "creatureMeleeDamageMod": 1.05,
+    "damageSpread": 0.115,
+    "id": 10184,
+    "level": 63,
+    "minBaseDamage": 4642.05,
+    "mobType": 3,
+    "name": "Onyxia",
+    "parryHaste": true,
+    "stats": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     337.47,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3731,
+     0,
+     6044247,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "swingSpeed": 2.5
    }
   ]
  }

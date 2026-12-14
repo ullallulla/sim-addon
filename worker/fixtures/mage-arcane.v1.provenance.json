@@ -1,18 +1,18 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
-  "fixture_sha256": "04d2814f7c33e5bf9ec2d9e0a4c053d255429d6ac0f0d45a4193a81c6ef7364e",
+  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "fixture_sha256": "43b2c5ffad370f37da50dd2350ea5baf4e4ff6f4b2c9d346a1a3dbe2755fc417",
   "note": "channelClipDelayMs/channelClipDelayMaxMs (100 to 250 ms) matter for channelled builds: without them Arcane and Fire miss upstream's recorded lines.",
-  "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear preraid (the suites' gear since engine f6ef2e6, replacing p1Arcane), the arcane APL (upstream's Arcane suite rotation since engine 2990867, replacing arcaneFrostFill) and its talents, Mage Armor, upstream's DefaultConsumables (Baked Salmon since engine 98707e9, replacing Nightfin Soup), Engineering and Tailoring, a 150 to 350 ms reaction time and 100 to 250 ms channel clip delay (as upstream's settings generator sets them) and a 0 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
+  "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear preraid (the suites' gear since engine f6ef2e6, replacing p1Arcane), the arcane APL (upstream's Arcane suite rotation since engine 2990867, replacing arcaneFrostFill) and its talents, Mage Armor, upstream's DefaultConsumables (Baked Salmon since engine 98707e9, replacing Nightfin Soup; Wizard Oil since engine 72db81e, replacing Brilliant Wizard Oil), Engineering and Tailoring, a 150 to 350 ms reaction time and 100 to 250 ms channel clip delay (as upstream's settings generator sets them) and a 0 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
     "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "sim/mage/mage_test.go": "ed8d3bfb9c2c1abbf0de187ce650944214b13f5228bb230e466f76a7bba13bb8",
+    "sim/mage/mage_test.go": "f068efd5299b8d0dd21c7ab9aab91c87f7211b61ae201ebf0d765e186f4b1cf2",
     "ui/specs/mage/dps/apls/arcane.apl.json": "efbf302ebbe653f679e7da55f07a1045c9c19db1a4db2415e4638a4ccf5f56bf",
     "ui/specs/mage/dps/gear_sets/preraid.gear.json": "df0c1afb91ebb36e1f6ce261c12898f6a3235e559fd4c31c8391672630d46754",
-    "ui/specs/mage/dps/presets.ts": "8305f8cfcad38355a577572290fd3570d488c0ae9b4314db4beaaa5eff00769e"
+    "ui/specs/mage/dps/presets.ts": "c645576d3a2b3959edb9f864c3d601f9e25b825cefa64ec2493a9161891bbb80"
   },
   "talents_source": "sim/mage/mage_test.go (ArcaneTalents)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Gnome, preraid, Default options, 0 yards: the native job with no consumables or buffs gave 623.57970 DPS and with upstream's full buffs plus the suite's consumables 962.97699 DPS, both identical to the NoBuffs and FullBuffs ShortSingleTarget lines for this APL in sim/mage/TestArcane.results (engine f0b470f)."
+  "upstream_check": "At 20 iterations, 60 s, Gnome, preraid, Default options, 0 yards: the native job with no consumables or buffs gave 622.99941 DPS and with upstream's full buffs plus the suite's consumables 947.45207 DPS, both identical to the NoBuffs and FullBuffs ShortSingleTarget lines for this APL in sim/mage/TestArcane.results (engine 72db81e)."
 }

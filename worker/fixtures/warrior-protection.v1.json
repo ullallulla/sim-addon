@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
   "input": {
     "encounter": {
       "apiVersion": 4,
@@ -76,7 +76,7 @@
                   8410
                 ],
                 "foodId": 20452,
-                "mhImbueId": 3241,
+                "mhImbueId": 12643,
                 "offensivePotId": 250943
               },
               "distanceFromTarget": 0,

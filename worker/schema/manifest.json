@@ -1,15 +1,15 @@
 {
-  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
-  "descriptor_sha256": "ed36fe165d321bda0bfcc3c3c5e793410a8b230650d6f43933079da04b5108f2",
-  "protoc_version": "libprotoc 36.1",
+  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "descriptor_sha256": "9c68223364a38f89dd7fb8aa7a643dc01cd39c20e75bcf6a0103e562650efc83",
+  "protoc_version": "libprotoc 36.2",
   "source_sha256": {
-    "proto/api.proto": "2b1dc0001c1124b00fd98182df852808d02fafd348a87ef0928a4741c7939ca5",
+    "proto/api.proto": "882907948f64a9c1a6009ddfbc8a404a76242f4e7d09addc640cac44f1b790fa",
     "proto/apl.proto": "cdddd8847b318bb81d8d1939e0df06a3452bf7edc7f062e9c6ae1119fb994b6c",
     "proto/buffs.proto": "da51d9a46c4310199f09054c5f09fb81fae0573c79ba24693c59c3bb9747a515",
-    "proto/common.proto": "b233b9e090e94140ee8d79890e8ef08dc14896a31eba270e3f5a514ae67fd20c",
+    "proto/common.proto": "09748ed8b0cad8e6e698323101bc20aa5ebacc2ff36bf2cdbdedcee7cce88e10",
     "proto/db.proto": "3fc6531fb843d9ed296084018d20664a4ccb17fafeb6c76b14111a21e7629baf",
     "proto/druid.proto": "be814e27f60d1cf47a27ab87713a84e35261ce2ff3e754a351912c71d1cbbc11",
-    "proto/hunter.proto": "f89fbd4350d69e1849d9549e369a7b2b3976272d74c06c6398d29c6cc151968a",
+    "proto/hunter.proto": "63e06c1c545c86d85e5c12e5b3dadffe285c09b2db764d437c85dae83cf2e099",
     "proto/mage.proto": "bcbe3a7307127b0c13dc0105dfa1d28572667fc5fd4a590122a98840c107f20c",
     "proto/paladin.proto": "6862b68aa83ad8d2ef342ca989b67455c48a75b26f5806cb645b73e8692b6793",
     "proto/priest.proto": "45554c89e73533e769fff9be29c7e10ef16adb80fcde9ca243d53549b9c9e80f",
@@ -17,7 +17,7 @@
     "proto/shaman.proto": "1f60a7cc3944050556702da35b45c113817e968d3decd72ed490a66aeee396b2",
     "proto/spell.proto": "4329578f5da59ab59ce0e963ac2f8d10aed1814531b8b805b79ccdde685d7ef8",
     "proto/test.proto": "9c2ebd33db66a0e46afa139e5147f427b6dc95535fc0d4fca8c797b4bd011909",
-    "proto/ui.proto": "a4ea3de43fad212a8cdf95d3bf989f7fbad425256cfbf1d38b9ce68ff0204b7b",
+    "proto/ui.proto": "6d3dbf5726cdc654ce8f5b403e7c7e3875f02f9fc842b19d5cd6ffdd63a9055b",
     "proto/warlock.proto": "367487c2047aee502d45b68cc349cac8ac5d165ec1688032adfa46779f7e115c",
     "proto/warrior.proto": "8015a18ec0824d31203f714389a0b35b804bd73e891f3c8d4e93d66ec597ea83"
   }

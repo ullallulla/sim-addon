@@ -85,8 +85,8 @@ func TestBalanceDruidReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	if math.Abs(result.DPS-599.22465) > 0.00001 {
-		t.Fatalf("DPS %.5f, upstream recorded 599.22465", result.DPS)
+	if math.Abs(result.DPS-598.59448) > 0.00001 {
+		t.Fatalf("DPS %.5f, upstream recorded 598.59448", result.DPS)
 	}
 }
 

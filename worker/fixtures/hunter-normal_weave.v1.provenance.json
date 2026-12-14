@@ -1,12 +1,12 @@
 {
-  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
-  "fixture_sha256": "d80b18c482d1f25b4474544ff5b5da4ada52b14a709a901daf0e04a81b8e85d2",
+  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "fixture_sha256": "c1e07a847c50fb2da88ea4d19a08d3d167a3c9aa4c0258e00ad72009ce6baab4",
   "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear prebis_weave, DefaultMMTalents, the normal_weave APL ('Melee Weave (Normal)'), upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables (Goblin Sapper Charge and Scroll of Strength IV as extras), Engineering and Blacksmithing, a 12 yard start and a 150 to 350 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "source_files": {
     "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
     "sim/hunter/hunter_test.go": "98060150ed4fb216f13b8eb812677af387867253975a216efcefc106774db708",
     "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
-    "ui/specs/hunter/dps/apls/normal_weave.apl.siml": "63ca6bc7ac70084dccc333aee32961e049a6c8d5cc5a218042b6215c09d670ec",
+    "ui/specs/hunter/dps/apls/normal_weave.apl.siml": "4f9794433e1895256a480eba9c1f6fafddb866aa1b3329f1781ce94dd42b45b7",
     "ui/specs/hunter/dps/apls/pull.apl.siml": "823959e4cf754f8504ca20c61659c8324f729f586bada064d5be2d223827ac6f",
     "ui/specs/hunter/dps/apls/track.apl.siml": "134fbd94a68a2f39959d50b50af08dd3387b9f288a2af3d6b2175c4d24c5d09d",
     "ui/specs/hunter/dps/apls/walk_in.apl.siml": "6a7da5602a5146904880fabe86b7ef29c86ebb95e3ee0bf7e50c11412f70d87f",

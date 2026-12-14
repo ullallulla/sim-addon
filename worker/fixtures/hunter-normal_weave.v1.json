@@ -1,6 +1,6 @@
 {
   "character_level": 60,
-  "engine_revision": "f0b470f07bf5b5f56106c9caadc97c379e0f961c",
+  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
   "input": {
     "encounter": {
       "apiVersion": 4,
@@ -742,6 +742,25 @@
                           "rank": 6,
                           "spellId": 20904
                         }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Aimed Shot"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "spellId": 2643
+                        }
+                      },
+                      "condition": {
+                        "variableRef": {
+                          "name": "Use Multi-Shot"
+                        }
                       }
                     }
                   },
@@ -806,21 +825,58 @@
                         }
                       },
                       "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "spellTimeToReady": {
-                              "spellId": {
-                                "rank": 6,
-                                "spellId": 20904
+                        "and": {
+                          "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Use Arcane Shot"
+                              }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "spellTimeToReady": {
+                                          "spellId": {
+                                            "rank": 6,
+                                            "spellId": 20904
+                                          }
+                                        }
+                                      },
+                                      "op": "OpGt",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "0.5s"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "or": {
+                                          "vals": [
+                                            {
+                                              "variableRef": {
+                                                "name": "Use Aimed Shot"
+                                              }
+                                            },
+                                            {
+                                              "variableRef": {
+                                                "name": "Use Multi-Shot"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
                               }
                             }
-                          },
-                          "op": "OpGt",
-                          "rhs": {
-                            "const": {
-                              "val": "0.5s"
-                            }
-                          }
+                          ]
                         }
                       }
                     }
@@ -1013,39 +1069,80 @@
                         "and": {
                           "vals": [
                             {
-                              "cmp": {
-                                "lhs": {
-                                  "spellTimeToReady": {
-                                    "spellId": {
-                                      "rank": 6,
-                                      "spellId": 20904
+                              "or": {
+                                "vals": [
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "spellTimeToReady": {
+                                          "spellId": {
+                                            "rank": 6,
+                                            "spellId": 20904
+                                          }
+                                        }
+                                      },
+                                      "op": "OpGt",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "1s"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "or": {
+                                          "vals": [
+                                            {
+                                              "variableRef": {
+                                                "name": "Use Aimed Shot"
+                                              }
+                                            },
+                                            {
+                                              "variableRef": {
+                                                "name": "Use Multi-Shot"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
                                     }
                                   }
-                                },
-                                "op": "OpGt",
-                                "rhs": {
-                                  "const": {
-                                    "val": "1s"
-                                  }
-                                }
+                                ]
                               }
                             },
                             {
-                              "cmp": {
-                                "lhs": {
-                                  "spellTimeToReady": {
-                                    "spellId": {
-                                      "rank": 8,
-                                      "spellId": 14287
+                              "or": {
+                                "vals": [
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "spellTimeToReady": {
+                                          "spellId": {
+                                            "rank": 8,
+                                            "spellId": 14287
+                                          }
+                                        }
+                                      },
+                                      "op": "OpGt",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "1s"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "variableRef": {
+                                          "name": "Use Arcane Shot"
+                                        }
+                                      }
                                     }
                                   }
-                                },
-                                "op": "OpGt",
-                                "rhs": {
-                                  "const": {
-                                    "val": "1s"
-                                  }
-                                }
+                                ]
                               }
                             },
                             {
@@ -1164,6 +1261,30 @@
                 ],
                 "type": "TypeAPL",
                 "valueVariables": [
+                  {
+                    "name": "Use Aimed Shot",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Multi-Shot",
+                    "value": {
+                      "const": {
+                        "val": "false"
+                      }
+                    }
+                  },
+                  {
+                    "name": "Use Arcane Shot",
+                    "value": {
+                      "const": {
+                        "val": "true"
+                      }
+                    }
+                  },
                   {
                     "name": "Ranged range",
                     "value": {
