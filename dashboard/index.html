@@ -29,18 +29,105 @@
     </nav>
     <div class="workspace">
     <section class="panel import" aria-labelledby="export-title">
-      <h2 id="export-title">Import from WoW</h2>
-      <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here. <a href="/guide">New to NeedSim? Read the quick start.</a></p>
-      <label for="export-text" class="field-label">Paste your NeedSim export here</label>
-      <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="load-note import-status import-error"></textarea>
-      <div id="load-confirm" class="load-confirm" role="group" aria-labelledby="load-confirm-text" hidden>
-        <p id="load-confirm-text">The box holds an export that has not been imported yet. Replace it?</p>
-        <div class="actions">
-          <button id="load-replace" type="button" class="secondary">Replace</button>
-          <button id="load-keep" type="button" class="secondary">Keep mine</button>
+      <div class="source-head">
+        <h2 id="export-title">Character</h2>
+        <div class="source-tabs" role="tablist" aria-label="Character source">
+          <button id="source-paste" type="button" class="source-tab active" role="tab" aria-selected="true">Paste from WoW</button>
+          <button id="source-builder" type="button" class="source-tab" role="tab" aria-selected="false">Reference / Custom</button>
         </div>
       </div>
-      <p id="load-note" class="load-note" role="status" hidden></p>
+      <div id="source-paste-pane">
+        <p class="muted">Click Sim on a loot roll in WoW, press Ctrl+C in the export window, then paste here. <a href="/guide">New to NeedSim? Read the quick start.</a></p>
+        <label for="export-text" class="field-label">Paste your NeedSim export here</label>
+        <textarea id="export-text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="load-note import-status import-error"></textarea>
+        <div id="load-confirm" class="load-confirm" role="group" aria-labelledby="load-confirm-text" hidden>
+          <p id="load-confirm-text">The box holds an export that has not been imported yet. Replace it?</p>
+          <div class="actions">
+            <button id="load-replace" type="button" class="secondary">Replace</button>
+            <button id="load-keep" type="button" class="secondary">Keep mine</button>
+          </div>
+        </div>
+        <p id="load-note" class="load-note" role="status" hidden></p>
+      </div>
+      <div id="source-builder-pane" class="char-builder" hidden>
+        <p class="muted">Pick any upstream WoWSims Forever reference spec, or customize class, race, professions, class options, and talents manually — no WoW export needed.</p>
+        <div class="builder-grid">
+          <div class="builder-field">
+            <label for="builder-class" class="field-label">Class</label>
+            <select id="builder-class" disabled><option value="">Loading classes…</option></select>
+          </div>
+          <div class="builder-field">
+            <label for="builder-spec" class="field-label">Reference spec</label>
+            <select id="builder-spec" disabled><option value="">Loading specs…</option></select>
+          </div>
+          <div class="builder-field">
+            <label for="builder-race" class="field-label">Race</label>
+            <select id="builder-race" disabled><option value="">Loading races…</option></select>
+          </div>
+          <div class="builder-field">
+            <label for="builder-gear-mode" class="field-label">Starting gear</label>
+            <select id="builder-gear-mode">
+              <option value="reference">Upstream reference gear</option>
+              <option value="empty">Empty gear (build in Gear Optimizer)</option>
+            </select>
+          </div>
+          <div class="builder-field">
+            <label for="builder-prof1" class="field-label">Profession 1 (300)</label>
+            <select id="builder-prof1"></select>
+          </div>
+          <div class="builder-field">
+            <label for="builder-prof2" class="field-label">Profession 2 (300)</label>
+            <select id="builder-prof2"></select>
+          </div>
+        </div>
+        <div id="builder-warrior-opts" class="builder-class-opts" hidden>
+          <label class="field-label"><input id="builder-bs-rank7" type="checkbox"> Battle Shout Rank 7 learned <span class="hint">Book rank from AQ20.</span></label>
+        </div>
+        <div id="builder-hunter-opts" class="builder-class-opts" hidden>
+          <div class="builder-grid">
+            <div class="builder-field">
+              <label for="builder-hunter-ammo" class="field-label">Ammunition</label>
+              <select id="builder-hunter-ammo"></select>
+            </div>
+            <div class="builder-field">
+              <label for="builder-hunter-quiver" class="field-label">Quiver</label>
+              <select id="builder-hunter-quiver"></select>
+            </div>
+            <div class="builder-field">
+              <label for="builder-hunter-pet" class="field-label">Pet family</label>
+              <select id="builder-hunter-pet"></select>
+            </div>
+            <div id="builder-hunter-speed-wrap" class="builder-field" hidden>
+              <label for="builder-hunter-speed" class="field-label">Pet attack speed passive</label>
+              <select id="builder-hunter-speed"></select>
+            </div>
+          </div>
+          <label id="builder-hunter-cobra-wrap" class="field-label" hidden><input id="builder-hunter-cobra" type="checkbox"> Pet has Cobra Reflexes</label>
+        </div>
+        <div id="builder-candidate-section" class="builder-candidate">
+          <label for="builder-cand-search" class="field-label">Dropped item to compare <span class="hint">Optional. Pick any chest, ring, trinket, weapon, or ranged item to compare against this character, or leave blank to simulate baseline DPS.</span></label>
+          <div id="builder-cand-selected" class="builder-cand-selected" hidden>
+            <span id="builder-cand-display"></span>
+            <select id="builder-cand-suffix" aria-label="Random suffix" hidden></select>
+            <button id="builder-cand-clear" type="button" class="secondary">Remove</button>
+          </div>
+          <div class="builder-cand-controls">
+            <select id="builder-cand-slot" aria-label="Slot filter">
+              <option value="comparable">All comparable slots</option>
+              <option value="chest">Chest</option>
+              <option value="finger">Ring</option>
+              <option value="trinket">Trinket</option>
+              <option value="weapon">Weapon / Off-hand</option>
+              <option value="ranged">Ranged / Relic</option>
+            </select>
+            <input id="builder-cand-search" type="search" placeholder="Search item name or ID…" autocomplete="off" spellcheck="false">
+          </div>
+          <p id="builder-cand-status" class="muted" role="status" hidden></p>
+          <ul id="builder-cand-results" class="bulk-search-results" hidden></ul>
+        </div>
+        <p id="builder-status" class="muted builder-status" role="status" hidden></p>
+        <ul id="builder-warnings" class="builder-warnings muted" hidden></ul>
+      </div>
       <div class="settings">
         <label for="rotation" class="field-label">Rotation (how the simulator plays your character)</label>
         <select id="rotation" disabled><option value="">Loading rotations…</option></select>
@@ -64,7 +151,7 @@
         </div>
         <section class="talent-choice" aria-labelledby="talents-title">
           <p id="talents-title" class="field-label">Talents</p>
-          <p id="talents-summary" class="muted" role="status">Paste an export to view or change your character's talents.</p>
+          <p id="talents-summary" class="muted" role="status">Loading talent trees…</p>
           <div class="actions">
             <button id="talents-edit" type="button" class="secondary" disabled>Edit talents</button>
             <button id="talents-reset" type="button" class="secondary" hidden>Reset to exported</button>
@@ -128,8 +215,9 @@
           </div>
         </details>
       </div>
-      <div class="actions">
+      <div class="actions import-actions">
         <button id="import-submit" type="button" disabled>Import &amp; simulate</button>
+        <button id="sim-baseline" type="button" class="secondary" disabled>Simulate character DPS</button>
         <button id="paste-clipboard" type="button" class="secondary">Paste from clipboard</button>
         <button id="export-clear" type="button" class="secondary">Clear</button>
       </div>
@@ -139,8 +227,11 @@
           <p class="muted">Select multiple items in any slot—or paste a <code>/needsim bags</code> export from WoW—to test every valid combination and find the highest DPS. Change enchants on equipped or added items, or uncheck any item to exclude it from the simulation.</p>
         </div>
         <div id="bulk-empty-export" class="bulk-empty">
-          <p class="muted">Paste a NeedSim export (<code>/needsim bags</code> in WoW to include your bags, or any loot-roll export) or load the example character.</p>
-          <button id="bulk-try-example" type="button" class="secondary">Load example character</button>
+          <p class="muted">Paste a NeedSim export (<code>/needsim bags</code> in WoW to include your bags, or any loot-roll export), choose any upstream reference spec, or load the example character.</p>
+          <div class="actions">
+            <button id="bulk-open-builder" type="button">Choose a reference spec</button>
+            <button id="bulk-try-example" type="button" class="secondary">Load example character</button>
+          </div>
         </div>
         <p id="bulk-tank-note" class="bulk-banner" role="note" hidden>Tank rotation selected: Gear Optimizer ranks loadouts by <strong>DPS only</strong>. Threat (TPS) and damage taken (DTPS) are not optimized.</p>
         <p id="bulk-bag-status" class="bulk-bag-status" role="status" hidden></p>
@@ -230,9 +321,10 @@
       </div>
       <p id="elapsed" class="muted" hidden></p>
       <div id="comparison-empty" class="empty-state" hidden>
-        <p>After you import an export, the result appears here: your DPS with your current gear and with the item, in each slot it fits, and whether that is an upgrade.</p>
-        <p class="muted">No export from the game yet? Run the example: a real export of a level-60 Fury Warrior, with a chest piece as the drop. It is marked as the example everywhere it appears.</p>
+        <p>After you import an export or choose a reference spec, the result appears here: your character's DPS, and when comparing a drop, every slot it fits and whether it is an upgrade.</p>
+        <p class="muted">No export from the game yet? Pick any class and upstream reference spec, or run the Fury Warrior example.</p>
         <div class="actions">
+          <button id="open-builder-empty" type="button">Choose a reference spec</button>
           <button id="try-example" type="button" class="secondary">Try an example</button>
           <a href="/guide">Read the quick start</a>
         </div>
@@ -310,6 +402,19 @@
             <tbody id="bulk-rows"></tbody>
           </table>
           <ul id="bulk-notes" class="muted"></ul>
+        </div>
+        <div id="baseline-result" hidden>
+          <div id="baseline-metrics" class="metrics"></div>
+          <p id="baseline-uncertainty" class="muted"></p>
+          <ul id="baseline-notes" class="muted"></ul>
+          <section id="baseline-breakdown" hidden>
+            <h3>Damage breakdown</h3>
+            <table id="baseline-breakdown-table" class="stacks">
+              <caption class="muted">Average damage to the target per second by source, largest first. Casts are per fight.</caption>
+              <thead><tr><th scope="col">Source</th><th scope="col">DPS</th><th scope="col">Share</th><th scope="col">Casts</th></tr></thead>
+              <tbody id="baseline-breakdown-rows"></tbody>
+            </table>
+          </section>
         </div>
         <p id="result-context" class="muted"></p>
         <p id="result-certainty" class="muted"></p>

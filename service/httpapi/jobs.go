@@ -29,9 +29,10 @@ type ComparisonJob struct {
 	CompletedAt *time.Time               `json:"completed_at,omitempty"`
 	Result      *worker.ComparisonResult `json:"result,omitempty"`
 	// Placements holds a version 2 result. A job carries exactly one of Result
-	// (comparison version 1), Placements (version 2), or Bulk (Gear Optimizer).
+	// (comparison version 1), Placements (version 2), Bulk (Gear Optimizer), or Baseline (single character sim).
 	Placements *worker.PlacementResult `json:"placements,omitempty"`
 	Bulk       *worker.BulkResult      `json:"bulk,omitempty"`
+	Baseline   *worker.BaselineResult  `json:"baseline,omitempty"`
 	Progress   *worker.BulkProgress    `json:"progress,omitempty"`
 	Error      *protocol.Error         `json:"error,omitempty"`
 	// Import identifies the export, settings and engine behind a job created by
@@ -104,6 +105,7 @@ func (jobs *comparisonJobs) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/cancel", jobs.cancel)
 	mux.HandleFunc("/api/v1/comparison-jobs/{id}/export", jobs.getExport)
 	mux.HandleFunc("/api/v1/imports", jobs.importExport)
+	mux.HandleFunc("/api/v1/simulate-export", jobs.simulateExport)
 	mux.HandleFunc("/api/v1/bulk-jobs", jobs.submitBulk)
 }
 
@@ -114,9 +116,13 @@ type jobWork struct {
 	compare    *worker.Comparison
 	placements *worker.PlacementComparison
 	bulk       *worker.BulkRequest
+	baseline   *worker.BaselineJob
 }
 
 func (w jobWork) requestID() string {
+	if w.baseline != nil && w.baseline.Job != nil {
+		return w.baseline.Job.RequestID
+	}
 	if w.bulk != nil && w.bulk.Export != nil {
 		return w.bulk.Export.RequestID
 	}
@@ -155,8 +161,11 @@ func (jobs *comparisonJobs) enqueueLocked(work jobWork, info *ImportInfo, bulkMe
 		return ComparisonJob{}, nil, &protocol.Error{Code: "worker_busy", Message: fmt.Sprintf("%d comparisons are already waiting behind the running one; try again when one finishes.", len(jobs.queue))}
 	}
 	kind := ""
-	if work.bulk != nil {
+	switch {
+	case work.bulk != nil:
 		kind = "bulk"
+	case work.baseline != nil:
+		kind = "baseline"
 	}
 	job := ComparisonJob{ID: rand.Text(), Kind: kind, RequestID: work.requestID(), State: "queued", Sequence: 1, QueuedAt: time.Now().UTC(), Import: info, BulkMeta: bulkMeta}
 	row, err := storedJob(job)
@@ -165,6 +174,8 @@ func (jobs *comparisonJobs) enqueueLocked(work jobWork, info *ImportInfo, bulkMe
 		switch {
 		case work.bulk != nil:
 			comparison, err = json.Marshal(work.bulk)
+		case work.baseline != nil:
+			comparison, err = json.Marshal(work.baseline)
 		case work.placements != nil:
 			comparison, err = json.Marshal(work.placements)
 		default:
@@ -354,6 +365,7 @@ func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work job
 	var result *worker.ComparisonResult
 	var placements *worker.PlacementResult
 	var bulkResult *worker.BulkResult
+	var baselineResult *worker.BaselineResult
 	var failure *protocol.Error
 	switch {
 	case work.bulk != nil:
@@ -366,6 +378,16 @@ func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work job
 			record.changed = make(chan struct{})
 			jobs.mu.Unlock()
 		})
+	case work.baseline != nil:
+		var single *worker.Result
+		single, failure = jobs.options.Worker.Run(ctx, work.baseline.Job)
+		if failure == nil && single != nil {
+			baselineResult = &worker.BaselineResult{
+				Result:      single,
+				Assumptions: work.baseline.Assumptions,
+				Tank:        work.baseline.Tank,
+			}
+		}
 	case work.placements != nil:
 		placements, failure = jobs.options.Worker.ComparePlacements(ctx, work.placements)
 	default:
@@ -382,7 +404,7 @@ func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work job
 			failure.Code = "simulation_timeout"
 		}
 	}
-	if failure == nil && !completeResult(result, placements, bulkResult) {
+	if failure == nil && !completeResult(result, placements, bulkResult, baselineResult) {
 		failure = &protocol.Error{Code: "comparison_result_invalid", Message: "The worker returned an incomplete comparison."}
 	}
 	jobs.mu.Lock()
@@ -392,7 +414,7 @@ func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work job
 	if failure != nil {
 		job.State, job.Error = "failed", failure
 	} else {
-		job.State, job.Result, job.Placements, job.Bulk = "complete", result, placements, bulkResult
+		job.State, job.Result, job.Placements, job.Bulk, job.Baseline = "complete", result, placements, bulkResult, baselineResult
 	}
 	// Release the worker under mu, in the same section that publishes the terminal
 	// state, so the next job (or direct request) is never refused by a gate still
@@ -404,7 +426,10 @@ func (jobs *comparisonJobs) run(ctx context.Context, record *jobRecord, work job
 }
 
 // completeResult checks the one result a finished job must carry.
-func completeResult(result *worker.ComparisonResult, placements *worker.PlacementResult, bulk *worker.BulkResult) bool {
+func completeResult(result *worker.ComparisonResult, placements *worker.PlacementResult, bulk *worker.BulkResult, baseline *worker.BaselineResult) bool {
+	if baseline != nil {
+		return baseline.Result != nil && baseline.Result.Status == "complete"
+	}
 	if bulk != nil {
 		return bulk.Status == "complete" && len(bulk.TopResults) > 0
 	}
@@ -602,6 +627,7 @@ type HistoryEntry struct {
 	BulkCombinations int              `json:"bulk_combinations,omitempty"`
 	BulkBestDelta    *float64         `json:"bulk_best_delta,omitempty"`
 	BulkBestOutcome  string           `json:"bulk_best_outcome,omitempty"`
+	BaselineDPS      *float64         `json:"baseline_dps,omitempty"`
 	// Loadable marks an imported comparison or bulk job, whose export and settings the dashboard can load to run it again.
 	Loadable bool `json:"loadable,omitempty"`
 	// Example marks a comparison of the dashboard's example export, not the friend's own character.
@@ -649,6 +675,10 @@ func (jobs *comparisonJobs) history(w http.ResponseWriter, r *http.Request) {
 			entry.Rotation, entry.Preset = job.BulkMeta.Rotation, job.BulkMeta.Preset
 			entry.BulkCombinations = job.BulkMeta.Combinations
 			entry.Loadable, entry.Example, entry.Options = true, job.BulkMeta.Example, job.BulkMeta.Options
+		}
+		if job.Baseline != nil && job.Baseline.Result != nil {
+			dps := job.Baseline.Result.DPS
+			entry.BaselineDPS = &dps
 		}
 		if job.Bulk != nil {
 			entry.BulkCombinations = job.Bulk.Combinations

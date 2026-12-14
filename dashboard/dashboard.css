@@ -650,3 +650,73 @@ footer { margin-top: 28px; font-size: var(--text-small); max-width: 720px; }
 }
 .talent-help { margin: 0; font-size: var(--text-small); }
 .talent-modal-foot .actions { margin: 0; }
+
+/* ---- Character source switcher and Reference / Custom builder -------------------------------- */
+.source-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--s2) var(--s3); margin-bottom: var(--s2);
+}
+.source-tabs {
+  display: inline-flex; padding: 3px; border-radius: 8px;
+  background: #0e1420; border: 1px solid #30394a; gap: 3px;
+}
+.source-tab {
+  min-height: 30px; padding: 4px 11px; border: 0; border-radius: 6px;
+  background: transparent; color: #a2adc2; font-size: var(--text-small); font-weight: var(--weight-strong);
+  cursor: pointer; transition: background 120ms ease, color 120ms ease;
+}
+.source-tab:hover { color: #e6eaf2; background: #1a2335; }
+.source-tab.active { background: #263148; color: #f0d297; }
+.source-tab:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
+
+.char-builder { margin-top: var(--s2); }
+.char-builder > p.muted { margin-top: 0; font-size: var(--text-small); }
+.builder-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) var(--s3);
+}
+@media (max-width: 560px) {
+  .builder-grid { grid-template-columns: 1fr; }
+}
+.builder-field { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.builder-field .field-label { margin: 4px 0 0; font-size: var(--text-small); }
+.builder-field select { width: 100%; min-width: 0; }
+
+.builder-class-opts {
+  margin-top: var(--s3); padding: var(--s2) var(--s3);
+  border: 1px solid #2b3446; border-radius: 8px; background: #121824;
+}
+.builder-class-opts .field-label { margin: 6px 0 4px; font-size: var(--text-small); }
+
+.builder-candidate {
+  margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid #263042;
+}
+.builder-candidate > .field-label { margin: 4px 0 var(--s2); }
+.builder-cand-controls { display: grid; grid-template-columns: minmax(140px, 0.9fr) minmax(0, 1.3fr); gap: var(--s2); }
+@media (max-width: 560px) {
+  .builder-cand-controls { grid-template-columns: 1fr; }
+}
+.builder-cand-controls input[type="search"] {
+  width: 100%; min-height: 36px; padding: 6px 10px;
+  border: 1px solid #43516a; border-radius: 6px;
+  background: #0e1420; color: #e6eaf2; font-size: var(--text-small);
+}
+.builder-cand-controls input[type="search"]:focus-visible { outline: 2px solid #f0d297; outline-offset: 2px; }
+.builder-cand-selected {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2);
+  margin: 0 0 var(--s2); padding: 8px 10px;
+  border: 1px solid #3c4860; border-radius: 8px; background: #101722;
+}
+.builder-cand-selected #builder-cand-display { flex: 1 1 auto; min-width: 0; }
+.builder-cand-selected select { max-width: 220px; }
+.builder-cand-selected button { padding: 4px 10px; font-size: var(--text-small); min-height: 30px; }
+.builder-status { font-size: var(--text-small); margin: var(--s2) 0 0; }
+.builder-warnings { font-size: var(--text-small); margin: var(--s1) 0 0; padding-left: 18px; color: #f0d297; }
+
+#baseline-breakdown-table { width: 100%; border-collapse: collapse; margin: var(--s3) 0; font-variant-numeric: tabular-nums; }
+#baseline-breakdown-table caption { text-align: left; margin-bottom: var(--s2); font-size: var(--text-small); }
+#baseline-breakdown-table th { font-size: var(--text-label); color: #a2adc2; text-transform: uppercase; letter-spacing: .05em; font-weight: var(--weight-strong); padding: var(--s2) var(--s3); border-bottom: 1px solid #30394a; vertical-align: bottom; }
+#baseline-breakdown-table td { padding: 6px var(--s3); vertical-align: top; }
+#baseline-breakdown-table th:first-child, #baseline-breakdown-table td:first-child { text-align: left; padding-left: 0; }
+#baseline-breakdown-table td:not(:first-child), #baseline-breakdown-table th:not(:first-child) { text-align: right; white-space: nowrap; }
+#baseline-breakdown-table tr.total td { font-weight: var(--weight-strong); border-top: 1px solid var(--border, #8884); }
+#baseline-notes { padding-left: 20px; font-size: var(--text-small); }

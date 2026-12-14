@@ -92,6 +92,7 @@ function renderJob(job) {
   const active = stages.indexOf(job.state);
   const imported = Boolean(job.import);
   const isBulk = job.kind === "bulk" || Boolean(job.bulk);
+  const isBaseline = job.kind === "baseline" || Boolean(job.baseline);
   document.querySelectorAll("[data-step]").forEach((step, index) => {
     step.classList.toggle("active", index === active);
     step.classList.toggle("done", active > index);
@@ -107,6 +108,13 @@ function renderJob(job) {
     failed: canceled
       ? "The Gear Optimizer run was canceled. Press Find highest DPS to run it again."
       : "The Gear Optimizer run failed. Check the error below and try again.",
+  }[job.state] : isBaseline ? {
+    queued: "Character simulation accepted. Starts when runs ahead finish…",
+    running: "Simulating this character's gear, talents, rotation, and buffs…",
+    complete: "Finished: character simulation complete.",
+    failed: canceled
+      ? "The character simulation was canceled. Press Simulate character DPS to run it again."
+      : "The character simulation failed. Check the error below and try again.",
   }[job.state] : {
     queued: imported ? "Export accepted. It starts when the comparisons ahead of it finish…" : "Fixture accepted. It starts when the comparisons ahead of it finish…",
     running: "Simulating your current gear, then the item in each slot it fits, with the same settings…",
@@ -127,12 +135,17 @@ function renderJob(job) {
   markShownJob();
   showImportDetails(job.import);
   showError(job.error?.message || "", job.error?.code || "");
-  const result = job.bulk || job.placements || job.result;
+  const result = job.baseline || job.bulk || job.placements || job.result;
   byId("results").hidden = job.state !== "complete" || !result;
   if (job.state !== "complete" || !result) return;
-  byId("single-result").hidden = Boolean(job.placements || job.bulk);
+  byId("single-result").hidden = Boolean(job.placements || job.bulk || job.baseline);
   byId("placement-result").hidden = !job.placements;
   byId("bulk-result").hidden = !job.bulk;
+  byId("baseline-result").hidden = !job.baseline;
+  if (job.baseline) {
+    renderBaselineResult(job);
+    return;
+  }
   if (job.bulk) {
     renderBulkResult(job);
     return;
@@ -350,6 +363,9 @@ function itemNames(items) {
 function entryItem(entry, fallback) {
   if (entry.kind === "bulk") {
     return `Gear Optimizer (${number(entry.bulk_combinations || 0)} combos)`;
+  }
+  if (entry.kind === "baseline") {
+    return "Character sim";
   }
   if (entry.candidate) return itemName(entry.candidate, entry.candidate_quality, entry.candidate_item_id);
   if (entry.candidate_item_id) return itemName(`Item ${entry.candidate_item_id}`, entry.candidate_quality, entry.candidate_item_id);
@@ -890,6 +906,66 @@ function renderPlacements(job) {
   byId("summary-path").textContent = result.artifacts.summary;
 }
 
+function renderBaselineResult(job) {
+  const wrap = job.baseline;
+  const res = wrap?.result;
+  if (!res) return;
+  const cards = [
+    metric("Average DPS", number(res.dps), `σ ${number(res.dps_stdev)} · ${number(res.iterations)} fights`),
+  ];
+  if (wrap.tank && res.tank) {
+    cards.push(
+      metric("Threat (TPS)", number(res.tank.tps), `σ ${number(res.tank.tps_stdev)}`),
+      metric("Damage taken (DTPS)", number(res.tank.dtps), `σ ${number(res.tank.dtps_stdev)}`),
+    );
+  }
+  byId("baseline-metrics").replaceChildren(...cards);
+  const ci = res.uncertainty?.confidence_interval;
+  byId("baseline-uncertainty").textContent = ci
+    ? `95% confidence interval for average DPS: ${number(ci.lower)} to ${number(ci.upper)} DPS (±${number(Math.max(0, ci.upper - res.dps))}).`
+    : "";
+  const notes = byId("baseline-notes");
+  notes.replaceChildren();
+  for (const text of wrap.assumptions || []) {
+    const li = document.createElement("li");
+    li.textContent = text;
+    notes.append(li);
+  }
+  const abilities = Array.isArray(res.abilities) ? res.abilities : [];
+  const breakdown = byId("baseline-breakdown");
+  breakdown.hidden = abilities.length === 0;
+  if (abilities.length > 0) {
+    const rows = byId("baseline-breakdown-rows");
+    rows.replaceChildren();
+    const totalDPS = abilities.reduce((sum, a) => sum + (a.dps || 0), 0) || res.dps || 1;
+    const sorted = [...abilities].sort((a, b) => (b.dps || 0) - (a.dps || 0));
+    for (const ability of sorted) {
+      const row = document.createElement("tr");
+      cell(row, abilityLabel(ability));
+      cell(row, number(ability.dps));
+      cell(row, `${number(((ability.dps || 0) / totalDPS) * 100)}%`);
+      cell(row, ability.casts === 0 ? "n/a" : number(ability.casts));
+      rows.append(row);
+    }
+    const total = document.createElement("tr");
+    total.className = "total";
+    cell(total, "Total shown");
+    cell(total, number(totalDPS));
+    cell(total, "100%");
+    cell(total, "");
+    rows.append(total);
+    labelCells(byId("baseline-breakdown-table"));
+  }
+  byId("result-context").textContent = `Setup: ${setupWords(job.import)}; single character simulation (no dropped item compared).`;
+  byId("result-certainty").textContent = "How sure: the 95% interval covers simulation noise only, not differences in how you play.";
+  byId("completed").textContent = `Completed ${new Date(job.completed_at).toLocaleString()} · ${number(res.iterations)} simulated fights · ${number((res.elapsed_ms || 0) / 1000)} seconds`;
+  byId("revision").textContent = res.engine_revision || "";
+  byId("request-id").textContent = res.request_id || "";
+  byId("comparison-id").textContent = res.run_id || "";
+  byId("request-path").textContent = res.artifacts?.input || "";
+  byId("summary-path").textContent = res.artifacts?.result || "";
+}
+
 async function cancelCurrentJob() {
   if (!currentJob) return;
   const button = byId("job-cancel");
@@ -922,6 +998,9 @@ const finishedMeanwhile = new Map(); // id -> history entry
 let historyTimer;
 
 function verdictText(entry) {
+  if (entry.kind === "baseline" && entry.state === "complete" && typeof entry.baseline_dps === "number") {
+    return `${number(entry.baseline_dps)} DPS`;
+  }
   if (entry.kind === "bulk" && entry.state === "complete" && typeof entry.bulk_best_delta === "number") {
     const label = (outcomeNames[entry.bulk_best_outcome] || entry.bulk_best_outcome || "").split(" —")[0];
     return `Best: ${signed(entry.bulk_best_delta)} DPS${label ? ` (${label})` : ""}`;
@@ -1049,6 +1128,7 @@ function replaceBoxThen(action) {
 // service marks its comparisons as the example, which the page shows wherever they appear.
 async function applyExample() {
   hideLoadPrompt();
+  setCharacterSource("paste", { skipBuild: true });
   let data;
   try {
     data = await jsonRequest("/api/v1/example-export");
@@ -2101,6 +2181,15 @@ function rotationChanged(byUser) {
     if (byUser && exportClass) localStorage.setItem(CLASS_ROTATION_KEY + exportClass, byId("rotation").value);
   } catch { /* ignore */ }
   if (byUser) byId("rotation-note").hidden = true; // it described the automatic choice
+  if (byUser && activeCharacterSource === "builder" && builderData) {
+    const rot = currentRotation();
+    if (rot && rot.class !== byId("builder-class").value) {
+      clearBuilderCandidate();
+      populateBuilderMenusForClass(rot.class, { preferredRotation: rot.name });
+      buildCharacterFromBuilder({ resetTalents: true });
+    }
+  }
+  if (!validatedText) syncTalentsForRotationFallback();
   refreshBulkForSettingsChange();
 }
 
@@ -2157,7 +2246,9 @@ function showExportContext(text, requestId) {
   const bagCount = Array.isArray(character?.bag_items) ? character.bag_items.length : 0;
   const candEl = byId("ctx-candidate");
   if (parsed?.trigger?.type === "bags") {
-    candEl.textContent = `Bag export (${bagCount} equippable ${bagCount === 1 ? "item" : "items"} scanned)`;
+    candEl.textContent = parsed?.session_id === "needsim-builder"
+      ? "No dropped item selected (baseline sim or Gear Optimizer)"
+      : `Bag export (${bagCount} equippable ${bagCount === 1 ? "item" : "items"} scanned)`;
   } else if (parsed?.candidate?.item?.id > 0) {
     candEl.replaceChildren(
       itemName(candidateName(parsed.candidate), linkQuality(parsed.candidate?.item?.link), parsed.candidate.item.id, {
@@ -2284,6 +2375,7 @@ async function validateExport({ preserveRotation = false, skipBulkInspect = fals
   updateImportButton();
   if (!text.trim()) {
     resetImportView();
+    syncTalentsForRotationFallback();
     return;
   }
   // Compare bytes, not characters: the service limit is 256 KiB of UTF-8.
@@ -2338,18 +2430,38 @@ function scheduleValidation() {
   validateTimer = setTimeout(validateExport, VALIDATE_DELAY_MS);
 }
 
-// Why Import & simulate is unavailable right now, or "" when it can be used.
-// Why Import & simulate is disabled, most useful first. Nothing is said about the simulator or the rotation menu
-// before they have had a chance to answer, so a page that is still loading does not flash a warning.
-function importBlocker() {
-  if (submitting) return "Importing…";
+// Why a character simulation (without a dropped item) is unavailable, or "" when it can run.
+function baselineBlocker() {
+  if (submitting) return "Running…";
   if (workerChecked && !workerReady) return "The simulator is unavailable (see the status at the top), so nothing can be simulated.";
   const range = optionRangeProblem();
   if (range) return range;
   const talentIssue = customTalentProblem();
   if (talentIssue) return talentIssue;
-  if (validatedText === null || validatedText !== byId("export-text").value) return "Paste a complete export above; Import & simulate is enabled once it checks out.";
+  if (validatedText === null || validatedText !== byId("export-text").value) {
+    return activeCharacterSource === "builder"
+      ? "Preparing the character setup…"
+      : "Paste a complete export above, or switch to Reference / Custom to build a character without an export.";
+  }
   if (!rotationMenu.size || !workerChecked) return "Waiting for the service…";
+  return "";
+}
+
+function hasCandidateItemInExport(text) {
+  const parsed = parsedExport(text);
+  if (!parsed) return false;
+  if (parsed.trigger?.type === "bags") return Number(parsed.candidate?.item?.id) > 0;
+  return Number(parsed.candidate?.item?.id) > 0;
+}
+
+// Why Import & simulate is disabled, most useful first. Nothing is said about the simulator or the rotation menu
+// before they have had a chance to answer, so a page that is still loading does not flash a warning.
+function importBlocker() {
+  const base = baselineBlocker();
+  if (base) return base;
+  if (!hasCandidateItemInExport(validatedText)) {
+    return "Pick a dropped item to compare, press Simulate character DPS, or switch to Gear Optimizer.";
+  }
   return "";
 }
 
@@ -2374,10 +2486,28 @@ function optionRangeProblem() {
 
 function updateImportButton() {
   const blocker = importBlocker();
-  byId("import-submit").disabled = Boolean(blocker);
-  byId("import-note").textContent = `${blocker || "Ready: press Import & simulate or Ctrl+Enter."} ${clipboardReadable
-    ? "Press Ctrl+V in the field, or use Paste from clipboard."
-    : "The clipboard button is unavailable in this browser context: click the field and press Ctrl+V."}`;
+  const baseBlocker = baselineBlocker();
+  const submitBtn = byId("import-submit");
+  const simBtn = byId("sim-baseline");
+  submitBtn.disabled = Boolean(blocker);
+  submitBtn.textContent = activeCharacterSource === "builder" ? "Compare item" : "Import & simulate";
+  simBtn.disabled = Boolean(baseBlocker);
+  // Promote "Simulate character DPS" visually when a valid character has no dropped item selected.
+  const promoteBaseline = !baseBlocker && Boolean(blocker);
+  simBtn.classList.toggle("secondary", !promoteBaseline);
+  submitBtn.classList.toggle("secondary", promoteBaseline);
+  const readyText = !blocker
+    ? (activeCharacterSource === "builder"
+      ? "Ready: press Compare item or Simulate character DPS."
+      : "Ready: press Import & simulate or Ctrl+Enter.")
+    : (!baseBlocker
+      ? "Ready: press Simulate character DPS, pick a dropped item to compare, or switch to Gear Optimizer."
+      : blocker);
+  byId("import-note").textContent = activeCharacterSource === "builder"
+    ? readyText
+    : `${readyText} ${clipboardReadable
+      ? "Press Ctrl+V in the field, or use Paste from clipboard."
+      : "The clipboard button is unavailable in this browser context: click the field and press Ctrl+V."}`;
 }
 
 async function followActiveJob() {
@@ -2541,6 +2671,58 @@ async function submitImport() {
   }
 }
 
+async function submitBaselineSim() {
+  clearTimeout(validateTimer);
+  if (submitting) return;
+  const text = byId("export-text").value;
+  const preset = byId("preset").value;
+  const rotation = byId("rotation").value;
+  if (!text.trim()) {
+    showImportError("No character loaded yet: paste an export or switch to Reference / Custom first.");
+    return;
+  }
+  if (!workerReady) {
+    showImportError("The simulator is unavailable, so nothing was sent.", [byId("worker").textContent]);
+    return;
+  }
+  const options = readOptions();
+  const optionsJSON = options ? JSON.stringify(options) : "";
+  const maxOptionsBytes = optionChoices?.max_options_bytes || MAX_OPTIONS_BYTES;
+  if (exportBytes(optionsJSON) > maxOptionsBytes) {
+    showImportError(`The fight and buff options are larger than the ${Math.floor(maxOptionsBytes / 1024)} KiB limit, so nothing was sent.`);
+    return;
+  }
+  validateSeq++;
+  validateController?.abort();
+  submitting = true;
+  updateButton();
+  showImportStatus("Starting character simulation…", false);
+  try {
+    const optionsQuery = options ? `&options=${encodeURIComponent(optionsJSON)}` : "";
+    const response = await fetch(`/api/v1/simulate-export?rotation=${encodeURIComponent(rotation)}&preset=${encodeURIComponent(preset)}${optionsQuery}`, {
+      method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: text,
+    });
+    const data = await response.json().catch(() => null);
+    if ((response.status === 200 || response.status === 202) && data?.job) {
+      showImported(text, data);
+    } else if (data?.error?.code === "worker_busy") {
+      showImportError(`The queue is full: ${data.error.message || "too many runs are already waiting."} Press Simulate character DPS again when one finishes.`);
+      await followActiveJob();
+    } else if (data?.error?.code === "worker_unavailable") {
+      showImportError("The simulator is unavailable.", data.error.message ? [data.error.message] : []);
+      await refreshWorker();
+    } else {
+      const [summary, details] = describeServerError(response.status, data?.error, text);
+      showImportError(summary, details);
+    }
+  } catch {
+    showImportError("The service did not answer. Press Simulate character DPS again to retry.");
+  } finally {
+    submitting = false;
+    updateButton();
+  }
+}
+
 async function pasteFromClipboard() {
   try {
     const text = await navigator.clipboard.readText();
@@ -2569,6 +2751,11 @@ function initializeImport() {
     }
   });
   byId("import-submit").addEventListener("click", submitImport);
+  byId("sim-baseline").addEventListener("click", submitBaselineSim);
+  byId("open-builder-empty").addEventListener("click", () => {
+    setCharacterSource("builder");
+    scrollToIfHidden(byId("export-title"));
+  });
   byId("export-clear").addEventListener("click", () => {
     forgetLoad();
     field.value = "";
@@ -2579,6 +2766,7 @@ function initializeImport() {
     clearTalentContext(true);
     hideRotationNote();
     resetImportView();
+    syncTalentsForRotationFallback();
     updateImportButton();
     field.focus();
   });
@@ -2592,6 +2780,7 @@ function initializeImport() {
       lastPresetKind = savedPreset === "reference" || Boolean(savedPreset?.endsWith("-reference-v1"));
     } catch { /* storage may be unavailable */ }
     syncPresetToRotation(lastPresetKind);
+    if (!validatedText) syncTalentsForRotationFallback();
     updateImportButton();
   });
   byId("rotation").addEventListener("change", () => { rotationChanged(true); refreshBulkForSettingsChange(); });
@@ -2603,6 +2792,7 @@ function initializeImport() {
   });
   initializeOptions();
   initializeTalentSelector();
+  initializeCharacterBuilder();
   initializeBulkOptimizer();
   byId("job-cancel").addEventListener("click", cancelCurrentJob);
   byId("job-follow").addEventListener("click", followNewestUnfinished);
@@ -2882,20 +3072,25 @@ function setLoadedCustomTalents(className, talentString) {
   updateTalentSummary();
 }
 
+let talentFromBuilder = false;
+
 function clearTalentContext(clearOverrides) {
   talentSyncSeq++;
   if (clearOverrides) customTalentsByClass.clear();
   talentExportClass = "";
   talentExportedString = "";
   talentExportedValid = false;
+  talentFromBuilder = false;
   talentActiveData = null;
   if (talentModalOpen) closeTalentModal();
   updateTalentSummary();
 }
 
-async function syncTalentsForExport(text, seq) {
-  const parsed = parsedExport(text);
-  const cls = String(parsed?.character?.class || "").toUpperCase();
+// Loads talent trees for the currently selected rotation's class when no export is loaded yet,
+// so talents remain viewable and editable even without pasting a character export.
+async function syncTalentsForRotationFallback() {
+  if (validatedText) return;
+  const cls = String(currentRotation()?.class || "").toUpperCase();
   if (!cls) {
     clearTalentContext(false);
     return;
@@ -2904,6 +3099,46 @@ async function syncTalentsForExport(text, seq) {
   talentExportClass = cls;
   talentExportedString = "";
   talentExportedValid = false;
+  talentFromBuilder = false;
+  if (talentActiveData && talentActiveData.class === cls) {
+    updateTalentSummary();
+    return;
+  }
+  byId("talents-summary").textContent = `Loading ${titleWord(cls)} talent trees…`;
+  byId("talents-summary").classList.remove("is-custom");
+  byId("talents-edit").disabled = true;
+  byId("talents-reset").hidden = true;
+  byId("talents-error").hidden = true;
+  try {
+    const data = await fetchClassTalents(cls);
+    if (syncId !== talentSyncSeq || validatedText) return;
+    talentActiveData = data;
+    updateTalentSummary();
+    updateImportButton();
+  } catch (err) {
+    if (syncId !== talentSyncSeq) return;
+    talentActiveData = null;
+    byId("talents-summary").textContent = `Talent trees unavailable for ${titleWord(cls)}.`;
+    byId("talents-edit").disabled = true;
+    byId("talents-reset").hidden = true;
+    byId("talents-error").textContent = err.message || "";
+    byId("talents-error").hidden = !err.message;
+  }
+}
+
+async function syncTalentsForExport(text, seq) {
+  const parsed = parsedExport(text);
+  const cls = String(parsed?.character?.class || "").toUpperCase();
+  if (!cls) {
+    clearTalentContext(false);
+    syncTalentsForRotationFallback();
+    return;
+  }
+  const syncId = ++talentSyncSeq;
+  talentExportClass = cls;
+  talentExportedString = "";
+  talentExportedValid = false;
+  talentFromBuilder = parsed?.session_id === "needsim-builder";
   byId("talents-summary").textContent = `Loading ${titleWord(cls)} talent trees…`;
   byId("talents-summary").classList.remove("is-custom");
   byId("talents-edit").disabled = true;
@@ -2940,7 +3175,7 @@ function updateTalentSummary() {
   const resetBtn = byId("talents-reset");
   const errEl = byId("talents-error");
   if (!talentExportClass || !talentActiveData) {
-    summary.textContent = "Paste an export to view or change your character's talents.";
+    summary.textContent = "Loading talent trees…";
     summary.classList.remove("is-custom");
     editBtn.disabled = true;
     resetBtn.hidden = true;
@@ -2948,6 +3183,10 @@ function updateTalentSummary() {
     return;
   }
   editBtn.disabled = false;
+  const sourceLabel = talentFromBuilder ? "Reference" : "From WoW";
+  const resetLabel = talentFromBuilder ? "Reset to reference" : "Reset to exported";
+  resetBtn.textContent = resetLabel;
+  byId("talent-modal-reset").textContent = resetLabel;
   const custom = activeCustomTalents();
   const names = talentActiveData.trees.map((t) => t.name);
   if (custom) {
@@ -2956,14 +3195,21 @@ function updateTalentSummary() {
     const expPts = talentStringPoints(talentExportedString);
     const breakdown = names.map((name, idx) => `${name} ${pts[idx]}`).join(" · ");
     summary.textContent = `Custom: ${pts.join(" / ")} (${total}/${talentActiveData.max_points} pts · ${breakdown})`
-      + (talentExportedValid ? ` — overrides exported ${expPts.join("/")}` : "");
+      + (talentExportedValid
+        ? ` — overrides ${talentFromBuilder ? "reference" : "exported"} ${expPts.join("/")}`
+        : (!validatedText ? " — will apply when you load a character" : ""));
     summary.classList.add("is-custom");
-    resetBtn.hidden = !talentExportedValid;
+    resetBtn.hidden = !talentExportedValid && Boolean(validatedText);
+    if (!validatedText) resetBtn.textContent = "Clear custom";
   } else if (talentExportedValid) {
     const pts = talentStringPoints(talentExportedString);
     const total = pts[0] + pts[1] + pts[2];
     const breakdown = names.map((name, idx) => `${name} ${pts[idx]}`).join(" · ");
-    summary.textContent = `From WoW: ${pts.join(" / ")} (${total}/${talentActiveData.max_points} pts · ${breakdown})`;
+    summary.textContent = `${sourceLabel}: ${pts.join(" / ")} (${total}/${talentActiveData.max_points} pts · ${breakdown})`;
+    summary.classList.remove("is-custom");
+    resetBtn.hidden = true;
+  } else if (!validatedText) {
+    summary.textContent = `${titleWord(talentExportClass)} talents ready — click Edit talents to customize a build, or open Reference / Custom above to load a full character.`;
     summary.classList.remove("is-custom");
     resetBtn.hidden = true;
   } else {
@@ -3221,7 +3467,12 @@ function commitDraftTalents() {
 
 function openTalentModal() {
   if (!talentActiveData || !talentExportClass) return;
-  const current = activeCustomTalents() || talentExportedString;
+  let current = activeCustomTalents() || talentExportedString;
+  if (!current && talentActiveData.presets?.length) {
+    const rot = byId("rotation").value;
+    const match = talentActiveData.presets.find((p) => p.rotation === rot) || talentActiveData.presets[0];
+    if (match?.talents) current = match.talents;
+  }
   talentDraftPoints = parseTalentsString(talentActiveData, current);
   byId("talent-modal-title").textContent = `${titleWord(talentExportClass)} Talents`;
   if (talentRenderedClass !== talentActiveData.class) {
@@ -3343,6 +3594,457 @@ function initializeTalentSelector() {
   updateTalentSummary();
 }
 
+// ---- Reference / Custom character builder (no in-game export needed) -------------
+let activeCharacterSource = "paste"; // "paste" | "builder"
+let builderData = null; // CharacterBuilderData from GET /api/v1/character-builder
+let builderLoaded = null;
+let builderInitialized = false;
+let builderBuildSeq = 0;
+let builderCandSearchTimer = null;
+let builderCandSearchSeq = 0;
+let builderCandidate = null; // { item: CatalogItemView, suffixId: number }
+
+async function loadCharacterBuilderData() {
+  for (;;) {
+    try {
+      const data = await jsonRequest("/api/v1/character-builder");
+      builderData = data;
+      populateBuilderStaticMenus(data);
+      return data;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+  }
+}
+
+function builderClassInfo(cls) {
+  return builderData?.classes?.find((c) => c.class === cls) || null;
+}
+
+function builderSpecInfo(rotation) {
+  return builderData?.specs?.find((s) => s.rotation === rotation) || null;
+}
+
+function builderRaceInfo(raceId) {
+  return builderData?.races?.find((r) => r.id === Number(raceId)) || null;
+}
+
+function populateBuilderStaticMenus(data) {
+  const classSel = byId("builder-class");
+  classSel.replaceChildren(...data.classes.map((c) => menuOption(c.class, c.label)));
+  classSel.disabled = false;
+
+  for (const id of ["builder-prof1", "builder-prof2"]) {
+    const sel = byId(id);
+    sel.replaceChildren(menuOption("0", "None"), ...data.professions.map((p) => menuOption(String(p.id), p.name)));
+  }
+
+  byId("builder-hunter-ammo").replaceChildren(
+    menuOption("0", "None"),
+    ...data.hunter.arrows.map((a) => menuOption(String(a.id), a.name)),
+  );
+  byId("builder-hunter-quiver").replaceChildren(
+    menuOption("0", "None"),
+    ...data.hunter.quivers.map((q) => menuOption(String(q.id), q.name)),
+  );
+  byId("builder-hunter-pet").replaceChildren(
+    menuOption("", "None (no pet)"),
+    ...data.hunter.pet_families.map((p) => menuOption(p.family, p.label)),
+  );
+  byId("builder-hunter-speed").replaceChildren(
+    menuOption("0", "None"),
+    ...data.hunter.attack_speed_spells.map((s) => menuOption(String(s.id), s.name)),
+  );
+}
+
+function populateBuilderMenusForClass(cls, { preferredRotation = "", keepRace = false } = {}) {
+  if (!builderData) return;
+  const info = builderClassInfo(cls) || builderData.classes[0];
+  if (!info) return;
+  byId("builder-class").value = info.class;
+
+  const specs = builderData.specs.filter((s) => s.class === info.class);
+  const specSel = byId("builder-spec");
+  specSel.replaceChildren(...specs.map((s) => {
+    const pts = (s.tree_points || []).join("/");
+    return menuOption(s.rotation, pts ? `${s.label} (${pts})` : s.label);
+  }));
+  specSel.disabled = false;
+  const chosenSpec = specs.find((s) => s.rotation === preferredRotation) || specs[0];
+  if (chosenSpec) specSel.value = chosenSpec.rotation;
+
+  const prevRace = Number(byId("builder-race").value) || 0;
+  const raceSel = byId("builder-race");
+  raceSel.replaceChildren(...info.race_ids.map((id) => {
+    const r = builderRaceInfo(id);
+    if (!r) return null;
+    const fac = r.faction === "alliance" ? "Alliance" : "Horde";
+    return menuOption(String(r.id), `${r.name} (${fac})`);
+  }).filter(Boolean));
+  raceSel.disabled = false;
+
+  if (keepRace && info.race_ids.includes(prevRace)) {
+    raceSel.value = String(prevRace);
+  } else if (chosenSpec && info.race_ids.includes(chosenSpec.race_id)) {
+    raceSel.value = String(chosenSpec.race_id);
+  }
+
+  updateBuilderClassOptionsVisibility(info.class);
+  if (chosenSpec) applyBuilderSpecDefaults(chosenSpec, { keepRace });
+}
+
+function updateBuilderClassOptionsVisibility(cls) {
+  byId("builder-warrior-opts").hidden = cls !== "WARRIOR";
+  byId("builder-hunter-opts").hidden = cls !== "HUNTER";
+  updateBuilderHunterPetControls();
+}
+
+function updateBuilderHunterPetControls() {
+  const hasPet = byId("builder-class").value === "HUNTER" && Boolean(byId("builder-hunter-pet").value);
+  byId("builder-hunter-cobra-wrap").hidden = !hasPet;
+  byId("builder-hunter-speed-wrap").hidden = !hasPet;
+}
+
+function applyBuilderSpecDefaults(spec, { keepRace = false } = {}) {
+  if (!spec) return;
+  if (!keepRace && spec.race_id) {
+    byId("builder-race").value = String(spec.race_id);
+  }
+  const profs = spec.professions || [];
+  byId("builder-prof1").value = String(profs[0] || 0);
+  byId("builder-prof2").value = String(profs[1] || 0);
+  if (spec.class === "WARRIOR") {
+    byId("builder-bs-rank7").checked = Boolean(spec.battle_shout_rank_7);
+  }
+  if (spec.class === "HUNTER") {
+    byId("builder-hunter-ammo").value = String(spec.hunter_ammo_item_id || 0);
+    byId("builder-hunter-quiver").value = String(spec.hunter_quiver_item_id || 0);
+    byId("builder-hunter-pet").value = spec.hunter_pet_family || "";
+    byId("builder-hunter-cobra").checked = false;
+    byId("builder-hunter-speed").value = "0";
+    updateBuilderHunterPetControls();
+  }
+}
+
+function clearBuilderCandidate() {
+  builderCandidate = null;
+  byId("builder-cand-selected").hidden = true;
+  byId("builder-cand-display").replaceChildren();
+  byId("builder-cand-suffix").hidden = true;
+  byId("builder-cand-suffix").replaceChildren();
+}
+
+function renderBuilderSelectedCandidate() {
+  const wrap = byId("builder-cand-selected");
+  if (!builderCandidate?.item) {
+    wrap.hidden = true;
+    return;
+  }
+  const item = builderCandidate.item;
+  const suffixId = builderCandidate.suffixId || 0;
+  byId("builder-cand-display").replaceChildren(
+    itemName(item.name, item.quality, item.item_id, { suffixId }),
+    ` · iLvl ${item.item_level || "?"}`,
+  );
+  const sufSel = byId("builder-cand-suffix");
+  if (item.has_random_suffix && Array.isArray(item.suffixes) && item.suffixes.length > 0) {
+    sufSel.replaceChildren(...item.suffixes.map((s) => menuOption(String(s.id), s.name)));
+    sufSel.value = String(suffixId || item.suffixes[0].id);
+    builderCandidate.suffixId = Number(sufSel.value) || 0;
+    sufSel.hidden = false;
+  } else {
+    sufSel.hidden = true;
+    sufSel.replaceChildren();
+  }
+  wrap.hidden = false;
+}
+
+function readBuilderProfessions() {
+  const p1 = Number(byId("builder-prof1").value) || 0;
+  const p2 = Number(byId("builder-prof2").value) || 0;
+  const out = [];
+  if (p1 > 0) out.push(p1);
+  if (p2 > 0 && p2 !== p1) out.push(p2);
+  return out;
+}
+
+async function buildCharacterFromBuilder({ resetTalents = false } = {}) {
+  if (!builderData) await builderLoaded;
+  if (!builderData) return;
+  await menuLoaded;
+
+  const cls = byId("builder-class").value;
+  const rotation = byId("builder-spec").value;
+  const raceId = Number(byId("builder-race").value) || 0;
+  const gearMode = byId("builder-gear-mode").value || "reference";
+  const profs = readBuilderProfessions();
+
+  if (resetTalents) {
+    customTalentsByClass.delete(cls);
+  }
+
+  const payload = {
+    class: cls,
+    rotation,
+    race_id: raceId,
+    professions: profs,
+    professions_set: true,
+    gear_mode: gearMode,
+  };
+  if (cls === "WARRIOR") {
+    payload.battle_shout_rank_7 = byId("builder-bs-rank7").checked;
+  }
+  if (cls === "HUNTER") {
+    const petFamily = byId("builder-hunter-pet").value || "";
+    payload.hunter = {
+      ammo_item_id: Number(byId("builder-hunter-ammo").value) || 0,
+      quiver_item_id: Number(byId("builder-hunter-quiver").value) || 0,
+      pet_family: petFamily,
+    };
+    if (petFamily) {
+      payload.hunter.cobra_reflexes = byId("builder-hunter-cobra").checked;
+      payload.hunter.attack_speed_spell_id = Number(byId("builder-hunter-speed").value) || 0;
+    }
+  }
+  if (activeMode !== "bulk" && builderCandidate?.item?.item_id > 0) {
+    payload.candidate = {
+      item_id: builderCandidate.item.item_id,
+      random_suffix_id: builderCandidate.suffixId || 0,
+    };
+  }
+
+  const seq = ++builderBuildSeq;
+  const statusEl = byId("builder-status");
+  const warnEl = byId("builder-warnings");
+  statusEl.textContent = "Building character setup…";
+  statusEl.hidden = false;
+  warnEl.hidden = true;
+  warnEl.replaceChildren();
+
+  try {
+    const built = await jsonRequest("/api/v1/character-builder/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (seq !== builderBuildSeq) return;
+
+    const text = JSON.stringify(built.export);
+    byId("export-text").value = text;
+    replaceableText = text;
+    forgetLoad();
+
+    // Sync rotation and preset to the selected reference spec.
+    if (rotationMenu.has(built.rotation)) {
+      byId("rotation").value = built.rotation;
+      const rot = rotationMenu.get(built.rotation);
+      const wantedPreset = rot?.presets?.find((p) => p.name === built.preset);
+      if (wantedPreset) lastPresetKind = Boolean(wantedPreset.consumables);
+      rotationChanged(false);
+      if (wantedPreset) byId("preset").value = wantedPreset.name;
+      renderConsumables();
+    }
+
+    const race = builderRaceInfo(raceId);
+    const spec = builderSpecInfo(rotation);
+    const gearWord = gearMode === "empty" ? "empty gear slots" : "upstream reference gear";
+    statusEl.textContent = `Ready: ${race?.name || ""} ${spec?.label || titleWord(cls)} (${gearWord}). Edit talents below, pick a dropped item, or switch to Gear Optimizer.`;
+    statusEl.hidden = false;
+
+    if (built.warnings?.length) {
+      for (const msg of built.warnings) {
+        const li = document.createElement("li");
+        li.textContent = msg;
+        warnEl.append(li);
+      }
+      warnEl.hidden = false;
+    }
+
+    await validateExport({ preserveRotation: true });
+  } catch (err) {
+    if (seq !== builderBuildSeq) return;
+    statusEl.textContent = err.message || "Could not build character setup.";
+    statusEl.hidden = false;
+  }
+}
+
+async function runBuilderCandidateSearch(query) {
+  const statusEl = byId("builder-cand-status");
+  const listEl = byId("builder-cand-results");
+  const trimmed = String(query || "").trim();
+  if (!trimmed) {
+    statusEl.hidden = true;
+    listEl.hidden = true;
+    listEl.replaceChildren();
+    return;
+  }
+  if (!workerReady) {
+    statusEl.textContent = "Item search needs the local simulator to be ready.";
+    statusEl.hidden = false;
+    listEl.hidden = true;
+    return;
+  }
+  const cls = byId("builder-class").value;
+  const rotation = byId("builder-spec").value;
+  const slot = byId("builder-cand-slot").value || "comparable";
+  const race = builderRaceInfo(Number(byId("builder-race").value));
+  const seq = ++builderCandSearchSeq;
+  statusEl.textContent = "Searching items…";
+  statusEl.hidden = false;
+  try {
+    const params = new URLSearchParams({
+      class: cls,
+      rotation,
+      slot,
+      q: trimmed,
+      limit: "20",
+    });
+    if (race?.faction) params.set("faction", race.faction);
+    const data = await jsonRequest(`/api/v1/catalog/items?${params}`);
+    if (seq !== builderCandSearchSeq) return;
+    const items = data.items || [];
+    listEl.replaceChildren();
+    if (!items.length) {
+      statusEl.textContent = `No comparable items matching "${trimmed}" for ${titleWord(cls)}.`;
+      listEl.hidden = true;
+      return;
+    }
+    statusEl.textContent = `${items.length} matching ${items.length === 1 ? "item" : "items"} — click one to compare:`;
+    for (const item of items) {
+      const li = document.createElement("li");
+      li.className = "bulk-search-item";
+      const info = document.createElement("div");
+      info.className = "bulk-search-info";
+      info.append(itemName(item.name, item.quality, item.item_id));
+      const meta = document.createElement("span");
+      meta.className = "muted";
+      const parts = [];
+      if (item.slot) parts.push(placementNames[item.slot] || titleWord(item.slot));
+      if (item.item_level) parts.push(`iLvl ${item.item_level}`);
+      if (item.set_name) parts.push(item.set_name);
+      meta.textContent = parts.join(" · ");
+      info.append(meta);
+      const pickBtn = document.createElement("button");
+      pickBtn.type = "button";
+      pickBtn.className = "secondary";
+      pickBtn.textContent = "Select";
+      pickBtn.addEventListener("click", () => {
+        builderCandidate = {
+          item,
+          suffixId: item.has_random_suffix && item.suffixes?.length ? item.suffixes[0].id : 0,
+        };
+        renderBuilderSelectedCandidate();
+        byId("builder-cand-search").value = "";
+        statusEl.hidden = true;
+        listEl.hidden = true;
+        listEl.replaceChildren();
+        buildCharacterFromBuilder();
+      });
+      li.append(info, pickBtn);
+      listEl.append(li);
+    }
+    listEl.hidden = false;
+  } catch (err) {
+    if (seq !== builderCandSearchSeq) return;
+    statusEl.textContent = err.message || "Item search failed.";
+    listEl.hidden = true;
+  }
+}
+
+async function setCharacterSource(source, { skipBuild = false } = {}) {
+  const isBuilder = source === "builder";
+  activeCharacterSource = isBuilder ? "builder" : "paste";
+  byId("source-paste").classList.toggle("active", !isBuilder);
+  byId("source-paste").setAttribute("aria-selected", String(!isBuilder));
+  byId("source-builder").classList.toggle("active", isBuilder);
+  byId("source-builder").setAttribute("aria-selected", String(isBuilder));
+  byId("source-paste-pane").hidden = isBuilder;
+  byId("source-builder-pane").hidden = !isBuilder;
+  byId("paste-clipboard").hidden = isBuilder;
+  byId("export-clear").hidden = isBuilder;
+  byId("builder-candidate-section").hidden = activeMode === "bulk";
+  updateImportButton();
+
+  if (isBuilder && !skipBuild) {
+    if (!builderData) await builderLoaded;
+    await menuLoaded;
+    if (!builderInitialized && builderData) {
+      builderInitialized = true;
+      const rot = currentRotation();
+      const cls = rot?.class || builderData.classes[0]?.class || "WARRIOR";
+      populateBuilderMenusForClass(cls, { preferredRotation: rot?.name || "" });
+    }
+    await buildCharacterFromBuilder();
+  }
+}
+
+function initializeCharacterBuilder() {
+  builderLoaded = loadCharacterBuilderData();
+  byId("source-paste").addEventListener("click", () => setCharacterSource("paste"));
+  byId("source-builder").addEventListener("click", () => setCharacterSource("builder"));
+
+  byId("builder-class").addEventListener("change", () => {
+    const cls = byId("builder-class").value;
+    clearBuilderCandidate();
+    populateBuilderMenusForClass(cls);
+    buildCharacterFromBuilder({ resetTalents: true });
+  });
+
+  byId("builder-spec").addEventListener("change", () => {
+    const spec = builderSpecInfo(byId("builder-spec").value);
+    applyBuilderSpecDefaults(spec, { keepRace: true });
+    buildCharacterFromBuilder({ resetTalents: true });
+  });
+
+  byId("builder-race").addEventListener("change", () => {
+    buildCharacterFromBuilder();
+  });
+
+  byId("builder-gear-mode").addEventListener("change", () => {
+    buildCharacterFromBuilder();
+  });
+
+  const syncProfs = (changedId, otherId) => {
+    const val = byId(changedId).value;
+    if (val !== "0" && byId(otherId).value === val) {
+      byId(otherId).value = "0";
+    }
+    buildCharacterFromBuilder();
+  };
+  byId("builder-prof1").addEventListener("change", () => syncProfs("builder-prof1", "builder-prof2"));
+  byId("builder-prof2").addEventListener("change", () => syncProfs("builder-prof2", "builder-prof1"));
+
+  byId("builder-bs-rank7").addEventListener("change", () => buildCharacterFromBuilder());
+  byId("builder-hunter-ammo").addEventListener("change", () => buildCharacterFromBuilder());
+  byId("builder-hunter-quiver").addEventListener("change", () => buildCharacterFromBuilder());
+  byId("builder-hunter-pet").addEventListener("change", () => {
+    updateBuilderHunterPetControls();
+    buildCharacterFromBuilder();
+  });
+  byId("builder-hunter-cobra").addEventListener("change", () => buildCharacterFromBuilder());
+  byId("builder-hunter-speed").addEventListener("change", () => buildCharacterFromBuilder());
+
+  byId("builder-cand-search").addEventListener("input", (event) => {
+    clearTimeout(builderCandSearchTimer);
+    const q = event.target.value;
+    builderCandSearchTimer = setTimeout(() => runBuilderCandidateSearch(q), 180);
+  });
+  byId("builder-cand-slot").addEventListener("change", () => {
+    const q = byId("builder-cand-search").value;
+    if (q.trim()) runBuilderCandidateSearch(q);
+  });
+  byId("builder-cand-suffix").addEventListener("change", () => {
+    if (!builderCandidate) return;
+    builderCandidate.suffixId = Number(byId("builder-cand-suffix").value) || 0;
+    renderBuilderSelectedCandidate();
+    buildCharacterFromBuilder();
+  });
+  byId("builder-cand-clear").addEventListener("click", () => {
+    clearBuilderCandidate();
+    buildCharacterFromBuilder();
+  });
+}
+
 // ---- Gear Optimizer (multi-slot bulk simulator) --------------------------------
 
 const BULK_SLOT_GROUPS = [
@@ -3426,8 +4128,10 @@ function setMode(mode, { skipAutoInspect = false } = {}) {
   byId("mode-bulk").classList.toggle("active", isBulk);
   byId("mode-bulk").setAttribute("aria-pressed", String(isBulk));
   byId("import-submit").hidden = isBulk;
+  byId("sim-baseline").hidden = isBulk;
   byId("import-note").hidden = isBulk;
   byId("bulk-builder").hidden = !isBulk;
+  byId("builder-candidate-section").hidden = isBulk;
   try { sessionStorage.setItem("needsim.mode", activeMode); } catch { /* ignore */ }
   if (isBulk) {
     refreshBulkTankNote();
@@ -3658,7 +4362,7 @@ async function inspectExportForBulk(text, seq, { skipAutoPoolSync = false, force
     if (skipAutoPoolSync) return;
     if (inspected.trigger_type === "bags" || (Array.isArray(inspected.bag_items) && inspected.bag_items.length > 0)) {
       applyBagItemsFromInspection(inspected, parsed?.request_id || "");
-      if (inspected.trigger_type === "bags") setMode("bulk");
+      if (inspected.trigger_type === "bags" && parsed?.session_id !== "needsim-builder") setMode("bulk");
     } else {
       byId("bulk-bag-status").hidden = true;
       byId("bulk-bag-skipped").hidden = true;
@@ -3834,7 +4538,7 @@ function renderBulkBuilder() {
         }
         row.append(label);
 
-        if (group.key !== "trinket" && group.key !== "neck") {
+        if (group.key !== "trinket") {
           const controls = document.createElement("div");
           controls.className = "bulk-equipped-controls";
           const enchantSelect = document.createElement("select");
@@ -3980,7 +4684,7 @@ function renderBulkAddedRow(entry) {
   controls.className = "bulk-added-controls";
 
   // Enchant selector (trinkets take no enchants).
-  if (entry.groupKey !== "trinket" && entry.groupKey !== "neck") {
+  if (entry.groupKey !== "trinket") {
     const enchantSelect = document.createElement("select");
     enchantSelect.setAttribute("aria-label", `Enchant for ${entry.item.name}`);
     const noneOpt = document.createElement("option");
@@ -4770,6 +5474,10 @@ async function restoreBulkRequest(bulkReq) {
 function initializeBulkOptimizer() {
   byId("mode-compare").addEventListener("click", () => setMode("compare"));
   byId("mode-bulk").addEventListener("click", () => setMode("bulk"));
+  byId("bulk-open-builder").addEventListener("click", () => {
+    setCharacterSource("builder");
+    scrollToIfHidden(byId("export-title"));
+  });
   byId("bulk-try-example").addEventListener("click", () => replaceBoxThen(applyExample));
   byId("bulk-picker-close").addEventListener("click", closeBulkPicker);
   byId("bulk-search-input").addEventListener("input", (event) => {

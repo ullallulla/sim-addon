@@ -76,6 +76,24 @@ func TestCatalogSearchAndEnchants(t *testing.T) {
 		}
 	}
 
+	// Forever neck enchants (e.g. Onyxia Tooth Pendant 18404)
+	neckEnchants, err := runner.ItemEnchants("WARRIOR", 18404)
+	if err != nil {
+		t.Fatalf("ItemEnchants neck failed: %v", err)
+	}
+	if len(neckEnchants) == 0 {
+		t.Fatal("expected neck enchants for 18404")
+	}
+	foundNeckStr := false
+	for _, e := range neckEnchants {
+		if e.EffectID == 856 {
+			foundNeckStr = true
+		}
+	}
+	if !foundNeckStr {
+		t.Fatalf("expected Enchant Necklace - Strength (856) in neck enchants, got %+v", neckEnchants)
+	}
+
 	// Off-hand search for Mage should allow off-hand holdables, not 2H staves
 	mageOH, err := runner.SearchItems(ItemSearchFilter{Class: "MAGE", Rotation: "arcane", Slot: "off_hand", Limit: 20})
 	if err != nil {

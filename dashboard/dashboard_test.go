@@ -178,6 +178,9 @@ func TestGearOptimizerUsesBulkAndCatalogAPIs(t *testing.T) {
 			t.Errorf("dashboard.css missing %q", cls)
 		}
 	}
+	if strings.Contains(script, `group.key !== "neck"`) || strings.Contains(script, `entry.groupKey !== "neck"`) {
+		t.Error("dashboard.js must not exclude neck from Gear Optimizer enchant selectors (WoW Forever has necklace enchants)")
+	}
 }
 
 func TestItemIconsAndHoverTooltipsAreWired(t *testing.T) {
@@ -237,6 +240,36 @@ func TestHistoryLoadAwaitsOptionsInspectionAndPreservesRotation(t *testing.T) {
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("applyHistoryLoad must contain %q so history loads in a new tab restore buffs, rotation, and gear reliably", want)
+		}
+	}
+}
+
+func TestCharacterBuilderAndBaselineSimAreWired(t *testing.T) {
+	html, script, css := read(t, "index.html"), read(t, "dashboard.js"), read(t, "dashboard.css")
+	for _, id := range []string{
+		"source-paste", "source-builder", "source-paste-pane", "source-builder-pane",
+		"builder-class", "builder-spec", "builder-race", "builder-gear-mode",
+		"builder-prof1", "builder-prof2", "builder-warrior-opts", "builder-bs-rank7",
+		"builder-hunter-opts", "builder-hunter-ammo", "builder-hunter-quiver", "builder-hunter-pet",
+		"builder-candidate-section", "builder-cand-slot", "builder-cand-search", "builder-cand-results",
+		"sim-baseline", "baseline-result", "baseline-metrics", "baseline-breakdown",
+		"open-builder-empty", "bulk-open-builder",
+	} {
+		if !strings.Contains(html, `id="`+id+`"`) {
+			t.Errorf("index.html lacks #%s", id)
+		}
+	}
+	for _, want := range []string{
+		"/api/v1/character-builder", "/api/v1/character-builder/export", "/api/v1/simulate-export",
+		"initializeCharacterBuilder()", "syncTalentsForRotationFallback()", "renderBaselineResult(job)",
+	} {
+		if !strings.Contains(script, want) {
+			t.Errorf("dashboard.js missing %q", want)
+		}
+	}
+	for _, want := range []string{".source-tabs", ".char-builder", ".builder-grid", "#baseline-breakdown-table"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("dashboard.css missing %q", want)
 		}
 	}
 }

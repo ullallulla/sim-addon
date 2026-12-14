@@ -24,6 +24,10 @@ type Simulator interface {
 	Run(context.Context, *worker.Job) (*worker.Result, *protocol.Error)
 	// ComparisonFromExport runs every check on an addon export without queueing it.
 	ComparisonFromExport(*protocol.Request, worker.ExportSettings) (*worker.PlacementComparison, *protocol.Error)
+	// BaselineFromExport prepares a single-character simulation job from an export without a dropped item.
+	BaselineFromExport(*protocol.Request, worker.ExportSettings) (*worker.BaselineJob, *protocol.Error)
+	// BuildCharacterExport synthesizes a valid export from an upstream reference spec and custom choices.
+	BuildCharacterExport(*worker.CharacterBuildRequest) (*worker.CharacterBuildResponse, *protocol.Error)
 	// Compare serves the chest-only version 1 comparison; ComparePlacements the version 2 one.
 	Compare(context.Context, *worker.Comparison) (*worker.ComparisonResult, *protocol.Error)
 	ComparePlacements(context.Context, *worker.PlacementComparison) (*worker.PlacementResult, *protocol.Error)
@@ -168,6 +172,7 @@ func NewHandler(version string, options Options) http.Handler {
 	go jobs.dispatch()
 	jobs.register(mux)
 	registerBulkCatalog(mux, options)
+	registerCharacterBuilder(mux, options)
 	registerItemAssets(mux, options)
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {

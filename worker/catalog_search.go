@@ -326,7 +326,10 @@ func (r *Runner) SearchItems(filter ItemSearchFilter) ([]CatalogItemView, *proto
 	query := strings.ToLower(strings.TrimSpace(filter.Query))
 	queryID, _ := strconv.Atoi(query)
 	wantType := ""
-	if slot != "" {
+	comparableOnly := slot == "comparable"
+	if comparableOnly {
+		slot = ""
+	} else if slot != "" {
 		var ok bool
 		wantType, ok = slotToItemType[slot]
 		if !ok {
@@ -349,7 +352,11 @@ func (r *Runner) SearchItems(filter ItemSearchFilter) ([]CatalogItemView, *proto
 
 	matches := make([]catalogItem, 0, limit)
 	for _, item := range catalog.items {
-		if wantType != "" && item.Type != wantType {
+		if comparableOnly {
+			if _, ok := placementIndexes[item.Type]; !ok && item.Type != "ItemTypeWeapon" {
+				continue
+			}
+		} else if wantType != "" && item.Type != wantType {
 			continue
 		}
 		itemSlot := slot

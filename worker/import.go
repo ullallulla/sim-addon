@@ -94,6 +94,63 @@ func (r *Runner) ComparisonFromExport(request *protocol.Request, settings Export
 	return comparison, nil
 }
 
+// BaselineJob holds a converted single-character simulation job and its assumptions.
+type BaselineJob struct {
+	Job         *Job     `json:"job"`
+	Assumptions []string `json:"assumptions,omitempty"`
+	Tank        bool     `json:"tank,omitempty"`
+}
+
+// BaselineResult wraps a single-character simulation result with its assumptions and tank flag.
+type BaselineResult struct {
+	Result      *Result  `json:"result"`
+	Assumptions []string `json:"assumptions,omitempty"`
+	Tank        bool     `json:"tank,omitempty"`
+}
+
+// BaselineFromExport converts a complete export into a single-character simulation job
+// (no dropped candidate item required), using DefaultComparisonIterations when none is set.
+func (r *Runner) BaselineFromExport(request *protocol.Request, settings ExportSettings) (*BaselineJob, *protocol.Error) {
+	if request == nil {
+		return nil, problem("invalid_request", "An addon export is required.")
+	}
+	job, err := r.ConvertExport(request, settings)
+	if err != nil {
+		return nil, err
+	}
+	if settings.Options == nil || settings.Options.Iterations == 0 {
+		if job, err = withIterations(job, DefaultComparisonIterations); err != nil {
+			return nil, err
+		}
+	}
+	out := &BaselineJob{Job: job}
+	if spec, failure := resolveSpec(request.Character.Class, settings.Rotation); failure == nil {
+		out.Tank = spec.Tank
+		if spec.Assumptions != nil {
+			catalog, _ := r.loadCatalog()
+			out.Assumptions = spec.Assumptions(request.Character, settings.Options, catalog)
+		}
+		if settings.Options != nil {
+			if note := settings.Options.Encounter.note(); note != "" {
+				out.Assumptions = append(out.Assumptions, note)
+			}
+			if chosen := settings.Options.Consumables; chosen != nil {
+				out.Assumptions = append(out.Assumptions, consumablesNote(chosen))
+			}
+			if note := customTalentsNote(settings.Options.Talents); note != "" {
+				out.Assumptions = append(out.Assumptions, note)
+			}
+		}
+		if note := legacyTalentsNote(request.Character.Talents); note != "" {
+			out.Assumptions = append(out.Assumptions, note)
+		}
+		if note := upstreamStatusNote(spec); note != "" {
+			out.Assumptions = append(out.Assumptions, note)
+		}
+	}
+	return out, nil
+}
+
 // withIterations returns a copy of the job that runs the given number of iterations.
 func withIterations(job *Job, iterations int) (*Job, *protocol.Error) {
 	decoder := json.NewDecoder(bytes.NewReader(job.Input))

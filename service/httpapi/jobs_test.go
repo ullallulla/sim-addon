@@ -498,3 +498,17 @@ func (s *dashboardSimulator) ValidateBulk(context.Context, *worker.BulkRequest) 
 func (s *dashboardSimulator) RunBulk(context.Context, *worker.BulkRequest, func(worker.BulkProgress)) (*worker.BulkResult, *protocol.Error) {
 	return &worker.BulkResult{Status: "complete", TopResults: []worker.BulkRankedLoadout{{Rank: 1, DPS: 500}}}, nil
 }
+
+func (s *dashboardSimulator) BaselineFromExport(request *protocol.Request, _ worker.ExportSettings) (*worker.BaselineJob, *protocol.Error) {
+	if s.prepareFailure != nil {
+		return nil, s.prepareFailure
+	}
+	return &worker.BaselineJob{
+		Job:         &worker.Job{WorkerVersion: worker.Version, RequestID: request.RequestID, CharacterLevel: 60},
+		Assumptions: []string{"Test baseline assumption."},
+	}, nil
+}
+
+func (s *dashboardSimulator) BuildCharacterExport(req *worker.CharacterBuildRequest) (*worker.CharacterBuildResponse, *protocol.Error) {
+	return worker.BuildCharacterExportOffline(req)
+}

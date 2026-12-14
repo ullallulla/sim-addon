@@ -208,3 +208,13 @@ func (s *simulatorStub) ValidateBulk(context.Context, *worker.BulkRequest) (*wor
 func (s *simulatorStub) RunBulk(context.Context, *worker.BulkRequest, func(worker.BulkProgress)) (*worker.BulkResult, *protocol.Error) {
 	return &worker.BulkResult{Status: "complete", TopResults: []worker.BulkRankedLoadout{{Rank: 1, DPS: 500}}}, nil
 }
+
+func (s *simulatorStub) BaselineFromExport(request *protocol.Request, _ worker.ExportSettings) (*worker.BaselineJob, *protocol.Error) {
+	return &worker.BaselineJob{
+		Job: &worker.Job{WorkerVersion: worker.Version, RequestID: request.RequestID, CharacterLevel: 60},
+	}, nil
+}
+
+func (s *simulatorStub) BuildCharacterExport(req *worker.CharacterBuildRequest) (*worker.CharacterBuildResponse, *protocol.Error) {
+	return worker.BuildCharacterExportOffline(req)
+}
