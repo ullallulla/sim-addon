@@ -1,17 +1,17 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
-  "fixture_sha256": "7bc1d32db2cdbfb7b4b2c1f44bb2d4f3773337c4c5d6eda918077dcb570903b1",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
+  "fixture_sha256": "ff8ce4b9961c4cf8bbfbf73ffef93b7d844f2d0d076ffc9f514f6a0401939727",
   "recipe": "The Hunter reference fixture built directly from upstream's 'SV Melee' build (ui/specs/hunter/dps/builds/sv_melee.siml): prebis_melee gear, melee APL, its talents (53200005001-005005-5002302300500221), a Raptor pet out the whole fight (no pet attack-speed training in sv_melee.siml), a 5 yard start, its reaction time range of 150 to 350 ms (reactionTimeMs and reactionTimeMaxMs) and its dual-wield consumables (Elemental Sharpening Stone on the main hand and Dense Sharpening Stone on the off hand), with Orc, Engineering and Blacksmithing. The melee APL is run with melee weapons: two one-handers here, or a two-hander in an export.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "sim/hunter/hunter_test.go": "98060150ed4fb216f13b8eb812677af387867253975a216efcefc106774db708",
-    "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
-    "ui/specs/hunter/dps/apls/melee.apl.siml": "1170563feb97c4b7e85b4276a9ded57bbc6e5f0148359e5c25792a155fbd0912",
-    "ui/specs/hunter/dps/apls/track.apl.siml": "134fbd94a68a2f39959d50b50af08dd3387b9f288a2af3d6b2175c4d24c5d09d",
-    "ui/specs/hunter/dps/builds/sv_melee.siml": "709a38dd0532cab208a0365e7dc788889d9496f2d46b39b5838be7b559645e65",
-    "ui/specs/hunter/dps/gear_sets/prebis_melee.gear.siml": "e9406009f0a723a5a300e8c02fb502ad570c2c3b4f0cc2c674eb02c6e3fe1d12"
+    "sim/core/test_utils.go": "38a66cfacd1f09d939800ab10ed5d454435f60d257c185c733ae5964b2428a16",
+    "sim/hunter/hunter_test.go": "383c4dd3d2990a570db5a98992a75f523716e8f324823611282e7f2b15c4ae91",
+    "ui/specs/hunter/dps/apls/common.apl.siml": "9eee7556d88759acb80d7c2b5c25e5038e0ddab1019d41c3a58003ca1cce4938",
+    "ui/specs/hunter/dps/apls/melee.apl.siml": "fc8772ef8c1d99f22cc592d46d7f83ddf07d7e9674397b1e4f6951071c831f93",
+    "ui/specs/hunter/dps/apls/track.apl.siml": "e8da797a8d887effacc936c79fa325cd41cb794d7487af9023e29e23a29b33ce",
+    "ui/specs/hunter/dps/builds/sv_melee.siml": "7ea49f19771826ed5fc4bfbc7fb1b9d114d272725b87175d17d86c2bc8ccc735",
+    "ui/specs/hunter/dps/gear_sets/prebis_melee.gear.siml": "010067656529d8aa956a835dc0be7195d34302de3fd25d3ef38ae6090836c0bc"
   },
   "talents_source": "ui/specs/hunter/dps/builds/sv_melee.siml",
   "target_source": "sim/core/test_utils.go",

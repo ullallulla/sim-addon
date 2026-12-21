@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "ui/sim/talents/trees/warrior.json",
-  "source_sha256": "0e8dd79d3bdce660bc5ec9b6cc07dd730752faa6fd331a84f518e87efd0c5480",
+  "source_sha256": "d8b1d6f497c0a5cf95ff6818b27d7d0b789250f98216bbfd93a8c71c1f3b9d61",
   "tree_names": [
     "Arms",
     "Fury",
@@ -375,7 +375,7 @@
         "spell_id": 12962,
         "name": "Iron Will",
         "icon": "spell_magic_magearmor",
-        "max_rank": 5,
+        "max_rank": 3,
         "row": 0,
         "column": 2
       },

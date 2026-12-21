@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "ui/sim/talents/trees/rogue.json",
-  "source_sha256": "3faaff5b3667fd548b0bdcbe854b6ce74bcb8b95fdf8c6742b308889b37a5b25",
+  "source_sha256": "f430da625e8567a15d3b6eab4f839ffe5485f39d13ec8b53a40443a3eb7e4ec1",
   "tree_names": [
     "Assassination",
     "Combat",

@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "input": {
     "encounter": {
-      "apiVersion": 4,
+      "apiVersion": 5,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 4,
+              "apiVersion": 5,
               "channelClipDelayMaxMs": 250,
               "channelClipDelayMs": 100,
               "class": "ClassShaman",
@@ -136,8 +136,7 @@
                   274935,
                   282013
                 ],
-                "resourcePotId": 13444,
-                "swapMhImbueId": 3829
+                "resourcePotId": 13444
               },
               "distanceFromTarget": 0,
               "enhancementShaman": {
@@ -151,57 +150,57 @@
                 "items": [
                   {
                     "enchant": 2543,
-                    "id": 252605
+                    "id": 280957
                   },
                   {
                     "enchant": 856,
-                    "id": 22403
+                    "id": 279498
                   },
                   {
-                    "id": 227019
+                    "id": 280956
                   },
                   {
                     "enchant": 7667,
-                    "id": 272411
+                    "id": 278539
                   },
                   {
                     "enchant": 1891,
-                    "id": 227024
+                    "id": 280955
                   },
                   {
                     "enchant": 7665,
-                    "id": 227017
+                    "id": 278499
                   },
                   {
                     "enchant": 2563,
-                    "id": 227006
+                    "id": 278941
                   },
                   {
-                    "id": 227018
+                    "id": 278308
                   },
                   {
                     "enchant": 2543,
-                    "id": 252486
+                    "id": 280954
                   },
                   {
                     "enchant": 8737,
-                    "id": 227023
+                    "id": 280953
                   },
                   {
-                    "id": 272406
+                    "id": 278921
                   },
                   {
-                    "id": 19325
+                    "id": 278311
                   },
                   {
                     "id": 22321
                   },
                   {
-                    "id": 13965
+                    "id": 278304
                   },
                   {
                     "enchant": 7662,
-                    "id": 19323
+                    "id": 278217
                   },
                   {},
                   {
@@ -598,20 +597,68 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "itemId": 20520
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "selectedConjured": {
+                                "conjuredId": {
+                                  "itemId": 20520
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentManaPercent": {}
+                                },
+                                "op": "OpLt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "70%"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
                           "itemId": 12662
                         }
                       },
                       "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "currentManaPercent": {}
-                          },
-                          "op": "OpLt",
-                          "rhs": {
-                            "const": {
-                              "val": "70%"
+                        "and": {
+                          "vals": [
+                            {
+                              "selectedConjured": {
+                                "conjuredId": {
+                                  "itemId": 12662
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentManaPercent": {}
+                                },
+                                "op": "OpLt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "70%"
+                                  }
+                                }
+                              }
                             }
-                          }
+                          ]
                         }
                       }
                     }

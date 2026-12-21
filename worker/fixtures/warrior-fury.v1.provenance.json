@@ -1,17 +1,17 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
-  "fixture_sha256": "d0adb790537890c6c67dd20500f66f947a1af8fbcba9e4250ba12b4eed952bde",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
+  "fixture_sha256": "812cfa9c994e2234bf349b30e953fca18bfb0e49a02b64635859c568fce0421b",
   "reaction_time": "reactionTimeMs 100 added 2026-11-02: upstream's settings generator sets 100 ms and the Arms full-buffs run then matches sim/warrior/dps/TestDpsWarrior.results (547.69054 at engine 98707e9); before, the reference ran with no reaction delay.",
   "settings": "100 iterations, seed 101, isTest concurrency, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "assets/database/db.bin": "981e70c3b07a084c2ab4cc77fdf6a92c67868d492f729b667545779730582c25",
-    "assets/database/leftover_db.bin": "7b4e396115baddd199356d5b7a5e258fe0a17e35e0c8f752f6f0d953c96f4447",
-    "assets/db_inputs/spell_store_inputs.json": "7abd315500e8c8df50b8d8433185dcf4cbe7bd9740f8c81925b1f9cc74f3d37e",
-    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "ui/specs/warrior/dps/apls/fury.apl.json": "d8c12aca0cd16c637e53c814ce0995a644d8a2202e71c6794198d1c39bea8e82",
-    "ui/specs/warrior/dps/gear_sets/p1_fury.gear.json": "4fdc4ed16df5ad67b8f44a9f093cf09e501e5ce772acf19d268585c8cd4ae187"
+    "assets/database/db.bin": "f1af869f3fa4079a6c3b7a4dd115187ff00bd62b3e90666fd6e7bb8c78495ce4",
+    "assets/database/leftover_db.bin": "11425fdea5413223d2a400437ec34691b55a9edea4dfb2823ef3f8ad99f72be3",
+    "assets/db_inputs/spell_store_inputs.json": "ceaf08c8b47c516f22e74037652550a510748969f27187e07731f89fa9c5ede2",
+    "sim/core/test_utils.go": "38a66cfacd1f09d939800ab10ed5d454435f60d257c185c733ae5964b2428a16",
+    "ui/specs/warrior/dps/apls/fury.apl.json": "532214325236b5eb7519c059bb4f54e3c0c4b39bf29f51b10ce8221fe1aac230",
+    "ui/specs/warrior/dps/gear_sets/p1_fury.gear.json": "8c2ec46bcb951abd6247b5a354d37ebaeab4adf6cecd109e66097252f718c792"
   },
-  "talents_source": "sim/warrior/dps/dps_test.go (DefaultFuryTalents)",
+  "talents_source": "sim/warrior/dps/dps_test.go (DefaultFuryTalents, updated at engine e877441)",
   "target_source": "sim/core/test_utils.go"
 }

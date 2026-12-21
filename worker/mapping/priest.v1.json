@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "ui/sim/talents/trees/priest.json",
-  "source_sha256": "d331fccf6b27c54efe4ecfd881a754a61d29b9ffb0b7a75a23ef2a8bda1355a0",
+  "source_sha256": "3b731c82b32f6c74fcadc884e7fbf1e8a12a982f03adf551d6c65c567d3ac580",
   "tree_names": [
     "Discipline",
     "Holy",

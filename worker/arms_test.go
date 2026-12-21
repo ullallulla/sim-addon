@@ -66,7 +66,7 @@ func TestArmsReferenceFixtureProvenanceAndShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	player := native.Raid.Parties[0].Players[0]
-	if player.TalentsString != "30303213132215201-55050000002-2" || len(player.Equipment.Items) != 17 || len(player.Equipment.Items[offHandIndex]) != 0 || player.Equipment.Items[mainHandIndex]["id"] != float64(12784) {
+	if player.TalentsString != "30303213132215201-05050005012-1" || len(player.Equipment.Items) != 17 || len(player.Equipment.Items[offHandIndex]) != 0 || player.Equipment.Items[mainHandIndex]["id"] != float64(12784) {
 		t.Fatalf("the Arms reference is not a two-hander with an empty off hand: %+v", player)
 	}
 }
@@ -466,7 +466,7 @@ func TestFury2HReferenceProvenanceAndUpstreamDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	if math.Abs(result.DPS-193.71482) > 0.00001 {
-		t.Fatalf("Fury 2H NoBuffs DPS %.5f, upstream recorded 193.71482", result.DPS)
+	if math.Abs(result.DPS-192.97814) > 0.00001 {
+		t.Fatalf("Fury 2H NoBuffs DPS %.5f, upstream recorded 192.97814", result.DPS)
 	}
 }

@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "ui/sim/talents/trees/warlock.json",
-  "source_sha256": "16a1fe91197e3c911f9306d659aedb865304e82eb5a60616236b9901065a5520",
+  "source_sha256": "640afdfb608bc9d38d97e1d28687f43157653b2a94c58985cefae4840e2b8717",
   "tree_names": [
     "Affliction",
     "Demonology",

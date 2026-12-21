@@ -129,12 +129,12 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		buffs, swap             bool
 		dps                     float64
 	}{
-		{"retribution", "RaceUndead", "", false, false, 416.29208}, {"retribution", "RaceUndead", "", true, false, 940.28959},
-		{"retribution", "RaceHuman", "", false, false, 414.74987}, {"retribution", "RaceHuman", "", true, false, 937.79303},
-		{"uw_sor_sof", "RaceUndead", "", false, false, 385.55961}, {"uw_sor_sof", "RaceUndead", "", true, false, 822.08944},
-		{"uw_sor_sof", "RaceHuman", "", false, false, 383.94713}, {"uw_sor_sof", "RaceHuman", "", true, false, 819.74816},
-		{"holy_shock", "RaceUndead", "", false, true, 418.04031}, {"holy_shock", "RaceUndead", "", true, true, 953.22068},
-		{"holy_shock", "RaceHuman", "", false, true, 429.71009}, {"holy_shock", "RaceHuman", "", true, true, 950.27525},
+		{"retribution", "RaceUndead", "", false, false, 415.99141}, {"retribution", "RaceUndead", "", true, false, 939.32035},
+		{"retribution", "RaceHuman", "", false, false, 414.44919}, {"retribution", "RaceHuman", "", true, false, 936.82378},
+		{"uw_sor_sof", "RaceUndead", "", false, false, 385.22742}, {"uw_sor_sof", "RaceUndead", "", true, false, 821.47440},
+		{"uw_sor_sof", "RaceHuman", "", false, false, 383.61495}, {"uw_sor_sof", "RaceHuman", "", true, false, 819.13313},
+		{"holy_shock", "RaceUndead", "", false, true, 418.04031}, {"holy_shock", "RaceUndead", "", true, true, 953.14419},
+		{"holy_shock", "RaceHuman", "", false, true, 429.64687}, {"holy_shock", "RaceHuman", "", true, true, 950.19876},
 	} {
 		if got := run(tt.rotation, tt.race, tt.talents, tt.buffs, tt.swap); math.Abs(got-tt.dps) > 0.00001 {
 			t.Errorf("%s %s %q buffs=%v: DPS %.5f, upstream recorded %.5f", tt.rotation, tt.race, tt.talents, tt.buffs, got, tt.dps)
@@ -146,7 +146,7 @@ func TestRetributionReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 		buffs     bool
 		with      float64
 		low, high float64 // percent
-	}{{false, 418.04031, 2, 6}, {true, 953.22068, 2, 6}} {
+	}{{false, 418.04031, 2, 6}, {true, 953.14419, 2, 6}} {
 		without := run("holy_shock", "RaceUndead", "", tt.buffs, false)
 		gap := 100 * (tt.with - without) / tt.with
 		if gap < tt.low || gap > tt.high {

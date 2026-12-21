@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "ui/sim/talents/trees/shaman.json",
-  "source_sha256": "667febf7c59bf5ebf11cfbfbb465b0ab9dfce8188cc79bb624de803d844e7c8c",
+  "source_sha256": "f93b742c9fa4a7793080f6b9d3b0ce70e881fadcfdcc09c5b04f81ca1f562066",
   "tree_names": [
     "Elemental",
     "Enhancement",

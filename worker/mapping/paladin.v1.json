@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "ui/sim/talents/trees/paladin.json",
-  "source_sha256": "36039cc623612e47b00e51628f2e56dad55a970f1a39731aee40039fa8022538",
+  "source_sha256": "d8412da6a6ab5de42838c967bbed861fad6a3dea5ed6760bdbaa278210af2098",
   "tree_names": [
     "Holy",
     "Protection",

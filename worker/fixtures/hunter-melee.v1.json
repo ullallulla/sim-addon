@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "input": {
     "encounter": {
-      "apiVersion": 4,
+      "apiVersion": 5,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 4,
+              "apiVersion": 5,
               "class": "ClassHunter",
               "consumables": {
                 "conjuredId": 12662,
@@ -148,6 +148,7 @@
                 "options": {
                   "classOptions": {
                     "ammo": "ThoriumHeadedArrow",
+                    "missedWeaves": 0.1,
                     "petType": "Raptor",
                     "petUptime": 1,
                     "quiverBonus": "AncientSinewWrappedLamina"

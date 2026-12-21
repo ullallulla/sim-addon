@@ -96,20 +96,20 @@ func TestReferenceConsumablesReproduceUpstreamFullBuffsRuns(t *testing.T) {
 		buffsSIML string
 		dps       float64
 	}{
-		"rogue (Orc, muti, default talents)":  {fixtures.Rogue(), "", 1051.47097},
+		"rogue (Orc, muti, default talents)":  {fixtures.Rogue(), "", 1128.85713},
 		"hunter default APL":                  {fixtures.Hunter("default"), "", 854.21313},
-		"warrior arms":                        {fixtures.WarriorArms(), "", 573.71790},
-		"warrior fury_2h":                     {fixtures.WarriorFury2H(), "", 607.92501},
-		"mage arcane":                         {fixtures.Mage("arcane"), "", 947.45207},
-		"mage ffb":                            {fixtures.Mage("ffb"), "", 942.45393},
+		"warrior arms":                        {fixtures.WarriorArms(), "", 682.51824},
+		"warrior fury_2h":                     {fixtures.WarriorFury2H(), "", 603.29770},
+		"mage arcane":                         {fixtures.Mage("arcane"), "", 965.03101},
+		"mage ffb":                            {fixtures.Mage("ffb"), "", 942.00305},
 		"mage deepFire":                       {fixtures.Mage("deepFire"), "", 1018.82512},
-		"mage frost":                          {fixtures.Mage("frost"), "", 889.68596},
-		"balance druid (Night Elf, default)":  {fixtures.DruidBalance(), "ui/specs/druid/balance/defaults.siml", 903.18617},
-		"warlock aff_wrack":                   {fixtures.Warlock("aff_wrack"), "", 1043.37424},
-		"warlock demo_fire_brand":             {fixtures.Warlock("demo_fire_brand"), "", 1018.69042},
-		"warlock demo_shadow_brand":           {fixtures.Warlock("demo_shadow_brand"), "", 1012.05284},
-		"warlock destro":                      {fixtures.Warlock("destro"), "", 1033.42220},
-		"warlock sm_ruin":                     {fixtures.Warlock("sm_ruin"), "", 943.34234},
+		"mage frost":                          {fixtures.Mage("frost"), "", 917.48159},
+		"balance druid (Night Elf, default)":  {fixtures.DruidBalance(), "ui/specs/druid/balance/defaults.siml", 1046.80544},
+		"warlock aff_wrack":                   {fixtures.Warlock("aff_wrack"), "", 1052.11236},
+		"warlock demo_fire_brand":             {fixtures.Warlock("demo_fire_brand"), "", 1014.01874},
+		"warlock demo_shadow_brand":           {fixtures.Warlock("demo_shadow_brand"), "", 1019.84946},
+		"warlock destro":                      {fixtures.Warlock("destro"), "", 1030.08570},
+		"warlock sm_ruin":                     {fixtures.Warlock("sm_ruin"), "", 930.28435},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(tt.fixture), &job); err != nil {

@@ -1,17 +1,17 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
-  "fixture_sha256": "c1e07a847c50fb2da88ea4d19a08d3d167a3c9aa4c0258e00ad72009ce6baab4",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
+  "fixture_sha256": "276b6fa99e74b9f51c770557688b93ed2cf593d470181e7694c67d03a055dde6",
   "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear prebis_weave, DefaultMMTalents, the normal_weave APL ('Melee Weave (Normal)'), upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables (Goblin Sapper Charge and Scroll of Strength IV as extras), Engineering and Blacksmithing, a 12 yard start and a 150 to 350 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "source_files": {
-    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "sim/hunter/hunter_test.go": "98060150ed4fb216f13b8eb812677af387867253975a216efcefc106774db708",
-    "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
-    "ui/specs/hunter/dps/apls/normal_weave.apl.siml": "4f9794433e1895256a480eba9c1f6fafddb866aa1b3329f1781ce94dd42b45b7",
-    "ui/specs/hunter/dps/apls/pull.apl.siml": "823959e4cf754f8504ca20c61659c8324f729f586bada064d5be2d223827ac6f",
-    "ui/specs/hunter/dps/apls/track.apl.siml": "134fbd94a68a2f39959d50b50af08dd3387b9f288a2af3d6b2175c4d24c5d09d",
-    "ui/specs/hunter/dps/apls/walk_in.apl.siml": "6a7da5602a5146904880fabe86b7ef29c86ebb95e3ee0bf7e50c11412f70d87f",
-    "ui/specs/hunter/dps/apls/weave_common.apl.siml": "b01aedfa42ac03d363cb70c27942b68ffd9f7e820f604274cc611e3a41a0e531",
-    "ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml": "4a657a89888bedfa12c58f8427cc075a7b3f3fcf6c23a29d1d24e4ca27b2582e"
+    "sim/core/test_utils.go": "38a66cfacd1f09d939800ab10ed5d454435f60d257c185c733ae5964b2428a16",
+    "sim/hunter/hunter_test.go": "383c4dd3d2990a570db5a98992a75f523716e8f324823611282e7f2b15c4ae91",
+    "ui/specs/hunter/dps/apls/common.apl.siml": "9eee7556d88759acb80d7c2b5c25e5038e0ddab1019d41c3a58003ca1cce4938",
+    "ui/specs/hunter/dps/apls/normal_weave.apl.siml": "f58e6d6273892618aa9b023412cb2b12d120f478ea205de8dc52790e9703eecb",
+    "ui/specs/hunter/dps/apls/pull.apl.siml": "1b6de0572faeb3deda863ff39b99942fbb4bc3a536b072ef43221606b38f3d38",
+    "ui/specs/hunter/dps/apls/track.apl.siml": "e8da797a8d887effacc936c79fa325cd41cb794d7487af9023e29e23a29b33ce",
+    "ui/specs/hunter/dps/apls/walk_in.apl.siml": "e62ac67881c598b1a29ff5f2318d223ac0f28be5293cb64c09b50757fb898b86",
+    "ui/specs/hunter/dps/apls/weave_common.apl.siml": "a7a26cc4009e8894532063fb2d79887ba48b01d99b8dca7afb2d433ca83ab0a0",
+    "ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml": "0216aa49ee8f91677fd0a41c87cb62046f08a4a427e77359a317709df745cc98"
   },
   "talents_source": "sim/hunter/hunter_test.go (DefaultMMTalents)",
   "upstream_check": "No recorded upstream run uses this APL file (TestHunter.results covers default and clean_weave only); it is upstream's own UI preset APL ('Melee Weave (Normal)'), run unchanged."

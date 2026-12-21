@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "ui/sim/talents/trees/mage.json",
-  "source_sha256": "11bfd7ced6d02d2e60acae908165e040dee72cc9c92b0eb8e06019dfb65311c4",
+  "source_sha256": "bcf541ceca4972c265fb16e9863321513635aa400fd9f66be672787a0e35c76a",
   "tree_names": [
     "Arcane",
     "Fire",

@@ -111,9 +111,9 @@ func TestRogueReferenceReproducesUpstreamRecordedDPS(t *testing.T) {
 		name, talents string
 		dps           float64
 	}{
-		{"subtlety (DefaultTalents)", "00530301-320003-305230031321001151", 505.99645},
-		{"assassination (Mutilate)", "00530311231251031-32030302020103-001", 363.40559},
-		{"combat (Combat SS)", "00530320201-3200132202012321551", 363.68712},
+		{"subtlety (DefaultTalents)", "00530301-320003-305230031321001151", 582.10847},
+		{"assassination (Mutilate)", "00530311231251031-32030302020103-001", 416.08028},
+		{"combat (Combat SS)", "00530320201-3200132202012321551", 388.00212},
 	} {
 		var job Job
 		if err := json.Unmarshal([]byte(fixtures.Rogue()), &job); err != nil {

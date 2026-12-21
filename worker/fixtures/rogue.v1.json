@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "input": {
     "encounter": {
-      "apiVersion": 4,
+      "apiVersion": 5,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 4,
+              "apiVersion": 5,
               "class": "ClassRogue",
               "consumables": {
                 "conjuredId": 7676,
@@ -69,64 +69,64 @@
                 "items": [
                   {
                     "enchant": 1508,
-                    "id": 226829
+                    "id": 278488
                   },
                   {
                     "enchant": 904,
-                    "id": 15411
+                    "id": 279498
                   },
                   {
-                    "id": 15058
+                    "id": 280876
                   },
                   {
                     "enchant": 7667,
-                    "id": 272414
+                    "id": 18204
                   },
                   {
                     "enchant": 1891,
-                    "id": 15056
+                    "id": 280879
                   },
                   {
                     "enchant": 7656,
-                    "id": 226830
+                    "id": 278977
                   },
                   {
                     "enchant": 8206,
-                    "id": 21278
+                    "id": 280875
                   },
                   {
-                    "id": 272395
+                    "id": 278308
                   },
                   {
                     "enchant": 1508,
-                    "id": 226827
+                    "id": 280872
                   },
                   {
                     "enchant": 8737,
-                    "id": 226831
+                    "id": 280878
                   },
                   {
-                    "id": 19325
+                    "id": 280212
                   },
                   {
-                    "id": 272408
-                  },
-                  {
-                    "id": 11815
+                    "id": 278945
                   },
                   {
                     "id": 22321
                   },
                   {
+                    "id": 19120
+                  },
+                  {
                     "enchant": 1900,
+                    "id": 278461
+                  },
+                  {
+                    "enchant": 2564,
                     "id": 12590
                   },
                   {
-                    "enchant": 1900,
-                    "id": 18392
-                  },
-                  {
-                    "id": 18323
+                    "id": 278260
                   }
                 ]
               },
@@ -1382,6 +1382,15 @@
                                   }
                                 }
                               }
+                            },
+                            {
+                              "not": {
+                                "val": {
+                                  "variableRef": {
+                                    "name": "Fight About to End"
+                                  }
+                                }
+                              }
                             }
                           ]
                         }
@@ -1554,10 +1563,39 @@
                               }
                             },
                             {
-                              "talentIsKnown": {
-                                "talentId": {
-                                  "spellId": 14165
-                                }
+                              "variableRef": {
+                                "name": "Use Slice and Dice"
+                              }
+                            },
+                            {
+                              "or": {
+                                "vals": [
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "currentComboPoints": {}
+                                      },
+                                      "op": "OpLe",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "3"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "val": {
+                                        "talentIsKnown": {
+                                          "talentId": {
+                                            "rank": 1,
+                                            "spellId": 1316709
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
                               }
                             }
                           ]
@@ -1799,6 +1837,11 @@
                                       "talentId": {
                                         "spellId": 1310711
                                       }
+                                    }
+                                  },
+                                  {
+                                    "variableRef": {
+                                      "name": "Fight About to End"
                                     }
                                   }
                                 ]
@@ -2524,6 +2567,14 @@
                 ],
                 "type": "TypeAPL",
                 "valueVariables": [
+                  {
+                    "name": "Use Slice and Dice",
+                    "value": {
+                      "const": {
+                        "val": "false"
+                      }
+                    }
+                  },
                   {
                     "name": "Use Backstab",
                     "value": {

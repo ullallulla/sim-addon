@@ -1,13 +1,13 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
-  "fixture_sha256": "d4038893fdb015d85562c75ffef5c0da58f3080dfc888e158205b49795b93ab3",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
+  "fixture_sha256": "5527623e0758f04b482ef37361754fce7286116285a238d382c0e4efe2f68bae",
   "recipe": "The Fury reference fixture with the Druid class, Night Elf race (the suite's primary), gear bear (bear.gear.siml since engine d7a4d67, replacing default.gear.siml), DefaultTalents, the adaptive APL (adaptive.apl.siml since engine 98707e9), the Standard spec options (25 starting rage; the target is not assumed to bleed), upstream's DefaultConsumables, Engineering and Enchanting, a 0 yard start, raid.tanks naming the player, and a 150 to 350 ms reaction time, 100 to 250 ms channel clip delay and 35% execute threshold (as upstream's settings generator sets them). The player is not in front of the target. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight against the standard level-63 target, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "sim/druid/feralbear/feralbear_test.go": "0205549293e9fbba7ecbcd0e756c5f4bc9e1ea8f3d55b029a008e4258463ec3a",
-    "ui/specs/druid/feralbear/apls/adaptive.apl.siml": "d6397a0c4c3224df862f5c87bb5169d6215ececd0144ef9a9a458b012aa5a62e",
-    "ui/specs/druid/feralbear/gear_sets/bear.gear.siml": "5f059a7e6490223d19a1d39283fa172f2ed1e16c322e709440460325268e2522"
+    "sim/core/test_utils.go": "38a66cfacd1f09d939800ab10ed5d454435f60d257c185c733ae5964b2428a16",
+    "sim/druid/feralbear/feralbear_test.go": "8b1de61594b0cb7a7b106f92ab68f975b7f7c7ddff7a25b71946ddf75d037dcc",
+    "ui/specs/druid/feralbear/apls/adaptive.apl.siml": "fe83d9c33d1913f5bea59fb1ad1277193263f4635ab09831849ea49ecc67bfb7",
+    "ui/specs/druid/feralbear/gear_sets/bear.gear.siml": "8345ff76b4f2fa31b4ebe66d5b07ec8345da236bb6f1fd543b206c4d18eebfdc"
   },
   "talents_source": "sim/druid/feralbear/feralbear_test.go (DefaultTalents, updated at engine f0b470f; the suite also runs HybridTalents)",
   "target_source": "sim/core/test_utils.go",

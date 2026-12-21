@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "sim/core/character_constants.go",
-  "source_sha256": "675593f59ee2e26127f00c75198b1d75b35a4c0b2d81ae87173eb03893130ef6",
+  "source_sha256": "3ddbed92910ef1a6a1a229f71aba1c83532bba91bffb0262e9b7b2b9a7b15de5",
   "classes": {
     "ClassDruid": {
       "id": 11,

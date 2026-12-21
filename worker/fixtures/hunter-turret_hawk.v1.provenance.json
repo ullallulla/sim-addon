@@ -1,18 +1,18 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
-  "fixture_sha256": "3d4963bbbda745dadb37b9fe199db105dffc4be8a9bcd6595b890133f9676b42",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
+  "fixture_sha256": "ff4ebe5d3824b898917b65bb4e568e82225eda7d141a6cb0778ec1466097a9f3",
   "recipe": "The Fury reference fixture with the Hunter class, Orc race, gear prebis_weave (the suite's gear since engine f6ef2e6, replacing p1), DefaultMMTalents, the turret_hawk APL, upstream's DefaultOptions (Thorium Headed Arrows, Ancient Sinew Wrapped Lamina quiver, no pet), DefaultConsumables (Goblin Sapper Charge and Scroll of Strength IV as extras; Scroll of Agility IV dropped at f6ef2e6), Engineering and Blacksmithing, a 12 yard start and a 150 to 350 ms reaction time (as the upstream settings generator sets them) substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "sim/hunter/hunter_test.go": "98060150ed4fb216f13b8eb812677af387867253975a216efcefc106774db708",
-    "ui/specs/hunter/dps/apls/common.apl.siml": "4e76a7f2efde26bd18e0b69017909f81968b13cc5a3db4602cd88d0d8357842c",
-    "ui/specs/hunter/dps/apls/track.apl.siml": "134fbd94a68a2f39959d50b50af08dd3387b9f288a2af3d6b2175c4d24c5d09d",
-    "ui/specs/hunter/dps/apls/turret.apl.siml": "6c5a5877913e063598299f5df7f166ad98593efa04c4926e9298c6bb47cf2adf",
-    "ui/specs/hunter/dps/apls/turret_hawk.apl.siml": "51266bc695570c32af12cb2d7bd1a2c936442f8d766a4fb1f5e3b1e58521a07b",
-    "ui/specs/hunter/dps/apls/walk_in.apl.siml": "6a7da5602a5146904880fabe86b7ef29c86ebb95e3ee0bf7e50c11412f70d87f",
-    "ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml": "4a657a89888bedfa12c58f8427cc075a7b3f3fcf6c23a29d1d24e4ca27b2582e"
+    "sim/core/test_utils.go": "38a66cfacd1f09d939800ab10ed5d454435f60d257c185c733ae5964b2428a16",
+    "sim/hunter/hunter_test.go": "383c4dd3d2990a570db5a98992a75f523716e8f324823611282e7f2b15c4ae91",
+    "ui/specs/hunter/dps/apls/common.apl.siml": "9eee7556d88759acb80d7c2b5c25e5038e0ddab1019d41c3a58003ca1cce4938",
+    "ui/specs/hunter/dps/apls/track.apl.siml": "e8da797a8d887effacc936c79fa325cd41cb794d7487af9023e29e23a29b33ce",
+    "ui/specs/hunter/dps/apls/turret.apl.siml": "252dd85f11d41e9d8d3995a5f23d2326c8c6c8b7631ab1abf1d17a897e7ec2eb",
+    "ui/specs/hunter/dps/apls/turret_hawk.apl.siml": "0a5ff942ee9f85eaa9629eccd8f6f4e408f6d6cb04c0ef3963e13087da663cc9",
+    "ui/specs/hunter/dps/apls/walk_in.apl.siml": "e62ac67881c598b1a29ff5f2318d223ac0f28be5293cb64c09b50757fb898b86",
+    "ui/specs/hunter/dps/gear_sets/prebis_weave.gear.siml": "0216aa49ee8f91677fd0a41c87cb62046f08a4a427e77359a317709df745cc98"
   },
   "talents_source": "sim/hunter/hunter_test.go (DefaultMMTalents)",
   "target_source": "sim/core/test_utils.go",

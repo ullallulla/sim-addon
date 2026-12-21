@@ -85,7 +85,7 @@ func TestWarlockReferencesReproduceUpstreamRecordedDPS(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
-	for build, want := range map[string]float64{"aff_wrack": 668.63718, "demo_fire_brand": 665.44098, "demo_shadow_brand": 597.53607, "destro": 605.14252, "sm_ruin": 519.47077} {
+	for build, want := range map[string]float64{"aff_wrack": 669.16327, "demo_fire_brand": 665.44098, "demo_shadow_brand": 597.53607, "destro": 605.14252, "sm_ruin": 519.47077} {
 		var job Job
 		_ = json.Unmarshal([]byte(fixtures.Warlock(build)), &job)
 		var input map[string]any

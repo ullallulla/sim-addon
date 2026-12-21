@@ -1,16 +1,16 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
-  "fixture_sha256": "1710d8c15c5492b006cb65e18c6386685fe6823a8ea24b790637448db5a7f909",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
+  "fixture_sha256": "978f4e0fd87c48f5d8d8a503733f6d84e66b3847ec774d5256fbb823dcb2d863",
   "note": "The rotation is the build file's player.rotation, unchanged; the file is pinned by checksum. The demon, sacrifice, armor, curse and shards are the build's, not read from the game, and every result says so.",
   "recipe": "The Fury reference fixture with the Warlock class, the build file's race (Orc since engine f6ef2e6, Human before), talents, professions, consumables, Warlock options (demon, sacrifice, armor, curse, 32 soul shards) and rotation taken unchanged from sim/warlock's build file sm_ruin, the gear set of the same name (sm_ruin.gear.json; the suites shared preraid before engine f6ef2e6), a 20 yard start (the suite's), a 150 to 350 ms reaction time, a 100 to 250 ms channel clip delay and the 35% execute threshold (as upstream's generator sets them) substituted; target and encounter otherwise unchanged. The build's own buffs are not used: upstream's suite applies its standard ones. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "sim/warlock/warlock_test.go": "3360c96032d355e28133e9f85cf7b8e5fb7e68450973876fdd2392e3c5e32608",
-    "ui/specs/warlock/dps/builds/sm_ruin.build.json": "96112da3986a137850e99937b62a1a5b0bde3d9f125350657c7f14475cf692d6",
-    "ui/specs/warlock/dps/gear_sets/sm_ruin.gear.json": "2d8c9b64c7db6558c07eebe08fdeeb73bf8397df0d00efec3d1f384936ef60d7"
+    "sim/core/test_utils.go": "38a66cfacd1f09d939800ab10ed5d454435f60d257c185c733ae5964b2428a16",
+    "sim/warlock/warlock_test.go": "4d1fcf3479fdca5656b5d85012c1d9db11cf92b2e89ea4c1a7c754e60bb179e8",
+    "ui/specs/warlock/dps/builds/sm_ruin.build.json": "8d7ff5ceb274081d9157156e621c12f218b839311092c0621e214bcd327ecadb",
+    "ui/specs/warlock/dps/gear_sets/sm_ruin.gear.json": "b8d6f8ac16a7d24c7217d08060ec5863ad4417dbda766269246010fab6b20df3"
   },
   "talents_source": "ui/specs/warlock/dps/builds/sm_ruin.build.json (the file the UI's build of that name reads)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, 60 s, Orc, the sm_ruin gear set, 20 yards: 519.47077 with no consumables or buffs and 943.34234 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestAffliction.results (engine 72db81e)."
+  "upstream_check": "At 20 iterations, 60 s, Orc, the sm_ruin gear set, 20 yards: 519.47077 with no consumables or buffs and 930.28435 with upstream's full buffs plus the build's consumables, identical to the NoBuffs and FullBuffs ShortSingleTarget lines in sim/warlock/TestAffliction.results (engine e877441)."
 }

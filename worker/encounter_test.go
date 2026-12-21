@@ -81,7 +81,7 @@ func TestEncounterChoicesListThePresetsAndEnums(t *testing.T) {
 	for _, preset := range choices.Encounters {
 		paths = append(paths, preset.Path)
 	}
-	if strings.Join(paths, ",") != "Default/Raid Target,Default/Movement,Default/Dynamic Adds,Default/Custom Boss,Onyxia's Lair/Onyxia" || choices.MaxTargets != maxTargets ||
+	if strings.Join(paths, ",") != "Default/Raid Target,Default/Movement,Default/Dynamic Adds,Default/Custom Boss,Onyxia's Lair/Onyxia,Barrow Deeps/Umbrinoth" || choices.MaxTargets != maxTargets ||
 		len(choices.MobTypes) < 5 || len(choices.AreaTypes) < 5 || len(choices.SpellSchools) != 7 {
 		t.Fatalf("%v %+v", paths, choices)
 	}
@@ -187,15 +187,15 @@ func TestEncounterFeaturesRunInTheEngine(t *testing.T) {
 			t.Errorf("%s: DPS %.3f, engine run gave %.2f", name, got, want)
 		}
 	}
-	// These values were produced by running the CLI directly on the same request with the encounter changed (engine 72db81e).
-	same("the raid target preset is the default target", run(&EncounterOptions{Preset: "Default/Raid Target", Targets: []json.RawMessage{raid}}), 305.11)
-	same("movement", run(&EncounterOptions{Preset: "Default/Movement", Targets: []json.RawMessage{movement}}), 306.06)
-	same("two targets", run(&EncounterOptions{Targets: []json.RawMessage{raid, raid}}), 324.25)
-	same("dynamic adds", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Dynamic Adds", 0), presetTarget(t, "Default/Dynamic Adds", 1)}}), 319.26)
-	same("custom boss", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Custom Boss", 0)}}), 293.72)
-	same("variation", run(&EncounterOptions{DurationVariationSeconds: f(10)}), 300.67)
-	same("no execute", run(&EncounterOptions{Execute20Percent: f(0), Execute35Percent: f(0)}), 269.21)
-	if got := run(&EncounterOptions{AreaTypes: []string{"AreaTypeCavernous"}}); math.Abs(got-305.11) > 0.005 {
+	// These values were produced by running the CLI directly on the same request with the encounter changed (engine e877441).
+	same("the raid target preset is the default target", run(&EncounterOptions{Preset: "Default/Raid Target", Targets: []json.RawMessage{raid}}), 301.27)
+	same("movement", run(&EncounterOptions{Preset: "Default/Movement", Targets: []json.RawMessage{movement}}), 304.56)
+	same("two targets", run(&EncounterOptions{Targets: []json.RawMessage{raid, raid}}), 331.76)
+	same("dynamic adds", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Dynamic Adds", 0), presetTarget(t, "Default/Dynamic Adds", 1)}}), 326.00)
+	same("custom boss", run(&EncounterOptions{Targets: []json.RawMessage{presetTarget(t, "Default/Custom Boss", 0)}}), 316.30)
+	same("variation", run(&EncounterOptions{DurationVariationSeconds: f(10)}), 299.54)
+	same("no execute", run(&EncounterOptions{Execute20Percent: f(0), Execute35Percent: f(0)}), 274.22)
+	if got := run(&EncounterOptions{AreaTypes: []string{"AreaTypeCavernous"}}); math.Abs(got-301.27) > 0.005 {
 		t.Errorf("an area type this build does not use must not change a Fury run: %.3f", got)
 	}
 }

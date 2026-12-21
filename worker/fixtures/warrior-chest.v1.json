@@ -1,10 +1,10 @@
 {
   "baseline": {
     "character_level": 60,
-    "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+    "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
     "input": {
       "encounter": {
-        "apiVersion": 4,
+        "apiVersion": 5,
         "duration": 60,
         "durationVariation": 0,
         "executeProportion20": 0.2,
@@ -55,7 +55,7 @@
           {
             "players": [
               {
-                "apiVersion": 4,
+                "apiVersion": 5,
                 "class": "ClassWarrior",
                 "consumables": {
                   "elixirIds": [
@@ -1241,19 +1241,6 @@
                                 }
                               },
                               {
-                                "cmp": {
-                                  "lhs": {
-                                    "currentRage": {}
-                                  },
-                                  "op": "OpGe",
-                                  "rhs": {
-                                    "const": {
-                                      "val": "15"
-                                    }
-                                  }
-                                }
-                              },
-                              {
                                 "variableRef": {
                                   "name": "Battle Stance: Swap Ready"
                                 }
@@ -1270,22 +1257,6 @@
                               {
                                 "variableRef": {
                                   "name": "Delay Check"
-                                }
-                              },
-                              {
-                                "or": {
-                                  "vals": [
-                                    {
-                                      "targetIsMobType": {
-                                        "mobType": "MobTypeDragonkin"
-                                      }
-                                    },
-                                    {
-                                      "targetIsMobType": {
-                                        "mobType": "MobTypeGiant"
-                                      }
-                                    }
-                                  ]
                                 }
                               }
                             ]
@@ -1331,12 +1302,8 @@
                       "action": {
                         "castSpell": {
                           "spellId": {
-                            "spellId": 20662
-                          }
-                        },
-                        "condition": {
-                          "isExecutePhase": {
-                            "threshold": "E20"
+                            "spellId": 1680,
+                            "tag": 14
                           }
                         }
                       }
@@ -1345,8 +1312,12 @@
                       "action": {
                         "castSpell": {
                           "spellId": {
-                            "spellId": 1680,
-                            "tag": 14
+                            "spellId": 20662
+                          }
+                        },
+                        "condition": {
+                          "isExecutePhase": {
+                            "threshold": "E20"
                           }
                         }
                       }
@@ -1993,6 +1964,11 @@
                         }
                       },
                       "hide": true
+                    },
+                    {
+                      "action": {
+                        "autocastOtherCooldowns": {}
+                      }
                     }
                   ],
                   "type": "TypeAPL",
@@ -2271,7 +2247,7 @@
                     }
                   ]
                 },
-                "talentsString": "30303213002-050530045122100231"
+                "talentsString": "30303213102-050530035122100231"
               }
             ]
           }

@@ -1,16 +1,16 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
-  "fixture_sha256": "553080ceca902f7d647a41d18df5a9542f28b281b18faf3ca5b65a6a64a37eb0",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
+  "fixture_sha256": "b4047b2e229c594fc3ee2c542c7847d992af5123f24a9bc08a672cbaa4aa9876",
   "note": "channelClipDelayMs/channelClipDelayMaxMs (100 to 250 ms) matter for channelled builds: without them Arcane and Fire miss upstream's recorded lines.",
   "recipe": "The Fury reference fixture with the Mage class, Gnome race (the other race upstream records; the primary, High Order Skyborne, is unknown to the converter), gear preraid (the suites' gear since engine f6ef2e6, replacing p1Arcane), the deepFire APL and its talents, Mage Armor, upstream's DefaultConsumables (Baked Salmon since engine 98707e9, replacing Nightfin Soup; Wizard Oil since engine 72db81e, replacing Brilliant Wizard Oil), Engineering and Tailoring, a 150 to 350 ms reaction time and 100 to 250 ms channel clip delay (as upstream's settings generator sets them) and a 0 yard start substituted; target and encounter unchanged. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "sim/mage/mage_test.go": "f068efd5299b8d0dd21c7ab9aab91c87f7211b61ae201ebf0d765e186f4b1cf2",
-    "ui/specs/mage/dps/apls/deepFire.apl.json": "fb8738e5a40883669f217b52159a28f4ee771eae1a3a1ec9841a90cd69416345",
-    "ui/specs/mage/dps/gear_sets/preraid.gear.json": "df0c1afb91ebb36e1f6ce261c12898f6a3235e559fd4c31c8391672630d46754",
-    "ui/specs/mage/dps/presets.ts": "c645576d3a2b3959edb9f864c3d601f9e25b825cefa64ec2493a9161891bbb80"
+    "sim/core/test_utils.go": "38a66cfacd1f09d939800ab10ed5d454435f60d257c185c733ae5964b2428a16",
+    "sim/mage/mage_test.go": "4a5d2ef1f6f0c2e7406cd85d4efb209509d6ffad8b029effd556165654b8e1ce",
+    "ui/specs/mage/dps/apls/deepFire.apl.json": "1534848865fd488d6a5733a9fc6dde608d12ea82239b9260606457c9e479b7cf",
+    "ui/specs/mage/dps/gear_sets/preraid.gear.json": "2de247cd25a5b1ce05d944f50b29a3a37418dc4dcf4dc02956506ff10f574497",
+    "ui/specs/mage/dps/presets.ts": "1d3df101ffdb82730d1f6ff136d297433f1aea262fa4dc6b0a70255ca619a8b2"
   },
   "talents_source": "sim/mage/mage_test.go (FireTalents)",
   "target_source": "sim/core/test_utils.go",

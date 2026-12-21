@@ -1,17 +1,17 @@
 {
   "encounter_note": "executeProportion35 0.35 added 2026-11-02: upstream's encounter always sets it, and the Warlock Demonology APLs use the 35% execute phase (their no-buffs lines match only with it).",
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
-  "fixture_sha256": "5df0f7086c56d97eb903587575303f5bf538f2c1a3d5b9ef3521c53b582f1fbf",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
+  "fixture_sha256": "d3ee0423fd12304ec3e948f8804f835499a7f327e431d0021598dd1929a8987f",
   "note": "Poisons (mhWeaponImbueId 8928, ohWeaponImbueId 8985, the fields upstream's DefaultConsumables uses) are part of the consumables, so Rogue has no unbuffed preset: it would silently drop them.",
-  "recipe": "The Fury reference fixture with the Rogue class, Orc race (the other race the suite records beside its primary, Human; chosen while the gear was p1_muti, which held a Horde-only item, where muti holds none), gear muti (the suite's gear since engine f6ef2e6, replacing p1_muti), DefaultTalents, the default APL, empty RogueOptions, a 150 to 350 ms reaction time (as the upstream settings generator sets it) and the upstream DefaultConsumables substituted; target and encounter unchanged. Shipped at 100 iterations; verified at upstream's 20.",
+  "recipe": "The Fury reference fixture with the Rogue class, Orc race (the other race the suite records beside its primary, Human; chosen while the gear was p1_muti, which held a Horde-only item, where muti holds none), gear muti (ui/specs/rogue/dps/gear_sets/muti/muti.gear.json since engine e877441, replacing muti.gear.json), DefaultTalents, the default APL, empty RogueOptions, a 150 to 350 ms reaction time (as the upstream settings generator sets it) and the upstream DefaultConsumables substituted; target and encounter unchanged. Shipped at 100 iterations; verified at upstream's 20.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "sim/rogue/rogue_test.go": "8306ee4ce10a25463e2a61780587b70b6b5e4adefc0bfdf11be5c632d80cb19a",
-    "ui/specs/rogue/dps/apls/default.apl.json": "695b16613a55a95619fed8b5538e996fa3ec7e3dc9919feb21ed18a01bfa2394",
-    "ui/specs/rogue/dps/gear_sets/muti.gear.json": "1647d9c41425892bcb2014e7176ef14164c7aebb652258732e1999973b6ad617"
+    "sim/core/test_utils.go": "38a66cfacd1f09d939800ab10ed5d454435f60d257c185c733ae5964b2428a16",
+    "sim/rogue/rogue_test.go": "a54da3b97ede3857ec8d212417856c0bb1a683c0d0e93244b2df2a3306672e00",
+    "ui/specs/rogue/dps/apls/default.apl.json": "bd84434da1afa8e379eda7d1a8e841694a0ad0a560fb236327883b616a722faa",
+    "ui/specs/rogue/dps/gear_sets/muti/muti.gear.json": "4776eee361eeeabb2dc956d834e021be5d55442f4eeed3b4cc372f28b7d7409f"
   },
   "talents_source": "sim/rogue/rogue_test.go (DefaultTalents, a Subtlety build since engine f6ef2e6; the Combat SS and Mutilate sets are its OtherTalentSets)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "At 20 iterations, no consumables, Orc, muti, NoBuffs ShortSingleTarget the native job gave 505.99645 (DefaultTalents), 363.40559 (Mutilate) and 363.68712 (Combat SS), and with upstream's full buffs plus DefaultConsumables 1051.47097 (DefaultTalents): all identical to the lines in sim/rogue/TestRogue.results (engine 72db81e). The suite's Human lines are not rerun here."
+  "upstream_check": "At 20 iterations, no consumables, Orc, muti, NoBuffs ShortSingleTarget the native job gave 582.10847 (DefaultTalents), 416.08028 (Mutilate) and 388.00212 (Combat SS), and with upstream's full buffs plus DefaultConsumables 1128.85713 (DefaultTalents): all identical to the lines in sim/rogue/TestRogue.results (engine e877441). The suite's Human lines are not rerun here."
 }

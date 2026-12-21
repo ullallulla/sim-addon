@@ -1,15 +1,15 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
-  "fixture_sha256": "18489e6ce79f8525e134c785e6315e4f506df45457c0aa1ce957aea148553a5d",
-  "note": "Two-handed weapon build (The Unstoppable Force, with Manual Crowd Pummeler moved to the item-swap set at engine f0b470f). The imbue is a real choice that moves DPS (Orc, no buffs, 20 iterations, engine f0b470f: Windfury 564, Flametongue 530, Rockbiter 517, Frostbrand 514); the reference uses Windfury, the suite's primary option set, and says so.",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
+  "fixture_sha256": "44eb5983c8ec22e895eb3588d443f3d11009f198b8fcd8f8a646f2522770327a",
+  "note": "Two-handed weapon build (Wyrraendor, the Rotcleaver since engine e877441, replacing The Unstoppable Force, with Manual Crowd Pummeler in the item-swap set). The imbue is a real choice that moves DPS (Orc, no buffs, 20 iterations, engine e877441: Windfury 624, Flametongue 564, Frostbrand 550, Rockbiter 550); the reference uses Windfury, the suite's primary option set, and says so.",
   "recipe": "The Fury reference fixture with the Shaman class, Orc race (the suite's primary), Engineering and Leatherworking, the Windfury Weapon main-hand imbue (the suite's primary option set), the talents, gear, consumables and APL taken unchanged from ui/specs/shaman/enhancement/defaults.siml (replacing builds/default.build.json at engine 16b2294; its consumables include SAF-T Clever Dynamite, so the reference preset needs Engineering 300), a 0 yard start, a 150 to 350 ms reaction time, a 100 to 250 ms channel clip delay and the 35% execute threshold. Shipped at 100 iterations.",
   "settings": "100 iterations, seed 101, isTest, 60-second fixed fight, no external buffs/debuffs",
   "source_files": {
-    "sim/core/test_utils.go": "3cb532c1d0f8d985e523602023e1efb92301fd621969233f247dcccc25cdbd16",
-    "sim/shaman/enhancement/enhancement_test.go": "e10caca86d2e08a45d99e2fe5e883fe5c9c052b54b81995e3f9ded597cc07b47",
-    "ui/specs/shaman/enhancement/defaults.siml": "7e11eac3b1e3cc31d79a82d69fdb801412e63512544824680cc6764eacbbb516"
+    "sim/core/test_utils.go": "38a66cfacd1f09d939800ab10ed5d454435f60d257c185c733ae5964b2428a16",
+    "sim/shaman/enhancement/enhancement_test.go": "15c6a092145862adc71d5d08dee5511bd4b37b5d6dbd3671a1262f7c41c4f165",
+    "ui/specs/shaman/enhancement/defaults.siml": "13b0e1d1728047ead34ba948b3242a88787498ef9718432d1ec9ff6a6037d9f6"
   },
   "talents_source": "ui/specs/shaman/enhancement/defaults.siml (talents, rotation, consumables and gear taken unchanged)",
   "target_source": "sim/core/test_utils.go",
-  "upstream_check": "All 16 ShortSingleTarget lines of sim/shaman/enhancement/TestEnhancement.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards (engine 72db81e): Orc and Troll, the Windfury, Flametongue, Frostbrand and Rockbiter imbues, with no consumables or buffs and with the build's consumables plus upstream's full buffs; for example Orc Windfury 563.89037 and 1131.08557. The build's item-swap set is not used by upstream's suite either, so the APL's swap actions do nothing there as here."
+  "upstream_check": "All 16 ShortSingleTarget lines of sim/shaman/enhancement/TestEnhancement.results reproduce on dps to five decimals at 20 iterations, 60 s, 0 yards (engine e877441): Orc and Troll, the Windfury, Flametongue, Frostbrand and Rockbiter imbues, with no consumables or buffs and with the build's consumables plus upstream's full buffs; for example Orc Windfury 624.22394 and 1266.56330. The build's item-swap set is not used by upstream's suite either, so the APL's swap actions do nothing there as here."
 }

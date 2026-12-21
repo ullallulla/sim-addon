@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "input": {
     "encounter": {
-      "apiVersion": 4,
+      "apiVersion": 5,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 4,
+              "apiVersion": 5,
               "channelClipDelayMaxMs": 250,
               "channelClipDelayMs": 100,
               "class": "ClassShaman",
@@ -74,6 +74,7 @@
                 "flaskId": 13512,
                 "foodId": 13935,
                 "mhImbueId": 20750,
+                "offensivePotId": 250937,
                 "resourcePotId": 13444
               },
               "distanceFromTarget": 0,
@@ -86,58 +87,61 @@
                 "items": [
                   {
                     "enchant": 2544,
-                    "id": 227002
+                    "id": 278457
                   },
                   {
                     "enchant": 8218,
-                    "id": 22403
+                    "id": 278495
                   },
                   {
-                    "id": 227003
+                    "id": 278959
                   },
                   {
-                    "id": 272411
+                    "id": 278270
                   },
                   {
                     "enchant": 8492,
-                    "id": 280057
+                    "id": 278307
                   },
                   {
                     "enchant": 7665,
-                    "id": 227001
+                    "id": 279494
                   },
                   {
                     "enchant": 8213,
-                    "id": 227006
+                    "id": 278988
                   },
                   {
-                    "id": 227008
+                    "id": 279489
                   },
                   {
                     "enchant": 2544,
-                    "id": 252486
+                    "id": 278414
                   },
                   {
                     "enchant": 8492,
-                    "id": 227007
+                    "id": 278301
                   },
                   {
-                    "id": 272406
+                    "id": 278981
                   },
                   {
-                    "id": 22339
+                    "id": 278395
                   },
                   {
                     "id": 272438
                   },
                   {
-                    "id": 18471
+                    "id": 278304
                   },
                   {
-                    "enchant": 7662,
-                    "id": 13937
+                    "enchant": 8217,
+                    "id": 278209
                   },
-                  {},
+                  {
+                    "enchant": 7664,
+                    "id": 278658
+                  },
                   {
                     "id": 23199
                   }
@@ -768,7 +772,7 @@
                   }
                 ]
               },
-              "talentsString": "5500331023001351-05500001-053"
+              "talentsString": "3500331023101351-04-053150001001"
             }
           ]
         }

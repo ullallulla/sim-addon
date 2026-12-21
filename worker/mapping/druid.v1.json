@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "ui/sim/talents/trees/druid.json",
-  "source_sha256": "0c8607eebb5fe0781a9e367cf55b9c4727960feaea7eabc0914d3f44481c58e3",
+  "source_sha256": "986e5cb64c3dcc593f03b9658245866801c1ab3080eaab24848946b1906412af",
   "tree_names": [
     "Balance",
     "Feral Combat",

@@ -1,7 +1,7 @@
 {
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "source_path": "ui/sim/talents/trees/hunter.json",
-  "source_sha256": "8ff089954f299d4e51e70c84c9bc7d9e8c9f6dd333bec6432151ce958a87a7c4",
+  "source_sha256": "50b37900c9b5ae7242c426d3787e46d4d6d0621c5272e72763d04cf78c9f88f2",
   "tree_names": [
     "Beast Mastery",
     "Marksmanship",

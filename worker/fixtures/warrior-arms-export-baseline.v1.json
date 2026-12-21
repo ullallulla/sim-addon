@@ -1,9 +1,9 @@
 {
   "character_level": 60,
-  "engine_revision": "72db81e866a6b309fe67fdd910b01fd91b480102",
+  "engine_revision": "e877441dff80326cc98ac5c3095e1773d5a86f3c",
   "input": {
     "encounter": {
-      "apiVersion": 4,
+      "apiVersion": 5,
       "duration": 60,
       "durationVariation": 0,
       "executeProportion20": 0.2,
@@ -54,7 +54,7 @@
         {
           "players": [
             {
-              "apiVersion": 4,
+              "apiVersion": 5,
               "class": "ClassWarrior",
               "consumables": {
                 "elixirIds": [
@@ -1034,16 +1034,35 @@
                               }
                             },
                             {
-                              "cmp": {
-                                "lhs": {
-                                  "currentRage": {}
-                                },
-                                "op": "OpLe",
-                                "rhs": {
-                                  "const": {
-                                    "val": "15"
+                              "and": {
+                                "vals": [
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "numberTargets": {}
+                                      },
+                                      "op": "OpEq",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "1"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "currentRage": {}
+                                      },
+                                      "op": "OpLe",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "15"
+                                        }
+                                      }
+                                    }
                                   }
-                                }
+                                ]
                               }
                             }
                           ]
@@ -1379,29 +1398,54 @@
                               }
                             },
                             {
-                              "cmp": {
-                                "lhs": {
-                                  "currentRage": {}
-                                },
-                                "op": "OpGe",
-                                "rhs": {
-                                  "const": {
-                                    "val": "25"
+                              "or": {
+                                "vals": [
+                                  {
+                                    "cmp": {
+                                      "lhs": {
+                                        "numberTargets": {}
+                                      },
+                                      "op": "OpGe",
+                                      "rhs": {
+                                        "const": {
+                                          "val": "4"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "and": {
+                                      "vals": [
+                                        {
+                                          "cmp": {
+                                            "lhs": {
+                                              "currentRage": {}
+                                            },
+                                            "op": "OpGe",
+                                            "rhs": {
+                                              "const": {
+                                                "val": "25"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "cmp": {
+                                            "lhs": {
+                                              "currentRage": {}
+                                            },
+                                            "op": "OpLe",
+                                            "rhs": {
+                                              "const": {
+                                                "val": "40"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
                                   }
-                                }
-                              }
-                            },
-                            {
-                              "cmp": {
-                                "lhs": {
-                                  "currentRage": {}
-                                },
-                                "op": "OpLe",
-                                "rhs": {
-                                  "const": {
-                                    "val": "40"
-                                  }
-                                }
+                                ]
                               }
                             },
                             {
@@ -1438,6 +1482,38 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
+                          "spellId": 11605
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "not": {
+                                "val": {
+                                  "isExecutePhase": {
+                                    "threshold": "E20"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "talentIsKnown": {
+                                "talentId": {
+                                  "rank": 1,
+                                  "spellId": 12862
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
                           "spellId": 21553
                         }
                       }
@@ -1447,26 +1523,12 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 11605
+                          "spellId": 20662
                         }
                       },
                       "condition": {
-                        "cmp": {
-                          "lhs": {
-                            "spellCastTime": {
-                              "spellId": {
-                                "spellId": 11605
-                              }
-                            }
-                          },
-                          "op": "OpLt",
-                          "rhs": {
-                            "spellGcdHastedDuration": {
-                              "spellId": {
-                                "spellId": 21553
-                              }
-                            }
-                          }
+                        "isExecutePhase": {
+                          "threshold": "E20"
                         }
                       }
                     }
@@ -1606,19 +1668,12 @@
                               }
                             },
                             {
-                              "cmp": {
-                                "lhs": {
-                                  "spellCastTime": {
-                                    "spellId": {
-                                      "spellId": 11605
-                                    }
-                                  }
-                                },
-                                "op": "OpGe",
-                                "rhs": {
-                                  "spellGcdHastedDuration": {
-                                    "spellId": {
-                                      "spellId": 21553
+                              "not": {
+                                "val": {
+                                  "talentIsKnown": {
+                                    "talentId": {
+                                      "rank": 1,
+                                      "spellId": 12862
                                     }
                                   }
                                 }
@@ -1764,20 +1819,6 @@
                     "action": {
                       "castSpell": {
                         "spellId": {
-                          "spellId": 20662
-                        }
-                      },
-                      "condition": {
-                        "isExecutePhase": {
-                          "threshold": "E20"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "action": {
-                      "castSpell": {
-                        "spellId": {
                           "spellId": 20569,
                           "tag": 1
                         }
@@ -1809,7 +1850,7 @@
                                       "op": "OpGe",
                                       "rhs": {
                                         "const": {
-                                          "val": "40"
+                                          "val": "30"
                                         }
                                       }
                                     }
@@ -1850,19 +1891,7 @@
                                 "op": "OpGe",
                                 "rhs": {
                                   "const": {
-                                    "val": "90"
-                                  }
-                                }
-                              }
-                            },
-                            {
-                              "not": {
-                                "val": {
-                                  "talentIsKnown": {
-                                    "talentId": {
-                                      "rank": 1,
-                                      "spellId": 12862
-                                    }
+                                    "val": "80"
                                   }
                                 }
                               }
@@ -1909,6 +1938,52 @@
                             },
                             {
                               "gcdIsReady": {}
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "action": {
+                      "castSpell": {
+                        "spellId": {
+                          "otherId": "OtherActionResourcePotion"
+                        }
+                      },
+                      "condition": {
+                        "and": {
+                          "vals": [
+                            {
+                              "variableRef": {
+                                "name": "Resource Potion: Rage"
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "numberTargets": {}
+                                },
+                                "op": "OpGt",
+                                "rhs": {
+                                  "const": {
+                                    "val": "1"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "cmp": {
+                                "lhs": {
+                                  "currentRage": {}
+                                },
+                                "op": "OpLe",
+                                "rhs": {
+                                  "const": {
+                                    "val": "15"
+                                  }
+                                }
+                              }
                             }
                           ]
                         }
@@ -2066,6 +2141,11 @@
                       }
                     },
                     "hide": true
+                  },
+                  {
+                    "action": {
+                      "autocastOtherCooldowns": {}
+                    }
                   }
                 ],
                 "type": "TypeAPL",

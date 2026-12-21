@@ -225,10 +225,11 @@ func (c *itemCatalog) add(database protoreflect.Message) error {
 		for j := range potionClasses {
 			potionClasses[j] = int(classes.Get(j).Enum())
 		}
+		stats, pseudoStats := unitStatsFields(consumable, "unit_stats")
 		c.consumables[id] = catalogConsumable{ID: id, Name: consumable.Get(fields.ByName("name")).String(), Type: int(intField(consumable, "type")),
 			Classes: classList(consumable), Profession: profession, ProfessionRank: int(intField(consumable, "req_prof_rank")),
 			PotionClasses: potionClasses, OnUse: consumable.Get(fields.ByName("item_effects")).List().Len() != 0, Level: int(intField(consumable, "lvl")),
-			Stats: floatListField(consumable, "stats"), PseudoStats: floatListField(consumable, "pseudo_stats")}
+			Stats: stats, PseudoStats: pseudoStats}
 	}
 	enchants := database.Get(database.Descriptor().Fields().ByName("enchants")).List()
 	for i := 0; i < enchants.Len(); i++ {
@@ -294,6 +295,15 @@ func floatListField(message protoreflect.Message, name protoreflect.Name) []floa
 		out[i] = list.Get(i).Float()
 	}
 	return out
+}
+
+func unitStatsFields(message protoreflect.Message, name protoreflect.Name) (stats, pseudoStats []float64) {
+	field := message.Descriptor().Fields().ByName(name)
+	if field == nil || !message.Has(field) {
+		return nil, nil
+	}
+	us := message.Get(field).Message()
+	return floatListField(us, "stats"), floatListField(us, "pseudo_stats")
 }
 
 func statMapField(message protoreflect.Message, name protoreflect.Name) map[int]float64 {
