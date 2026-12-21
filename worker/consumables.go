@@ -320,10 +320,25 @@ func consumablesNote(chosen *ConsumablesChoice) string {
 	return fmt.Sprintf("The consumables were chosen on the dashboard (%d), not the rotation's reference set, so this setup is not checked against upstream's recorded results.", chosen.count())
 }
 
+// extraCommonConsumables adds consumables that upstream's website UI presets use (such as Elemental Sharpening Stone
+// in DPS Warrior, Rogue, and Protection Warrior BiS) even when the Go test suite's reference fixtures use pre-raid
+// stones instead.
+var extraCommonConsumables = map[int][]string{
+	18262: {"mhImbueId", "ohImbueId"}, // Elemental Sharpening Stone
+}
+
 // referenceConsumableSlots maps each consumable upstream's reference setups use to the slots they put it in, read
 // from every verified rotation's template: the curated short list the dashboard leads with.
 func referenceConsumableSlots() map[int][]string {
 	slots := map[int][]string{}
+	add := func(id int, field string) {
+		for _, existing := range slots[id] {
+			if existing == field {
+				return
+			}
+		}
+		slots[id] = append(slots[id], field)
+	}
 	for _, spec := range specs {
 		if !spec.Verified || spec.GearPlannerOnly() {
 			continue
@@ -335,14 +350,13 @@ func referenceConsumableSlots() map[int][]string {
 		native, _ := player["consumables"].(map[string]any)
 		for field, ids := range choiceFrom(native).fields() {
 			for _, id := range ids {
-				known := false
-				for _, existing := range slots[id] {
-					known = known || existing == field
-				}
-				if !known {
-					slots[id] = append(slots[id], field)
-				}
+				add(id, field)
 			}
+		}
+	}
+	for id, fields := range extraCommonConsumables {
+		for _, field := range fields {
+			add(id, field)
 		}
 	}
 	for id := range slots {

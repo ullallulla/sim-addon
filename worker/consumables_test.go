@@ -115,6 +115,20 @@ func TestEveryReferenceSetFitsTheConsumableSlots(t *testing.T) {
 	if checked < 20 {
 		t.Fatalf("only %d reference sets checked", checked)
 	}
+	// Elemental Sharpening Stone (18262) is offered as a common choice in both weapon imbue slots.
+	foundESS := false
+	for _, option := range options {
+		if option.ID != 18262 {
+			continue
+		}
+		foundESS = true
+		if strings.Join(option.Common, ",") != "mhImbueId,ohImbueId" {
+			t.Fatalf("Elemental Sharpening Stone common slots = %v, want [mhImbueId ohImbueId]", option.Common)
+		}
+	}
+	if !foundESS {
+		t.Fatal("Elemental Sharpening Stone (18262) missing from ConsumableChoices")
+	}
 }
 
 // A choice is refused, with the item named, when the item is unknown, in the wrong slot, for another class, or needs a
